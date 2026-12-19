@@ -1934,7 +1934,7 @@ Fenêtre `.vw` 3 colonnes (200 | 360 | flexible) de Véhicules, tous les compteu
 Capture : `docs/maquettes/ecrans/ordinateur-nouveau-vehicule.png` (1440×900).
 
 ### Disposition
-Liste vide voilée (`.dimw`). Feuille `.sheet` x 330, y 100, 780px : grille 3 colonnes (plaque, marque, modèle), deux contrôles segmentés `.segs` (Type ; Carburant), grille 3 colonnes (année, kilométrage actuel, numéro de série facultatif), champ « Conducteur (facultatif) » avec valeur grisée et chevron, aide 11px, pied « Annuler » / « Ajouter le véhicule » (noir). Le champ plaque a le focus bleu.
+Liste vide voilée (`.dimw`). Feuille `.sheet` x 330, y 100, 780px : grille 3 colonnes (plaque, marque, modèle), grille 3 colonnes (**Version (facultatif)** séparée du modèle, année, kilométrage actuel), deux contrôles segmentés `.segs` (Type ; Carburant), puis numéro de série (facultatif) et « Conducteur (facultatif) » (valeur grisée, chevron), aide 11px, pied « Annuler » / « Ajouter le véhicule » (noir). Le champ plaque a le focus bleu.
 
 ### Textes dans l'ordre
 - Prime Fleet
@@ -1969,6 +1969,12 @@ Liste vide voilée (`.dimw`). Feuille `.sheet` x 330, y 100, 780px : grille 3 co
 - Toyota
 - Modèle
 - Proace
+- Version (facultatif)
+- Long 2.0 D-4D 120 ch
+- Année
+- 2022
+- Kilométrage actuel
+- 48 300 km
 - Type
 - Utilitaire
 - Voiture
@@ -1978,10 +1984,6 @@ Liste vide voilée (`.dimw`). Feuille `.sheet` x 330, y 100, 780px : grille 3 co
 - Essence
 - Électrique
 - Hybride
-- Année
-- 2022
-- Kilométrage actuel
-- 48 300 km
 - Numéro de série (facultatif)
 - Facultatif
 - Conducteur (facultatif)
@@ -1996,7 +1998,7 @@ Liste vide voilée (`.dimw`). Feuille `.sheet` x 330, y 100, 780px : grille 3 co
 Capture : `docs/maquettes/ecrans/ordinateur-modifier-vehicule.png` (1440×900).
 
 ### Disposition
-Même feuille, champs remplis, numéro de série rempli. Pied : lien rouge « Archiver le véhicule » (`#D11F2B`, 13px/600) à gauche, « Annuler » (secondaire) et « Enregistrer » (noir) à droite. Fond : liste complète voilée.
+Même feuille, champs remplis, avec en plus le contrôle segmenté **« Statut » (En service / En atelier)** à côté du conducteur. Pied : lien rouge « Archiver le véhicule » (`#D11F2B`, 13px/600) à gauche, « Annuler » (secondaire) et « Enregistrer » (noir) à droite. Fond : liste complète voilée.
 
 ### Textes dans l'ordre
 - Prime Fleet
@@ -2036,7 +2038,13 @@ Même feuille, champs remplis, numéro de série rempli. Pied : lien rouge « Ar
 - Marque
 - Renault
 - Modèle
-- Master L2H2
+- Master
+- Version (facultatif)
+- L2H2 135 ch
+- Année
+- 2021
+- Kilométrage actuel
+- 86 420 km
 - Type
 - Utilitaire
 - Voiture
@@ -2046,15 +2054,14 @@ Même feuille, champs remplis, numéro de série rempli. Pied : lien rouge « Ar
 - Essence
 - Électrique
 - Hybride
-- Année
-- 2021
-- Kilométrage actuel
-- 86 420 km
-- Numéro de série (facultatif)
-- VF1MAFVL6M1234567
+- Statut
+- En service
+- En atelier
 - Conducteur (facultatif)
 - Karim B.
 - ⌄
+- Numéro de série (facultatif)
+- VF1MAFVL6M1234567
 - Archiver le véhicule
 - Annuler
 - Enregistrer
@@ -2715,7 +2722,7 @@ Fenêtre Conducteurs 3 colonnes (liste de 4 conducteurs avec avatars colorés). 
 Capture : `docs/maquettes/ecrans/ordinateur-modifier-conducteur.png` (1440×900).
 
 ### Disposition
-Feuille 700px x 370, y 70 : prénom/nom, e-mail/téléphone, groupe « Permis » en **puces interrupteurs** `.pchip` (hauteur 30, min 44px, rayon 15 ; actif noir/blanc ; inactif `rgba(0,0,0,.06)`), groupe « Qualifications » (encadré blanc : nom, date d'expiration, icônes crayon et croix 14px `#8E8E93`, lien « ＋ Ajouter une qualification »). Pied : lien rouge « Désactiver ce conducteur » à gauche, « Annuler » et « Enregistrer ».
+Feuille 700px x 370, y 70 : prénom/nom, e-mail/téléphone, contrôle segmenté **« Disponibilité » (Actif / En congé)** sous les coordonnées, puis groupe « Permis » en **puces interrupteurs** `.pchip` (hauteur 30, min 44px, rayon 15 ; actif noir/blanc ; inactif `rgba(0,0,0,.06)`), groupe « Qualifications » (encadré blanc : nom, date d'expiration, icônes crayon et croix 14px `#8E8E93`, lien « ＋ Ajouter une qualification »). Pied : lien rouge « Désactiver ce conducteur » à gauche, « Annuler » et « Enregistrer ».
 
 ### Textes dans l'ordre
 - Prime Fleet
@@ -2807,6 +2814,9 @@ Feuille 700px x 370, y 70 : prénom/nom, e-mail/téléphone, groupe « Permis »
 - sara.martin@transports-martin.fr
 - Téléphone
 - 06 12 34 56 78
+- Disponibilité
+- Actif
+- En congé
 - Permis
 - B
 - C
@@ -3008,9 +3018,9 @@ Capture : `docs/maquettes/ecrans/mobile-vehicules-vide.png`. Intention : *Un mes
 - Ajoutez votre premier véhicule : plaque, modèle, kilométrage.
 - Ajouter un véhicule
 
-## QM2. Nouveau véhicule (mobile)
+## QM2. Nouveau véhicule, avec la version (mobile)
 
-Capture : `docs/maquettes/ecrans/mobile-nouveau-vehicule.png`. Intention : *Feuille : plaque d'abord, le reste est court.*
+Capture : `docs/maquettes/ecrans/mobile-nouveau-vehicule.png`. Intention : *Modèle et version sont deux champs.*
 
 ### Textes dans l'ordre
 - 13:30
@@ -3024,6 +3034,8 @@ Capture : `docs/maquettes/ecrans/mobile-nouveau-vehicule.png`. Intention : *Feui
 - Toyota
 - Modèle
 - Proace
+- Version (facultatif)
+- Long 2.0 D-4D 120 ch
 - Utilitaire
 - Voiture
 - Poids lourd
@@ -3040,9 +3052,9 @@ Capture : `docs/maquettes/ecrans/mobile-nouveau-vehicule.png`. Intention : *Feui
 - ⌄
 - Ajouter le véhicule
 
-## QM3. Modifier le véhicule (mobile)
+## QM3. Modifier le véhicule, avec le statut (mobile)
 
-Capture : `docs/maquettes/ecrans/mobile-modifier-vehicule.png`. Intention : *Même feuille ; l'archivage est en bas, en rouge.*
+Capture : `docs/maquettes/ecrans/mobile-modifier-vehicule.png`. Intention : *Statut : En service ou En atelier.*
 
 ### Textes dans l'ordre
 - 13:30
@@ -3055,7 +3067,9 @@ Capture : `docs/maquettes/ecrans/mobile-modifier-vehicule.png`. Intention : *Mê
 - Marque
 - Renault
 - Modèle
-- Master L2H2
+- Master
+- Version (facultatif)
+- L2H2 135 ch
 - Utilitaire
 - Voiture
 - Poids lourd
@@ -3063,6 +3077,9 @@ Capture : `docs/maquettes/ecrans/mobile-modifier-vehicule.png`. Intention : *Mê
 - Essence
 - Élec.
 - Hybride
+- Statut
+- En service
+- En atelier
 - Année
 - 2021
 - Kilométrage
@@ -3235,9 +3252,9 @@ Capture : `docs/maquettes/ecrans/mobile-fiche-conducteur-reduite.png`. Intention
 - Documents
 - Voir les 4 documents
 
-## QM11. Modifier le conducteur (mobile)
+## QM11. Modifier le conducteur, avec la disponibilité (mobile)
 
-Capture : `docs/maquettes/ecrans/mobile-modifier-conducteur.png`. Intention : *Permis en un appui, qualifications datées.*
+Capture : `docs/maquettes/ecrans/mobile-modifier-conducteur.png`. Intention : *Actif ou En congé.*
 
 ### Textes dans l'ordre
 - 13:30
@@ -3252,6 +3269,9 @@ Capture : `docs/maquettes/ecrans/mobile-modifier-conducteur.png`. Intention : *P
 - sara.martin@transports-martin.fr
 - Téléphone
 - 06 12 34 56 78
+- Disponibilité
+- Actif
+- En congé
 - Permis
 - B
 - C
@@ -3262,7 +3282,6 @@ Capture : `docs/maquettes/ecrans/mobile-modifier-conducteur.png`. Intention : *P
 - mai 2028 ›
 - Carte conducteur
 - sept. 2027 ›
-- ＋ Ajouter une qualification
 - Enregistrer
 - Désactiver ce conducteur
 
@@ -3333,3 +3352,309 @@ Capture : `docs/maquettes/ecrans/mobile-gestionnaire-accueil-etapes-faites.png`.
 - 3
 - Renseignez les échéances
 - Bientôt disponible.
+
+## Q16. Conducteurs, filtres de la barre latérale (ordinateur)
+
+Capture : `docs/maquettes/ecrans/ordinateur-conducteurs-filtres.png` (1440×900).
+
+### Disposition
+Fenêtre Conducteurs 3 colonnes. Barre latérale en trois groupes : **Équipe** (Tous les conducteurs, Actifs, En congé avec point orange, Sans véhicule avec point gris), **Permis** (Permis B, C, CE, D), **Archive** (Désactivés). Chaque item a son compteur à droite (`b`, `#8E8E93`) ; l'item actif a le fond `rgba(0,0,0,.08)`. Fiche réduite à droite.
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Équipe
+- Tous les conducteurs
+- 9
+- Actifs
+- 8
+- En congé
+- 1
+- Sans véhicule
+- 1
+- Permis
+- Permis B
+- 9
+- Permis C
+- 6
+- Permis CE
+- 1
+- Permis D
+- 0
+- Archive
+- Désactivés
+- 2
+- Tous les conducteurs
+- ＋ Conducteur
+- Nom, véhicule, permis
+- SM
+- Sara M.
+- Ford Transit · B, C
+- KB
+- Karim B.
+- Renault Master · B, C
+- ID
+- Inès D.
+- Iveco Daily · B
+- En congé
+- LP
+- Léo P.
+- Toyota Proace · B
+- MR
+- Marc R.
+- Sans véhicule · B
+- Modifier
+- Affecter un véhicule
+- SM
+- Sara Martin
+- 06 12 34 56 78
+- sara.martin@transports-martin.fr
+- Active depuis 2022
+- Application installée
+- Aperçu
+- Permis et qualifications
+- Documents
+- Affectations
+- Véhicule affecté
+- Ford Transit
+- F
+- EK-115-QP
+- depuis janv. 2024
+- Permis
+- B · C
+- valides
+- Documents
+- 4
+- dernier ajout le 3 déc.
+- Permis et qualifications
+- Permis B
+- valide jusqu'en 2033
+- Permis C
+- valide jusqu'en 2031
+- FCO (formation continue)
+- mai 2028
+- Carte conducteur
+- sept. 2027
+- Affectations
+- Ford Transit
+- janv. 2024 → en cours
+- Iveco Daily
+- sept. 2022 → déc. 2023
+- Documents
+- JPG
+- Permis recto
+- JPG
+- Permis verso
+- PDF
+- Attestation FCO
+- PDF
+- Carte conducteur
+- ＋ Ajouter
+
+## Q17. Conducteurs, filtre « En congé » (ordinateur)
+
+Capture : `docs/maquettes/ecrans/ordinateur-conducteurs-filtre-conge.png` (1440×900).
+
+### Disposition
+Même fenêtre, item « En congé » actif, titre de la colonne centrale « En congé », une seule ligne dont le texte d'état « En congé » est orange (`.nx.a`, `#B26A00`). La fiche affiche la puce orange « En congé » (`.chip.a2`) à la place de « Active depuis … ».
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Équipe
+- Tous les conducteurs
+- 9
+- Actifs
+- 8
+- En congé
+- 1
+- Sans véhicule
+- 1
+- Permis
+- Permis B
+- 9
+- Permis C
+- 6
+- Permis CE
+- 1
+- Permis D
+- 0
+- Archive
+- Désactivés
+- 2
+- En congé
+- ＋ Conducteur
+- Nom, véhicule, permis
+- ID
+- Inès D.
+- Iveco Daily · B
+- En congé
+- Modifier
+- Affecter un véhicule
+- ID
+- Inès Dubois
+- 06 12 34 56 78
+- ines.dubois@transports-martin.fr
+- En congé
+- Application installée
+- Aperçu
+- Permis et qualifications
+- Documents
+- Affectations
+- Véhicule affecté
+- Iveco Daily
+- F
+- EZ-668-MN
+- depuis janv. 2024
+- Permis
+- B · C
+- valides
+- Documents
+- 4
+- dernier ajout le 3 déc.
+- Permis et qualifications
+- Permis B
+- valide jusqu'en 2033
+- Permis C
+- valide jusqu'en 2031
+- FCO (formation continue)
+- mai 2028
+- Carte conducteur
+- sept. 2027
+- Affectations
+- Iveco Daily
+- janv. 2024 → en cours
+- Iveco Daily
+- sept. 2022 → déc. 2023
+- Documents
+- JPG
+- Permis recto
+- JPG
+- Permis verso
+- PDF
+- Attestation FCO
+- PDF
+- Carte conducteur
+- ＋ Ajouter
+
+## QM15. Conducteurs, filtres (mobile)
+
+Capture : `docs/maquettes/ecrans/mobile-conducteurs-filtres.png`.
+
+### Textes dans l'ordre
+- 13:30
+- Conducteurs
+- 9 conducteurs
+- Nom, véhicule, permis
+- Tous 9
+- Actifs 8
+- En congé 1
+- Sans véhicule 1
+- Permis ⌄
+- Désactivés 2
+- SM
+- Sara M.
+- Ford Transit · B, C
+- KB
+- Karim B.
+- Renault Master · B, C
+- ID
+- Inès D.
+- Iveco Daily · B
+- En congé
+- LP
+- Léo P.
+- Toyota Proace · B
+- MR
+- Marc R.
+- Sans véhicule · B
+- NB
+- Nadia B.
+- Peugeot Partner · B
+- TG
+- Tom G.
+- Citroën Jumpy · B, C
+
+## QM16. Conducteurs, filtre « En congé » (mobile)
+
+Capture : `docs/maquettes/ecrans/mobile-conducteurs-filtre-conge.png`.
+
+### Textes dans l'ordre
+- 13:30
+- Conducteurs
+- 1 conducteur en congé
+- Nom, véhicule, permis
+- Tous 9
+- Actifs 8
+- En congé 1
+- Sans véhicule 1
+- Permis ⌄
+- Désactivés 2
+- ID
+- Inès D.
+- Iveco Daily · B
+- En congé
+
+## QM17. Conducteurs, filtre « Permis » (mobile)
+
+Capture : `docs/maquettes/ecrans/mobile-conducteurs-filtre-permis.png`.
+
+### Textes dans l'ordre
+- 13:30
+- Conducteurs
+- 9 conducteurs
+- Nom, véhicule, permis
+- Tous 9
+- Actifs 8
+- En congé 1
+- Sans véhicule 1
+- Permis ⌄
+- Désactivés 2
+- SM
+- Sara M.
+- Ford Transit · B, C
+- KB
+- Karim B.
+- Renault Master · B, C
+- ID
+- Inès D.
+- Iveco Daily · B
+- En congé
+- LP
+- Léo P.
+- Toyota Proace · B
+- MR
+- Marc R.
+- Sans véhicule · B
+- NB
+- Nadia B.
+- Peugeot Partner · B
+- TG
+- Tom G.
+- Citroën Jumpy · B, C
+- Permis
+- Tous les permis
+- ✓
+- Permis B
+- 9
+- Permis C
+- 6
+- Permis CE
+- 1
+- Permis D
+- 0
+- Annuler
