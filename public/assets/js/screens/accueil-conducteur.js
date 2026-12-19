@@ -106,8 +106,7 @@ export function renderAccueilConducteurDesktop(container, ctx) {
           el('b', { textContent: `${v.marque} ${v.modele}` }),
           buildPlaque(v.plaque, v.paysPlaque),
           el('div', {
-            className: 'pf-mut2',
-            style: 'margin-top:6px;font-size:12px',
+            className: 'pf-mut2 pf-mt-6 pf-fs-12',
             textContent: `${formatNumber(v.kilometrage)} km${v.dateReleveKm ? ` · mis à jour le ${formatDayMonth(v.dateReleveKm)}` : ''}`,
           }),
         ]),
@@ -123,7 +122,7 @@ export function renderAccueilConducteurDesktop(container, ctx) {
                 el('i', { className: `pf-dx ${badge.isPdf ? 'is-pdf' : 'is-img'}`, textContent: badge.label }),
                 el('span', {}, [
                   el('b', { textContent: d.nomAffiche }),
-                  el('div', { className: 'pf-mut2', style: 'font-size:11.5px', textContent: docSubText(d, `${v.marque} ${v.modele}`) }),
+                  el('div', { className: 'pf-mut2 pf-fs-11', textContent: docSubText(d, `${v.marque} ${v.modele}`) }),
                 ]),
               ]),
               el('button', {
@@ -150,7 +149,7 @@ export function renderAccueilConducteurDesktop(container, ctx) {
 
 export function renderMesDocumentsDesktop(container, ctx) {
   const { signal } = ctx;
-  const body = el('div', { className: 'pf-det-pad', style: 'padding-top:12px' });
+  const body = el('div', { className: 'pf-det-pad pf-pt-12' });
   container.textContent = '';
   container.appendChild(body);
 

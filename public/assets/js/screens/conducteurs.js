@@ -121,6 +121,7 @@ export function renderConducteursDesktop(container, ctx) {
   let feedbackMsg = '';
   let feedbackType = 'is-ok';
   let sheetOverlay = null;
+  let sheetOpener = null;
   let pendingOpenNew = Boolean(ctx.openNewDriver);
 
   const sideEl = el('aside', { className: 'pf-side' });
@@ -131,11 +132,32 @@ export function renderConducteursDesktop(container, ctx) {
   container.textContent = '';
   container.appendChild(finderEl);
 
-  function closeSheet() {
+  const onSheetKeyDown = (event) => {
+    if (event.key === 'Escape' && sheetOverlay) {
+      event.preventDefault();
+      event.stopPropagation();
+      closeSheet();
+    }
+  };
+
+  function closeSheet({ restoreFocus = true } = {}) {
+    document.removeEventListener('keydown', onSheetKeyDown, true);
     if (sheetOverlay) {
       sheetOverlay.remove();
       sheetOverlay = null;
     }
+    if (restoreFocus && sheetOpener && sheetOpener.isConnected) {
+      sheetOpener.focus({ preventScroll: true });
+      sheetOpener = null;
+    }
+  }
+
+  function mountSheet(overlay) {
+    sheetOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    closeSheet({ restoreFocus: false });
+    sheetOverlay = overlay;
+    container.appendChild(sheetOverlay);
+    document.addEventListener('keydown', onSheetKeyDown, true);
   }
 
   async function loadDriverExtras(userId) {
@@ -275,25 +297,24 @@ export function renderConducteursDesktop(container, ctx) {
       el('p', { className: 'pf-hlp', textContent: 'Un mot de passe temporaire sera créé. Vous le verrez une seule fois, à l’étape suivante.' }),
       errEl,
       el('div', { className: 'pf-shf' }, [
-        el('button', { type: 'button', className: 'pf-btn is-secondary', textContent: 'Annuler', onClick: closeSheet }),
+        el('button', { type: 'button', className: 'pf-btn is-secondary', textContent: 'Annuler', onClick: () => closeSheet() }),
+        el('span', { className: 'pf-spacer' }),
         submitBtn,
       ]),
     ]);
 
-    sheetOverlay = el('div', { className: 'pf-sheet-backdrop', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Nouveau conducteur' }, [
+    mountSheet(el('div', { className: 'pf-sheet-backdrop', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Nouveau conducteur' }, [
       el('div', { className: 'pf-sheet' }, [
         el('div', { className: 'pf-shh' }, [el('h4', { textContent: 'Nouveau conducteur' })]),
         form,
       ]),
-    ]);
-    container.appendChild(sheetOverlay);
+    ]));
     firstInput.focus();
   }
 
   function openAssignVehicleSheet(user) {
-    closeSheet();
     const vehSelect = el('select', { id: 'pf-av-veh', className: 'pf-inp is-lg', required: true });
-    const dateInput = el('input', { id: 'pf-av-date', type: 'date', className: 'pf-inp is-lg', required: true, value: todayIso() });
+    const dateInput = el('input', { id: 'pf-av-date', type: 'date', className: 'pf-inp is-lg', required: true, value: todayIso(), max: todayIso() });
     const errEl = el('div', { className: 'pf-auth-error', role: 'alert', hidden: true });
     const submitBtn = el('button', { type: 'submit', className: 'pf-btn', textContent: 'Affecter le véhicule' });
 
@@ -338,22 +359,21 @@ export function renderConducteursDesktop(container, ctx) {
       el('p', { className: 'pf-hlp', textContent: 'L’affectation précédente du conducteur et du véhicule sera clôturée la veille.' }),
       errEl,
       el('div', { className: 'pf-shf' }, [
-        el('button', { type: 'button', className: 'pf-btn is-secondary', textContent: 'Annuler', onClick: closeSheet }),
+        el('button', { type: 'button', className: 'pf-btn is-secondary', textContent: 'Annuler', onClick: () => closeSheet() }),
+        el('span', { className: 'pf-spacer' }),
         submitBtn,
       ]),
     ]);
 
-    sheetOverlay = el('div', { className: 'pf-sheet-backdrop', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Affecter un véhicule' }, [
+    mountSheet(el('div', { className: 'pf-sheet-backdrop', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Affecter un véhicule' }, [
       el('div', { className: 'pf-sheet' }, [
         el('div', { className: 'pf-shh' }, [el('h4', { textContent: `Affecter un véhicule à ${user.prenom}` })]),
         form,
       ]),
-    ]);
-    container.appendChild(sheetOverlay);
+    ]));
   }
 
   function openEditDriverSheet(user) {
-    closeSheet();
     const isSelf = user.id === currentUserId;
     const firstInput = el('input', { id: 'pf-ed-first', type: 'text', className: 'pf-inp is-lg', maxLength: '80', required: true, value: user.prenom });
     const lastInput = el('input', { id: 'pf-ed-last', type: 'text', className: 'pf-inp is-lg', maxLength: '80', required: true, value: user.nom });
@@ -380,7 +400,7 @@ export function renderConducteursDesktop(container, ctx) {
 
     const permisChipsBox = el('div', { className: 'pf-pchips' });
     const qualsListBox = el('div', { className: 'pf-hist-box' });
-    const addQualRow = el('div', { className: 'pf-f3', style: 'margin-top:8px', hidden: true });
+    const addQualRow = el('div', { className: 'pf-f3 pf-mt-8', hidden: true });
     const errEl = el('div', { className: 'pf-auth-error', role: 'alert', hidden: true });
 
     const newQualType = el('select', { className: 'pf-inp is-lg' },
@@ -547,18 +567,17 @@ export function renderConducteursDesktop(container, ctx) {
           },
         }),
         el('span', { className: 'pf-spacer' }),
-        el('button', { type: 'button', className: 'pf-btn is-secondary', textContent: 'Annuler', onClick: closeSheet }),
+        el('button', { type: 'button', className: 'pf-btn is-secondary', textContent: 'Annuler', onClick: () => closeSheet() }),
         submitBtn,
       ]),
     ]);
 
-    sheetOverlay = el('div', { className: 'pf-sheet-backdrop', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Modifier le conducteur' }, [
+    mountSheet(el('div', { className: 'pf-sheet-backdrop', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Modifier le conducteur' }, [
       el('div', { className: 'pf-sheet' }, [
         el('div', { className: 'pf-shh' }, [el('h4', { textContent: 'Modifier le conducteur' })]),
         form,
       ]),
-    ]);
-    container.appendChild(sheetOverlay);
+    ]));
   }
 
   async function handleToggleActif(user) {
@@ -775,8 +794,7 @@ export function renderConducteursDesktop(container, ctx) {
 
     if (feedbackMsg) {
       detEl.appendChild(el('div', {
-        className: `pf-feedback ${feedbackType}`,
-        style: 'margin:0 24px 10px',
+        className: `pf-feedback ${feedbackType} pf-feedback-det`,
         role: 'status',
         textContent: feedbackMsg,
       }));
@@ -822,10 +840,10 @@ export function renderConducteursDesktop(container, ctx) {
           el('div', { className: 'pf-klbl', textContent: 'Véhicule affecté' }),
           user.vehiculeActuel
             ? el('div', {}, [
-              el('b', { style: 'display:block;font-size:16px;margin-bottom:6px', textContent: `${user.vehiculeActuel.marque} ${user.vehiculeActuel.modele}` }),
-              el('div', { style: 'display:flex;align-items:center;gap:6px;flex-wrap:wrap' }, [
+              el('b', { className: 'pf-kval-sm', textContent: `${user.vehiculeActuel.marque} ${user.vehiculeActuel.modele}` }),
+              el('div', { className: 'pf-krow' }, [
                 buildPlaque(user.vehiculeActuel.plaque, user.vehiculeActuel.paysPlaque),
-                el('span', { className: 'pf-ksub', style: 'margin:0', textContent: `depuis ${formatMonthYear(user.vehiculeActuel.depuis)}` }),
+                el('span', { className: 'pf-ksub', textContent: `depuis ${formatMonthYear(user.vehiculeActuel.depuis)}` }),
               ]),
             ])
             : el('div', {}, [
@@ -870,7 +888,7 @@ export function renderConducteursDesktop(container, ctx) {
       ]));
 
       body.appendChild(el('div', {}, [
-        el('h4', { style: 'margin:0 0 8px;font-size:13px', textContent: 'Documents' }),
+        el('h4', { className: 'pf-sec-title', textContent: 'Documents' }),
         el('div', { className: 'pf-doc-pills' }, [
           ...driverDocs.map((d) => {
             const badge = documentBadge(d.mime);
@@ -974,21 +992,36 @@ export function renderConducteursMobile(container, ctx) {
   let driverDocs = [];
   let sheetBackdrop = null;
   let sheetEl = null;
+  let sheetOpener = null;
   let pendingOpenNew = Boolean(ctx.openNewDriver);
 
-  function closeSheet() {
+  const onMobileKeyDown = (event) => {
+    if (event.key === 'Escape' && sheetEl) {
+      event.preventDefault();
+      event.stopPropagation();
+      closeSheet();
+    }
+  };
+
+  function closeSheet({ restoreFocus = true } = {}) {
+    document.removeEventListener('keydown', onMobileKeyDown, true);
     sheetBackdrop?.remove();
     sheetEl?.remove();
     sheetBackdrop = null;
     sheetEl = null;
+    if (restoreFocus && sheetOpener && sheetOpener.isConnected) {
+      sheetOpener.focus({ preventScroll: true });
+      sheetOpener = null;
+    }
   }
 
   function showSheet(title, children) {
-    closeSheet();
-    sheetBackdrop = el('div', { className: 'pf-sheetm-backdrop', onClick: closeSheet });
+    sheetOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    closeSheet({ restoreFocus: false });
+    sheetBackdrop = el('div', { className: 'pf-sheetm-backdrop', onClick: () => closeSheet() });
     sheetEl = el('div', { className: 'pf-sheetm', role: 'dialog', 'aria-modal': 'true', 'aria-label': title }, [
       el('div', { className: 'pf-sheh' }, [
-        el('button', { type: 'button', textContent: 'Annuler', onClick: closeSheet }),
+        el('button', { type: 'button', textContent: 'Annuler', onClick: () => closeSheet() }),
         el('b', { textContent: title }),
         el('span', { className: 'pf-sheh-sp' }),
       ]),
@@ -996,6 +1029,7 @@ export function renderConducteursMobile(container, ctx) {
     ]);
     document.body.appendChild(sheetBackdrop);
     document.body.appendChild(sheetEl);
+    document.addEventListener('keydown', onMobileKeyDown, true);
   }
 
   async function loadDriverDocs(userId) {
@@ -1210,7 +1244,7 @@ export function renderConducteursMobile(container, ctx) {
 
   function openAssignVehicleMobile(user) {
     const vehSelect = el('select', { id: 'pf-avm-veh' });
-    const dateInput = el('input', { id: 'pf-avm-date', type: 'date', value: todayIso(), required: true });
+    const dateInput = el('input', { id: 'pf-avm-date', type: 'date', value: todayIso(), max: todayIso(), required: true });
     const errEl = el('div', { className: 'pf-auth-error', role: 'alert', hidden: true });
     const submitBtn = el('button', { type: 'submit', className: 'pf-mcta', textContent: 'Affecter' });
 
@@ -1347,7 +1381,7 @@ export function renderConducteursMobile(container, ctx) {
           el('div', { className: 'pf-mgrp' }, [
             el('div', { className: 'pf-mrow' }, [
               el('button', { type: 'button', className: 'pf-mrow-btn', onClick: () => { subView = 'documents'; loadDriverDocs(user.id); } }, [
-                el('span', { className: 'pf-mrow-k', textContent: driverDocs.length > 0 ? `Voir les ${driverDocs.length} ${driverDocs.length > 1 ? 'documents' : 'document'}` : 'Voir les documents' }),
+                el('span', { className: 'pf-mrow-k', textContent: driverDocs.length === 1 ? 'Voir le document' : (driverDocs.length > 1 ? `Voir les ${driverDocs.length} documents` : 'Voir les documents') }),
                 el('span', { className: 'pf-chev' }, [iconChevronRight()]),
               ]),
             ]),

@@ -10,6 +10,7 @@ use PrimeFleet\Repositories\QualificationsRepository;
 use PrimeFleet\Repositories\Repository;
 use PrimeFleet\Repositories\UtilisateursRepository;
 use PrimeFleet\Repositories\VehiculesRepository;
+use PrimeFleet\Security\Roles;
 use PrimeFleet\Security\Validator;
 use PrimeFleet\Support\Database;
 
@@ -36,8 +37,9 @@ $router->register('qualifications.list', static function (Request $request) use 
 
     $pdo = Database::get(Config::all());
     $users = new UtilisateursRepository($pdo, $entrepriseId);
-    if ($users->findById($conducteurId) === null) {
-        Response::error('NOT_FOUND', 'Conducteur introuvable.', 404);
+    $conducteur = $users->findById($conducteurId);
+    if ($conducteur === null || (string) $conducteur['role'] !== Roles::CONDUCTEUR) {
+        Response::error('NOT_FOUND', 'Conducteur introuvable ou désactivé.', 404);
     }
 
     $repo = new QualificationsRepository($pdo, $entrepriseId);
@@ -74,8 +76,9 @@ $router->register('qualifications.save', static function (Request $request) use 
 
     $pdo = Database::get(Config::all());
     $users = new UtilisateursRepository($pdo, $entrepriseId);
-    if ($users->findById($conducteurId) === null) {
-        Response::error('NOT_FOUND', 'Conducteur introuvable.', 404);
+    $conducteur = $users->findById($conducteurId);
+    if ($conducteur === null || (string) $conducteur['role'] !== Roles::CONDUCTEUR || (int) $conducteur['actif'] !== 1) {
+        Response::error('NOT_FOUND', 'Conducteur introuvable ou désactivé.', 404);
     }
 
     $saved = Repository::enTransaction($pdo, static function () use (

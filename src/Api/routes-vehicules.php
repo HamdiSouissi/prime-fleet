@@ -225,6 +225,10 @@ $router->register('vehicules.create', static function (Request $request) use (
         });
     } catch (\PDOException $error) {
         if ($error->getCode() === '23000') {
+            $dup = (new VehiculesRepository($pdo, $entrepriseId))->findByPlaque((string) $data['plaque']);
+            if ($dup !== null && $dup['archive_le'] !== null) {
+                Response::error('PLAQUE_ARCHIVED', 'Cette plaque appartient à un véhicule archivé.', 409);
+            }
             Response::error('PLAQUE_TAKEN', 'Un véhicule avec cette plaque existe déjà dans votre flotte.', 409);
         }
         throw $error;
@@ -330,6 +334,10 @@ $router->register('vehicules.update', static function (Request $request) use (
         });
     } catch (\PDOException $error) {
         if ($error->getCode() === '23000') {
+            $dup = (new VehiculesRepository($pdo, $entrepriseId))->findByPlaque((string) $data['plaque']);
+            if ($dup !== null && $dup['archive_le'] !== null) {
+                Response::error('PLAQUE_ARCHIVED', 'Cette plaque appartient à un véhicule archivé.', 409);
+            }
             Response::error('PLAQUE_TAKEN', 'Un véhicule avec cette plaque existe déjà dans votre flotte.', 409);
         }
         throw $error;

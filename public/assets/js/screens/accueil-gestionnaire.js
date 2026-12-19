@@ -6,10 +6,17 @@ import { isMobileViewport } from '../breakpoints.js';
 import { el, formatLongDate, initiales, shortDriverName } from '../format.js';
 import { iconCheck } from '../icons.js';
 
+function byOldestCreated(a, b) {
+  const ta = String(a?.creeLe || '');
+  const tb = String(b?.creeLe || '');
+  return ta.localeCompare(tb);
+}
+
 function renderOnboardingDesktop(container, ctx, vehicules, users) {
   const { user, entreprise, openApp } = ctx;
-  const conducteurs = users.filter((u) => u.role === 'conducteur');
-  const vehiculesCount = vehicules.length;
+  const sortedVehicules = [...vehicules].sort(byOldestCreated);
+  const conducteurs = users.filter((u) => u.role === 'conducteur').sort(byOldestCreated);
+  const vehiculesCount = sortedVehicules.length;
   const conducteursCount = conducteurs.length;
   const hasVehicle = vehiculesCount >= 1;
   const hasDriver = conducteursCount >= 1;
@@ -22,7 +29,7 @@ function renderOnboardingDesktop(container, ctx, vehicules, users) {
       el('div', { className: 'pf-sn is-done', 'aria-label': 'Étape terminée' }, [iconCheck()]),
       el('div', {}, [
         el('b', { textContent: 'Premier véhicule ajouté' }),
-        el('span', { className: 'pf-stp-desc', textContent: `${vehicules[0].marque} ${vehicules[0].modele} · ${vehicules[0].plaque}` }),
+        el('span', { className: 'pf-stp-desc', textContent: `${sortedVehicules[0].marque} ${sortedVehicules[0].modele} · ${sortedVehicules[0].plaque}` }),
       ]),
       el('button', { type: 'button', className: 'pf-alink', textContent: 'Voir les véhicules', onClick: () => openApp('vehicules') }),
     ])
@@ -137,17 +144,18 @@ export function renderAccueilGestionnaireDesktop(container, ctx) {
 
 function renderOnboardingMobile(container, ctx, vehicules, users) {
   const { user, entreprise, navigate } = ctx;
-  const conducteurs = users.filter((u) => u.role === 'conducteur');
-  const hasVehicle = vehicules.length >= 1;
+  const sortedVehicules = [...vehicules].sort(byOldestCreated);
+  const conducteurs = users.filter((u) => u.role === 'conducteur').sort(byOldestCreated);
+  const hasVehicle = sortedVehicules.length >= 1;
   const hasDriver = conducteurs.length >= 1;
   const bothDone = hasVehicle && hasDriver;
-  const vLabel = vehicules.length > 1 ? `${vehicules.length} véhicules` : `${vehicules.length} véhicule`;
+  const vLabel = sortedVehicules.length > 1 ? `${sortedVehicules.length} véhicules` : `${sortedVehicules.length} véhicule`;
   const cLabel = conducteurs.length > 1 ? `${conducteurs.length} conducteurs` : `${conducteurs.length} conducteur`;
 
   const step1Body = hasVehicle
     ? el('span', { className: 'pf-mrow-body' }, [
       el('b', { textContent: 'Premier véhicule ajouté' }),
-      el('span', { className: 'pf-mrow-sub', textContent: `${vehicules[0].marque} ${vehicules[0].modele} · ${vehicules[0].plaque}` }),
+      el('span', { className: 'pf-mrow-sub', textContent: `${sortedVehicules[0].marque} ${sortedVehicules[0].modele} · ${sortedVehicules[0].plaque}` }),
     ])
     : el('span', { className: 'pf-mrow-body' }, [
       el('b', { textContent: 'Ajoutez votre premier véhicule' }),
