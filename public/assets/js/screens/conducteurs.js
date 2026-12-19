@@ -5,6 +5,7 @@ import {
   disableMembre,
   enableMembre,
   listEquipe,
+  listVehicules,
   resetMembrePassword,
 } from '../api.js';
 import { el, formatShortDateTime, initiales, roleLabel } from '../format.js';
@@ -94,6 +95,21 @@ export function renderConducteursDesktop(container, ctx) {
     const lastInput = el('input', { id: 'pf-nd-last', type: 'text', className: 'pf-inp is-lg', maxLength: '80', required: true });
     const emailInput = el('input', { id: 'pf-nd-email', type: 'email', className: 'pf-inp is-lg', maxLength: '190', required: true });
     const phoneInput = el('input', { id: 'pf-nd-phone', type: 'tel', className: 'pf-inp is-lg', maxLength: '30' });
+    const vehicleSelect = el('select', { id: 'pf-nd-vehicle', className: 'pf-inp is-lg' }, [
+      el('option', { value: '', textContent: 'Aucun pour l’instant' }),
+    ]);
+    listVehicules({ filtre: 'sans_conducteur' }).then((data) => {
+      if (signal?.aborted || !vehicleSelect.isConnected) {
+        return;
+      }
+      const list = Array.isArray(data?.vehicules) ? data.vehicules : [];
+      for (const v of list) {
+        vehicleSelect.appendChild(el('option', {
+          value: v.id,
+          textContent: `${v.marque} ${v.modele} · ${v.plaque}`,
+        }));
+      }
+    }).catch(() => {});
     const errEl = el('div', { className: 'pf-auth-error', role: 'alert', hidden: true });
     const submitBtn = el('button', { type: 'submit', className: 'pf-btn', textContent: 'Créer le conducteur' });
 
@@ -103,13 +119,17 @@ export function renderConducteursDesktop(container, ctx) {
         errEl.hidden = true;
         submitBtn.disabled = true;
         try {
-          const data = await createMembre({
+          const payload = {
             prenom: firstInput.value.trim(),
             nom: lastInput.value.trim(),
             email: emailInput.value.trim(),
             telephone: phoneInput.value.trim(),
             role: 'conducteur',
-          });
+          };
+          if (vehicleSelect.value !== '') {
+            payload.vehicule_id = vehicleSelect.value;
+          }
+          const data = await createMembre(payload);
           window.dispatchEvent(new CustomEvent('pf:equipe-changed'));
           // Afficher immédiatement la feuille globale même si l'utilisateur a changé d'écran.
           showGlobalTempPasswordSheet({
@@ -143,6 +163,10 @@ export function renderConducteursDesktop(container, ctx) {
       el('div', { className: 'pf-f2' }, [
         el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-nd-email', textContent: 'Adresse e-mail' }), emailInput]),
         el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-nd-phone', textContent: 'Téléphone (facultatif)' }), phoneInput]),
+      ]),
+      el('div', { className: 'pf-fld' }, [
+        el('label', { for: 'pf-nd-vehicle', textContent: 'Véhicule affecté (facultatif)' }),
+        vehicleSelect,
       ]),
       el('p', { className: 'pf-hlp', textContent: 'Un mot de passe temporaire sera créé. Vous le verrez une seule fois, à l’étape suivante.' }),
       errEl,
@@ -466,6 +490,21 @@ export function renderConducteursMobile(container, ctx) {
     const lastInput = el('input', { id: 'pf-nd-last-m', type: 'text', maxLength: '80', required: true });
     const emailInput = el('input', { id: 'pf-nd-email-m', type: 'email', maxLength: '190', required: true });
     const phoneInput = el('input', { id: 'pf-nd-phone-m', type: 'tel', maxLength: '30' });
+    const vehicleSelect = el('select', { id: 'pf-nd-vehicle-m' }, [
+      el('option', { value: '', textContent: 'Aucun pour l’instant' }),
+    ]);
+    listVehicules({ filtre: 'sans_conducteur' }).then((data) => {
+      if (signal?.aborted || !vehicleSelect.isConnected) {
+        return;
+      }
+      const list = Array.isArray(data?.vehicules) ? data.vehicules : [];
+      for (const v of list) {
+        vehicleSelect.appendChild(el('option', {
+          value: v.id,
+          textContent: `${v.marque} ${v.modele} · ${v.plaque}`,
+        }));
+      }
+    }).catch(() => {});
     const errEl = el('div', { className: 'pf-auth-error', role: 'alert', hidden: true });
     const submitBtn = el('button', { type: 'submit', className: 'pf-mcta', textContent: 'Créer le conducteur' });
 
@@ -480,13 +519,17 @@ export function renderConducteursMobile(container, ctx) {
         errEl.hidden = true;
         submitBtn.disabled = true;
         try {
-          const data = await createMembre({
+          const payload = {
             prenom: firstInput.value.trim(),
             nom: lastInput.value.trim(),
             email: emailInput.value.trim(),
             telephone: phoneInput.value.trim(),
             role: 'conducteur',
-          });
+          };
+          if (vehicleSelect.value !== '') {
+            payload.vehicule_id = vehicleSelect.value;
+          }
+          const data = await createMembre(payload);
           window.dispatchEvent(new CustomEvent('pf:equipe-changed'));
           // Afficher immédiatement la feuille globale même si l'utilisateur a changé d'écran.
           showGlobalTempPasswordSheet({
@@ -519,6 +562,7 @@ export function renderConducteursMobile(container, ctx) {
       ]),
       wrap('pf-nd-email-m', 'E-mail', emailInput),
       wrap('pf-nd-phone-m', 'Téléphone (facultatif)', phoneInput),
+      wrap('pf-nd-vehicle-m', 'Véhicule affecté (facultatif)', vehicleSelect),
       el('p', {
         className: 'pf-mfeedback',
         textContent: 'Un mot de passe temporaire sera créé. Vous le verrez une seule fois, à l’étape suivante.',

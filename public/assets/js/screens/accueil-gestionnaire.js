@@ -1,15 +1,31 @@
 // Écrans P4 (desktop) et PM4 (mobile) : accueil gestionnaire de démarrage.
-// En phase 1 (aucun véhicule), reste sur P4/PM4 ; l'étape 2 passe à « fait » dès qu'un conducteur existe.
+// Tant que les échéances ne sont pas en place (phase 3), reste sur P4/PM4 ;
+// les étapes 1 et 2 passent à « fait » dès qu'un véhicule ou un conducteur existe.
 
-import { listEquipe } from '../api.js';
+import { listEquipe, listVehicules } from '../api.js';
 import { isMobileViewport } from '../breakpoints.js';
 import { el, formatLongDate, initiales } from '../format.js';
 import { iconCheck } from '../icons.js';
 
-function renderOnboardingDesktop(container, ctx, conducteursCount) {
+function renderOnboardingDesktop(container, ctx, vehiculesCount, conducteursCount) {
   const { user, entreprise, openApp } = ctx;
+  const hasVehicle = vehiculesCount >= 1;
   const hasDriver = conducteursCount >= 1;
+  const vehicleLabel = vehiculesCount > 1 ? `${vehiculesCount} véhicules` : `${vehiculesCount} véhicule`;
   const driverLabel = conducteursCount > 1 ? `${conducteursCount} conducteurs` : `${conducteursCount} conducteur`;
+
+  const step1Badge = hasVehicle
+    ? el('div', { className: 'pf-sn is-done', 'aria-label': 'Étape terminée' }, [iconCheck()])
+    : el('div', { className: 'pf-sn is-on', textContent: '1' });
+
+  const step1Action = hasVehicle
+    ? el('span', { className: 'pf-stp-desc', textContent: vehicleLabel })
+    : el('button', {
+      type: 'button',
+      className: 'pf-btn',
+      textContent: '＋ Ajouter un véhicule',
+      disabled: true,
+    });
 
   const step2Badge = hasDriver
     ? el('div', { className: 'pf-sn is-done', 'aria-label': 'Étape terminée' }, [iconCheck()])
@@ -24,7 +40,7 @@ function renderOnboardingDesktop(container, ctx, conducteursCount) {
     })
     : el('button', {
       type: 'button',
-      className: 'pf-btn',
+      className: 'pf-btn is-secondary',
       textContent: '＋ Ajouter un conducteur',
       onClick: () => openApp('conducteurs', { openNewDriver: true }),
     });
@@ -38,18 +54,13 @@ function renderOnboardingDesktop(container, ctx, conducteursCount) {
       }),
     ]),
     el('div', { className: 'pf-stps' }, [
-      el('div', { className: 'pf-stp is-off' }, [
-        el('div', { className: 'pf-sn', textContent: '1' }),
+      el('div', { className: 'pf-stp' }, [
+        step1Badge,
         el('div', {}, [
           el('b', { textContent: 'Ajoutez votre premier véhicule' }),
           el('span', { className: 'pf-stp-desc', textContent: 'Plaque, modèle, kilométrage : une minute.' }),
         ]),
-        el('button', {
-          type: 'button',
-          className: 'pf-btn',
-          disabled: true,
-          textContent: '＋ Ajouter un véhicule',
-        }),
+        step1Action,
       ]),
       el('div', { className: 'pf-stp' }, [
         step2Badge,
@@ -69,7 +80,7 @@ function renderOnboardingDesktop(container, ctx, conducteursCount) {
       ]),
     ]),
     el('div', { className: 'pf-wfoot' }, [
-      el('span', { textContent: `0 véhicule · ${driverLabel}` }),
+      el('span', { textContent: `${vehicleLabel} · ${driverLabel}` }),
       el('span', { className: 'pf-spacer' }),
       el('span', { textContent: 'Vous pouvez tout faire plus tard.' }),
     ]),
@@ -85,31 +96,45 @@ export function renderAccueilGestionnaireDesktop(container, ctx) {
     if (signal?.aborted) {
       return;
     }
-    listEquipe().then((data) => {
+    Promise.all([
+      listVehicules().catch(() => ({ compteurs: { tous: 0 } })),
+      listEquipe().catch(() => ({ utilisateurs: [] })),
+    ]).then(([vehData, eqData]) => {
       if (signal?.aborted || !container.isConnected) {
         return;
       }
-      const users = Array.isArray(data?.utilisateurs) ? data.utilisateurs : [];
+      const vehiculesCount = Number(vehData?.compteurs?.tous ?? (Array.isArray(vehData?.vehicules) ? vehData.vehicules.length : 0));
+      const users = Array.isArray(eqData?.utilisateurs) ? eqData.utilisateurs : [];
       const conducteursCount = users.filter((u) => u.role === 'conducteur').length;
-      renderOnboardingDesktop(container, ctx, conducteursCount);
-    }).catch(() => {});
+      renderOnboardingDesktop(container, ctx, vehiculesCount, conducteursCount);
+    });
   };
 
-  renderOnboardingDesktop(container, ctx, 0);
+  renderOnboardingDesktop(container, ctx, 0, 0);
   refresh();
 
-  const onEquipeChanged = () => {
+  const onChanged = () => {
     if (signal?.aborted || !container.isConnected || isMobileViewport()) {
       return;
     }
     refresh();
   };
-  window.addEventListener('pf:equipe-changed', onEquipeChanged, signal ? { signal } : undefined);
+  window.addEventListener('pf:equipe-changed', onChanged, signal ? { signal } : undefined);
+  window.addEventListener('pf:vehicules-changed', onChanged, signal ? { signal } : undefined);
 }
 
-function renderOnboardingMobile(container, ctx, conducteursCount) {
+function renderOnboardingMobile(container, ctx, vehiculesCount, conducteursCount) {
   const { user, entreprise, navigate } = ctx;
+  const hasVehicle = vehiculesCount >= 1;
   const hasDriver = conducteursCount >= 1;
+
+  const step1Badge = hasVehicle
+    ? el('span', { className: 'pf-msn is-done', 'aria-label': 'Étape terminée' }, [iconCheck()])
+    : el('span', { className: 'pf-msn is-on', textContent: '1' });
+
+  const step1Action = hasVehicle
+    ? null
+    : el('button', { type: 'button', className: 'pf-mbtn', disabled: true, textContent: 'Ajouter un véhicule' });
 
   const step2Badge = hasDriver
     ? el('span', { className: 'pf-msn is-done', 'aria-label': 'Étape terminée' }, [iconCheck()])
@@ -124,12 +149,20 @@ function renderOnboardingMobile(container, ctx, conducteursCount) {
     })
     : el('button', {
       type: 'button',
-      className: 'pf-mbtn',
+      className: 'pf-mbtn is-secondary',
       textContent: 'Ajouter un conducteur',
       onClick: () => navigate('conducteurs', { openNewDriver: true }),
     });
 
-  const root = el('div', { className: 'pf-onboarding' }, [
+  const step1BodyChildren = [
+    el('b', { textContent: 'Ajoutez votre premier véhicule' }),
+    el('span', { className: 'pf-mrow-sub', textContent: 'Plaque, modèle, kilométrage.' }),
+  ];
+  if (step1Action) {
+    step1BodyChildren.push(step1Action);
+  }
+
+  const root = el('div', {}, [
     el('header', { className: 'pf-mh' }, [
       el('div', {}, [
         el('h2', { textContent: 'Bienvenue' }),
@@ -144,12 +177,8 @@ function renderOnboardingMobile(container, ctx, conducteursCount) {
     el('div', { className: 'pf-mgt', textContent: 'Pour démarrer' }),
     el('div', { className: 'pf-mgrp' }, [
       el('div', { className: 'pf-mstp' }, [
-        el('span', { className: 'pf-msn', textContent: '1' }),
-        el('span', { className: 'pf-mrow-body' }, [
-          el('b', { textContent: 'Ajoutez votre premier véhicule' }),
-          el('span', { className: 'pf-mrow-sub', textContent: 'Plaque, modèle, kilométrage.' }),
-          el('button', { type: 'button', className: 'pf-mbtn', disabled: true, textContent: 'Ajouter un véhicule' }),
-        ]),
+        step1Badge,
+        el('span', { className: 'pf-mrow-body' }, step1BodyChildren),
       ]),
       el('div', { className: 'pf-mstp' }, [
         step2Badge,
@@ -179,24 +208,29 @@ export function renderAccueilGestionnaireMobile(container, ctx) {
     if (signal?.aborted) {
       return;
     }
-    listEquipe().then((data) => {
+    Promise.all([
+      listVehicules().catch(() => ({ compteurs: { tous: 0 } })),
+      listEquipe().catch(() => ({ utilisateurs: [] })),
+    ]).then(([vehData, eqData]) => {
       if (signal?.aborted || !container.isConnected) {
         return;
       }
-      const users = Array.isArray(data?.utilisateurs) ? data.utilisateurs : [];
+      const vehiculesCount = Number(vehData?.compteurs?.tous ?? (Array.isArray(vehData?.vehicules) ? vehData.vehicules.length : 0));
+      const users = Array.isArray(eqData?.utilisateurs) ? eqData.utilisateurs : [];
       const conducteursCount = users.filter((u) => u.role === 'conducteur').length;
-      renderOnboardingMobile(container, ctx, conducteursCount);
-    }).catch(() => {});
+      renderOnboardingMobile(container, ctx, vehiculesCount, conducteursCount);
+    });
   };
 
-  renderOnboardingMobile(container, ctx, 0);
+  renderOnboardingMobile(container, ctx, 0, 0);
   refresh();
 
-  const onEquipeChanged = () => {
+  const onChanged = () => {
     if (signal?.aborted || !container.isConnected || !isMobileViewport()) {
       return;
     }
     refresh();
   };
-  window.addEventListener('pf:equipe-changed', onEquipeChanged, signal ? { signal } : undefined);
+  window.addEventListener('pf:equipe-changed', onChanged, signal ? { signal } : undefined);
+  window.addEventListener('pf:vehicules-changed', onChanged, signal ? { signal } : undefined);
 }
