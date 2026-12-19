@@ -143,6 +143,38 @@ async function executerScenario(viewport) {
     const apiInCache = cachedUrls.filter((u) => u.includes('/api/'));
     assert.equal(apiInCache.length, 0, `[${label}] aucune URL /api/ dans les caches (${apiInCache.join(', ')})`);
 
+    // Vérifier que les nouveaux modules de la phase 2 sont bien pré-cachés par le SW.
+    for (const mod of [
+      '/assets/js/screens/vehicules.js',
+      '/assets/js/documents-ui.js',
+      '/assets/js/breakpoints.js',
+      '/assets/js/temp-password-sheet.js',
+    ]) {
+      assert.ok(
+        cachedUrls.some((u) => u.includes(mod)),
+        `[${label}] module ${mod} présent dans le cache du service worker`
+      );
+    }
+
+    // Ouvrir un document via fetch(/api/index.php?action=documents.download...) ne doit rien mettre en cache.
+    await page.evaluate(async () => {
+      await fetch('/api/index.php?action=documents.download&id=00000000-0000-4000-8000-000000000000', {
+        method: 'GET',
+        headers: { 'X-Requested-With': 'PrimeFleet' },
+      }).catch(() => {});
+    });
+    const cachedAfterDoc = await page.evaluate(async () => {
+      const names = await caches.keys();
+      const urls = [];
+      for (const name of names) {
+        const cache = await caches.open(name);
+        const reqs = await cache.keys();
+        for (const r of reqs) urls.push(r.url);
+      }
+      return urls.filter((u) => u.includes('/api/'));
+    });
+    assert.equal(cachedAfterDoc.length, 0, `[${label}] aucune URL /api/ en cache après ouverture de document`);
+
     // Vérifier création d'un conducteur + connexion conducteur (accueil sans véhicule).
     await page.locator(isMobile ? `${prefix} button:has-text("Ajouter un conducteur")` : `${prefix} button:has-text("＋ Ajouter un conducteur")`).click();
     const drvEmail = `pwa.drv.${unique}@pftest.local`;
@@ -251,7 +283,7 @@ test('Mobile 390x844 : feuille mot de passe stable et aucun écouteur empilé', 
       await page.waitForSelector('.pf-mobile h2:has-text("Bienvenue")', { timeout: 8000 });
       await page.locator('.pf-mdock button[aria-label="Conducteurs"]').click();
       await page.waitForSelector('.pf-mobile h2:has-text("Conducteurs")', { timeout: 8000 });
-      await page.waitForSelector('.pf-mobile :text("Marc Un")', { timeout: 8000 });
+      await page.waitForSelector('.pf-mobile :text("Marc U.")', { timeout: 8000 });
     }
 
     // 3. Compter les requêtes equipe.list déclenchées lors de la création d'un 2e conducteur.
