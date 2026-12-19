@@ -93,11 +93,30 @@ const infoLigne = (titre, sous) => el('div', { className: 'pf-rg-row' }, [
   el('div', { className: 'pf-rg-txt' }, [el('b', { textContent: titre }), el('span', { textContent: sous })]),
 ]);
 
+function ligneConfidentialite(conf) {
+  if (!conf || conf.mode !== 'externe' || !Array.isArray(conf.servicesExternes) || conf.servicesExternes.length === 0) {
+    return infoLigne(
+      'Lue sur nos serveurs, en France',
+      'Par une IA open source installée chez nous. Vos factures ne sont envoyées à aucun service extérieur et ne servent à entraîner aucune IA.'
+    );
+  }
+  const liste = conf.servicesExternes.join(', ');
+  const secours = conf.ollamaSecours ? ' (et notre serveur en dernier recours)' : '';
+  const fin = conf.sansEntrainement
+    ? 'Ces services n’entraînent pas leurs modèles sur vos factures selon leurs conditions.'
+    : 'Certains de ces services gratuits peuvent conserver ou réutiliser les données selon leurs conditions.';
+
+  return infoLigne(
+    'Lue par des services d’IA gratuits',
+    `Services autorisés : ${liste}${secours}. ${fin}`
+  );
+}
+
 export function renderSectionLecture(host, { signal }) {
   host.replaceChildren(el('p', { className: 'pf-rg-note', textContent: 'Chargement…' }));
   const feedback = el('div', { className: 'pf-feedback', role: 'status' });
 
-  getLecture().then(({ lecture }) => {
+  getLecture().then(({ lecture, confidentialite }) => {
     if (signal?.aborted || !host.isConnected) {
       return;
     }
@@ -140,7 +159,7 @@ export function renderSectionLecture(host, { signal }) {
       ]),
       el('div', { className: 'pf-rg-title', textContent: 'Confidentialité' }),
       el('div', { className: 'pf-rg-group' }, [
-        infoLigne('Lue sur nos serveurs, en France', 'Par une IA open source installée chez nous. Vos factures ne sont envoyées à aucun service extérieur et ne servent à entraîner aucune IA.'),
+        ligneConfidentialite(confidentialite),
         infoLigne('Photos conservées', 'Tant que la dépense existe. La localisation est retirée des photos.'),
       ]),
       el('div', { className: 'pf-rg-title', textContent: 'Formats' }),

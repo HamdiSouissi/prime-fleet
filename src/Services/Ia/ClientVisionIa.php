@@ -65,6 +65,36 @@ final class ClientVisionIa
     }
 
     /**
+     * Résumé de confidentialité des services d'IA réellement utilisables (aucune clé exposée).
+     *
+     * @return array{mode: string, servicesExternes: list<string>, ollamaSecours: bool, sansEntrainement: bool}
+     */
+    public function resumeConfidentialite(): array
+    {
+        $externes = [];
+        $ollamaSecours = false;
+        $sansEntrainement = true;
+
+        foreach ($this->fournisseursUtilisables() as $f) {
+            if ($f['type'] === 'ollama') {
+                $ollamaSecours = true;
+                continue;
+            }
+            $externes[] = $f['nom'];
+            if ((CatalogueIa::FOURNISSEURS[$f['id']]['entraine'] ?? true) === true) {
+                $sansEntrainement = false;
+            }
+        }
+
+        return [
+            'mode' => $externes === [] ? 'local' : 'externe',
+            'servicesExternes' => $externes,
+            'ollamaSecours' => $ollamaSecours,
+            'sansEntrainement' => $sansEntrainement,
+        ];
+    }
+
+    /**
      * État lisible de chaque fournisseur connu (commande scripts/ia-fournisseurs.php).
      *
      * @return list<array{id: string, nom: string, rang: ?int, autorise: bool, entraine: bool, probleme: ?string, modeles: list<string>, note: string}>

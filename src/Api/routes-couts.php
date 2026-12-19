@@ -12,6 +12,7 @@ use PrimeFleet\Repositories\UtilisateursRepository;
 use PrimeFleet\Repositories\VehiculesRepository;
 use PrimeFleet\Security\Validator;
 use PrimeFleet\Services\DocumentStorageService;
+use PrimeFleet\Services\Ia\ClientVisionIa;
 use PrimeFleet\Services\LectureFactureService;
 use PrimeFleet\Support\Database;
 use PrimeFleet\Support\PdfSimple;
@@ -644,8 +645,12 @@ $router->register('categories.save', static function (Request $request) use (&$s
 $router->register('lecture.get', static function (Request $request) use (&$sessionCourante): void {
     $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
     $pdo = Database::get(Config::all());
+    $ia = is_array(Config::get('ia')) ? Config::get('ia') : [];
 
-    Response::success(['lecture' => (new DepensesRepository($pdo, $entrepriseId))->reglagesLecture()]);
+    Response::success([
+        'lecture' => (new DepensesRepository($pdo, $entrepriseId))->reglagesLecture(),
+        'confidentialite' => (new ClientVisionIa($pdo, $ia))->resumeConfidentialite(),
+    ]);
 }, ['GET']);
 
 $router->register('lecture.save', static function (Request $request) use (&$sessionCourante): void {
