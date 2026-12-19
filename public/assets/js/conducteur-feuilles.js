@@ -357,8 +357,36 @@ export function openPleinSheet({ vehicule, mobile = false, onSaved }) {
   const montantInput = el('input', { type: 'text', inputMode: 'decimal', className: 'pf-inp', placeholder: '94,92' });
   const kmInput = el('input', { type: 'number', min: '0', max: '5000000', className: 'pf-inp', placeholder: String(dernierKm) });
   const stationInput = el('input', { type: 'text', maxLength: '120', className: 'pf-inp', placeholder: 'Total Énergies, Bobigny' });
-  const dateInput = el('input', { type: 'datetime-local', className: 'pf-inp', value: nowLocalInput() });
-  const consoNote = el('span', { className: 'pf-mut2', textContent: '' });
+  const dateInput = el('input', { type: 'datetime-local', className: 'pf-inp pf-c5-date-native', value: nowLocalInput(), hidden: true });
+  const formatDatePlein = (isoLocal) => {
+    if (!isoLocal) return 'Aujourd’hui';
+    const [dPart, tPart] = String(isoLocal).split('T');
+    const today = new Date().toISOString().slice(0, 10);
+    const hier = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    const h = (tPart || '').slice(0, 5);
+    if (dPart === today) return `Aujourd’hui, ${h}`;
+    if (dPart === hier) return `Hier, ${h}`;
+    const [y, m, d] = dPart.split('-');
+    return `${d}/${m}/${y}, ${h}`;
+  };
+  const datePleinText = el('span', { textContent: formatDatePlein(dateInput.value) });
+  const datePleinBtn = el('button', {
+    type: 'button',
+    className: 'pf-c5-date-btn',
+    onClick: () => {
+      if (typeof dateInput.showPicker === 'function') {
+        dateInput.hidden = false;
+        try { dateInput.showPicker(); } catch { dateInput.focus(); }
+      } else {
+        dateInput.hidden = !dateInput.hidden;
+        if (!dateInput.hidden) dateInput.focus();
+      }
+    },
+  }, [datePleinText, el('span', { className: 'pf-c5-date-chev', textContent: '⌄' })]);
+  dateInput.addEventListener('change', () => { datePleinText.textContent = formatDatePlein(dateInput.value); dateInput.hidden = true; });
+  dateInput.addEventListener('blur', () => { dateInput.hidden = true; });
+
+  const consoNote = el('span', { className: 'pf-mut2', textContent: 'Consommation calculée avec le compteur' });
 
   const majConso = () => {
     const l = Number(litresInput.value.replace(',', '.'));
@@ -370,7 +398,7 @@ export function openPleinSheet({ vehicule, mobile = false, onSaved }) {
         return;
       }
     }
-    consoNote.textContent = '';
+    consoNote.textContent = 'Consommation calculée avec le compteur';
   };
   litresInput.addEventListener('input', majConso);
   kmInput.addEventListener('input', majConso);
@@ -463,12 +491,12 @@ export function openPleinSheet({ vehicule, mobile = false, onSaved }) {
     el('div', { className: 'pf-f2' }, [
       el('div', { className: 'pf-fld' }, [
         el('label', { textContent: 'Compteur' }),
-        kmInput,
+        el('div', { className: 'pf-c5-km-inp' }, [kmInput, el('span', { textContent: 'km' })]),
         el('small', { className: 'pf-hlp', textContent: `Dernière saisie : ${formatNumber(dernierKm)} km` }),
       ]),
       el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Station' }), stationInput]),
     ]),
-    el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Date' }), dateInput]),
+    el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Date' }), datePleinBtn, dateInput]),
     el('div', { className: 'pf-fld' }, [
       el('label', { textContent: 'Facture (facultatif)' }),
       el('div', { className: 'pf-drop2' }, [
@@ -478,7 +506,7 @@ export function openPleinSheet({ vehicule, mobile = false, onSaved }) {
       ]),
     ]),
     feedback,
-    el('div', { className: 'pf-shf2' }, [consoNote, btnCancel, btnSave]),
+    el('div', { className: 'pf-shf2' }, [consoNote, el('span', { className: 'pf-sp' }), btnCancel, btnSave]),
   ]);
 
   const { fermer } = mountOverlay(sheet, { mobile });
