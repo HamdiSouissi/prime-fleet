@@ -2,14 +2,20 @@
 
 import { fetchMe, logout, setCsrf } from './api.js';
 import { el, formatMenuClock, setLocale } from './format.js';
-import { iconLogo, iconMiniLogo, iconSearch, iconSettings, iconUsers } from './icons.js';
+import { iconLogo, iconMiniLogo, iconSearch, iconSettings, iconUsers, iconVehicle } from './icons.js';
 import { createWindowManager } from './window-manager.js';
 import { initPwa } from './pwa.js';
 import { renderAuthScreen, renderPasswordRequiredScreen } from './screens/auth.js';
 import { renderAccueilGestionnaireDesktop, renderAccueilGestionnaireMobile } from './screens/accueil-gestionnaire.js';
 import { renderConducteursDesktop, renderConducteursMobile } from './screens/conducteurs.js';
+import { renderVehiculesDesktop, renderVehiculesMobile } from './screens/vehicules.js';
 import { renderReglagesDesktop, renderReglagesMobile } from './screens/reglages.js';
-import { renderAccueilConducteurDesktop, renderAccueilConducteurMobile } from './screens/accueil-conducteur.js';
+import {
+  renderAccueilConducteurDesktop,
+  renderAccueilConducteurMobile,
+  renderMesDocumentsDesktop,
+  renderMonVehiculeMobile,
+} from './screens/accueil-conducteur.js';
 
 const appRoot = document.getElementById('app');
 const state = {
@@ -86,6 +92,16 @@ function buildAppDefs(isManager, ctx) {
         renderMobile: (body, navCtx) => renderAccueilGestionnaireMobile(body, { ...ctx, ...navCtx }),
       },
       {
+        id: 'vehicules',
+        title: 'Véhicules',
+        dockClass: 'pf-icon-grad-vehicles',
+        icon: iconVehicle,
+        frameless: true,
+        defaultBounds: { left: 40, top: 20, width: 1360, height: 740 },
+        renderDesktop: (body, winCtx) => renderVehiculesDesktop(body, { ...ctx, ...winCtx }),
+        renderMobile: (body, navCtx) => renderVehiculesMobile(body, { ...ctx, ...navCtx }),
+      },
+      {
         id: 'conducteurs',
         title: 'Conducteurs',
         dockClass: 'pf-icon-grad-drivers',
@@ -101,6 +117,7 @@ function buildAppDefs(isManager, ctx) {
         dockClass: 'pf-icon-grad-settings',
         icon: iconSettings,
         frameless: true,
+        dockSeparatorBefore: true,
         defaultBounds: { left: 200, top: 26, width: 920, height: 560 },
         renderDesktop: (body, winCtx) => renderReglagesDesktop(body, { ...ctx, ...winCtx }),
         renderMobile: (body, navCtx) => renderReglagesMobile(body, { ...ctx, ...navCtx }),
@@ -119,11 +136,29 @@ function buildAppDefs(isManager, ctx) {
       renderMobile: (body, navCtx) => renderAccueilConducteurMobile(body, { ...ctx, ...navCtx }),
     },
     {
+      id: 'mon-vehicule',
+      title: 'Mon véhicule',
+      dockClass: 'pf-icon-grad-vehicles',
+      icon: iconVehicle,
+      defaultBounds: { left: 70, top: 40, width: 760, height: 560 },
+      renderDesktop: (body, winCtx) => renderAccueilConducteurDesktop(body, { ...ctx, ...winCtx }),
+      renderMobile: (body, navCtx) => renderMonVehiculeMobile(body, { ...ctx, ...navCtx }),
+    },
+    {
+      id: 'mes-documents',
+      title: 'Mes documents',
+      hideInDock: true,
+      defaultBounds: { left: 860, top: 40, width: 380, height: 280 },
+      renderDesktop: (body, winCtx) => renderMesDocumentsDesktop(body, { ...ctx, ...winCtx }),
+      renderMobile: (body, navCtx) => renderMonVehiculeMobile(body, { ...ctx, ...navCtx }),
+    },
+    {
       id: 'reglages',
       title: 'Réglages',
       dockClass: 'pf-icon-grad-settings',
       icon: iconSettings,
       frameless: true,
+      dockSeparatorBefore: true,
       defaultBounds: { left: 200, top: 40, width: 820, height: 420 },
       renderDesktop: (body, winCtx) => renderReglagesDesktop(body, { ...ctx, ...winCtx }),
       renderMobile: (body, navCtx) => renderReglagesMobile(body, { ...ctx, ...navCtx }),
@@ -157,6 +192,7 @@ function mountShell() {
     onEntrepriseUpdated,
     onLogout: handleLogout,
     openNewDriver: false,
+    openNewVehicle: false,
   };
 
   const appDefs = buildAppDefs(isManager, ctx);
@@ -183,10 +219,17 @@ function mountShell() {
         wm.close(id);
       }
     }
+    if (opts.openNewVehicle) {
+      ctx.openNewVehicle = true;
+      if (wm.isOpen(id)) {
+        wm.close(id);
+      }
+    }
     try {
       wm.open(id);
     } finally {
       ctx.openNewDriver = false;
+      ctx.openNewVehicle = false;
     }
   }
 
@@ -198,6 +241,14 @@ function mountShell() {
       defaultBounds: def.defaultBounds,
       render: (body, winCtx) => def.renderDesktop(body, { ...winCtx, openApp: openAppWithOpts }),
     });
+
+    if (def.hideInDock) {
+      continue;
+    }
+
+    if (def.dockSeparatorBefore) {
+      dockEl.appendChild(el('div', { className: 'pf-dock-sep', 'aria-hidden': 'true' }));
+    }
 
     const dockBtn = el('button', {
       type: 'button',
@@ -283,7 +334,7 @@ function mountShell() {
         'sep',
         { label: 'Déconnexion', action: doLogout },
       ]),
-      el('button', { type: 'button', className: 'pf-mb-item', disabled: true, textContent: 'Véhicules' }),
+      el('button', { type: 'button', className: 'pf-mb-item', textContent: 'Véhicules', onClick: () => wm.open('vehicules') }),
       el('button', { type: 'button', className: 'pf-mb-item', textContent: 'Conducteurs', onClick: () => wm.open('conducteurs') }),
       el('button', { type: 'button', className: 'pf-mb-item', disabled: true, textContent: 'Échéances' }),
       el('button', { type: 'button', className: 'pf-mb-item', disabled: true, textContent: 'Coûts' }),
@@ -302,7 +353,7 @@ function mountShell() {
         'sep',
         { label: 'Déconnexion', action: doLogout },
       ]),
-      el('button', { type: 'button', className: 'pf-mb-item', disabled: true, textContent: 'Mon véhicule' }),
+      el('button', { type: 'button', className: 'pf-mb-item', textContent: 'Mon véhicule', onClick: () => wm.open('mon-vehicule') }),
       el('button', { type: 'button', className: 'pf-mb-item', disabled: true, textContent: 'Saisir' }),
       makeMenu('Aide', [
         { label: 'Prime Fleet', action: () => wm.open('accueil') },
@@ -349,10 +400,14 @@ function mountShell() {
       navigate: navigateMobile,
       signal: mobileController.signal,
       openNewDriver: Boolean(opts.openNewDriver),
+      openNewVehicle: Boolean(opts.openNewVehicle),
     });
   }
 
   for (const def of appDefs) {
+    if (def.hideInDock) {
+      continue;
+    }
     const mBtn = el('button', {
       type: 'button',
       className: `pf-mapp ${def.dockClass}`,

@@ -1,39 +1,111 @@
-// Écrans 3 / P5 / P7 / P8 (desktop) et M4 / M5 / PM5 / PM7 / PM8 (mobile) : Conducteurs.
+// Écrans Conducteurs (phase 2, versions réduites validées) :
+// Desktop : P5 (vide), P7 (nouveau), P8 (mot de passe temp global), Q11 (fiche réduite 4 onglets),
+//           Q12 (modifier + permis/qualifications), affecter un véhicule, documents.
+// Mobile  : PM5 (vide), PM7 (nouveau), PM8 (mot de passe temp global), M4 (liste),
+//           QM10 (fiche réduite), QM11 (modifier), QM9 (affecter véhicule), documents.
 
 import {
+  assignAffectation,
   createMembre,
+  deleteQualification,
   disableMembre,
   enableMembre,
+  historyAffectations,
+  listDocuments,
   listEquipe,
   listVehicules,
   resetMembrePassword,
+  saveQualification,
+  updateMembre,
 } from '../api.js';
-import { el, formatShortDateTime, initiales, roleLabel } from '../format.js';
-import { showGlobalTempPasswordSheet } from '../temp-password-sheet.js';
+import { openAddDocumentSheet, openDocumentPreviewSheet } from '../documents-ui.js';
 import {
-  iconCheck,
+  buildPlaque,
+  documentBadge,
+  el,
+  formatAffectationRange,
+  formatDayMonth,
+  formatFileSize,
+  formatMonthYear,
+  formatShortDate,
+  formatYear,
+  initiales,
+  permisShortLabel,
+  qualificationLabel,
+  roleLabel,
+  shortDriverName,
+  todayIso,
+} from '../format.js';
+import {
   iconChevronLeft,
   iconChevronRight,
+  iconClose,
+  iconDocument,
+  iconPencil,
+  iconPhone,
   iconPlus,
   iconSearch,
   iconTeamEmpty,
+  iconUsers,
+  iconVehicle,
 } from '../icons.js';
+import { showGlobalTempPasswordSheet } from '../temp-password-sheet.js';
+
+const PERMIS_TYPES = ['permis_B', 'permis_C', 'permis_CE', 'permis_D'];
+const OTHER_QUAL_TYPES = [
+  { value: 'visite_medicale', label: 'Visite médicale' },
+  { value: 'fco', label: 'FCO (formation continue)' },
+  { value: 'carte_conducteur', label: 'Carte conducteur' },
+  { value: 'adr', label: 'ADR' },
+  { value: 'caces', label: 'CACES' },
+];
 
 function avatarColorClass(index) {
   return `pf-av-${index % 7}`;
 }
 
+function driverPermisCodes(user) {
+  return (Array.isArray(user.qualifications) ? user.qualifications : [])
+    .map((q) => permisShortLabel(q.type))
+    .filter(Boolean);
+}
+
+function hasQualType(user, type) {
+  return (Array.isArray(user.qualifications) ? user.qualifications : []).some((q) => q.type === type);
+}
+
 function filtrer(users, filtre, recherche) {
   const q = recherche.trim().toLowerCase();
   return users.filter((u) => {
-    if (filtre === 'actifs' && !u.actif) return false;
+    if (filtre === 'actifs' && (!u.actif || u.disponibilite === 'conge')) return false;
+    if (filtre === 'conge' && (!u.actif || u.disponibilite !== 'conge')) return false;
+    if (filtre === 'sans_vehicule' && (!u.actif || u.vehiculeActuel)) return false;
     if (filtre === 'desactives' && u.actif) return false;
+    if (filtre === 'permis_B' && !hasQualType(u, 'permis_B')) return false;
+    if (filtre === 'permis_C' && !hasQualType(u, 'permis_C')) return false;
+    if (filtre === 'permis_CE' && !hasQualType(u, 'permis_CE')) return false;
     if (q !== '') {
-      const haystack = `${u.prenom} ${u.nom} ${u.email} ${u.role}`.toLowerCase();
+      const veh = u.vehiculeActuel ? `${u.vehiculeActuel.marque} ${u.vehiculeActuel.modele} ${u.vehiculeActuel.plaque}` : '';
+      const permis = driverPermisCodes(u).join(' ');
+      const haystack = `${u.prenom} ${u.nom} ${u.email} ${u.role} ${veh} ${permis}`.toLowerCase();
       if (!haystack.includes(q)) return false;
     }
     return true;
   });
+}
+
+function qualDateText(q) {
+  if (!q.dateExpiration) {
+    return 'Valide';
+  }
+  if (q.type.startsWith('permis_')) {
+    return `valide jusqu’en ${formatYear(q.dateExpiration)}`;
+  }
+  return formatMonthYear(q.dateExpiration);
+}
+
+function emitEquipeChanged() {
+  window.dispatchEvent(new CustomEvent('pf:equipe-changed'));
 }
 
 export function renderConducteursDesktop(container, ctx) {
@@ -43,49 +115,86 @@ export function renderConducteursDesktop(container, ctx) {
   let filtre = 'tous';
   let recherche = '';
   let selectedId = null;
+  let activeTab = 'apercu';
+  let driverDocs = [];
+  let driverAffs = [];
   let feedbackMsg = '';
-  let feedbackType = '';
+  let feedbackType = 'is-ok';
   let sheetOverlay = null;
+  let pendingOpenNew = Boolean(ctx.openNewDriver);
 
   const sideEl = el('aside', { className: 'pf-side' });
-  const listEl = el('div', { className: 'pf-vl' });
-  const midTitleEl = el('h4', { textContent: 'Tous les conducteurs' });
+  const midEl = el('div', { className: 'pf-mid' });
   const detEl = el('div', { className: 'pf-det' });
-
-  const searchInput = el('input', {
-    type: 'search',
-    placeholder: 'Nom, prénom, e-mail',
-    'aria-label': 'Rechercher un conducteur',
-    onInput: (event) => {
-      recherche = event.target.value;
-      renderList();
-    },
-  });
-
-  const addTopBtn = el('button', {
-    type: 'button',
-    className: 'pf-btn is-small',
-    textContent: '＋ Conducteur',
-    onClick: () => openNewDriverSheet(),
-  });
-
-  const finder = el('div', { className: 'pf-finder' }, [
-    sideEl,
-    el('div', { className: 'pf-mid' }, [
-      el('div', { className: 'pf-mt' }, [midTitleEl, addTopBtn]),
-      el('div', { className: 'pf-srch' }, [iconSearch(), searchInput]),
-      listEl,
-    ]),
-    detEl,
-  ]);
+  const finderEl = el('div', { className: 'pf-finder' }, [sideEl, midEl, detEl]);
 
   container.textContent = '';
-  container.appendChild(finder);
+  container.appendChild(finderEl);
 
   function closeSheet() {
     if (sheetOverlay) {
       sheetOverlay.remove();
       sheetOverlay = null;
+    }
+  }
+
+  async function loadDriverExtras(userId) {
+    if (!userId) {
+      driverDocs = [];
+      driverAffs = [];
+      renderDetail();
+      return;
+    }
+    try {
+      const [docsRes, affsRes] = await Promise.all([
+        listDocuments('conducteur', userId).catch(() => ({ documents: [] })),
+        historyAffectations({ conducteur_id: userId }).catch(() => ({ affectations: [] })),
+      ]);
+      if (signal?.aborted || selectedId !== userId) {
+        return;
+      }
+      driverDocs = Array.isArray(docsRes?.documents) ? docsRes.documents : [];
+      driverAffs = Array.isArray(affsRes?.affectations) ? affsRes.affectations : [];
+      renderDetail();
+    } catch {
+      if (!signal?.aborted) {
+        renderDetail();
+      }
+    }
+  }
+
+  async function load() {
+    try {
+      const data = await listEquipe();
+      if (signal?.aborted || !container.isConnected) {
+        return;
+      }
+      allUsers = Array.isArray(data?.utilisateurs) ? data.utilisateurs : [];
+      const visible = filtrer(allUsers, filtre, recherche);
+      if (selectedId !== null && !visible.some((u) => u.id === selectedId)) {
+        selectedId = visible[0]?.id ?? null;
+      } else if (selectedId === null && visible.length > 0) {
+        selectedId = visible[0].id;
+      }
+      renderSidebar();
+      renderList();
+      if (selectedId !== null) {
+        await loadDriverExtras(selectedId);
+      } else {
+        driverDocs = [];
+        driverAffs = [];
+        renderDetail();
+      }
+      if (pendingOpenNew) {
+        pendingOpenNew = false;
+        openNewDriverSheet();
+      }
+    } catch {
+      if (!signal?.aborted) {
+        renderSidebar();
+        renderList();
+        renderDetail();
+      }
     }
   }
 
@@ -98,18 +207,16 @@ export function renderConducteursDesktop(container, ctx) {
     const vehicleSelect = el('select', { id: 'pf-nd-vehicle', className: 'pf-inp is-lg' }, [
       el('option', { value: '', textContent: 'Aucun pour l’instant' }),
     ]);
+
     listVehicules({ filtre: 'sans_conducteur' }).then((data) => {
       if (signal?.aborted || !vehicleSelect.isConnected) {
         return;
       }
-      const list = Array.isArray(data?.vehicules) ? data.vehicules : [];
-      for (const v of list) {
-        vehicleSelect.appendChild(el('option', {
-          value: v.id,
-          textContent: `${v.marque} ${v.modele} · ${v.plaque}`,
-        }));
+      for (const v of (Array.isArray(data?.vehicules) ? data.vehicules : [])) {
+        vehicleSelect.appendChild(el('option', { value: v.id, textContent: `${v.marque} ${v.modele} · ${v.plaque}` }));
       }
     }).catch(() => {});
+
     const errEl = el('div', { className: 'pf-auth-error', role: 'alert', hidden: true });
     const submitBtn = el('button', { type: 'submit', className: 'pf-btn', textContent: 'Créer le conducteur' });
 
@@ -130,8 +237,8 @@ export function renderConducteursDesktop(container, ctx) {
             payload.vehicule_id = vehicleSelect.value;
           }
           const data = await createMembre(payload);
-          window.dispatchEvent(new CustomEvent('pf:equipe-changed'));
-          // Afficher immédiatement la feuille globale même si l'utilisateur a changé d'écran.
+          emitEquipeChanged();
+          window.dispatchEvent(new CustomEvent('pf:vehicules-changed'));
           showGlobalTempPasswordSheet({
             isReset: false,
             prenom: data.utilisateur.prenom,
@@ -164,10 +271,7 @@ export function renderConducteursDesktop(container, ctx) {
         el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-nd-email', textContent: 'Adresse e-mail' }), emailInput]),
         el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-nd-phone', textContent: 'Téléphone (facultatif)' }), phoneInput]),
       ]),
-      el('div', { className: 'pf-fld' }, [
-        el('label', { for: 'pf-nd-vehicle', textContent: 'Véhicule affecté (facultatif)' }),
-        vehicleSelect,
-      ]),
+      el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-nd-vehicle', textContent: 'Véhicule affecté (facultatif)' }), vehicleSelect]),
       el('p', { className: 'pf-hlp', textContent: 'Un mot de passe temporaire sera créé. Vous le verrez une seule fois, à l’étape suivante.' }),
       errEl,
       el('div', { className: 'pf-shf' }, [
@@ -182,9 +286,323 @@ export function renderConducteursDesktop(container, ctx) {
         form,
       ]),
     ]);
-
     container.appendChild(sheetOverlay);
     firstInput.focus();
+  }
+
+  function openAssignVehicleSheet(user) {
+    closeSheet();
+    const vehSelect = el('select', { id: 'pf-av-veh', className: 'pf-inp is-lg', required: true });
+    const dateInput = el('input', { id: 'pf-av-date', type: 'date', className: 'pf-inp is-lg', required: true, value: todayIso() });
+    const errEl = el('div', { className: 'pf-auth-error', role: 'alert', hidden: true });
+    const submitBtn = el('button', { type: 'submit', className: 'pf-btn', textContent: 'Affecter le véhicule' });
+
+    listVehicules().then((data) => {
+      if (signal?.aborted || !vehSelect.isConnected) {
+        return;
+      }
+      const list = (Array.isArray(data?.vehicules) ? data.vehicules : [])
+        .filter((v) => !user.vehiculeActuel || v.id !== user.vehiculeActuel.id);
+      for (const v of list) {
+        const sub = v.conducteur ? ` (actuellement ${shortDriverName(v.conducteur.prenom, v.conducteur.nom)})` : '';
+        vehSelect.appendChild(el('option', { value: v.id, textContent: `${v.marque} ${v.modele} · ${v.plaque}${sub}` }));
+      }
+    }).catch(() => {});
+
+    const form = el('form', {
+      onSubmit: async (event) => {
+        event.preventDefault();
+        if (!vehSelect.value) {
+          return;
+        }
+        errEl.hidden = true;
+        submitBtn.disabled = true;
+        try {
+          await assignAffectation({ vehicule_id: vehSelect.value, conducteur_id: user.id, debut: dateInput.value });
+          closeSheet();
+          emitEquipeChanged();
+          window.dispatchEvent(new CustomEvent('pf:vehicules-changed'));
+          await load();
+        } catch (err) {
+          errEl.textContent = err.message || 'Impossible d’affecter ce véhicule.';
+          errEl.hidden = false;
+        } finally {
+          submitBtn.disabled = false;
+        }
+      },
+    }, [
+      el('div', { className: 'pf-f2' }, [
+        el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-av-veh', textContent: 'Véhicule' }), vehSelect]),
+        el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-av-date', textContent: 'À partir du' }), dateInput]),
+      ]),
+      el('p', { className: 'pf-hlp', textContent: 'L’affectation précédente du conducteur et du véhicule sera clôturée la veille.' }),
+      errEl,
+      el('div', { className: 'pf-shf' }, [
+        el('button', { type: 'button', className: 'pf-btn is-secondary', textContent: 'Annuler', onClick: closeSheet }),
+        submitBtn,
+      ]),
+    ]);
+
+    sheetOverlay = el('div', { className: 'pf-sheet-backdrop', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Affecter un véhicule' }, [
+      el('div', { className: 'pf-sheet' }, [
+        el('div', { className: 'pf-shh' }, [el('h4', { textContent: `Affecter un véhicule à ${user.prenom}` })]),
+        form,
+      ]),
+    ]);
+    container.appendChild(sheetOverlay);
+  }
+
+  function openEditDriverSheet(user) {
+    closeSheet();
+    const isSelf = user.id === currentUserId;
+    const firstInput = el('input', { id: 'pf-ed-first', type: 'text', className: 'pf-inp is-lg', maxLength: '80', required: true, value: user.prenom });
+    const lastInput = el('input', { id: 'pf-ed-last', type: 'text', className: 'pf-inp is-lg', maxLength: '80', required: true, value: user.nom });
+    const emailInput = el('input', { id: 'pf-ed-email', type: 'email', className: 'pf-inp is-lg', value: user.email, disabled: true });
+    const phoneInput = el('input', { id: 'pf-ed-phone', type: 'tel', className: 'pf-inp is-lg', maxLength: '30', value: user.telephone || '' });
+    let dispo = user.disponibilite === 'conge' ? 'conge' : 'active';
+    let localQuals = Array.isArray(user.qualifications) ? [...user.qualifications] : [];
+
+    const dispoSeg = el('div', { className: 'pf-seg' }, [
+      { value: 'active', label: 'Actif' },
+      { value: 'conge', label: 'En congé' },
+    ].map((opt) => el('button', {
+      type: 'button',
+      className: dispo === opt.value ? 'is-active' : '',
+      textContent: opt.label,
+      onClick: (event) => {
+        dispo = opt.value;
+        for (const b of event.currentTarget.parentElement.querySelectorAll('button')) {
+          b.classList.remove('is-active');
+        }
+        event.currentTarget.classList.add('is-active');
+      },
+    })));
+
+    const permisChipsBox = el('div', { className: 'pf-pchips' });
+    const qualsListBox = el('div', { className: 'pf-hist-box' });
+    const addQualRow = el('div', { className: 'pf-f3', style: 'margin-top:8px', hidden: true });
+    const errEl = el('div', { className: 'pf-auth-error', role: 'alert', hidden: true });
+
+    const newQualType = el('select', { className: 'pf-inp is-lg' },
+      OTHER_QUAL_TYPES.map((t) => el('option', { value: t.value, textContent: t.label }))
+    );
+    const newQualExp = el('input', { type: 'date', className: 'pf-inp is-lg' });
+    const addQualBtn = el('button', {
+      type: 'button',
+      className: 'pf-btn is-small',
+      textContent: 'Ajouter',
+      onClick: async () => {
+        errEl.hidden = true;
+        try {
+          await saveQualification({
+            conducteur_id: user.id,
+            type: newQualType.value,
+            date_expiration: newQualExp.value || null,
+          });
+          const refreshed = await listEquipe();
+          const u = (refreshed?.utilisateurs || []).find((x) => x.id === user.id);
+          localQuals = u?.qualifications ?? localQuals;
+          addQualRow.hidden = true;
+          renderQualsEditor();
+          emitEquipeChanged();
+        } catch (err) {
+          errEl.textContent = err.message || 'Impossible d’enregistrer la qualification.';
+          errEl.hidden = false;
+        }
+      },
+    });
+    addQualRow.appendChild(newQualType);
+    addQualRow.appendChild(newQualExp);
+    addQualRow.appendChild(addQualBtn);
+
+    function renderQualsEditor() {
+      permisChipsBox.textContent = '';
+      for (const pType of PERMIS_TYPES) {
+        const existing = localQuals.find((q) => q.type === pType);
+        permisChipsBox.appendChild(el('button', {
+          type: 'button',
+          className: `pf-pchip${existing ? ' is-active' : ''}`,
+          textContent: permisShortLabel(pType),
+          onClick: async () => {
+            errEl.hidden = true;
+            try {
+              if (existing) {
+                await deleteQualification(existing.id);
+                localQuals = localQuals.filter((q) => q.id !== existing.id);
+              } else {
+                const res = await saveQualification({ conducteur_id: user.id, type: pType });
+                if (res?.qualification) {
+                  localQuals.push(res.qualification);
+                }
+              }
+              renderQualsEditor();
+              emitEquipeChanged();
+            } catch (err) {
+              errEl.textContent = err.message || 'Impossible de modifier ce permis.';
+              errEl.hidden = false;
+            }
+          },
+        }));
+      }
+
+      const others = localQuals.filter((q) => !q.type.startsWith('permis_'));
+      qualsListBox.textContent = '';
+      for (const q of others) {
+        qualsListBox.appendChild(el('div', { className: 'pf-ln' }, [
+          el('span', { textContent: qualificationLabel(q.type) }),
+          el('span', { className: 'pf-qe' }, [
+            el('span', { className: 'pf-mut2', textContent: q.dateExpiration ? formatMonthYear(q.dateExpiration) : '—' }),
+            el('button', {
+              type: 'button',
+              className: 'pf-icon-btn',
+              'aria-label': `Modifier ${qualificationLabel(q.type)}`,
+              onClick: () => {
+                newQualType.value = q.type;
+                newQualExp.value = q.dateExpiration || '';
+                addQualRow.hidden = false;
+              },
+            }, [iconPencil()]),
+            el('button', {
+              type: 'button',
+              className: 'pf-icon-btn',
+              'aria-label': `Supprimer ${qualificationLabel(q.type)}`,
+              onClick: async () => {
+                try {
+                  await deleteQualification(q.id);
+                  localQuals = localQuals.filter((x) => x.id !== q.id);
+                  renderQualsEditor();
+                  emitEquipeChanged();
+                } catch (err) {
+                  errEl.textContent = err.message || 'Impossible de supprimer.';
+                  errEl.hidden = false;
+                }
+              },
+            }, [iconClose()]),
+          ]),
+        ]));
+      }
+      qualsListBox.appendChild(el('div', { className: 'pf-ln' }, [
+        el('button', {
+          type: 'button',
+          className: 'pf-alink',
+          textContent: '＋ Ajouter une qualification',
+          onClick: () => { addQualRow.hidden = !addQualRow.hidden; },
+        }),
+      ]));
+    }
+
+    renderQualsEditor();
+
+    const submitBtn = el('button', { type: 'submit', className: 'pf-btn', textContent: 'Enregistrer' });
+    const form = el('form', {
+      onSubmit: async (event) => {
+        event.preventDefault();
+        errEl.hidden = true;
+        submitBtn.disabled = true;
+        try {
+          await updateMembre({
+            id: user.id,
+            prenom: firstInput.value.trim(),
+            nom: lastInput.value.trim(),
+            telephone: phoneInput.value.trim(),
+            disponibilite: dispo,
+          });
+          closeSheet();
+          emitEquipeChanged();
+          await load();
+        } catch (err) {
+          errEl.textContent = err.message || 'Impossible de modifier ce conducteur.';
+          errEl.hidden = false;
+        } finally {
+          submitBtn.disabled = false;
+        }
+      },
+    }, [
+      el('div', { className: 'pf-f2' }, [
+        el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-ed-first', textContent: 'Prénom' }), firstInput]),
+        el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-ed-last', textContent: 'Nom' }), lastInput]),
+      ]),
+      el('div', { className: 'pf-f2' }, [
+        el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-ed-email', textContent: 'Adresse e-mail' }), emailInput]),
+        el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-ed-phone', textContent: 'Téléphone' }), phoneInput]),
+      ]),
+      el('div', { className: 'pf-f2' }, [
+        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Permis' }), permisChipsBox]),
+        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Disponibilité' }), dispoSeg]),
+      ]),
+      el('div', { className: 'pf-fld' }, [
+        el('label', { textContent: 'Qualifications' }),
+        qualsListBox,
+        addQualRow,
+      ]),
+      errEl,
+      el('div', { className: 'pf-shf' }, [
+        isSelf ? null : el('button', {
+          type: 'button',
+          className: 'pf-link-danger',
+          textContent: user.actif ? 'Désactiver ce conducteur' : 'Réactiver ce conducteur',
+          onClick: async () => {
+            closeSheet();
+            await handleToggleActif(user);
+          },
+        }),
+        el('span', { className: 'pf-spacer' }),
+        el('button', { type: 'button', className: 'pf-btn is-secondary', textContent: 'Annuler', onClick: closeSheet }),
+        submitBtn,
+      ]),
+    ]);
+
+    sheetOverlay = el('div', { className: 'pf-sheet-backdrop', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Modifier le conducteur' }, [
+      el('div', { className: 'pf-sheet' }, [
+        el('div', { className: 'pf-shh' }, [el('h4', { textContent: 'Modifier le conducteur' })]),
+        form,
+      ]),
+    ]);
+    container.appendChild(sheetOverlay);
+  }
+
+  async function handleToggleActif(user) {
+    feedbackMsg = '';
+    try {
+      if (user.actif) {
+        await disableMembre(user.id);
+        feedbackMsg = 'Compte désactivé.';
+      } else {
+        await enableMembre(user.id);
+        feedbackMsg = 'Compte réactivé.';
+      }
+      if (signal?.aborted) return;
+      feedbackType = 'is-ok';
+      emitEquipeChanged();
+      window.dispatchEvent(new CustomEvent('pf:vehicules-changed'));
+      await load();
+    } catch (err) {
+      if (signal?.aborted) return;
+      feedbackMsg = err.message || 'Impossible de modifier ce compte.';
+      feedbackType = 'is-err';
+      renderDetail();
+    }
+  }
+
+  async function handleResetPassword(user) {
+    feedbackMsg = '';
+    try {
+      const data = await resetMembrePassword(user.id);
+      showGlobalTempPasswordSheet({
+        isReset: true,
+        prenom: user.prenom,
+        nom: user.nom,
+        email: user.email,
+        password: data.mot_de_passe_temporaire,
+      });
+      if (signal?.aborted) return;
+      await load();
+    } catch (err) {
+      if (signal?.aborted) return;
+      feedbackMsg = err.message || 'Impossible de réinitialiser le mot de passe.';
+      feedbackType = 'is-err';
+      renderDetail();
+    }
   }
 
   function renderSidebar() {
@@ -196,14 +614,13 @@ export function renderConducteursDesktop(container, ctx) {
         ctx.attachDragHandle(dragBar);
       }
     }
-    const countTous = allUsers.length;
-    const countActifs = allUsers.filter((u) => u.actif).length;
-    const countOff = allUsers.filter((u) => !u.actif).length;
 
     const items = [
-      { id: 'tous', label: 'Tous les conducteurs', count: countTous, dot: null },
-      { id: 'actifs', label: 'Actifs', count: countActifs, dot: 'is-green' },
-      { id: 'desactives', label: 'Désactivés', count: countOff, dot: 'is-grey' },
+      { id: 'tous', label: 'Tous les conducteurs', count: allUsers.length, dot: null },
+      { id: 'actifs', label: 'Actifs', count: allUsers.filter((u) => u.actif && u.disponibilite !== 'conge').length, dot: 'is-green' },
+      { id: 'conge', label: 'En congé', count: allUsers.filter((u) => u.actif && u.disponibilite === 'conge').length, dot: 'is-amber' },
+      { id: 'sans_vehicule', label: 'Sans véhicule', count: allUsers.filter((u) => u.actif && !u.vehiculeActuel).length, dot: 'is-grey' },
+      { id: 'desactives', label: 'Désactivés', count: allUsers.filter((u) => !u.actif).length, dot: 'is-grey' },
     ];
 
     sideEl.appendChild(el('div', { className: 'pf-sg', textContent: 'Équipe' }));
@@ -213,240 +630,337 @@ export function renderConducteursDesktop(container, ctx) {
         className: `pf-si${filtre === item.id ? ' is-active' : ''}`,
         onClick: () => {
           filtre = item.id;
-          midTitleEl.textContent = item.label;
+          const visible = filtrer(allUsers, filtre, recherche);
+          selectedId = visible[0]?.id ?? null;
           renderSidebar();
           renderList();
+          loadDriverExtras(selectedId);
         },
       }, [
-        el('span', { className: 'pf-si-label' }, [
-          item.dot ? el('i', { className: `pf-status-dot ${item.dot}` }) : null,
-          item.label,
-        ]),
+        item.dot ? el('span', { className: `pf-si-dot ${item.dot}` }) : null,
+        el('span', { className: 'pf-si-label', textContent: item.label }),
+        el('b', { textContent: String(item.count) }),
+      ]));
+    }
+
+    const permisItems = [
+      { id: 'permis_B', label: 'Permis B', count: allUsers.filter((u) => hasQualType(u, 'permis_B')).length },
+      { id: 'permis_C', label: 'Permis C', count: allUsers.filter((u) => hasQualType(u, 'permis_C')).length },
+      { id: 'permis_CE', label: 'Permis CE', count: allUsers.filter((u) => hasQualType(u, 'permis_CE')).length },
+    ];
+    sideEl.appendChild(el('div', { className: 'pf-sg', textContent: 'Permis' }));
+    for (const item of permisItems) {
+      sideEl.appendChild(el('button', {
+        type: 'button',
+        className: `pf-si${filtre === item.id ? ' is-active' : ''}`,
+        onClick: () => {
+          filtre = item.id;
+          const visible = filtrer(allUsers, filtre, recherche);
+          selectedId = visible[0]?.id ?? null;
+          renderSidebar();
+          renderList();
+          loadDriverExtras(selectedId);
+        },
+      }, [
+        el('span', { className: 'pf-si-label', textContent: item.label }),
         el('b', { textContent: String(item.count) }),
       ]));
     }
   }
 
-  function renderEmptyDetail() {
-    detEl.textContent = '';
-    detEl.appendChild(el('div', { className: 'pf-emp is-right' }, [
-      el('p', { textContent: 'La fiche d’un conducteur apparaîtra ici : véhicule, permis, activité.' }),
-    ]));
-  }
-
   function renderList() {
-    listEl.textContent = '';
-    const visible = filtrer(allUsers, filtre, recherche);
+    midEl.textContent = '';
+    const titleMap = {
+      tous: 'Tous les conducteurs',
+      actifs: 'Actifs',
+      conge: 'En congé',
+      sans_vehicule: 'Sans véhicule',
+      desactives: 'Désactivés',
+      permis_B: 'Permis B',
+      permis_C: 'Permis C',
+      permis_CE: 'Permis CE',
+    };
 
+    const searchInput = el('input', {
+      type: 'search',
+      value: recherche,
+      placeholder: 'Nom, véhicule, permis…',
+      'aria-label': 'Rechercher un conducteur',
+      onInput: (event) => {
+        recherche = event.target.value;
+        const visible = filtrer(allUsers, filtre, recherche);
+        if (!visible.some((u) => u.id === selectedId)) {
+          selectedId = visible[0]?.id ?? null;
+        }
+        renderList();
+        renderDetail();
+      },
+    });
+
+    midEl.appendChild(el('div', { className: 'pf-mt' }, [
+      el('h3', { textContent: titleMap[filtre] || 'Tous les conducteurs' }),
+      el('button', { type: 'button', className: 'pf-btn is-small', textContent: '＋ Conducteur', onClick: openNewDriverSheet }),
+    ]));
+    midEl.appendChild(el('div', { className: 'pf-srch' }, [iconSearch(), searchInput]));
+
+    const visible = filtrer(allUsers, filtre, recherche);
     if (visible.length === 0) {
-      selectedId = null;
-      listEl.appendChild(el('div', { className: 'pf-emp' }, [
+      midEl.appendChild(el('div', { className: 'pf-emp' }, [
         el('div', { className: 'pf-eic' }, [iconTeamEmpty()]),
-        el('h4', { textContent: 'Aucun conducteur' }),
+        el('h4', { textContent: allUsers.length === 0 ? 'Aucun conducteur' : 'Aucun résultat' }),
         el('p', {
-          textContent: 'Ajoutez votre équipe : chacun reçoit un mot de passe temporaire pour installer l’application sur son téléphone.',
+          textContent: allUsers.length === 0
+            ? 'Ajoutez votre équipe : chacun reçoit un mot de passe temporaire pour installer l’application sur son téléphone.'
+            : 'Aucun membre ne correspond à ce filtre.',
         }),
-        el('button', {
-          type: 'button',
-          className: 'pf-btn',
-          textContent: '＋ Ajouter un conducteur',
-          onClick: () => openNewDriverSheet(),
-        }),
+        allUsers.length === 0
+          ? el('button', { type: 'button', className: 'pf-btn', textContent: '＋ Ajouter un conducteur', onClick: openNewDriverSheet })
+          : null,
       ]));
-      renderEmptyDetail();
       return;
     }
 
-    if (!visible.some((u) => u.id === selectedId)) {
-      selectedId = visible[0].id;
-    }
-
+    const listEl = el('div', { className: 'pf-list' });
     visible.forEach((user, idx) => {
-      const isSelected = user.id === selectedId;
+      const vehPart = user.vehiculeActuel ? `${user.vehiculeActuel.marque} ${user.vehiculeActuel.modele}` : 'Sans véhicule';
+      const permisCodes = driverPermisCodes(user);
+      const subParts = [vehPart];
+      if (permisCodes.length > 0) {
+        subParts.push(permisCodes.join(', '));
+      }
+      const badge = !user.actif ? 'Désactivé' : (user.disponibilite === 'conge' ? 'En congé' : '');
+
       listEl.appendChild(el('button', {
         type: 'button',
-        className: `pf-vr${isSelected ? ' is-active' : ''}`,
+        className: `pf-crow${selectedId === user.id ? ' is-active' : ''}`,
         onClick: () => {
           selectedId = user.id;
+          activeTab = 'apercu';
           feedbackMsg = '';
           renderList();
-          renderDetail();
+          loadDriverExtras(user.id);
         },
       }, [
         el('span', { className: `pf-av ${avatarColorClass(idx)}`, textContent: initiales(user.prenom, user.nom) }),
-        el('span', {}, [
-          el('b', { textContent: `${user.prenom} ${user.nom}` }),
-          el('span', { className: 'pf-vr-sub', textContent: `${roleLabel(user.role)} · ${user.email}` }),
+        el('span', { className: 'pf-crow-main' }, [
+          el('b', { textContent: shortDriverName(user.prenom, user.nom) }),
+          el('small', { textContent: subParts.join(' · ') }),
         ]),
-        el('span', {
-          className: `pf-nx ${user.actif ? 'is-green' : 'is-grey'}`,
-          textContent: user.actif ? 'Actif' : 'Désactivé',
-        }),
+        badge ? el('span', { className: 'pf-badge is-grey', textContent: badge }) : null,
       ]));
     });
-
-    renderDetail();
-  }
-
-  async function toggleActif(user) {
-    feedbackMsg = '';
-    try {
-      if (user.actif) {
-        await disableMembre(user.id);
-        feedbackMsg = 'Compte désactivé.';
-      } else {
-        await enableMembre(user.id);
-        feedbackMsg = 'Compte réactivé.';
-      }
-      if (signal?.aborted) {
-        return;
-      }
-      feedbackType = 'is-ok';
-      await load();
-      if (signal?.aborted) {
-        return;
-      }
-      window.dispatchEvent(new CustomEvent('pf:equipe-changed'));
-    } catch (err) {
-      if (signal?.aborted) {
-        return;
-      }
-      feedbackMsg = err.message || 'Impossible de modifier ce compte.';
-      feedbackType = 'is-err';
-      renderDetail();
-    }
-  }
-
-  async function handleResetPassword(user) {
-    feedbackMsg = '';
-    try {
-      const data = await resetMembrePassword(user.id);
-      // Afficher immédiatement la feuille globale même si l'utilisateur a changé d'écran.
-      showGlobalTempPasswordSheet({
-        isReset: true,
-        prenom: user.prenom,
-        nom: user.nom,
-        email: user.email,
-        password: data.mot_de_passe_temporaire,
-      });
-      if (signal?.aborted) {
-        return;
-      }
-      await load();
-    } catch (err) {
-      if (signal?.aborted) {
-        return;
-      }
-      feedbackMsg = err.message || 'Impossible de réinitialiser le mot de passe.';
-      feedbackType = 'is-err';
-      renderDetail();
-    }
+    midEl.appendChild(listEl);
   }
 
   function renderDetail() {
     detEl.textContent = '';
-    const user = allUsers.find((u) => u.id === selectedId);
+    const user = allUsers.find((u) => u.id === selectedId) ?? null;
     if (!user) {
-      renderEmptyDetail();
+      detEl.appendChild(el('div', { className: 'pf-emp is-right' }, [
+        el('p', { textContent: 'La fiche d’un conducteur apparaîtra ici : véhicule, permis, documents.' }),
+      ]));
       return;
     }
 
     const isSelf = user.id === currentUserId;
-    const resetBtn = isSelf
-      ? null
-      : el('button', {
-        type: 'button',
-        className: 'pf-btn is-secondary',
-        textContent: 'Réinitialiser le mot de passe',
-        onClick: () => handleResetPassword(user),
-      });
-    const actionBtn = isSelf
-      ? null
-      : el('button', {
-        type: 'button',
-        className: `pf-btn ${user.actif ? 'is-danger' : ''}`,
-        textContent: user.actif ? 'Désactiver' : 'Réactiver',
-        onClick: () => toggleActif(user),
-      });
+    const quals = Array.isArray(user.qualifications) ? user.qualifications : [];
+    const permisCodes = driverPermisCodes(user);
 
     detEl.appendChild(el('div', { className: 'pf-dt' }, [
-      el('div', { className: 'pf-spacer' }),
-      resetBtn,
-      actionBtn,
+      el('span', { className: 'pf-spacer' }),
+      el('button', { type: 'button', className: 'pf-btn is-secondary is-small', textContent: 'Modifier', onClick: () => openEditDriverSheet(user) }),
+      isSelf ? null : el('button', { type: 'button', className: 'pf-btn is-secondary is-small', textContent: 'Réinitialiser le mot de passe', onClick: () => handleResetPassword(user) }),
+      el('button', { type: 'button', className: 'pf-btn is-small', textContent: 'Affecter un véhicule', onClick: () => openAssignVehicleSheet(user) }),
     ]));
+
+    if (feedbackMsg) {
+      detEl.appendChild(el('div', {
+        className: `pf-feedback ${feedbackType}`,
+        style: 'margin:0 24px 10px',
+        role: 'status',
+        textContent: feedbackMsg,
+      }));
+    }
 
     detEl.appendChild(el('div', { className: 'pf-dh' }, [
       el('div', { className: 'pf-avbig', textContent: initiales(user.prenom, user.nom) }),
-      el('div', {}, [
-        el('h4', { className: 'pf-vn', textContent: `${user.prenom} ${user.nom}` }),
-        el('div', { className: 'pf-vm' }, [
-          user.telephone ? el('span', { textContent: user.telephone }) : null,
-          el('span', { textContent: user.email }),
-        ]),
-        el('div', { className: 'pf-chips' }, [
-          el('span', {
-            className: `pf-chip ${user.actif ? 'is-green' : 'is-red'}`,
-            textContent: user.actif ? 'Actif' : 'Désactivé',
-          }),
+      el('div', { className: 'pf-dh-info' }, [
+        el('h2', { textContent: `${user.prenom} ${user.nom}` }),
+        el('p', { className: 'pf-dh-sub', textContent: [user.telephone, user.email].filter(Boolean).join(' · ') }),
+        el('div', { className: 'pf-dh-chips' }, [
           el('span', { className: 'pf-chip', textContent: roleLabel(user.role) }),
+          el('span', {
+            className: `pf-chip${user.actif && user.disponibilite !== 'conge' ? ' is-green' : ''}`,
+            textContent: !user.actif ? 'Compte désactivé' : (user.disponibilite === 'conge' ? 'En congé' : `Actif depuis ${formatYear(user.creeLe)}`),
+          }),
           user.doitChangerMdp ? el('span', { className: 'pf-chip is-amber', textContent: 'Mot de passe temporaire' }) : null,
         ]),
       ]),
     ]));
 
-    detEl.appendChild(el('div', { className: 'pf-box' }, [
-      el('h4', { textContent: 'Compte' }),
-      el('div', { className: 'pf-ln' }, [
-        el('span', { textContent: 'Rôle' }),
-        el('span', { className: 'pf-ln-val', textContent: roleLabel(user.role) }),
-      ]),
-      el('div', { className: 'pf-ln' }, [
-        el('span', { textContent: 'Dernière connexion' }),
-        el('span', { className: 'pf-ln-val', textContent: formatShortDateTime(user.derniereConnexion) }),
-      ]),
-    ]));
+    detEl.appendChild(el('div', { className: 'pf-tabs' }, [
+      { id: 'apercu', label: 'Aperçu' },
+      { id: 'permis', label: 'Permis et qualifications' },
+      { id: 'documents', label: 'Documents' },
+      { id: 'affectations', label: 'Affectations' },
+    ].map((t) => el('button', {
+      type: 'button',
+      className: `pf-tab${activeTab === t.id ? ' is-active' : ''}`,
+      textContent: t.label,
+      onClick: () => {
+        activeTab = t.id;
+        renderDetail();
+      },
+    }))));
 
-    if (feedbackMsg !== '') {
-      detEl.appendChild(el('div', {
-        className: `pf-feedback ${feedbackType}`,
-        role: 'status',
-        textContent: feedbackMsg,
-      }));
+    const body = el('div', { className: 'pf-det-pad' });
+
+    if (activeTab === 'apercu') {
+      const lastDocText = driverDocs.length > 0 ? `dernier ajout le ${formatDayMonth(driverDocs[0].creeLe)}` : 'aucun document';
+      body.appendChild(el('div', { className: 'pf-kgrid' }, [
+        el('div', { className: 'pf-kcard' }, [
+          el('div', { className: 'pf-klbl', textContent: 'Véhicule affecté' }),
+          user.vehiculeActuel
+            ? el('div', {}, [
+              el('b', { style: 'display:block;font-size:16px;margin-bottom:6px', textContent: `${user.vehiculeActuel.marque} ${user.vehiculeActuel.modele}` }),
+              el('div', { style: 'display:flex;align-items:center;gap:6px;flex-wrap:wrap' }, [
+                buildPlaque(user.vehiculeActuel.plaque, user.vehiculeActuel.paysPlaque),
+                el('span', { className: 'pf-ksub', style: 'margin:0', textContent: `depuis ${formatMonthYear(user.vehiculeActuel.depuis)}` }),
+              ]),
+            ])
+            : el('div', {}, [
+              el('b', { textContent: 'Aucun véhicule' }),
+              el('div', { className: 'pf-ksub', textContent: 'Non affecté' }),
+            ]),
+        ]),
+        el('div', { className: 'pf-kcard' }, [
+          el('div', { className: 'pf-klbl', textContent: 'Permis' }),
+          el('div', { className: 'pf-kval', textContent: permisCodes.length > 0 ? permisCodes.join(' · ') : '—' }),
+          el('div', { className: 'pf-ksub', textContent: permisCodes.length > 0 ? 'valides' : 'non renseignés' }),
+        ]),
+        el('div', { className: 'pf-kcard' }, [
+          el('div', { className: 'pf-klbl', textContent: 'Documents' }),
+          el('div', { className: 'pf-kval pf-tabular', textContent: String(driverDocs.length) }),
+          el('div', { className: 'pf-ksub', textContent: lastDocText }),
+        ]),
+      ]));
+
+      body.appendChild(el('div', { className: 'pf-two' }, [
+        el('div', { className: 'pf-card' }, [
+          el('h4', { textContent: 'Permis et qualifications' }),
+          ...(quals.length > 0
+            ? quals.map((q) => el('div', { className: 'pf-ln' }, [
+              el('span', { textContent: qualificationLabel(q.type) }),
+              el('span', { className: 'pf-mut2', textContent: qualDateText(q) }),
+            ]))
+            : [el('p', { className: 'pf-mut2', textContent: 'Aucun permis ou qualification renseigné.' })]),
+        ]),
+        el('div', { className: 'pf-card' }, [
+          el('h4', { textContent: 'Affectations' }),
+          ...(driverAffs.length > 0
+            ? driverAffs.slice(0, 4).map((a) => el('div', { className: 'pf-ln' }, [
+              el('span', {}, [
+                el('span', { className: `pf-aff-dot${a.fin === null ? ' is-on' : ''}` }),
+                `${a.marque} ${a.modele}`,
+              ]),
+              el('span', { className: 'pf-mut2', textContent: formatAffectationRange(a.debut, a.fin) }),
+            ]))
+            : [el('p', { className: 'pf-mut2', textContent: 'Aucune affectation enregistrée.' })]),
+        ]),
+      ]));
+
+      body.appendChild(el('div', {}, [
+        el('h4', { style: 'margin:0 0 8px;font-size:13px', textContent: 'Documents' }),
+        el('div', { className: 'pf-doc-pills' }, [
+          ...driverDocs.map((d) => {
+            const badge = documentBadge(d.mime);
+            return el('button', {
+              type: 'button',
+              className: 'pf-doc-pill',
+              onClick: () => openDocumentPreviewSheet({ doc: d, canDelete: true, isMobile: false, onDeleted: () => loadDriverExtras(user.id) }),
+            }, [
+              el('i', { className: `pf-dx ${badge.isPdf ? 'is-pdf' : 'is-img'}`, textContent: badge.label }),
+              el('span', { textContent: d.nomAffiche }),
+            ]);
+          }),
+          el('button', {
+            type: 'button',
+            className: 'pf-btn is-secondary is-small',
+            textContent: '＋ Ajouter',
+            onClick: () => openAddDocumentSheet({ cibleType: 'conducteur', cibleId: user.id, isMobile: false, onAdded: () => loadDriverExtras(user.id) }),
+          }),
+        ]),
+      ]));
+    } else if (activeTab === 'permis') {
+      body.appendChild(el('div', { className: 'pf-dhh' }, [
+        el('h4', { textContent: 'Permis et qualifications' }),
+        el('button', { type: 'button', className: 'pf-btn is-secondary is-small', textContent: 'Modifier', onClick: () => openEditDriverSheet(user) }),
+      ]));
+      body.appendChild(el('div', { className: 'pf-card' }, quals.length > 0
+        ? quals.map((q) => el('div', { className: 'pf-ln' }, [
+          el('span', { textContent: qualificationLabel(q.type) }),
+          el('span', { className: 'pf-mut2', textContent: qualDateText(q) }),
+        ]))
+        : [el('p', { className: 'pf-mut2', textContent: 'Aucun permis ou qualification renseigné.' })]));
+    } else if (activeTab === 'documents') {
+      body.appendChild(el('div', { className: 'pf-dhh' }, [
+        el('h4', { textContent: 'Documents du conducteur' }),
+        el('button', {
+          type: 'button',
+          className: 'pf-btn is-small',
+          textContent: '＋ Ajouter un document',
+          onClick: () => openAddDocumentSheet({ cibleType: 'conducteur', cibleId: user.id, isMobile: false, onAdded: () => loadDriverExtras(user.id) }),
+        }),
+      ]));
+      body.appendChild(el('div', { className: 'pf-card' }, driverDocs.length > 0
+        ? driverDocs.map((d) => {
+          const badge = documentBadge(d.mime);
+          return el('div', { className: 'pf-ln is-doc' }, [
+            el('span', {}, [
+              el('i', { className: `pf-dx ${badge.isPdf ? 'is-pdf' : 'is-img'}`, textContent: badge.label }),
+              el('span', {}, [
+                el('b', { textContent: d.nomAffiche }),
+                el('small', { textContent: `Ajouté le ${formatShortDate(d.creeLe)} · ${formatFileSize(d.taille)}` }),
+              ]),
+            ]),
+            el('button', {
+              type: 'button',
+              className: 'pf-alink',
+              textContent: 'Ouvrir',
+              onClick: () => openDocumentPreviewSheet({ doc: d, canDelete: true, isMobile: false, onDeleted: () => loadDriverExtras(user.id) }),
+            }),
+          ]);
+        })
+        : [el('p', { className: 'pf-mut2', textContent: 'Aucun document joint à ce conducteur.' })]));
+    } else {
+      body.appendChild(el('div', { className: 'pf-dhh' }, [
+        el('h4', { textContent: 'Historique des affectations' }),
+        el('button', { type: 'button', className: 'pf-btn is-secondary is-small', textContent: 'Affecter un véhicule', onClick: () => openAssignVehicleSheet(user) }),
+      ]));
+      body.appendChild(el('div', { className: 'pf-card' }, driverAffs.length > 0
+        ? driverAffs.map((a) => el('div', { className: 'pf-ln' }, [
+          el('span', {}, [
+            el('span', { className: `pf-aff-dot${a.fin === null ? ' is-on' : ''}` }),
+            `${a.marque} ${a.modele} · ${a.plaque}`,
+          ]),
+          el('span', { className: 'pf-mut2', textContent: formatAffectationRange(a.debut, a.fin) }),
+        ]))
+        : [el('p', { className: 'pf-mut2', textContent: 'Aucune affectation enregistrée.' })]));
     }
+
+    detEl.appendChild(body);
   }
 
-  async function load() {
-    if (signal?.aborted) {
-      return;
-    }
-    try {
-      const data = await listEquipe();
-      if (signal?.aborted || !container.isConnected) {
-        return;
-      }
-      const users = Array.isArray(data?.utilisateurs) ? data.utilisateurs : [];
-      // « Tous les conducteurs » ne liste que les comptes avec le rôle conducteur.
-      allUsers = users.filter((u) => u.role === 'conducteur');
-      renderSidebar();
-      renderList();
-      if (ctx.openNewDriver) {
-        ctx.openNewDriver = false;
-        openNewDriverSheet();
-      }
-    } catch (err) {
-      if (signal?.aborted || !container.isConnected) {
-        return;
-      }
-      detEl.textContent = '';
-      detEl.appendChild(el('div', {
-        className: 'pf-feedback is-err',
-        role: 'alert',
-        textContent: err.message || 'Impossible de charger la liste.',
-      }));
-    }
-  }
-
+  renderSidebar();
+  renderList();
+  renderDetail();
   load();
+
+  window.addEventListener('pf:vehicules-changed', () => {
+    if (!signal?.aborted && container.isConnected) {
+      load();
+    }
+  }, signal ? { signal } : undefined);
 }
 
 export function renderConducteursMobile(container, ctx) {
@@ -456,33 +970,58 @@ export function renderConducteursMobile(container, ctx) {
   let filtre = 'tous';
   let recherche = '';
   let selectedId = null;
-  let feedbackMsg = '';
-  let feedbackType = '';
-  let sheetEls = [];
+  let subView = 'fiche'; // 'fiche' | 'documents'
+  let driverDocs = [];
+  let sheetBackdrop = null;
+  let sheetEl = null;
+  let pendingOpenNew = Boolean(ctx.openNewDriver);
 
   function closeSheet() {
-    for (const node of sheetEls) {
-      node.remove();
-    }
-    sheetEls = [];
+    sheetBackdrop?.remove();
+    sheetEl?.remove();
+    sheetBackdrop = null;
+    sheetEl = null;
   }
 
-  function showSheet(title, bodyNodes, { hideCancel = false } = {}) {
+  function showSheet(title, children) {
     closeSheet();
-    const backdrop = el('div', { className: 'pf-sheetm-backdrop', onClick: hideCancel ? null : closeSheet });
-    const sheet = el('div', { className: 'pf-sheetm', role: 'dialog', 'aria-modal': 'true', 'aria-label': title }, [
+    sheetBackdrop = el('div', { className: 'pf-sheetm-backdrop', onClick: closeSheet });
+    sheetEl = el('div', { className: 'pf-sheetm', role: 'dialog', 'aria-modal': 'true', 'aria-label': title }, [
       el('div', { className: 'pf-sheh' }, [
-        hideCancel
-          ? el('span', { className: 'pf-sheh-sp' })
-          : el('button', { type: 'button', textContent: 'Annuler', onClick: closeSheet }),
+        el('button', { type: 'button', textContent: 'Annuler', onClick: closeSheet }),
         el('b', { textContent: title }),
         el('span', { className: 'pf-sheh-sp' }),
       ]),
-      ...bodyNodes,
+      ...children,
     ]);
-    sheetEls = [backdrop, sheet];
-    container.appendChild(backdrop);
-    container.appendChild(sheet);
+    document.body.appendChild(sheetBackdrop);
+    document.body.appendChild(sheetEl);
+  }
+
+  async function loadDriverDocs(userId) {
+    try {
+      const res = await listDocuments('conducteur', userId);
+      if (signal?.aborted || selectedId !== userId) return;
+      driverDocs = Array.isArray(res?.documents) ? res.documents : [];
+      render();
+    } catch {
+      if (!signal?.aborted) render();
+    }
+  }
+
+  async function load() {
+    try {
+      const data = await listEquipe();
+      if (signal?.aborted || !container.isConnected) return;
+      allUsers = Array.isArray(data?.utilisateurs) ? data.utilisateurs : [];
+      render();
+      if (pendingOpenNew) {
+        pendingOpenNew = false;
+        openNewDriverSheet();
+      }
+    } catch {
+      if (!signal?.aborted) render();
+    }
   }
 
   function openNewDriverSheet() {
@@ -494,345 +1033,406 @@ export function renderConducteursMobile(container, ctx) {
       el('option', { value: '', textContent: 'Aucun pour l’instant' }),
     ]);
     listVehicules({ filtre: 'sans_conducteur' }).then((data) => {
-      if (signal?.aborted || !vehicleSelect.isConnected) {
-        return;
-      }
-      const list = Array.isArray(data?.vehicules) ? data.vehicules : [];
-      for (const v of list) {
-        vehicleSelect.appendChild(el('option', {
-          value: v.id,
-          textContent: `${v.marque} ${v.modele} · ${v.plaque}`,
-        }));
+      if (!vehicleSelect.isConnected) return;
+      for (const v of (Array.isArray(data?.vehicules) ? data.vehicules : [])) {
+        vehicleSelect.appendChild(el('option', { value: v.id, textContent: `${v.marque} ${v.modele} · ${v.plaque}` }));
       }
     }).catch(() => {});
+
     const errEl = el('div', { className: 'pf-auth-error', role: 'alert', hidden: true });
     const submitBtn = el('button', { type: 'submit', className: 'pf-mcta', textContent: 'Créer le conducteur' });
+    const wrap = (id, label, input) => el('div', { className: 'pf-mfi' }, [
+      el('label', { for: id, textContent: label }),
+      el('div', { className: 'pf-mfr' }, [input]),
+    ]);
+
+    showSheet('Nouveau conducteur', [
+      el('form', {
+        onSubmit: async (event) => {
+          event.preventDefault();
+          errEl.hidden = true;
+          submitBtn.disabled = true;
+          try {
+            const payload = {
+              prenom: firstInput.value.trim(),
+              nom: lastInput.value.trim(),
+              email: emailInput.value.trim(),
+              telephone: phoneInput.value.trim(),
+              role: 'conducteur',
+            };
+            if (vehicleSelect.value !== '') {
+              payload.vehicule_id = vehicleSelect.value;
+            }
+            const data = await createMembre(payload);
+            emitEquipeChanged();
+            window.dispatchEvent(new CustomEvent('pf:vehicules-changed'));
+            showGlobalTempPasswordSheet({
+              isReset: false,
+              prenom: data.utilisateur.prenom,
+              nom: data.utilisateur.nom,
+              email: data.utilisateur.email,
+              password: data.mot_de_passe_temporaire,
+            });
+            if (signal?.aborted) return;
+            closeSheet();
+            selectedId = data?.utilisateur?.id ?? null;
+            await load();
+          } catch (err) {
+            errEl.textContent = err.message || 'Impossible de créer le conducteur.';
+            errEl.hidden = false;
+          } finally {
+            submitBtn.disabled = false;
+          }
+        },
+      }, [
+        el('div', { className: 'pf-f2' }, [wrap('pf-nd-first-m', 'Prénom', firstInput), wrap('pf-nd-last-m', 'Nom', lastInput)]),
+        wrap('pf-nd-email-m', 'E-mail', emailInput),
+        wrap('pf-nd-phone-m', 'Téléphone (facultatif)', phoneInput),
+        wrap('pf-nd-vehicle-m', 'Véhicule affecté (facultatif)', vehicleSelect),
+        el('p', { className: 'pf-mfeedback', textContent: 'Un mot de passe temporaire sera créé. Vous le verrez une seule fois, à l’étape suivante.' }),
+        errEl,
+        submitBtn,
+      ]),
+    ]);
+  }
+
+  function openEditDriverMobile(user) {
+    const isSelf = user.id === currentUserId;
+    const firstInput = el('input', { id: 'pf-edm-first', type: 'text', maxLength: '80', required: true, value: user.prenom });
+    const lastInput = el('input', { id: 'pf-edm-last', type: 'text', maxLength: '80', required: true, value: user.nom });
+    const phoneInput = el('input', { id: 'pf-edm-phone', type: 'tel', maxLength: '30', value: user.telephone || '' });
+    let dispo = user.disponibilite === 'conge' ? 'conge' : 'active';
+    let localQuals = Array.isArray(user.qualifications) ? [...user.qualifications] : [];
+    const errEl = el('div', { className: 'pf-auth-error', role: 'alert', hidden: true });
+    const submitBtn = el('button', { type: 'submit', className: 'pf-mcta', textContent: 'Enregistrer' });
+
+    const dispoSeg = el('div', { className: 'pf-mseg' }, [
+      { value: 'active', label: 'Actif' },
+      { value: 'conge', label: 'En congé' },
+    ].map((opt) => el('button', {
+      type: 'button',
+      className: dispo === opt.value ? 'is-active' : '',
+      textContent: opt.label,
+      onClick: (event) => {
+        dispo = opt.value;
+        for (const b of event.currentTarget.parentElement.querySelectorAll('button')) {
+          b.classList.remove('is-active');
+        }
+        event.currentTarget.classList.add('is-active');
+      },
+    })));
+
+    const permisBox = el('div', { className: 'pf-pchips-m' });
+    function renderPermis() {
+      permisBox.textContent = '';
+      for (const pType of PERMIS_TYPES) {
+        const existing = localQuals.find((q) => q.type === pType);
+        permisBox.appendChild(el('button', {
+          type: 'button',
+          className: `pf-pchip-m${existing ? ' is-active' : ''}`,
+          textContent: permisShortLabel(pType),
+          onClick: async () => {
+            try {
+              if (existing) {
+                await deleteQualification(existing.id);
+                localQuals = localQuals.filter((q) => q.id !== existing.id);
+              } else {
+                const res = await saveQualification({ conducteur_id: user.id, type: pType });
+                if (res?.qualification) localQuals.push(res.qualification);
+              }
+              renderPermis();
+              emitEquipeChanged();
+            } catch (err) {
+              errEl.textContent = err.message || 'Impossible de modifier ce permis.';
+              errEl.hidden = false;
+            }
+          },
+        }));
+      }
+    }
+    renderPermis();
 
     const wrap = (id, label, input) => el('div', { className: 'pf-mfi' }, [
       el('label', { for: id, textContent: label }),
       el('div', { className: 'pf-mfr' }, [input]),
     ]);
 
-    const form = el('form', {
-      onSubmit: async (event) => {
-        event.preventDefault();
-        errEl.hidden = true;
-        submitBtn.disabled = true;
-        try {
-          const payload = {
-            prenom: firstInput.value.trim(),
-            nom: lastInput.value.trim(),
-            email: emailInput.value.trim(),
-            telephone: phoneInput.value.trim(),
-            role: 'conducteur',
-          };
-          if (vehicleSelect.value !== '') {
-            payload.vehicule_id = vehicleSelect.value;
+    showSheet('Modifier le conducteur', [
+      el('form', {
+        onSubmit: async (event) => {
+          event.preventDefault();
+          errEl.hidden = true;
+          submitBtn.disabled = true;
+          try {
+            await updateMembre({
+              id: user.id,
+              prenom: firstInput.value.trim(),
+              nom: lastInput.value.trim(),
+              telephone: phoneInput.value.trim(),
+              disponibilite: dispo,
+            });
+            closeSheet();
+            emitEquipeChanged();
+            await load();
+          } catch (err) {
+            errEl.textContent = err.message || 'Impossible de modifier ce conducteur.';
+            errEl.hidden = false;
+          } finally {
+            submitBtn.disabled = false;
           }
-          const data = await createMembre(payload);
-          window.dispatchEvent(new CustomEvent('pf:equipe-changed'));
-          // Afficher immédiatement la feuille globale même si l'utilisateur a changé d'écran.
-          showGlobalTempPasswordSheet({
-            isReset: false,
-            prenom: data.utilisateur.prenom,
-            nom: data.utilisateur.nom,
-            email: data.utilisateur.email,
-            password: data.mot_de_passe_temporaire,
-          });
-          if (signal?.aborted) {
-            return;
-          }
-          closeSheet();
-          selectedId = data?.utilisateur?.id ?? null;
-          await load();
-        } catch (err) {
-          if (signal?.aborted) {
-            return;
-          }
-          errEl.textContent = err.message || 'Impossible de créer le conducteur.';
-          errEl.hidden = false;
-        } finally {
-          submitBtn.disabled = false;
-        }
-      },
-    }, [
-      el('div', { className: 'pf-f2' }, [
-        wrap('pf-nd-first-m', 'Prénom', firstInput),
-        wrap('pf-nd-last-m', 'Nom', lastInput),
+        },
+      }, [
+        el('div', { className: 'pf-f2' }, [wrap('pf-edm-first', 'Prénom', firstInput), wrap('pf-edm-last', 'Nom', lastInput)]),
+        wrap('pf-edm-phone', 'Téléphone', phoneInput),
+        el('div', { className: 'pf-mfi' }, [el('label', { textContent: 'Disponibilité' }), dispoSeg]),
+        el('div', { className: 'pf-mfi' }, [el('label', { textContent: 'Permis' }), permisBox]),
+        errEl,
+        submitBtn,
+        isSelf ? null : el('button', {
+          type: 'button',
+          className: 'pf-link-danger-m',
+          textContent: user.actif ? 'Désactiver ce conducteur' : 'Réactiver ce conducteur',
+          onClick: async () => {
+            closeSheet();
+            if (user.actif) {
+              await disableMembre(user.id);
+            } else {
+              await enableMembre(user.id);
+            }
+            emitEquipeChanged();
+            window.dispatchEvent(new CustomEvent('pf:vehicules-changed'));
+            await load();
+          },
+        }),
       ]),
-      wrap('pf-nd-email-m', 'E-mail', emailInput),
-      wrap('pf-nd-phone-m', 'Téléphone (facultatif)', phoneInput),
-      wrap('pf-nd-vehicle-m', 'Véhicule affecté (facultatif)', vehicleSelect),
-      el('p', {
-        className: 'pf-mfeedback',
-        textContent: 'Un mot de passe temporaire sera créé. Vous le verrez une seule fois, à l’étape suivante.',
-      }),
-      errEl,
-      submitBtn,
+    ]);
+  }
+
+  function openAssignVehicleMobile(user) {
+    const vehSelect = el('select', { id: 'pf-avm-veh' });
+    const dateInput = el('input', { id: 'pf-avm-date', type: 'date', value: todayIso(), required: true });
+    const errEl = el('div', { className: 'pf-auth-error', role: 'alert', hidden: true });
+    const submitBtn = el('button', { type: 'submit', className: 'pf-mcta', textContent: 'Affecter' });
+
+    listVehicules().then((data) => {
+      if (!vehSelect.isConnected) return;
+      for (const v of (Array.isArray(data?.vehicules) ? data.vehicules : [])) {
+        if (!user.vehiculeActuel || v.id !== user.vehiculeActuel.id) {
+          vehSelect.appendChild(el('option', { value: v.id, textContent: `${v.marque} ${v.modele} · ${v.plaque}` }));
+        }
+      }
+    }).catch(() => {});
+
+    const wrap = (id, label, input) => el('div', { className: 'pf-mfi' }, [
+      el('label', { for: id, textContent: label }),
+      el('div', { className: 'pf-mfr' }, [input]),
     ]);
 
-    showSheet('Nouveau conducteur', [form]);
+    showSheet('Affecter un véhicule', [
+      el('form', {
+        onSubmit: async (event) => {
+          event.preventDefault();
+          if (!vehSelect.value) return;
+          errEl.hidden = true;
+          submitBtn.disabled = true;
+          try {
+            await assignAffectation({ vehicule_id: vehSelect.value, conducteur_id: user.id, debut: dateInput.value });
+            closeSheet();
+            emitEquipeChanged();
+            window.dispatchEvent(new CustomEvent('pf:vehicules-changed'));
+            await load();
+          } catch (err) {
+            errEl.textContent = err.message || 'Impossible d’affecter ce véhicule.';
+            errEl.hidden = false;
+          } finally {
+            submitBtn.disabled = false;
+          }
+        },
+      }, [
+        wrap('pf-avm-veh', 'Véhicule', vehSelect),
+        wrap('pf-avm-date', 'À partir du', dateInput),
+        el('p', { className: 'pf-mfeedback', textContent: 'L’affectation précédente sera clôturée la veille.' }),
+        errEl,
+        submitBtn,
+      ]),
+    ]);
   }
 
   function render() {
-    closeSheet();
     container.textContent = '';
 
     if (selectedId !== null) {
       const user = allUsers.find((u) => u.id === selectedId);
       if (user) {
-        renderFicheMobile(user);
+        const quals = Array.isArray(user.qualifications) ? user.qualifications : [];
+        if (subView === 'documents') {
+          container.appendChild(el('div', {}, [
+            el('div', { className: 'pf-mnav' }, [
+              el('button', { type: 'button', className: 'pf-mnav-back', onClick: () => { subView = 'fiche'; render(); } }, [iconChevronLeft(), shortDriverName(user.prenom, user.nom)]),
+              el('button', {
+                type: 'button',
+                className: 'pf-mnav-right',
+                'aria-label': 'Ajouter un document',
+                onClick: () => openAddDocumentSheet({ cibleType: 'conducteur', cibleId: user.id, isMobile: true, onAdded: () => loadDriverDocs(user.id) }),
+              }, [iconPlus()]),
+            ]),
+            el('h2', { className: 'pf-vhero-title', textContent: 'Documents' }),
+            el('div', { className: 'pf-mgrp' }, driverDocs.length > 0
+              ? driverDocs.map((d) => {
+                const badge = documentBadge(d.mime);
+                return el('div', { className: 'pf-mrow' }, [
+                  el('button', {
+                    type: 'button',
+                    className: 'pf-mrow-btn',
+                    onClick: () => openDocumentPreviewSheet({ doc: d, canDelete: true, isMobile: true, onDeleted: () => loadDriverDocs(user.id) }),
+                  }, [
+                    el('i', { className: `pf-dx-m ${badge.isPdf ? 'is-pdf' : 'is-img'}`, textContent: badge.label }),
+                    el('span', { className: 'pf-mrow-body' }, [
+                      el('b', { textContent: d.nomAffiche }),
+                      el('span', { className: 'pf-mrow-sub', textContent: `${formatShortDate(d.creeLe)} · ${formatFileSize(d.taille)}` }),
+                    ]),
+                    el('span', { className: 'pf-chev' }, [iconChevronRight()]),
+                  ]),
+                ]);
+              })
+              : [el('div', { className: 'pf-mrow' }, [el('span', { className: 'pf-mrow-sub', textContent: 'Aucun document.' })])]),
+          ]));
+          return;
+        }
+
+        const isSelf = user.id === currentUserId;
+        const subText = [
+          user.vehiculeActuel ? `${user.vehiculeActuel.marque} ${user.vehiculeActuel.modele}` : 'Sans véhicule',
+          !user.actif ? 'désactivé' : (user.disponibilite === 'conge' ? 'en congé' : `actif depuis ${formatYear(user.creeLe)}`),
+        ].join(' · ');
+
+        container.appendChild(el('div', {}, [
+          el('div', { className: 'pf-mnav' }, [
+            el('button', { type: 'button', className: 'pf-mnav-back', onClick: () => { selectedId = null; render(); } }, [iconChevronLeft(), 'Conducteurs']),
+            el('button', { type: 'button', className: 'pf-mnav-right', 'aria-label': 'Modifier', onClick: () => openEditDriverMobile(user) }, [iconPencil()]),
+          ]),
+          el('div', { className: 'pf-mfiche-head' }, [
+            el('div', { className: 'pf-avbig-m', textContent: initiales(user.prenom, user.nom) }),
+            el('h2', { textContent: `${user.prenom} ${user.nom}` }),
+            el('span', { textContent: subText }),
+          ]),
+          el('div', { className: 'pf-mactions-row' }, [
+            user.telephone
+              ? el('a', { className: 'pf-maction-circle', href: `tel:${user.telephone}` }, [el('span', {}, [iconPhone()]), 'Appeler'])
+              : el('button', { type: 'button', className: 'pf-maction-circle', onClick: () => openEditDriverMobile(user) }, [el('span', {}, [iconUsers()]), 'Profil']),
+            el('button', { type: 'button', className: 'pf-maction-circle', onClick: () => { subView = 'documents'; loadDriverDocs(user.id); } }, [el('span', {}, [iconDocument()]), 'Documents']),
+            el('button', { type: 'button', className: 'pf-maction-circle', onClick: () => openAssignVehicleMobile(user) }, [el('span', {}, [iconVehicle()]), 'Véhicule']),
+          ]),
+          el('div', { className: 'pf-mgt', textContent: 'Permis et qualifications' }),
+          el('div', { className: 'pf-mgrp' }, quals.length > 0
+            ? quals.map((q) => el('div', { className: 'pf-mrow' }, [
+              el('span', { className: 'pf-mrow-k', textContent: qualificationLabel(q.type) }),
+              el('span', { className: 'pf-mrow-v', textContent: q.dateExpiration ? (q.type.startsWith('permis_') ? formatYear(q.dateExpiration) : formatMonthYear(q.dateExpiration)) : 'Valide' }),
+            ]))
+            : [el('div', { className: 'pf-mrow' }, [el('span', { className: 'pf-mrow-sub', textContent: 'Aucun permis renseigné.' })])]),
+          el('div', { className: 'pf-mgt', textContent: 'Véhicule' }),
+          el('div', { className: 'pf-mgrp' }, [
+            el('div', { className: 'pf-mrow' }, [
+              el('button', { type: 'button', className: 'pf-mrow-btn', onClick: () => openAssignVehicleMobile(user) }, [
+                el('span', { className: 'pf-vicon-m' }, [iconVehicle()]),
+                el('span', { className: 'pf-mrow-body' }, [
+                  el('b', { textContent: user.vehiculeActuel ? `${user.vehiculeActuel.marque} ${user.vehiculeActuel.modele}` : 'Aucun véhicule' }),
+                  el('span', { className: 'pf-mrow-sub', textContent: user.vehiculeActuel ? `${user.vehiculeActuel.plaque} · depuis ${formatMonthYear(user.vehiculeActuel.depuis)}` : 'Appuyer pour affecter' }),
+                ]),
+                el('span', { className: 'pf-chev' }, [iconChevronRight()]),
+              ]),
+            ]),
+          ]),
+          el('div', { className: 'pf-mgt', textContent: 'Documents' }),
+          el('div', { className: 'pf-mgrp' }, [
+            el('div', { className: 'pf-mrow' }, [
+              el('button', { type: 'button', className: 'pf-mrow-btn', onClick: () => { subView = 'documents'; loadDriverDocs(user.id); } }, [
+                el('span', { className: 'pf-mrow-k', textContent: driverDocs.length > 0 ? `Voir les ${driverDocs.length} ${driverDocs.length > 1 ? 'documents' : 'document'}` : 'Voir les documents' }),
+                el('span', { className: 'pf-chev' }, [iconChevronRight()]),
+              ]),
+            ]),
+          ]),
+          isSelf ? null : el('div', { className: 'pf-mstack' }, [
+            el('button', {
+              type: 'button',
+              className: 'pf-mcta is-secondary',
+              textContent: 'Réinitialiser le mot de passe',
+              onClick: async () => {
+                const data = await resetMembrePassword(user.id);
+                showGlobalTempPasswordSheet({ isReset: true, prenom: user.prenom, nom: user.nom, email: user.email, password: data.mot_de_passe_temporaire });
+              },
+            }),
+          ]),
+        ]));
         return;
       }
       selectedId = null;
     }
 
     const visible = filtrer(allUsers, filtre, recherche);
-    const countActifs = allUsers.filter((u) => u.actif).length;
-    const countOff = allUsers.filter((u) => !u.actif).length;
-
-    const addBtn = el('button', {
-      type: 'button',
-      className: 'pf-rb',
-      'aria-label': 'Ajouter un conducteur',
-      onClick: openNewDriverSheet,
-    }, [iconPlus()]);
-
     const searchInput = el('input', {
       type: 'search',
       value: recherche,
-      placeholder: 'Nom, prénom, e-mail',
+      placeholder: 'Nom, véhicule, permis',
       'aria-label': 'Rechercher un conducteur',
-      onInput: (event) => {
-        recherche = event.target.value;
-        const caret = event.target.selectionStart;
-        renderListRows(listGroup);
-        event.target.focus();
-        if (caret !== null) event.target.setSelectionRange(caret, caret);
-      },
+      onInput: (event) => { recherche = event.target.value; render(); },
     });
 
-    const listGroup = el('div', { className: 'pf-mgrp' });
-    renderListRows(listGroup);
-
-    const headerSub = allUsers.length === 0
-      ? 'Aucun conducteur'
-      : (allUsers.length === 1 ? '1 conducteur' : `${allUsers.length} conducteurs`);
-
-    container.appendChild(el('div', {}, [
-      el('header', { className: 'pf-mh' }, [
-        el('div', {}, [
-          el('h2', { textContent: 'Conducteurs' }),
-          el('span', { textContent: headerSub }),
-        ]),
-        addBtn,
+    container.appendChild(el('header', { className: 'pf-mh' }, [
+      el('div', {}, [
+        el('h2', { textContent: 'Conducteurs' }),
+        el('span', { textContent: allUsers.length === 0 ? 'Aucun conducteur' : `${allUsers.length} ${allUsers.length > 1 ? 'conducteurs' : 'conducteur'}` }),
       ]),
-      el('div', { className: 'pf-msrch' }, [iconSearch(), searchInput]),
-      allUsers.length > 0
-        ? el('div', { className: 'pf-mchips' }, [
-          el('button', {
-            type: 'button',
-            className: filtre === 'tous' ? 'is-active' : '',
-            textContent: `Tous ${allUsers.length}`,
-            onClick: () => { filtre = 'tous'; render(); },
-          }),
-          el('button', {
-            type: 'button',
-            className: filtre === 'actifs' ? 'is-active' : '',
-            textContent: `Actifs ${countActifs}`,
-            onClick: () => { filtre = 'actifs'; render(); },
-          }),
-          el('button', {
-            type: 'button',
-            className: filtre === 'desactives' ? 'is-active' : '',
-            textContent: `Désactivés ${countOff}`,
-            onClick: () => { filtre = 'desactives'; render(); },
-          }),
-        ])
-        : null,
-      visible.length > 0
-        ? listGroup
-        : el('div', { className: 'pf-memp' }, [
-          el('div', { className: 'pf-eic' }, [iconTeamEmpty()]),
-          el('h3', { textContent: 'Aucun conducteur' }),
-          el('p', { textContent: 'Ajoutez votre équipe : chacun reçoit un mot de passe temporaire pour installer l’application.' }),
-          el('button', {
-            type: 'button',
-            className: 'pf-mcta',
-            textContent: 'Ajouter un conducteur',
-            onClick: openNewDriverSheet,
-          }),
-        ]),
+      el('button', { type: 'button', className: 'pf-rb', 'aria-label': 'Ajouter un conducteur', onClick: openNewDriverSheet }, [iconPlus()]),
     ]));
-  }
 
-  function renderListRows(groupEl) {
-    groupEl.textContent = '';
-    const visible = filtrer(allUsers, filtre, recherche);
-    visible.forEach((user, idx) => {
-      groupEl.appendChild(el('button', {
-        type: 'button',
-        className: 'pf-mrow',
-        onClick: () => {
-          selectedId = user.id;
-          feedbackMsg = '';
-          render();
-        },
-      }, [
-        el('span', { className: `pf-mav2 ${avatarColorClass(idx)}`, textContent: initiales(user.prenom, user.nom) }),
-        el('span', { className: 'pf-mrow-body' }, [
-          el('b', { textContent: `${user.prenom} ${user.nom}` }),
-          el('span', { className: 'pf-mrow-sub', textContent: `${roleLabel(user.role)} · ${user.email}` }),
-        ]),
-        el('span', {
-          className: `pf-mst ${user.actif ? 'is-green' : 'is-grey'}`,
-          textContent: user.actif ? 'Actif' : 'Désactivé',
-        }),
-        el('span', {}, [iconChevronRight()]),
+    if (allUsers.length === 0) {
+      container.appendChild(el('div', { className: 'pf-memp' }, [
+        el('div', { className: 'pf-eic' }, [iconTeamEmpty()]),
+        el('h3', { textContent: 'Aucun conducteur' }),
+        el('p', { textContent: 'Ajoutez votre équipe : chacun reçoit un mot de passe temporaire.' }),
+        el('button', { type: 'button', className: 'pf-mcta', textContent: 'Ajouter un conducteur', onClick: openNewDriverSheet }),
       ]));
-    });
-  }
-
-  async function toggleActif(user) {
-    feedbackMsg = '';
-    try {
-      if (user.actif) {
-        await disableMembre(user.id);
-        feedbackMsg = 'Compte désactivé.';
-      } else {
-        await enableMembre(user.id);
-        feedbackMsg = 'Compte réactivé.';
-      }
-      if (signal?.aborted) {
-        return;
-      }
-      feedbackType = 'is-ok';
-      await load();
-      if (signal?.aborted) {
-        return;
-      }
-      window.dispatchEvent(new CustomEvent('pf:equipe-changed'));
-    } catch (err) {
-      if (signal?.aborted) {
-        return;
-      }
-      feedbackMsg = err.message || 'Impossible de modifier ce compte.';
-      feedbackType = 'is-err';
-      render();
-    }
-  }
-
-  async function handleResetPassword(user) {
-    try {
-      const data = await resetMembrePassword(user.id);
-      // Afficher immédiatement la feuille globale même si l'utilisateur a changé d'écran.
-      showGlobalTempPasswordSheet({
-        isReset: true,
-        prenom: user.prenom,
-        nom: user.nom,
-        email: user.email,
-        password: data.mot_de_passe_temporaire,
-      });
-      if (signal?.aborted) {
-        return;
-      }
-      await load();
-    } catch (err) {
-      if (signal?.aborted) {
-        return;
-      }
-      feedbackMsg = err.message || 'Impossible de réinitialiser le mot de passe.';
-      feedbackType = 'is-err';
-      render();
-    }
-  }
-
-  function renderFicheMobile(user) {
-    const isSelf = user.id === currentUserId;
-    container.appendChild(el('div', {}, [
-      el('div', { className: 'pf-mnav' }, [
-        el('button', {
-          type: 'button',
-          className: 'pf-back',
-          onClick: () => {
-            selectedId = null;
-            feedbackMsg = '';
-            render();
-          },
-        }, [iconChevronLeft(), 'Conducteurs']),
-      ]),
-      el('div', { className: 'pf-cid' }, [
-        el('div', { className: 'pf-mav3', textContent: initiales(user.prenom, user.nom) }),
-        el('h3', { textContent: `${user.prenom} ${user.nom}` }),
-        el('span', { textContent: `${roleLabel(user.role)} · ${user.email}` }),
-      ]),
-      el('div', { className: 'pf-mgrp' }, [
-        el('div', { className: 'pf-mrow' }, [
-          el('span', { className: 'pf-mrow-body' }, [el('b', { textContent: 'Statut' })]),
-          el('span', {
-            className: `pf-mst ${user.actif ? 'is-green' : 'is-grey'}`,
-            textContent: user.actif ? 'Actif' : 'Désactivé',
-          }),
-        ]),
-        el('div', { className: 'pf-mrow' }, [
-          el('span', { className: 'pf-mrow-body' }, [el('b', { textContent: 'Téléphone' })]),
-          el('span', { className: 'pf-mrow-sub', textContent: user.telephone || '—' }),
-        ]),
-        el('div', { className: 'pf-mrow' }, [
-          el('span', { className: 'pf-mrow-body' }, [el('b', { textContent: 'Dernière connexion' })]),
-          el('span', { className: 'pf-mrow-sub', textContent: formatShortDateTime(user.derniereConnexion) }),
-        ]),
-      ]),
-      !isSelf
-        ? el('button', {
-          type: 'button',
-          className: 'pf-mcta is-secondary',
-          textContent: 'Réinitialiser le mot de passe',
-          onClick: () => handleResetPassword(user),
-        })
-        : null,
-      !isSelf
-        ? el('button', {
-          type: 'button',
-          className: `pf-mcta ${user.actif ? 'is-danger' : ''}`,
-          textContent: user.actif ? 'Désactiver le compte' : 'Réactiver le compte',
-          onClick: () => toggleActif(user),
-        })
-        : null,
-      feedbackMsg !== ''
-        ? el('div', { className: `pf-mfeedback ${feedbackType}`, role: 'status', textContent: feedbackMsg })
-        : null,
-    ]));
-  }
-
-  async function load() {
-    if (signal?.aborted) {
       return;
     }
-    try {
-      const data = await listEquipe();
-      if (signal?.aborted || !container.isConnected) {
-        return;
-      }
-      const users = Array.isArray(data?.utilisateurs) ? data.utilisateurs : [];
-      allUsers = users.filter((u) => u.role === 'conducteur');
-      render();
-      if (ctx.openNewDriver) {
-        ctx.openNewDriver = false;
-        openNewDriverSheet();
-      }
-    } catch (err) {
-      if (signal?.aborted || !container.isConnected) {
-        return;
-      }
-      container.textContent = '';
-      container.appendChild(el('div', {
-        className: 'pf-mfeedback is-err',
-        role: 'alert',
-        textContent: err.message || 'Impossible de charger la liste.',
-      }));
-    }
+
+    container.appendChild(el('div', { className: 'pf-msrch' }, [iconSearch(), searchInput]));
+    container.appendChild(el('div', { className: 'pf-mchips' }, [
+      { id: 'tous', label: `Tous ${allUsers.length}` },
+      { id: 'conge', label: `En congé ${allUsers.filter((u) => u.actif && u.disponibilite === 'conge').length}` },
+      { id: 'sans_vehicule', label: `Sans véhicule ${allUsers.filter((u) => u.actif && !u.vehiculeActuel).length}` },
+    ].map((c) => el('button', {
+      type: 'button',
+      className: `pf-mchip${filtre === c.id ? ' is-active' : ''}`,
+      textContent: c.label,
+      onClick: () => { filtre = c.id; render(); },
+    }))));
+
+    container.appendChild(el('div', { className: 'pf-mgrp' }, visible.map((user, idx) => {
+      const veh = user.vehiculeActuel ? `${user.vehiculeActuel.marque} ${user.vehiculeActuel.modele}` : 'Sans véhicule';
+      const permis = driverPermisCodes(user).join(', ');
+      const tag = !user.actif ? 'Désactivé' : (user.disponibilite === 'conge' ? 'En congé' : '');
+      return el('div', { className: 'pf-mrow' }, [
+        el('button', {
+          type: 'button',
+          className: 'pf-mrow-btn',
+          onClick: () => { selectedId = user.id; subView = 'fiche'; loadDriverDocs(user.id); },
+        }, [
+          el('span', { className: `pf-av-m ${avatarColorClass(idx)}`, textContent: initiales(user.prenom, user.nom) }),
+          el('span', { className: 'pf-mrow-body' }, [
+            el('b', { textContent: shortDriverName(user.prenom, user.nom) }),
+            el('span', { className: 'pf-mrow-sub', textContent: permis ? `${veh} · ${permis}` : veh }),
+          ]),
+          tag ? el('span', { className: 'pf-badge is-grey', textContent: tag }) : el('span', { className: 'pf-chev' }, [iconChevronRight()]),
+        ]),
+      ]);
+    })));
   }
 
+  render();
   load();
+
+  if (signal) {
+    signal.addEventListener('abort', closeSheet, { once: true });
+  }
 }
