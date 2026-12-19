@@ -7,15 +7,23 @@ use PrimeFleet\Repositories\DepensesRepository;
 use PrimeFleet\Repositories\FacturesRepository;
 use PrimeFleet\Repositories\VehiculesRepository;
 use PrimeFleet\Security\Validator;
+use PrimeFleet\Services\Ia\ClientVisionIa;
+use PrimeFleet\Services\Ia\IaIndisponibleException;
 
 /**
- * Lecture automatique d'une facture par une IA open source gratuite, installée sur notre serveur
- * (Ollama + un modèle de vision comme Qwen3-VL). Aucune facture n'est envoyée à un service externe payant.
+ * Lecture automatique d'une facture par une IA gratuite : API gratuites autorisées (Groq, Cloudflare, OpenRouter, NVIDIA,
+ * Mistral, Gemini) avec bascule automatique, puis modèle open source sur notre serveur (Ollama + Qwen3-VL) en dernier recours.
+ * Aucun service payant. Le réglage `ia.autorises` choisit les fournisseurs permis (confidentialité).
  * Le résultat est toujours une proposition : le gestionnaire vérifie avant d'enregistrer.
  */
 final class LectureFactureService
 {
     public const CATEGORIES = ['carburant', 'assurance', 'entretien', 'reparations', 'autre'];
+
+    private ?string $factureEnCours = null;
+    private ?string $entrepriseEnCours = null;
+    /** @var array{fournisseur: string, modele: string}|null */
+    private ?array $lecturePar = null;
 
     /** @param array<string, mixed> $ia section `ia` de la configuration */
     public function __construct(
@@ -57,10 +65,24 @@ final class LectureFactureService
         }
 
         $lu = null;
+        $this->factureEnCours = $factureId;
+        $this->entrepriseEnCours = $entrepriseId;
+        $this->lecturePar = null;
         try {
             $chemin = $this->stockage->resolvePath($entrepriseId, (string) $f['chemin_stockage']);
             if ($chemin !== null) {
                 $lu = $this->analyser($chemin, (string) $f['mime']);
+            }
+        } catch (IaIndisponibleException $e) {
+            if ($e->tousEnPause) {
+                // Tous les fournisseurs sont en pause (quotas) : la facture attend leur retour sans perdre d'essai.
+                $factures->rendreEssai($factureId);
+
+                return;
+            }
+            error_log('[lecture-facture] ' . $e->getMessage());
+            if ((int) $f['lecture_essais'] < 3) {
+                return;
             }
         } catch (\Throwable $e) {
             error_log('[lecture-facture] ' . $e->getMessage());
@@ -79,6 +101,9 @@ final class LectureFactureService
         $lu['vehicule_id'] = $this->proposerVehicule($entrepriseId, $lu['plaque'], $f['cree_par'] !== null ? (string) $f['cree_par'] : null);
         $lu['doublon_de'] = $this->chercherDoublon($entrepriseId, $factureId, $lu);
         $factures->enregistrerLecture($factureId, 'a_verifier', $lu);
+        if ($this->lecturePar !== null) {
+            $factures->noterLecteur($factureId, $this->lecturePar['fournisseur'], $this->lecturePar['modele']);
+        }
     }
 
     /**
@@ -134,63 +159,74 @@ final class LectureFactureService
         return $png;
     }
 
-    /** @return array<string, mixed>|null */
+    /**
+     * Interroge les fournisseurs d'IA gratuits autorisés, avec bascule automatique (voir ClientVisionIa).
+     *
+     * @return array<string, mixed>|null
+     */
     private function appelerModele(?string $texte, ?string $image): ?array
     {
-        $url = rtrim((string) ($this->ia['url'] ?? 'http://127.0.0.1:11434'), '/') . '/api/chat';
         $instruction = "Tu lis une facture ou un ticket de caisse français d'un véhicule d'entreprise (carburant, entretien, réparation, assurance). "
             . 'Réponds uniquement par un objet JSON. Montants en euros avec point décimal. '
             . "Date au format AAAA-MM-JJ. Mets null pour tout champ absent ou illisible, n'invente rien. "
             . "categorie : carburant, assurance, entretien (vidange, révision, pneus, contrôle technique), reparations (pannes, carrosserie, pare-brise) ou autre. "
             . "montant_ttc est le total payé toutes taxes comprises. litres seulement pour du carburant. kilometrage seulement s'il est imprimé. plaque : l'immatriculation si elle figure.";
-        $message = ['role' => 'user', 'content' => $instruction . ($texte !== null ? "\n\nTexte de la facture :\n" . mb_substr($texte, 0, 8000) : '')];
+        $mime = null;
         if ($image !== null) {
-            $message['images'] = [base64_encode($image)];
+            [$image, $mime] = self::preparerImage($image, (int) ($this->ia['image_cote_max'] ?? 2000));
         }
-        $corps = [
-            'model' => (string) ($this->ia['modele'] ?? 'qwen3-vl:8b'),
-            'stream' => false,
-            'think' => false,
-            'messages' => [$message],
-            'format' => [
-                'type' => 'object',
-                'properties' => [
-                    'fournisseur' => ['type' => ['string', 'null']],
-                    'date' => ['type' => ['string', 'null']],
-                    'montant_ttc' => ['type' => ['number', 'null']],
-                    'tva' => ['type' => ['number', 'null']],
-                    'categorie' => ['type' => 'string', 'enum' => self::CATEGORIES],
-                    'litres' => ['type' => ['number', 'null']],
-                    'kilometrage' => ['type' => ['integer', 'null']],
-                    'plaque' => ['type' => ['string', 'null']],
-                ],
-                'required' => ['fournisseur', 'date', 'montant_ttc', 'tva', 'categorie', 'litres', 'kilometrage', 'plaque'],
-            ],
-            'options' => ['temperature' => 0],
-        ];
-        $ch = curl_init($url);
-        curl_setopt_array($ch, [
-            CURLOPT_POST => true,
-            CURLOPT_POSTFIELDS => json_encode($corps, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
-            CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_CONNECTTIMEOUT => 5,
-            CURLOPT_TIMEOUT => max(10, (int) ($this->ia['delai_secondes'] ?? 180)),
-        ]);
-        $brut = curl_exec($ch);
-        $statut = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-        curl_close($ch);
-        if (!is_string($brut) || $statut !== 200) {
-            throw new \RuntimeException('Service de lecture indisponible (HTTP ' . $statut . ').');
-        }
-        $enveloppe = json_decode($brut, true);
-        $contenu = is_array($enveloppe) ? ($enveloppe['message']['content'] ?? null) : null;
-        if (!is_string($contenu)) {
+        $accepter = static function (array $r): bool {
+            $n = self::normaliser($r);
+
+            return $n['montant'] !== null || $n['fournisseur'] !== null;
+        };
+        $r = (new ClientVisionIa($this->pdo, $this->ia))->lire($instruction, $texte, $image, $mime, $accepter, $this->factureEnCours, $this->entrepriseEnCours);
+        if ($r === null) {
             return null;
         }
-        $json = json_decode($contenu, true);
+        $this->lecturePar = ['fournisseur' => $r['fournisseur'], 'modele' => $r['modele']];
 
-        return is_array($json) ? $json : null;
+        return $r['donnees'];
+    }
+
+    /**
+     * Réduit une photo trop grande (côté maximal, JPEG qualité 85) pour respecter les limites des API gratuites
+     * et accélérer la lecture. Sans GD, l'image est envoyée telle quelle.
+     *
+     * @return array{0: string, 1: string} contenu et type MIME
+     */
+    public static function preparerImage(string $image, int $coteMax = 2000): array
+    {
+        $info = @getimagesizefromstring($image);
+        $mime = is_array($info) && is_string($info['mime'] ?? null) ? (string) $info['mime'] : 'image/jpeg';
+        if (!is_array($info) || !function_exists('imagecreatefromstring')) {
+            return [$image, $mime];
+        }
+        [$l, $h] = [(int) $info[0], (int) $info[1]];
+        $coteMax = max(800, $coteMax);
+        if (max($l, $h) <= $coteMax && strlen($image) <= 3 * 1024 * 1024) {
+            return [$image, $mime];
+        }
+        if ($l <= 0 || $h <= 0 || $l * $h > 60000000) {
+            return [$image, $mime];
+        }
+        $src = @imagecreatefromstring($image);
+        if ($src === false) {
+            return [$image, $mime];
+        }
+        $ratio = min(1.0, $coteMax / max($l, $h));
+        $nl = max(1, (int) round($l * $ratio));
+        $nh = max(1, (int) round($h * $ratio));
+        $dst = imagecreatetruecolor($nl, $nh);
+        imagefill($dst, 0, 0, (int) imagecolorallocate($dst, 255, 255, 255));
+        imagecopyresampled($dst, $src, 0, 0, 0, 0, $nl, $nh, $l, $h);
+        ob_start();
+        imagejpeg($dst, null, 85);
+        $jpeg = (string) ob_get_clean();
+        imagedestroy($src);
+        imagedestroy($dst);
+
+        return $jpeg !== '' ? [$jpeg, 'image/jpeg'] : [$image, $mime];
     }
 
     /**

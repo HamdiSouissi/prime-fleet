@@ -118,6 +118,28 @@ final class FacturesRepository extends Repository
         );
     }
 
+    /** Annule l'essai compté par reserverLecture (aucun fournisseur n'a été interrogé). La facture reste réservée 5 minutes. */
+    public function rendreEssai(string $id): void
+    {
+        $this->run(
+            "UPDATE factures SET lecture_essais = GREATEST(lecture_essais, 1) - 1 WHERE entreprise_id = ? AND id = ? AND statut = 'en_lecture'",
+            [$this->entreprise(), $id]
+        );
+    }
+
+    /** Mémorise le fournisseur d'IA et le modèle qui ont lu la facture (ignoré si la migration 008 manque). */
+    public function noterLecteur(string $id, string $fournisseur, string $modele): void
+    {
+        try {
+            $this->run(
+                'UPDATE factures SET lecture_fournisseur = ?, lecture_modele = ? WHERE entreprise_id = ? AND id = ?',
+                [mb_substr($fournisseur, 0, 40), mb_substr($modele, 0, 120), $this->entreprise(), $id]
+            );
+        } catch (\PDOException $e) {
+            error_log('[lecture-facture] ' . $e->getMessage());
+        }
+    }
+
     /** Remet en lecture une facture illisible (nouvelle tentative). */
     public function relancer(string $id): void
     {
