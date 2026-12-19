@@ -2117,7 +2117,12 @@
     font-weight: 600;
     cursor: pointer;
     padding: 0;
-    text-decoration: underline;
+    text-decoration: none;
+  }
+
+  .pf-upload-cancel {
+    flex: none;
+    margin-left: auto;
   }
 
   /* Zone de dépôt document (Q6 / Q7 / Q8) */

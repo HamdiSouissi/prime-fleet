@@ -12,6 +12,7 @@ import {
 } from './format.js';
 import {
   iconAlertDanger,
+  iconClose,
   iconDownload,
   iconTrash,
   iconUpload,
@@ -97,15 +98,18 @@ function validateFileClient(file) {
     return {
       ok: false,
       title: 'Fichier trop lourd',
-      detail: `Ce fichier fait ${formatFileSize(file.size)}. La limite est de 10 Mo par fichier.`,
+      detail: `« ${file.name} » fait ${formatFileSize(file.size)}. La limite est de 10 Mo par fichier.`,
     };
   }
   return { ok: true };
 }
 
-function uploadWithProgress(formData, onProgress) {
+function uploadWithProgress(formData, onProgress, onXhr) {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
+    if (typeof onXhr === 'function') {
+      onXhr(xhr);
+    }
     xhr.open('POST', '/api/index.php?action=documents.upload', true);
     xhr.withCredentials = true;
     xhr.setRequestHeader('X-Requested-With', 'PrimeFleet');
@@ -136,6 +140,9 @@ function uploadWithProgress(formData, onProgress) {
         ));
       }
     });
+    xhr.addEventListener('abort', () => {
+      reject(new ApiError('ABORTED', 'Envoi annulé.', 0));
+    });
     xhr.addEventListener('error', () => {
       reject(new ApiError('NETWORK_ERROR', 'Erreur réseau pendant l’envoi du document.', 0));
     });
@@ -150,6 +157,7 @@ export function openAddDocumentSheet({ cibleType, cibleId, isMobile = false, onA
   let fileError = null;
   let uploading = false;
   let progress = 0;
+  let currentXhr = null;
 
   let backdrop = null;
   let sheet = null;
@@ -164,6 +172,10 @@ export function openAddDocumentSheet({ cibleType, cibleId, isMobile = false, onA
   };
 
   const close = () => {
+    if (currentXhr) {
+      currentXhr.abort();
+      currentXhr = null;
+    }
     document.removeEventListener('keydown', onKeyDown, true);
     backdrop?.remove();
     sheet?.remove();
@@ -211,7 +223,7 @@ export function openAddDocumentSheet({ cibleType, cibleId, isMobile = false, onA
     const blocked = uploading || !selectedFile || Boolean(fileError);
     submitBtn.disabled = blocked;
     submitBtn.classList.toggle('is-off', blocked);
-    submitBtn.textContent = uploading ? 'Envoi en cours…' : 'Ajouter le document';
+    submitBtn.textContent = uploading ? 'Envoi…' : 'Ajouter le document';
   }
 
   function renderZone() {
@@ -225,7 +237,7 @@ export function openAddDocumentSheet({ cibleType, cibleId, isMobile = false, onA
         zoneEl.appendChild(el('span', { textContent: fileError.detail }));
         zoneEl.appendChild(el('button', {
           type: 'button',
-          className: 'pf-alink',
+          className: 'pf-alink-ink',
           textContent: 'Choisir un autre fichier',
           onClick: () => fileInput.click(),
         }));
@@ -236,7 +248,7 @@ export function openAddDocumentSheet({ cibleType, cibleId, isMobile = false, onA
         zoneEl.appendChild(el('span', { textContent: fileError.detail }));
         zoneEl.appendChild(el('button', {
           type: 'button',
-          className: 'pf-alink',
+          className: 'pf-alink-ink',
           textContent: 'Choisir un autre fichier',
           onClick: () => fileInput.click(),
         }));
@@ -248,7 +260,7 @@ export function openAddDocumentSheet({ cibleType, cibleId, isMobile = false, onA
     if (selectedFile) {
       const badge = documentBadge(selectedFile.type || (/\.pdf$/i.test(selectedFile.name) ? 'application/pdf' : 'image/jpeg'));
       const statusText = uploading
-        ? `Envoi en cours · ${progress} %`
+        ? `${formatFileSize(selectedFile.size)} · envoi en cours, ${progress} %`
         : formatFileSize(selectedFile.size);
       const cls = isMobile ? 'pf-mdz' : 'pf-dz is-file';
       zoneEl.className = cls;
@@ -258,12 +270,24 @@ export function openAddDocumentSheet({ cibleType, cibleId, isMobile = false, onA
           el('b', { textContent: selectedFile.name }),
           el('small', { textContent: statusText }),
         ]),
-        uploading ? null : el('button', {
-          type: 'button',
-          className: 'pf-alink',
-          textContent: 'Changer',
-          onClick: () => fileInput.click(),
-        }),
+        uploading
+          ? el('button', {
+            type: 'button',
+            className: 'pf-icon-btn pf-upload-cancel',
+            'aria-label': 'Annuler l’envoi',
+            onClick: () => {
+              if (currentXhr) {
+                currentXhr.abort();
+                currentXhr = null;
+              }
+            },
+          }, [iconClose()])
+          : el('button', {
+            type: 'button',
+            className: 'pf-alink',
+            textContent: 'Changer',
+            onClick: () => fileInput.click(),
+          }),
       ]));
       if (uploading) {
         const barFill = el('i');
@@ -353,13 +377,24 @@ export function openAddDocumentSheet({ cibleType, cibleId, isMobile = false, onA
       const data = await uploadWithProgress(fd, (pct) => {
         progress = Math.max(5, pct);
         renderZone();
+      }, (xhr) => {
+        currentXhr = xhr;
       });
+      currentXhr = null;
       close();
       if (typeof onAdded === 'function') {
         onAdded(data?.document ?? null);
       }
     } catch (err) {
+      currentXhr = null;
       uploading = false;
+      progress = 0;
+      if (err.code === 'ABORTED') {
+        if (sheet?.isConnected) {
+          renderZone();
+        }
+        return;
+      }
       fileError = {
         title: 'Envoi refusé',
         detail: err.message || 'Impossible d’enregistrer ce document.',
@@ -516,6 +551,7 @@ export function openDocumentPreviewSheet({ doc, canDelete = false, isMobile = fa
     ['Type', documentTypeLabel(doc.type)],
     ['Format', `${badge.label} · ${formatFileSize(doc.taille)}`],
     ['Ajouté le', formatShortDate(doc.creeLe)],
+    ['Ajouté par', doc.ajoutePar || '—'],
     ['Expiration', doc.dateExpiration ? formatShortDate(doc.dateExpiration) : '—'],
   ];
 
@@ -532,7 +568,7 @@ export function openDocumentPreviewSheet({ doc, canDelete = false, isMobile = fa
     if (canDelete) {
       actions.push(el('button', {
         type: 'button',
-        className: 'pf-mcta is-secondary is-danger-text',
+        className: 'pf-link-danger-m',
         textContent: 'Supprimer',
         onClick: handleDelete,
       }));
@@ -545,9 +581,9 @@ export function openDocumentPreviewSheet({ doc, canDelete = false, isMobile = fa
       'aria-label': doc.nomAffiche,
     }, [
       el('div', { className: 'pf-sheh' }, [
-        el('button', { type: 'button', textContent: 'Fermer', onClick: close }),
-        el('b', { textContent: doc.nomAffiche }),
         el('span', { className: 'pf-sheh-sp' }),
+        el('b', { textContent: doc.nomAffiche }),
+        el('button', { type: 'button', textContent: 'Fermer', onClick: close }),
       ]),
       previewBox,
       metaGroup,
