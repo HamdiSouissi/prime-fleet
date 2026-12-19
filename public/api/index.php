@@ -37,6 +37,7 @@ require __DIR__ . '/../../src/Api/routes-equipe.php';
 require __DIR__ . '/../../src/Api/routes-entreprise.php';
 require __DIR__ . '/../../src/Api/routes-vehicules.php';
 require __DIR__ . '/../../src/Api/routes-affectations.php';
+require __DIR__ . '/../../src/Api/routes-documents.php';
 
 $action = $request->query('action');
 $action = is_string($action) ? $action : '';
@@ -46,7 +47,10 @@ $action = is_string($action) ? $action : '';
 // -> 4. mot de passe temporaire -> 5. rôle -> 6. CSRF -> 7. limitation de débit.
 $allowedOrigins = Config::get('app.allowed_origins', []);
 $originGuard = new OriginGuard(is_array($allowedOrigins) ? $allowedOrigins : []);
-if (!$originGuard->passes($request)) {
+$originOk = Roles::estMultipart($action)
+    ? $originGuard->passesMultipart($request)
+    : $originGuard->passes($request);
+if (!$originOk) {
     Response::error('ORIGIN_REFUSED', 'Requête refusée : origine ou en-têtes non autorisés.', 403);
 }
 

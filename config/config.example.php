@@ -34,9 +34,16 @@ return [
         'duree_jours' => 30,
         'duree_courte_heures' => 12,
     ],
+    'uploads' => [
+        // Taille maximale d'un document envoyé (en octets) : 10 Mo par défaut.
+        'max_bytes' => 10485760,
+    ],
     'rate_limit' => [
         'default_read' => 240,
         'default_write' => 60,
+        'documents' => [
+            'upload' => 20,
+        ],
         'auth' => [
             'login' => 120,
             'login_compte' => 20,
