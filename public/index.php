@@ -7,7 +7,7 @@ require __DIR__ . '/../src/bootstrap.php';
 
 Response::applySecurityHeaders();
 
-$assetVersion = '13';
+$assetVersion = '14';
 $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $v = rawurlencode($assetVersion);
 ?>
@@ -30,6 +30,7 @@ $v = rawurlencode($assetVersion);
   <link rel="stylesheet" href="/assets/css/mobile.css?v=<?= $v ?>">
   <link rel="stylesheet" href="/assets/css/echeances.css?v=<?= $v ?>">
   <link rel="stylesheet" href="/assets/css/couts.css?v=<?= $v ?>">
+  <link rel="stylesheet" href="/assets/css/conducteur.css?v=<?= $v ?>">
 </head>
 <body>
   <div id="app"></div>

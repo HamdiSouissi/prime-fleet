@@ -304,3 +304,33 @@ export function iconCoins() {
     ['path', { d: 'M17 6.5A6.5 6.5 0 1 0 17 17.5M4 10.5h9M4 13.5h9' }],
   ]);
 }
+
+/** Appareil photo (ajout photos anomalie). */
+export function iconCamera() {
+  return build('0 0 24 24', { ...STROKE_BASE, 'aria-hidden': 'true' }, [
+    ['path', { d: 'M4 8h3l2-3h6l2 3h3v11H4z' }],
+    ['circle', { cx: '12', cy: '13', r: '3.5' }],
+  ]);
+}
+
+/** Horloge (sans saisie depuis N jours). */
+export function iconClock() {
+  return build('0 0 24 24', { ...STROKE_BASE, 'aria-hidden': 'true' }, [
+    ['circle', { cx: '12', cy: '12', r: '9' }],
+    ['path', { d: 'M12 7v5l3 2' }],
+  ]);
+}
+
+/** Hors ligne (SM5). */
+export function iconWifiOff() {
+  return build('0 0 24 24', { ...STROKE_BASE, 'aria-hidden': 'true' }, [
+    ['path', { d: 'M2 2l20 20M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5.2-2.6M15.8 10.4A10 10 0 0 1 19 13M12 20h.01' }],
+  ]);
+}
+
+/** Partager iOS (SM1). */
+export function iconShare() {
+  return build('0 0 24 24', { ...STROKE_BASE, 'aria-hidden': 'true' }, [
+    ['path', { d: 'M12 3v12M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7' }],
+  ]);
+}

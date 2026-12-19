@@ -3,7 +3,28 @@
 // - Q14 / QM13 : avec véhicule affecté (version réduite phase 2)
 // - M17 : Mon véhicule et mes documents
 
-import { getMonVehicule, listMesEcheances } from '../api.js';
+import {
+  documentDownloadUrl,
+  fetchBlobApi,
+  getMonVehicule,
+  listHistoriqueMine,
+  listMesEcheances,
+} from '../api.js';
+import {
+  openAnomalieSheet,
+  openFactureConducteurSheet,
+  openPleinSheet,
+  openReleveKmSheet,
+} from '../conducteur-feuilles.js';
+import {
+  cacherDocumentHorsLigne,
+  lireDocumentHorsLigne,
+  lireEtatLocal,
+  listerEnAttente,
+  sauverEtatLocal,
+} from '../offline-conducteur.js';
+import { isInstallGuideDismissed, isIosSafari, isStandalone } from '../pwa.js';
+import { renderGuideInstallationMobile, renderHistoriqueConducteurMobile } from './conducteur-vues.js';
 import { heureCourte, jourLong, moisNom, parseIso, titreEcheance } from '../echeances-ui.js';
 import { tuileCategorie } from './accueil-echeances.js';
 import { openDocumentPreviewSheet } from '../documents-ui.js';
@@ -30,6 +51,7 @@ import {
   iconUsers,
   iconVanIllustration,
   iconVanOutline,
+  iconWifiOff,
 } from '../icons.js';
 
 function renderSansVehiculeDesktop(container, user) {
@@ -150,75 +172,148 @@ function groupeAFaireMobile(liste) {
   ];
 }
 
+export function renderCeMoisConducteurDesktop(container, ctx) {
+  const { signal } = ctx;
+  const body = el('div', { className: 'pf-mm' }, [
+    el('div', {}, [el('small', { textContent: 'Kilomètres' }), el('b', { textContent: '—' })]),
+    el('div', {}, [el('small', { textContent: 'Pleins' }), el('b', { textContent: '—' })]),
+    el('div', {}, [el('small', { textContent: 'Factures envoyées' }), el('b', { textContent: '—' })]),
+  ]);
+  container.replaceChildren(body);
+  listHistoriqueMine('tout').then((data) => {
+    if (signal?.aborted || !body.isConnected) return;
+    const cm = data?.ceMois || { km: 0, nbPleins: 0, nbFactures: 0 };
+    body.replaceChildren(
+      el('div', {}, [el('small', { textContent: 'Kilomètres' }), el('b', { textContent: `${formatNumber(cm.km)} km` })]),
+      el('div', {}, [el('small', { textContent: 'Pleins' }), el('b', { textContent: String(cm.nbPleins) })]),
+      el('div', {}, [el('small', { textContent: 'Factures envoyées' }), el('b', { textContent: String(cm.nbFactures) })])
+    );
+  }).catch(() => {});
+}
+
 export function renderAccueilConducteurDesktop(container, ctx) {
-  const { user, signal } = ctx;
+  const { user, signal, openApp } = ctx;
   renderSansVehiculeDesktop(container, user);
 
-  const aFaire = chargerAFaire();
+  const charger = () => {
+    const aFaire = chargerAFaire();
+    Promise.all([
+      getMonVehicule().then((d) => { sauverEtatLocal('monVehicule', d).catch(() => {}); return d; })
+        .catch(() => lireEtatLocal('monVehicule')),
+      listHistoriqueMine('tout').then((h) => { sauverEtatLocal('historiqueMine', h).catch(() => {}); return h; })
+        .catch(() => lireEtatLocal('historiqueMine')),
+      listerEnAttente(),
+    ]).then(async ([data, histData, attente]) => {
+      if (signal?.aborted || !container.isConnected) return;
+      const v = data?.vehicule ?? null;
+      if (!v) return;
 
-  getMonVehicule().then(async (data) => {
-    if (signal?.aborted || !container.isConnected) {
-      return;
-    }
-    const v = data?.vehicule ?? null;
-    if (!v) {
-      return;
-    }
-    const docsVeh = Array.isArray(data?.documentsVehicule) ? data.documentsVehicule : [];
-    const root = el('div', { className: 'pf-cwb' }, [
-      el('div', { className: 'pf-hello' }, [
-        el('h2', { textContent: `Bonjour ${user.prenom}` }),
-        el('p', { textContent: `${formatLongDate()}.` }),
-      ]),
-      el('div', { className: 'pf-myv-ok' }, [
-        el('div', { className: 'pf-pic' }, [iconVanIllustration()]),
-        el('div', {}, [
-          el('b', { textContent: `${v.marque} ${v.modele}` }),
-          buildPlaque(v.plaque, v.paysPlaque),
-          el('div', {
-            className: 'pf-mut2 pf-mt-6 pf-fs-12',
-            textContent: `${formatNumber(v.kilometrage)} km${v.dateReleveKm ? ` · mis à jour par votre gestionnaire le ${formatDayMonth(v.dateReleveKm)}` : ''}`,
-          }),
+      const gestionnaire = histData?.gestionnaire || null;
+      const reglages = histData?.reglages || { autoriserKm: true, autoriserPlein: true, autoriserFacture: true, autoriserAnomalie: true, seuilEcartKm: 1500 };
+      const dernier = histData?.dernierReleve;
+      const kmSub = dernier
+        ? `${formatNumber(v.kilometrage)} km · dernière saisie le ${formatDayMonth(dernier.releveLe)} à ${String(dernier.releveLe).slice(11, 16)}`
+        : `${formatNumber(v.kilometrage)} km${v.dateReleveKm ? ` · mis à jour le ${formatDayMonth(v.dateReleveKm)}` : ''}`;
+
+      // Bouton « Mon historique » dans la barre de titre de la fenêtre.
+      const wbar = container.closest('.pf-window')?.querySelector('.pf-wbar');
+      if (wbar && !wbar.querySelector('.pf-c5-hist-btn')) {
+        wbar.appendChild(el('button', {
+          type: 'button',
+          className: 'pf-btn is-quiet is-small pf-c5-hist-btn',
+          textContent: 'Mon historique',
+          onClick: () => openApp && openApp('historique'),
+        }));
+      }
+
+      const dropZone = el('div', {
+        className: 'pf-drop',
+        textContent: 'Glissez une facture ici : elle sera lue automatiquement et envoyée à votre gestionnaire.',
+      });
+      if (reglages.autoriserFacture) {
+        dropZone.addEventListener('dragover', (ev) => { ev.preventDefault(); dropZone.classList.add('is-over'); });
+        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('is-over'));
+        dropZone.addEventListener('drop', (ev) => {
+          ev.preventDefault();
+          dropZone.classList.remove('is-over');
+          const file = ev.dataTransfer?.files?.[0];
+          if (file) openFactureConducteurSheet({ gestionnaire, mobile: false, initialFile: file, onSaved: charger });
+        });
+      }
+
+      const carteAction = (cls, ic, titre, sous, actif, onClick) => el('button', {
+        type: 'button',
+        className: `pf-qc${actif ? '' : ' is-disabled'}`,
+        disabled: !actif,
+        onClick,
+      }, [
+        el('span', { className: `pf-qi ${cls}` }, [ic]),
+        el('b', { textContent: titre }),
+        el('span', { textContent: sous }),
+      ]);
+
+      const root = el('div', { className: 'pf-cwb' }, [
+        !navigator.onLine ? el('div', { className: 'pf-c5-off' }, [
+          iconWifiOff(),
+          el('div', {}, [
+            el('b', { textContent: 'Pas de réseau' }),
+            el('span', { textContent: 'Vos saisies restent sur l’appareil et partent dès le retour du réseau.' }),
+          ]),
+        ]) : null,
+        el('div', { className: 'pf-hello' }, [
+          el('h2', { textContent: `Bonjour ${user.prenom}` }),
+          el('p', { textContent: `${formatLongDate()}.` }),
         ]),
-        el('span', { className: 'pf-chip', textContent: `Affecté depuis ${formatMonthYear(v.depuis)}` }),
-      ]),
-      el('div', { className: 'pf-doc-card' }, [
-        el('h4', { textContent: 'Documents du véhicule' }),
-        ...(docsVeh.length > 0
-          ? docsVeh.map((d) => {
-            const badge = documentBadge(d.mime);
-            return el('div', { className: 'pf-ln is-doc' }, [
-              el('span', {}, [
-                el('i', { className: `pf-dx ${badge.isPdf ? 'is-pdf' : 'is-img'}`, textContent: badge.label }),
-                el('span', {}, [
-                  el('b', { textContent: d.nomAffiche }),
-                  el('div', { className: 'pf-mut2 pf-fs-11', textContent: docSubText(d, `${v.marque} ${v.modele}`) }),
-                ]),
-              ]),
-              el('button', {
-                type: 'button',
-                className: 'pf-alink',
-                textContent: 'Ouvrir',
-                onClick: () => openDocumentPreviewSheet({ doc: d, canDelete: false, isMobile: false }),
-              }),
-            ]);
-          })
-          : [el('p', { className: 'pf-mut2', textContent: 'Aucun document disponible.' })]),
-      ]),
-    ]);
+        el('div', { className: 'pf-myv' }, [
+          el('div', { className: 'pf-pic' }, [iconVanIllustration()]),
+          el('div', {}, [
+            el('b', { textContent: `${v.marque} ${v.modele}` }),
+            el('div', { className: 'pf-vm' }, [buildPlaque(v.plaque, v.paysPlaque)]),
+            el('span', { className: 'pf-mut2', textContent: kmSub }),
+          ]),
+          el('span', { className: 'pf-okv', textContent: v.statut === 'en_atelier' ? 'En atelier' : 'Véhicule en règle' }),
+        ]),
+        el('div', { className: 'pf-qa2' }, [
+          carteAction('pf-icon-grad-vehicles', iconSpeedometer(), 'Saisir le kilométrage', 'Compteur de ce soir', reglages.autoriserKm, () => openReleveKmSheet({
+            vehicule: v, gestionnaire, mobile: false, seuilEcartKm: reglages.seuilEcartKm, onSaved: charger,
+          })),
+          carteAction('pf-sic-dark', iconFuel(), 'Ajouter un plein', 'Litres et montant', reglages.autoriserPlein, () => openPleinSheet({
+            vehicule: v, mobile: false, onSaved: charger,
+          })),
+          carteAction('pf-icon-grad-invoices', iconInvoice(), 'Envoyer une facture', 'Photo ou fichier PDF', reglages.autoriserFacture, () => openFactureConducteurSheet({
+            gestionnaire, mobile: false, onSaved: charger,
+          })),
+          carteAction('pf-icon-grad-incidents', iconAlert(), 'Signaler une anomalie', 'Avec des photos', reglages.autoriserAnomalie, () => openAnomalieSheet({
+            vehicule: v, gestionnaire, mobile: false, onSaved: charger,
+          })),
+        ]),
+        reglages.autoriserFacture ? dropZone : null,
+        attente.length > 0 ? el('div', { className: 'pf-box' }, [
+          el('h4', { textContent: `En attente d’envoi (${attente.length})` }),
+          ...attente.map((it) => el('div', { className: 'pf-ln' }, [
+            el('span', { textContent: it.resume }),
+            el('span', { className: 'pf-mut2', textContent: String(it.creeLe).slice(11, 16) }),
+          ])),
+        ]) : null,
+      ]);
 
-    container.textContent = '';
-    container.appendChild(root);
+      container.replaceChildren(root);
 
-    // Ouvre les fenêtres compagnons « À faire » (D16) puis « Mes documents » (Q14).
-    const aFaireListe = await aFaire;
-    if (typeof ctx.openApp === 'function' && aFaireListe.length > 0) {
-      ctx.openApp('a-faire');
-    }
-    if (typeof ctx.openApp === 'function' && Array.isArray(data?.mesDocuments) && data.mesDocuments.length > 0) {
-      ctx.openApp('mes-documents', aFaireListe.length > 0 ? { bounds: { top: 236 } } : {});
-    }
-  }).catch(() => {});
+      // Fenêtres compagnons « À faire » et « Ce mois ».
+      const aFaireListe = await aFaire;
+      if (typeof openApp === 'function' && (aFaireListe.length > 0 || (histData?.anomaliesOuvertes?.length ?? 0) > 0)) {
+        openApp('a-faire');
+      }
+      if (typeof openApp === 'function') {
+        openApp('ce-mois', { bounds: { top: 245 } });
+      }
+    }).catch(() => {});
+  };
+
+  charger();
+  window.addEventListener('pf:offline-sync', charger, signal ? { signal } : undefined);
+  window.addEventListener('online', charger, signal ? { signal } : undefined);
+  window.addEventListener('offline', charger, signal ? { signal } : undefined);
 }
 
 export function renderMesDocumentsDesktop(container, ctx) {
@@ -306,76 +401,123 @@ function renderSansVehiculeMobile(container, user) {
 }
 
 export function renderAccueilConducteurMobile(container, ctx) {
-  const { user, signal } = ctx;
+  const { user, entreprise, signal } = ctx;
+
+  // SM1 : sur Safari iOS hors mode standalone, proposer l'installation une fois par session.
+  if (isIosSafari() && !isStandalone() && !isInstallGuideDismissed()) {
+    renderGuideInstallationMobile(container, {
+      user,
+      entreprise,
+      onDone: () => renderAccueilConducteurMobile(container, ctx),
+    });
+    return;
+  }
+
   renderSansVehiculeMobile(container, user);
 
-  const aFaire = chargerAFaire();
+  const charger = () => {
+    const aFaire = chargerAFaire();
+    Promise.all([
+      getMonVehicule().then((d) => { sauverEtatLocal('monVehicule', d).catch(() => {}); return d; })
+        .catch(() => lireEtatLocal('monVehicule')),
+      listHistoriqueMine('tout').then((h) => { sauverEtatLocal('historiqueMine', h).catch(() => {}); return h; })
+        .catch(() => lireEtatLocal('historiqueMine')),
+      listerEnAttente(),
+    ]).then(async ([data, histData, attente]) => {
+      if (signal?.aborted || !container.isConnected) return;
+      const v = data?.vehicule ?? null;
+      if (!v) return;
+      const aFaireListe = await aFaire;
+      if (signal?.aborted || !container.isConnected) return;
 
-  getMonVehicule().then(async (data) => {
-    if (signal?.aborted || !container.isConnected) {
-      return;
-    }
-    const v = data?.vehicule ?? null;
-    if (!v) {
-      return;
-    }
-    const docsVeh = Array.isArray(data?.documentsVehicule) ? data.documentsVehicule : [];
-    const mesDocs = Array.isArray(data?.mesDocuments) ? data.mesDocuments : [];
-    const aFaireListe = await aFaire;
-    if (signal?.aborted || !container.isConnected) {
-      return;
-    }
+      const gestionnaire = histData?.gestionnaire || null;
+      const reglages = histData?.reglages || { autoriserKm: true, autoriserPlein: true, autoriserFacture: true, autoriserAnomalie: true, seuilEcartKm: 1500 };
 
-    const buildDocRow = (d, fallback) => {
-      const badge = documentBadge(d.mime);
-      return el('div', { className: 'pf-mrow' }, [
-        el('button', {
-          type: 'button',
-          className: 'pf-mrow-btn',
-          onClick: () => openDocumentPreviewSheet({ doc: d, canDelete: false, isMobile: true }),
-        }, [
-          el('i', { className: `pf-dx-m ${badge.isPdf ? 'is-pdf' : 'is-img'}`, textContent: badge.label }),
-          el('span', { className: 'pf-mrow-body' }, [
-            el('b', { textContent: d.nomAffiche }),
-            el('span', { className: 'pf-mrow-sub', textContent: docSubText(d, fallback) }),
-          ]),
-          el('span', { className: 'pf-chev' }, [iconChevronRight()]),
-        ]),
+      const tile = (cls, ic, titre, sous, actif, onClick) => el('button', {
+        type: 'button',
+        className: `pf-c4-btn${actif ? '' : ' is-disabled'}`,
+        disabled: !actif,
+        onClick,
+      }, [
+        el('span', { className: cls }, [ic]),
+        el('b', { textContent: titre }),
+        el('small', { textContent: sous }),
       ]);
-    };
 
-    const root = el('div', {}, [
-      el('header', { className: 'pf-mh' }, [
-        el('div', {}, [
-          el('h2', { textContent: `Bonjour ${user.prenom}` }),
-          el('span', { textContent: formatLongDate() }),
-        ]),
-        el('div', { className: 'pf-mav', textContent: initiales(user.prenom, user.nom) }),
-      ]),
-      el('div', { className: 'pf-mvc' }, [
-        el('div', { className: 'pf-mvc-pic' }, [iconVanIllustration()]),
-        el('div', {}, [
-          el('b', { textContent: `${v.marque} ${v.modele}` }),
-          buildPlaque(v.plaque, v.paysPlaque),
-          el('small', {
-            textContent: `${formatNumber(v.kilometrage)} km${v.dateReleveKm ? ` · mis à jour par votre gestionnaire le ${formatDayMonth(v.dateReleveKm)}` : ''}`,
+      const root = el('div', {}, [
+        el('header', { className: 'pf-mh' }, [
+          el('div', {}, [
+            el('h2', { textContent: `Bonjour ${user.prenom}` }),
+            el('span', { textContent: formatLongDate() }),
+          ]),
+          el('button', {
+            type: 'button',
+            className: 'pf-mav',
+            textContent: initiales(user.prenom, user.nom),
+            'aria-label': 'Mon historique',
+            onClick: () => renderHistoriqueConducteurMobile(container, {
+              ...ctx,
+              onBack: () => renderAccueilConducteurMobile(container, ctx),
+            }),
           }),
         ]),
-      ]),
-      ...groupeAFaireMobile(aFaireListe),
-      el('div', { className: 'pf-mgt', textContent: 'Documents du véhicule' }),
-      el('div', { className: 'pf-mgrp' }, docsVeh.length > 0
-        ? docsVeh.map((d) => buildDocRow(d, `${v.marque} ${v.modele}`))
-        : [el('div', { className: 'pf-mrow' }, [el('span', { className: 'pf-mrow-sub', textContent: 'Aucun document.' })])]),
-      el('div', { className: 'pf-mgt', textContent: 'Mes documents' }),
-      el('div', { className: 'pf-mgrp' }, mesDocs.length > 0
-        ? mesDocs.map((d) => buildDocRow(d, 'Document personnel'))
-        : [el('div', { className: 'pf-mrow' }, [el('span', { className: 'pf-mrow-sub', textContent: 'Aucun document personnel.' })])]),
-    ]);
+        !navigator.onLine ? el('div', { className: 'pf-c5-off' }, [
+          iconWifiOff(),
+          el('div', {}, [
+            el('b', { textContent: 'Pas de réseau' }),
+            el('span', { textContent: 'Vos saisies restent sur le téléphone et partent dès le retour du réseau.' }),
+          ]),
+        ]) : null,
+        el('div', { className: 'pf-mvc' }, [
+          el('div', { className: 'pf-mvc-pic' }, [iconVanIllustration()]),
+          el('div', {}, [
+            el('b', { textContent: `${v.marque} ${v.modele}` }),
+            buildPlaque(v.plaque, v.paysPlaque),
+            el('small', { textContent: `${formatNumber(v.kilometrage)} km` }),
+          ]),
+        ]),
+        el('div', { className: 'pf-c4' }, [
+          tile('pf-icon-grad-vehicles', iconSpeedometer(), 'Kilométrage', 'Ce soir', reglages.autoriserKm, () => openReleveKmSheet({
+            vehicule: v, gestionnaire, mobile: true, seuilEcartKm: reglages.seuilEcartKm, onSaved: charger,
+          })),
+          tile('pf-sic-dark', iconFuel(), 'Plein', 'Litres et montant', reglages.autoriserPlein, () => openPleinSheet({
+            vehicule: v, mobile: true, onSaved: charger,
+          })),
+          tile('pf-icon-grad-invoices', iconInvoice(), 'Facture', 'Photo ou PDF', reglages.autoriserFacture, () => openFactureConducteurSheet({
+            gestionnaire, mobile: true, onSaved: charger,
+          })),
+          tile('pf-icon-grad-incidents', iconAlert(), 'Anomalie', 'Avec photos', reglages.autoriserAnomalie, () => openAnomalieSheet({
+            vehicule: v, gestionnaire, mobile: true, onSaved: charger,
+          })),
+        ]),
+        attente.length > 0 ? el('div', { className: 'pf-mgt', textContent: 'En attente d’envoi' }) : null,
+        attente.length > 0 ? el('div', { className: 'pf-mgrp' }, attente.map((it) => el('div', { className: 'pf-mrow' }, [
+          el('div', { className: 'pf-mrow-txt' }, [
+            el('b', { textContent: it.resume }),
+            el('span', { textContent: `Enregistré à ${String(it.creeLe).slice(11, 16)}` }),
+          ]),
+          el('span', { className: 'pf-c5-pill is-a', textContent: `${attente.length} en attente` }),
+        ]))) : null,
+        ...groupeAFaireMobile(aFaireListe),
+        el('button', {
+          type: 'button',
+          className: 'pf-btn is-quiet',
+          textContent: 'Mon historique',
+          onClick: () => renderHistoriqueConducteurMobile(container, {
+            ...ctx,
+            onBack: () => renderAccueilConducteurMobile(container, ctx),
+          }),
+        }),
+      ]);
 
-    container.textContent = '';
-    container.appendChild(root);
-  }).catch(() => {});
+      container.replaceChildren(root);
+    }).catch(() => {});
+  };
+
+  charger();
+  window.addEventListener('pf:offline-sync', charger, signal ? { signal } : undefined);
+  window.addEventListener('online', charger, signal ? { signal } : undefined);
+  window.addEventListener('offline', charger, signal ? { signal } : undefined);
 }
 
 /** M17 — Conducteur : « Mon véhicule et mes documents ». */

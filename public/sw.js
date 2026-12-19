@@ -1,5 +1,5 @@
 /* Prime Fleet — Service worker (coquille versionnée, API jamais mise en cache). */
-const ASSET_VERSION = '13';
+const ASSET_VERSION = '14';
 const CACHE_NAME = `pf-shell-v${ASSET_VERSION}`;
 
 const SHELL_ASSETS = [
@@ -11,6 +11,7 @@ const SHELL_ASSETS = [
   `/assets/css/mobile.css?v=${ASSET_VERSION}`,
   `/assets/css/echeances.css?v=${ASSET_VERSION}`,
   `/assets/css/couts.css?v=${ASSET_VERSION}`,
+  `/assets/css/conducteur.css?v=${ASSET_VERSION}`,
   '/assets/fonts/inter-latin-wght-normal.woff2',
   '/assets/fonts/inter-latin-ext-wght-normal.woff2',
   `/assets/js/app.js?v=${ASSET_VERSION}`,
@@ -20,6 +21,7 @@ const SHELL_ASSETS = [
   `/assets/js/echeances-ui.js`,
   `/assets/js/couts-ui.js`,
   `/assets/js/couts-feuilles.js`,
+  `/assets/js/conducteur-feuilles.js`,
   `/assets/js/format.js`,
   `/assets/js/icons.js`,
   `/assets/js/pwa.js`,
@@ -29,6 +31,8 @@ const SHELL_ASSETS = [
   `/assets/js/screens/auth.js`,
   `/assets/js/screens/accueil-gestionnaire.js`,
   `/assets/js/screens/accueil-conducteur.js`,
+  `/assets/js/screens/conducteur-vues.js`,
+  `/assets/js/screens/activite-gestionnaire.js`,
   `/assets/js/screens/conducteurs.js`,
   `/assets/js/screens/vehicules.js`,
   `/assets/js/screens/reglages.js`,
