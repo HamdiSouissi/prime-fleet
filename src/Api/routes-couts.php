@@ -514,7 +514,7 @@ $router->register('factures.get', static function (Request $request) use (&$sess
         Response::error('NOT_FOUND', 'Facture introuvable.', 404);
     }
     if ($role === Roles::CONDUCTEUR && (string) ($f['cree_par'] ?? '') !== $acteurId) {
-        Response::error('FORBIDDEN', 'Accès refusé à cette facture.', 403);
+        Response::error('NOT_FOUND', 'Facture introuvable.', 404);
     }
     $doublon = $role === Roles::GESTIONNAIRE && $f['doublon_de'] !== null
         ? $decrireDoublon($pdo, $entrepriseId, (string) $f['doublon_de'])
@@ -534,7 +534,7 @@ $router->register('factures.fichier', static function (Request $request) use (&$
         Response::error('NOT_FOUND', 'Facture introuvable.', 404);
     }
     if ($role === Roles::CONDUCTEUR && (string) ($f['cree_par'] ?? '') !== $acteurId) {
-        Response::error('FORBIDDEN', 'Accès refusé à cette facture.', 403);
+        Response::error('NOT_FOUND', 'Facture introuvable.', 404);
     }
     $relatif = $miniature && $f['chemin_miniature'] !== null ? (string) $f['chemin_miniature'] : (string) $f['chemin_stockage'];
     $chemin = $buildStorageCouts()->resolvePath($entrepriseId, $relatif);

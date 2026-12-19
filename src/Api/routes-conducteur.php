@@ -731,7 +731,7 @@ $router->register('anomalies.get', static function (Request $request) use (&$ses
         Response::error('NOT_FOUND', 'Anomalie introuvable.', 404);
     }
     if ($role === Roles::CONDUCTEUR && (string) $a['conducteur_id'] !== $acteurId) {
-        Response::error('FORBIDDEN', 'Accès refusé à cette anomalie.', 403);
+        Response::error('NOT_FOUND', 'Anomalie introuvable.', 404);
     }
 
     Response::success([
@@ -753,7 +753,7 @@ $router->register('anomalies.photo', static function (Request $request) use (&$s
         Response::error('NOT_FOUND', 'Photo introuvable.', 404);
     }
     if ($role === Roles::CONDUCTEUR && (string) $photo['conducteur_id'] !== $acteurId) {
-        Response::error('FORBIDDEN', 'Accès refusé à cette photo.', 403);
+        Response::error('NOT_FOUND', 'Photo introuvable.', 404);
     }
 
     $relatif = $miniature && $photo['chemin_miniature'] !== null
