@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 /**
  * Purge les tentatives de connexion (> 24 h), les sessions expirées et les fichiers
- * de limitation de débit (> 1 h). Ligne de commande uniquement.
+ * de limitation de débit (> 1 h) et le journal des lectures IA (> 90 jours). Ligne de commande uniquement.
  * Usage : php scripts/purge.php
  */
 if (PHP_SAPI !== 'cli') {
@@ -13,6 +13,7 @@ if (PHP_SAPI !== 'cli') {
 
 $config = require __DIR__ . '/../src/bootstrap.php';
 
+use PrimeFleet\Repositories\IaFournisseursRepository;
 use PrimeFleet\Support\Database;
 use PrimeFleet\Support\PurgeService;
 
@@ -27,6 +28,8 @@ echo sprintf(
     $base['sessions'],
     $rateFiles
 );
+
+echo sprintf("Journal des lectures IA : %d ligne(s) de plus de 90 jours supprimée(s).\n", IaFournisseursRepository::purgerJournal($pdo, 90));
 
 if (count($orphelins) > 0) {
     echo sprintf("Fichiers orphelins signalés dans storage/uploads (%d) :\n", count($orphelins));

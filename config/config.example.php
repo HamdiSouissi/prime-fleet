@@ -57,6 +57,34 @@ return [
     // Lecture automatique des factures : IA open source gratuite, installée sur votre serveur (Ollama).
     // Installation : https://ollama.com puis `ollama pull qwen3-vl:8b` (ou qwen3-vl:4b sur un petit serveur).
     'ia' => [
+        // Lecture des factures par IA, 100 % gratuite. Les fournisseurs sont essayés dans cet ordre ; dès qu'un service
+        // est en panne, à court de quota (429/402) ou refuse la clé, la lecture bascule sur le suivant. Ollama (local) en dernier
+        // recours, puis saisie à la main. Un fournisseur sans clé est ignoré. Suivi : php scripts/ia-fournisseurs.php
+        'ordre' => ['groq', 'cloudflare', 'openrouter', 'nvidia', 'mistral', 'gemini', 'ollama'],
+        // CONFIDENTIALITÉ : seuls ces fournisseurs reçoivent des factures. Par défaut, ceux qui n'entraînent pas sur les données.
+        // À ajouter en connaissance de cause (voir docs/IA-GRATUITES.md) :
+        //   'openrouter' : modèles :free, l'hébergeur peut conserver ou entraîner ;
+        //   'nvidia'     : crédits d'essai, prévus pour l'évaluation et pas la production ;
+        //   'mistral'    : plan Experiment gratuit, les requêtes peuvent entraîner les modèles ;
+        //   'gemini'     : palier gratuit interdit par Google pour une application servant des utilisateurs de l'EEE.
+        'autorises' => ['groq', 'cloudflare', 'ollama'],
+        'fournisseurs' => [
+            // Clés gratuites. 'modeles' (facultatif) remplace la liste par défaut, essayée dans l'ordre.
+            'groq' => ['cle' => ''],                        // https://console.groq.com/keys
+            'cloudflare' => ['cle' => '', 'compte' => ''],  // jeton « Workers AI » + Account ID, https://dash.cloudflare.com
+            'openrouter' => ['cle' => ''],                  // https://openrouter.ai/settings/keys
+            'nvidia' => ['cle' => ''],                      // nvapi-..., https://build.nvidia.com
+            'mistral' => ['cle' => ''],                     // https://console.mistral.ai/api-keys
+            'gemini' => ['cle' => ''],                      // https://aistudio.google.com/apikey
+        ],
+        // Pauses après un échec (minutes) : quota épuisé (si le service ne donne pas l'heure de reprise), clé refusée, panne.
+        'pause_quota_minutes' => 60,
+        'pause_cle_minutes' => 1440,
+        'pause_panne_minutes' => 5,
+        'delai_api_secondes' => 60,
+        // Côté maximal des photos envoyées (pixels) : les grandes photos sont réduites avant l'envoi.
+        'image_cote_max' => 2000,
+        // Ollama local (dernier recours gratuit, aucune facture ne sort du serveur).
         'url' => 'http://127.0.0.1:11434',
         'modele' => 'qwen3-vl:8b',
         'delai_secondes' => 180,
