@@ -5,7 +5,7 @@ import { el, initiales, initialesEntreprise, roleLabel } from '../format.js';
 import { iconBuilding, iconChevronLeft, iconChevronRight, iconLock, iconTeam } from '../icons.js';
 
 export function renderReglagesDesktop(container, ctx) {
-  const { user, entreprise, onEntrepriseUpdated, onLogout } = ctx;
+  const { user, entreprise, onEntrepriseUpdated, onLogout, signal } = ctx;
   const isManager = user.role === 'gestionnaire';
   let activeSection = isManager ? 'entreprise' : 'securite';
 
@@ -68,6 +68,9 @@ export function renderReglagesDesktop(container, ctx) {
       const listBox = el('div', { className: 'pf-grp2' });
       contentEl.appendChild(listBox);
       listEquipe().then((data) => {
+        if (signal?.aborted || !listBox.isConnected) {
+          return;
+        }
         const users = (Array.isArray(data?.utilisateurs) ? data.utilisateurs : [])
           .filter((u) => u.role === 'gestionnaire');
         listBox.textContent = '';
@@ -111,6 +114,9 @@ export function renderReglagesDesktop(container, ctx) {
           saveBtn.disabled = true;
           try {
             const data = await updateEntreprise(nomInput.value);
+            if (signal?.aborted || !feedback.isConnected) {
+              return;
+            }
             if (data?.entreprise) {
               Object.assign(entreprise, data.entreprise);
               onEntrepriseUpdated(data.entreprise);
@@ -119,6 +125,9 @@ export function renderReglagesDesktop(container, ctx) {
             feedback.className = 'pf-feedback is-ok';
             feedback.textContent = 'Enregistré.';
           } catch (err) {
+            if (signal?.aborted || !feedback.isConnected) {
+              return;
+            }
             feedback.className = 'pf-feedback is-err';
             feedback.textContent = err.message || 'Impossible d’enregistrer.';
           } finally {
@@ -143,6 +152,9 @@ export function renderReglagesDesktop(container, ctx) {
       contentEl.appendChild(feedback);
 
       getEntreprise().then((data) => {
+        if (signal?.aborted || !nomInput.isConnected) {
+          return;
+        }
         if (data?.entreprise) {
           nomInput.value = data.entreprise.nom;
         }
@@ -184,7 +196,7 @@ export function renderReglagesDesktop(container, ctx) {
 }
 
 export function renderReglagesMobile(container, ctx) {
-  const { user, entreprise, onEntrepriseUpdated, onLogout } = ctx;
+  const { user, entreprise, onEntrepriseUpdated, onLogout, signal } = ctx;
   const isManager = user.role === 'gestionnaire';
   let activeSection = null;
 
@@ -209,6 +221,9 @@ export function renderReglagesMobile(container, ctx) {
           saveBtn.disabled = true;
           try {
             const data = await updateEntreprise(nomInput.value);
+            if (signal?.aborted || !feedback.isConnected) {
+              return;
+            }
             if (data?.entreprise) {
               Object.assign(entreprise, data.entreprise);
               onEntrepriseUpdated(data.entreprise);
@@ -216,6 +231,9 @@ export function renderReglagesMobile(container, ctx) {
             feedback.className = 'pf-mfeedback is-ok';
             feedback.textContent = 'Enregistré.';
           } catch (err) {
+            if (signal?.aborted || !feedback.isConnected) {
+              return;
+            }
             feedback.className = 'pf-mfeedback is-err';
             feedback.textContent = err.message || 'Impossible d’enregistrer.';
           } finally {
@@ -257,6 +275,9 @@ export function renderReglagesMobile(container, ctx) {
         listGroup,
       ]));
       listEquipe().then((data) => {
+        if (signal?.aborted || !listGroup.isConnected) {
+          return;
+        }
         const users = (Array.isArray(data?.utilisateurs) ? data.utilisateurs : [])
           .filter((u) => u.role === 'gestionnaire');
         listGroup.textContent = '';

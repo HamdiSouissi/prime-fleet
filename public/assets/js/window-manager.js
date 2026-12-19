@@ -3,7 +3,7 @@
 
 import { el } from './format.js';
 
-export function createWindowManager(stageEl, { onStateChange } = {}) {
+export function createWindowManager(stageEl, { onStateChange, signal } = {}) {
   const apps = new Map();
   const instances = new Map();
   let zCounter = 10;
@@ -48,6 +48,7 @@ export function createWindowManager(stageEl, { onStateChange } = {}) {
     if (!inst) {
       return;
     }
+    inst.controller.abort();
     inst.el.remove();
     instances.delete(id);
     if (activeId === id) {
@@ -186,7 +187,8 @@ export function createWindowManager(stageEl, { onStateChange } = {}) {
     winEl.style.width = `${bounds.width}px`;
     winEl.style.height = `${bounds.height}px`;
 
-    const inst = { id, el: winEl, minimized: false, maximized: false };
+    const controller = new AbortController();
+    const inst = { id, el: winEl, controller, minimized: false, maximized: false };
     instances.set(id, inst);
     if (barEl) {
       attachDrag(winEl, barEl, inst);
@@ -196,6 +198,7 @@ export function createWindowManager(stageEl, { onStateChange } = {}) {
     appDef.render(bodyEl, {
       close: () => close(id),
       openApp: (targetId) => open(targetId),
+      signal: controller.signal,
       windowControls: appDef.frameless ? dotsEl : null,
       attachDragHandle: (handleEl) => {
         if (handleEl) {
@@ -216,7 +219,16 @@ export function createWindowManager(stageEl, { onStateChange } = {}) {
     if (event.key === 'Escape' && activeId !== null) {
       close(activeId);
     }
-  });
+  }, signal ? { signal } : undefined);
+
+  if (signal) {
+    signal.addEventListener('abort', () => {
+      for (const inst of instances.values()) {
+        inst.controller.abort();
+      }
+      instances.clear();
+    }, { once: true });
+  }
 
   return {
     register,

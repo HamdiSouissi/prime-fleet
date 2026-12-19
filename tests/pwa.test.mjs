@@ -203,3 +203,80 @@ test('PWA et écrans principaux en desktop 1440x900', async () => {
 test('PWA et écrans principaux en mobile 390x844', async () => {
   await executerScenario({ width: 390, height: 844 });
 });
+
+test('Mobile 390x844 : feuille mot de passe stable et aucun écouteur empilé', async () => {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+
+    await page.goto(APP_URL, { waitUntil: 'networkidle' });
+    await page.waitForSelector('.pf-mobile h2', { timeout: 8000 });
+
+    // Inscription gestionnaire -> accueil mobile.
+    await page.locator('.pf-mobile button:has-text("Créer le compte de mon entreprise")').click();
+    await page.waitForSelector('.pf-mobile input[type="email"]');
+
+    const unique = `reg-${Date.now()}`;
+    await page.locator('.pf-mobile #pf-su-company-m').fill('Ent Mobile Fix');
+    await page.locator('.pf-mobile #pf-su-first-m').fill('Alice');
+    await page.locator('.pf-mobile #pf-su-last-m').fill('Fix');
+    await page.locator('.pf-mobile #pf-su-email-m').fill(`mob.fix.${unique}@pftest.local`);
+    await page.locator('.pf-mobile #pf-su-pw-m').fill('MobFix2026AA');
+    await page.waitForTimeout(2300); // délai minimal anti-robot
+    await page.locator('.pf-mobile button[type="submit"]').click();
+    await page.waitForSelector('.pf-mobile h2:has-text("Bienvenue")', { timeout: 8000 });
+
+    // 1. Créer un premier conducteur : la feuille du mot de passe temporaire reste affichée 3 s puis jusqu'à « Terminé ».
+    await page.locator('.pf-mobile button:has-text("Ajouter un conducteur")').click();
+    await page.fill('#pf-nd-first-m', 'Marc');
+    await page.fill('#pf-nd-last-m', 'Un');
+    await page.fill('#pf-nd-email-m', `marc.un.${unique}@pftest.local`);
+    await page.locator('.pf-sheetm button[type="submit"]').click();
+    await page.waitForSelector('.pf-pbox-m span', { timeout: 8000 });
+    const initialPw = (await page.locator('.pf-pbox-m span').textContent() ?? '').replace(/\s+/g, '');
+    assert.ok(initialPw.length >= 12, 'mot de passe temporaire initial affiché');
+
+    await page.waitForTimeout(3000);
+    assert.equal(await page.locator('.pf-sheetm').isVisible(), true, 'la feuille reste visible après 3 s');
+    const pwAfter3s = (await page.locator('.pf-pbox-m span').textContent() ?? '').replace(/\s+/g, '');
+    assert.equal(pwAfter3s, initialPw, 'le même mot de passe reste affiché après 3 s');
+
+    await page.locator('.pf-sheetm button:has-text("Terminé")').click();
+    await page.waitForSelector('.pf-sheetm', { state: 'detached', timeout: 5000 });
+
+    // 2. Effectuer 5 allers-retours Accueil <-> Conducteurs via le dock mobile.
+    for (let i = 0; i < 5; i += 1) {
+      await page.locator('.pf-mdock button[aria-label="Prime Fleet"]').click();
+      await page.waitForSelector('.pf-mobile h2:has-text("Bienvenue")', { timeout: 8000 });
+      await page.locator('.pf-mdock button[aria-label="Conducteurs"]').click();
+      await page.waitForSelector('.pf-mobile h2:has-text("Conducteurs")', { timeout: 8000 });
+      await page.waitForSelector('.pf-mobile :text("Marc Un")', { timeout: 8000 });
+    }
+
+    // 3. Compter les requêtes equipe.list déclenchées lors de la création d'un 2e conducteur.
+    let equipeListCount = 0;
+    const onRequest = (req) => {
+      if (req.url().includes('action=equipe.list')) {
+        equipeListCount += 1;
+      }
+    };
+    page.on('request', onRequest);
+
+    await page.locator('.pf-mobile button[aria-label="Ajouter un conducteur"]').click();
+    await page.fill('#pf-nd-first-m', 'Luc');
+    await page.fill('#pf-nd-last-m', 'Deux');
+    await page.fill('#pf-nd-email-m', `luc.deux.${unique}@pftest.local`);
+    await page.locator('.pf-sheetm button[type="submit"]').click();
+    await page.waitForSelector('.pf-pbox-m span', { timeout: 8000 });
+    await page.waitForTimeout(1000);
+    page.off('request', onRequest);
+
+    assert.equal(equipeListCount, 1, `une seule requête equipe.list attendue après 5 allers-retours (reçu: ${equipeListCount})`);
+    assert.equal(await page.locator('.pf-sheetm').isVisible(), true, 'la 2e feuille reste visible');
+    await page.locator('.pf-sheetm button:has-text("Terminé")').click();
+    await page.waitForSelector('.pf-sheetm', { state: 'detached', timeout: 5000 });
+  } finally {
+    await browser.close();
+  }
+});
