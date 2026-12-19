@@ -12,6 +12,7 @@ final class Roles
     public const CONDUCTEUR = 'conducteur';
 
     private const TOUS = [self::GESTIONNAIRE, self::CONDUCTEUR];
+    private const GESTION = [self::GESTIONNAIRE];
 
     /** @var list<string> Actions accessibles sans session active. */
     private const PUBLIQUES = [
@@ -33,11 +34,23 @@ final class Roles
         'auth.logout' => self::TOUS,
         'auth.me' => self::TOUS,
         'auth.password' => self::TOUS,
+        'equipe.list' => self::GESTION,
+        'equipe.create' => self::GESTION,
+        'equipe.disable' => self::GESTION,
+        'equipe.enable' => self::GESTION,
+        'equipe.reset_password' => self::GESTION,
+        'entreprise.get' => self::GESTION,
+        'entreprise.update' => self::GESTION,
     ];
 
     /** @var list<string> Actions modifiant l'état serveur (exigent X-CSRF-Token si authentifiées). */
     private const ECRITURE = [
         'auth.password',
+        'equipe.create',
+        'equipe.disable',
+        'equipe.enable',
+        'equipe.reset_password',
+        'entreprise.update',
     ];
 
     public static function estPublique(string $action): bool
