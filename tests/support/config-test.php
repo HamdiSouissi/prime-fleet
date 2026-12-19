@@ -1,0 +1,50 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Configuration dédiée aux tests automatisés (base `prime_fleet_test` uniquement).
+ * Les identifiants Laragon par défaut peuvent être surchargés par variables d'environnement :
+ * PF_TEST_DB_HOST, PF_TEST_DB_PORT, PF_TEST_DB_USER, PF_TEST_DB_PASSWORD.
+ */
+$allowedOrigins = [];
+for ($port = 8101; $port <= 8115; $port++) {
+    $allowedOrigins[] = 'http://127.0.0.1:' . $port;
+    $allowedOrigins[] = 'http://localhost:' . $port;
+}
+
+$envHost = getenv('PF_TEST_DB_HOST');
+$envPort = getenv('PF_TEST_DB_PORT');
+$envUser = getenv('PF_TEST_DB_USER');
+$envPass = getenv('PF_TEST_DB_PASSWORD');
+
+return [
+    'app' => [
+        'env' => 'dev',
+        'allowed_origins' => $allowedOrigins,
+        'public_url' => '',
+        'timezone' => 'Europe/Paris',
+        'trust_proxy_headers' => false,
+    ],
+    'db' => [
+        'host' => is_string($envHost) && $envHost !== '' ? $envHost : '127.0.0.1',
+        'port' => is_string($envPort) && ctype_digit($envPort) ? (int) $envPort : 3306,
+        'name' => 'prime_fleet_test',
+        'user' => is_string($envUser) && $envUser !== '' ? $envUser : 'root',
+        'password' => is_string($envPass) ? $envPass : '',
+    ],
+    'session' => [
+        'cookie' => 'pf_session',
+        'duree_jours' => 30,
+        'duree_courte_heures' => 12,
+    ],
+    'rate_limit' => [
+        'default_read' => 240,
+        'default_write' => 60,
+        'auth' => [
+            'login' => 120,
+            'login_compte' => 20,
+            'signup' => 10,
+            'logout' => 30,
+        ],
+    ],
+];

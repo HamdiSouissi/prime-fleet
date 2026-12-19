@@ -13,6 +13,7 @@ storage/uploads/*
 # Dépendances et artefacts éventuels
 node_modules/
 vendor/
+tests/output/
 *.log
 *.zip
 

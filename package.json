@@ -1,0 +1,13 @@
+{
+  "name": "prime-fleet-tests",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Tests navigateur automatisés de Prime Fleet (non servi en production)",
+  "scripts": {
+    "test:complet": "node scripts/tests-complets.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.65.1"
+  }
+}

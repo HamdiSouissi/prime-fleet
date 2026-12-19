@@ -1,0 +1,69 @@
+<?php
+declare(strict_types=1);
+
+require __DIR__ . '/support/test-server.php';
+require __DIR__ . '/support/harness.php';
+
+$config = testLoadConfig();
+$db = $config['db'];
+$migrDb = 'prime_fleet_test_migr';
+$port = 8107;
+
+$dsnServer = sprintf('mysql:host=%s;port=%d;charset=utf8mb4', (string) $db['host'], (int) $db['port']);
+$pdoServer = new PDO($dsnServer, (string) $db['user'], (string) $db['password'], [
+    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+]);
+$pdoServer->exec("DROP DATABASE IF EXISTS `{$migrDb}`");
+
+function runMigrate(string $nameArg): array
+{
+    $cmd = [PHP_BINARY, testProjectRoot() . '/scripts/migrate.php', '--name=' . $nameArg];
+    $desc = [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']];
+    $env = [...(is_array(getenv()) ? getenv() : []), 'PRIME_FLEET_CONFIG' => testConfigPath()];
+    $proc = proc_open($cmd, $desc, $pipes, testProjectRoot(), $env);
+    fclose($pipes[0]);
+    $out = (string) stream_get_contents($pipes[1]);
+    $err = (string) stream_get_contents($pipes[2]);
+    fclose($pipes[1]);
+    fclose($pipes[2]);
+    $code = proc_close($proc);
+    return ['code' => $code, 'out' => $out, 'err' => $err];
+}
+
+try {
+    // 1. 1re exécution sur base neuve.
+    $r1 = runMigrate($migrDb);
+    check('1re migration sur base neuve réussit (exit 0)', $r1['code'] === 0, $r1['err']);
+    check('001_socle et 002_sessions_persistante appliquées', str_contains($r1['out'], '001_socle') && str_contains($r1['out'], '002_sessions_persistante'), $r1['out']);
+
+    // Vérification schéma créé.
+    $pdoServer->exec("USE `{$migrDb}`");
+    $tables = $pdoServer->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
+    foreach (['entreprises', 'utilisateurs', 'sessions', 'tentatives_connexion', 'journal_audit', 'schema_migrations'] as $t) {
+        check("Table {$t} présente dans {$migrDb}", in_array($t, $tables, true));
+    }
+
+    $cols = $pdoServer->query('SHOW COLUMNS FROM sessions')->fetchAll(PDO::FETCH_COLUMN);
+    check('Colonne sessions.persistante présente', in_array('persistante', $cols, true));
+
+    // 2. 2e exécution : idempotente (« déjà à jour »).
+    $r2 = runMigrate($migrDb);
+    check('2e migration idempotente (« déjà à jour »)', $r2['code'] === 0 && str_contains($r2['out'], 'déjà à jour'), $r2['out']);
+
+    // 3. Refus d'un --name invalide.
+    $rBad = runMigrate('bad-name!');
+    check('Refus d\'un --name invalide (exit 1)', $rBad['code'] !== 0 && str_contains($rBad['err'], 'invalide'), $rBad['err']);
+
+    // 4. Refus en exécution web (403).
+    $webServer = testServerStart($port, ['-t', 'scripts'], ['PRIME_FLEET_CONFIG' => testConfigPath()], testProjectRoot());
+    try {
+        $webRes = testHttp('http://127.0.0.1:' . $port, '/migrate.php', null, ['method' => 'GET', 'requested_with' => null, 'origin' => null]);
+        check('migrate.php refusé en exécution web (403)', $webRes['status'] === 403, 'HTTP ' . $webRes['status']);
+    } finally {
+        testServerStop($webServer);
+    }
+} finally {
+    $pdoServer->exec("DROP DATABASE IF EXISTS `{$migrDb}`");
+}
+
+testSummary('MigrationsTest');
