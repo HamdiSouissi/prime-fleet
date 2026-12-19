@@ -56,6 +56,10 @@ function testPdo(): PDO
         (string) $db['name']
     );
 
+    // Même fuseau horaire que l'application (src/bootstrap.php) pour comparer NOW() et expire_le.
+    $tz = (string) ($config['app']['timezone'] ?? 'Europe/Paris');
+    date_default_timezone_set($tz);
+
     return new PDO($dsn, (string) $db['user'], (string) $db['password'], [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_EMULATE_PREPARES => false,
