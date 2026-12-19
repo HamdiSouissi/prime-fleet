@@ -1,0 +1,447 @@
+/* Prime Fleet — interface mobile (< 1000 px), valeurs exactes de maquettes.html sans cadre iPhone */
+
+@media (max-width: 999px) {
+  html,
+  body {
+    font-size: 15px;
+    line-height: 1.35;
+    background:
+      radial-gradient(500px 360px at 85% 8%, #F7D9C4 0%, transparent 60%),
+      radial-gradient(500px 420px at 0% 100%, #C9D6EA 0%, transparent 65%),
+      linear-gradient(160deg, #E4E9F2, #F3EAE2);
+    background-attachment: fixed;
+  }
+
+  .pf-desktop {
+    display: none;
+  }
+
+  .pf-mobile {
+    min-height: 100vh;
+    padding: calc(16px + env(safe-area-inset-top)) 16px calc(116px + env(safe-area-inset-bottom));
+    color: var(--pf-text);
+  }
+
+  .pf-mh {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 12px;
+    margin: 8px 4px 14px;
+  }
+
+  .pf-mh h2 {
+    margin: 0;
+    font-size: 34px;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    line-height: 1.1;
+  }
+
+  .pf-mh span:not(.pf-mav) {
+    display: block;
+    font-size: 13px;
+    color: var(--pf-grey);
+    margin-top: 2px;
+  }
+
+  .pf-mav {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: linear-gradient(#3A3A3C, #0A0A0A);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font-weight: 700;
+    font-size: 14px;
+    flex: none;
+  }
+
+  .pf-mhero {
+    padding: 16px 18px;
+    border-radius: 24px;
+    background: rgba(255, 255, 255, .8);
+    margin-bottom: 10px;
+  }
+
+  .pf-mbig {
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    line-height: 1.15;
+  }
+
+  .pf-mbig em {
+    font-style: normal;
+    color: var(--pf-danger);
+  }
+
+  .pf-mhero span {
+    display: block;
+    margin-top: 6px;
+    font-size: 13px;
+    color: var(--pf-grey);
+  }
+
+  .pf-mk3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .pf-mk3 > div {
+    background: rgba(255, 255, 255, .8);
+    border-radius: 16px;
+    padding: 10px 12px;
+  }
+
+  .pf-mk3 small {
+    display: block;
+    font-size: 11.5px;
+    color: var(--pf-grey);
+  }
+
+  .pf-mk3 b {
+    font-size: 22px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pf-mgt {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--pf-grey);
+    margin: 16px 6px 6px;
+  }
+
+  .pf-mgrp {
+    background: rgba(255, 255, 255, .85);
+    border-radius: 20px;
+    overflow: hidden;
+  }
+
+  .pf-mrow {
+    width: 100%;
+    border: 0;
+    background: none;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 48px;
+    padding: 12px 14px;
+    color: var(--pf-text);
+  }
+
+  .pf-mrow + .pf-mrow {
+    border-top: .5px solid var(--pf-hair-m);
+  }
+
+  .pf-mrow-body {
+    flex: 1;
+  }
+
+  .pf-mrow b {
+    display: block;
+    font-size: 14.5px;
+  }
+
+  .pf-mrow-sub {
+    display: block;
+    font-size: 12.5px;
+    color: var(--pf-grey);
+  }
+
+  .pf-mrow svg.pf-chev {
+    width: 18px;
+    height: 18px;
+    flex: none;
+  }
+
+  .pf-mic {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    flex: none;
+  }
+
+  .pf-mic svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .pf-mav2 {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    font-weight: 700;
+    font-size: 13px;
+    flex: none;
+  }
+
+  .pf-mst {
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .pf-mst.is-green { color: var(--pf-green-text-m); }
+  .pf-mst.is-grey { color: var(--pf-grey-2); }
+
+  .pf-mnav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 4px 0 8px;
+  }
+
+  .pf-back {
+    border: 0;
+    background: none;
+    padding: 8px 4px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    color: var(--pf-blue);
+    font-size: 16px;
+  }
+
+  .pf-back svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .pf-msrch {
+    height: 40px;
+    border-radius: 12px;
+    background: rgba(120, 120, 128, .14);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    color: var(--pf-grey-2);
+    margin-bottom: 10px;
+  }
+
+  .pf-msrch svg {
+    width: 16px;
+    height: 16px;
+    flex: none;
+  }
+
+  .pf-msrch input {
+    flex: 1;
+    border: 0;
+    background: none;
+    height: 100%;
+    font-size: 15px;
+    color: var(--pf-text);
+  }
+
+  .pf-msrch input:focus-visible {
+    box-shadow: none;
+  }
+
+  .pf-mchips {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+
+  .pf-mchips button {
+    height: 36px;
+    min-width: 44px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, .75);
+    font-size: 13px;
+    color: var(--pf-text);
+    white-space: nowrap;
+  }
+
+  .pf-mchips button.is-active {
+    background: var(--pf-ink);
+    color: #fff;
+  }
+
+  .pf-cid {
+    text-align: center;
+    margin-bottom: 14px;
+  }
+
+  .pf-mav3 {
+    width: 84px;
+    height: 84px;
+    border-radius: 50%;
+    background: linear-gradient(#8E8CFF, #5E5CE6);
+    color: #fff;
+    font-size: 30px;
+    font-weight: 700;
+    display: grid;
+    place-items: center;
+    margin: 0 auto 8px;
+  }
+
+  .pf-cid h3 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 700;
+  }
+
+  .pf-cid span {
+    font-size: 13px;
+    color: var(--pf-grey);
+  }
+
+  .pf-mcta {
+    width: 100%;
+    height: 52px;
+    border: 0;
+    border-radius: 26px;
+    background: var(--pf-ink);
+    color: #fff;
+    font-weight: 600;
+    font-size: 16px;
+    display: grid;
+    place-items: center;
+    box-shadow: var(--pf-shadow-cta);
+    margin-top: 12px;
+  }
+
+  .pf-mcta.is-secondary {
+    background: rgba(255, 255, 255, .85);
+    color: var(--pf-text);
+    box-shadow: none;
+  }
+
+  .pf-mcta.is-danger {
+    background: var(--pf-danger-bg-m);
+    color: var(--pf-danger-deep);
+    box-shadow: none;
+  }
+
+  .pf-minp {
+    width: 100%;
+    min-height: 44px;
+    border: 0;
+    border-radius: 14px;
+    background: #fff;
+    padding: 0 14px;
+    font-size: 15px;
+    color: var(--pf-text);
+    box-shadow: 0 0 0 .5px rgba(0, 0, 0, .14);
+  }
+
+  .pf-mvc {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    background: rgba(255, 255, 255, .85);
+    border-radius: 22px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+
+  .pf-mvc-pic {
+    height: 70px;
+    width: 104px;
+    border-radius: 14px;
+    background: linear-gradient(160deg, #EEF1F6, #E3E7EE);
+    display: grid;
+    place-items: center;
+    flex: none;
+  }
+
+  .pf-mvc-pic svg {
+    width: 84px;
+  }
+
+  .pf-mvc b {
+    font-size: 17px;
+    display: block;
+  }
+
+  .pf-mvc small {
+    display: block;
+    font-size: 12px;
+    color: var(--pf-grey);
+    margin-top: 4px;
+  }
+
+  .pf-mfeedback {
+    margin: 10px 6px 0;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .pf-mfeedback.is-ok { color: var(--pf-green-text-m); }
+  .pf-mfeedback.is-err { color: var(--pf-danger-m); }
+
+  /* Dock mobile flottant en verre */
+  .pf-mdock {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    height: 76px;
+    border-radius: 30px;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    padding: 0 10px;
+    background: rgba(255, 255, 255, .55);
+    backdrop-filter: var(--pf-blur);
+    -webkit-backdrop-filter: var(--pf-blur);
+    box-shadow: var(--pf-shadow-dock-m);
+    z-index: 950;
+  }
+
+  .pf-mapp {
+    position: relative;
+    width: 54px;
+    height: 54px;
+    padding: 0;
+    border: 0;
+    border-radius: 15px;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    box-shadow: var(--pf-shadow-app);
+  }
+
+  .pf-mapp svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  .pf-mapp.is-logo {
+    background: none;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, .2);
+  }
+
+  .pf-mapp.is-logo svg {
+    width: 54px;
+    height: 54px;
+  }
+
+  .pf-mapp.is-active::after {
+    content: "";
+    position: absolute;
+    bottom: -9px;
+    left: 50%;
+    width: 4px;
+    height: 4px;
+    margin-left: -2px;
+    border-radius: 50%;
+    background: var(--pf-text);
+  }
+}

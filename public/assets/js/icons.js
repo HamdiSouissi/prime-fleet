@@ -1,0 +1,122 @@
+// Fabrique SVG sécurisée reproduisant exactement les chemins de docs/DESIGN-ICONES.md.
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function svgNode(tag, attrs = {}) {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    node.setAttribute(k, String(v));
+  }
+  return node;
+}
+
+function build(viewBox, extraAttrs, shapes) {
+  const svg = svgNode('svg', { viewBox, ...extraAttrs });
+  for (const [tag, attrs] of shapes) {
+    svg.appendChild(svgNode(tag, attrs));
+  }
+  return svg;
+}
+
+const STROKE_BASE = {
+  fill: 'none',
+  stroke: 'currentColor',
+  'stroke-width': '2',
+  'stroke-linecap': 'round',
+  'stroke-linejoin': 'round',
+};
+
+/** I01 — Logo « le compteur » (carré noir arrondi). */
+export function iconLogo() {
+  return build('0 0 100 100', { 'aria-hidden': 'true' }, [
+    ['rect', { width: 100, height: 100, rx: 23, fill: '#0A0A0A' }],
+    ['path', { d: 'M30.2 73.8 A28 28 0 1 1 69.8 73.8', stroke: '#FFF', 'stroke-width': 9, fill: 'none', 'stroke-linecap': 'round' }],
+    ['path', { d: 'M50 54 L64 38', stroke: '#E5202E', 'stroke-width': 7, 'stroke-linecap': 'round' }],
+    ['circle', { cx: 50, cy: 54, r: 7, fill: '#E5202E' }],
+    ['path', { d: 'M34 54 H38 M50 38 V42 M62 54 H66', stroke: '#FFF', 'stroke-width': 5, 'stroke-linecap': 'round' }],
+  ]);
+}
+
+/** I02 — Mini logo barre de menus. */
+export function iconMiniLogo() {
+  return build('0 0 100 100', { 'aria-hidden': 'true' }, [
+    ['path', { d: 'M30.2 73.8 A28 28 0 1 1 69.8 73.8', stroke: '#1D1D1F', 'stroke-width': 11, fill: 'none', 'stroke-linecap': 'round' }],
+    ['path', { d: 'M50 54 L64 38', stroke: '#E5202E', 'stroke-width': 9, 'stroke-linecap': 'round' }],
+    ['circle', { cx: 50, cy: 54, r: 8, fill: '#E5202E' }],
+  ]);
+}
+
+/** I03 / I21 — Loupe. */
+export function iconSearch() {
+  return build('0 0 24 24', { ...STROKE_BASE, 'aria-hidden': 'true' }, [
+    ['circle', { cx: 11, cy: 11, r: 7 }],
+    ['path', { d: 'M20 20l-4-4' }],
+  ]);
+}
+
+/** I15 / I45 — Conducteurs / Utilisateur. */
+export function iconUsers() {
+  return build('0 0 24 24', { ...STROKE_BASE, 'aria-hidden': 'true' }, [
+    ['circle', { cx: 12, cy: 8, r: 4 }],
+    ['path', { d: 'M4 21c1-4 4-6 8-6s7 2 8 6' }],
+  ]);
+}
+
+/** I20 / I39 — Réglages. */
+export function iconSettings() {
+  return build('0 0 24 24', { ...STROKE_BASE, 'aria-hidden': 'true' }, [
+    ['circle', { cx: 12, cy: 12, r: 3 }],
+    ['path', { d: 'M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1' }],
+  ]);
+}
+
+/** I23 — Illustration camionnette. */
+export function iconVanIllustration() {
+  return build('0 0 200 110', { 'aria-hidden': 'true' }, [
+    ['path', { d: 'M18 82 V30 Q18 22 26 22 H118 V44 H146 Q152 44 156 49 L178 70 Q182 74 182 80 V82', fill: '#fff', stroke: '#1D1D1F', 'stroke-width': 5, 'stroke-linejoin': 'round' }],
+    ['path', { d: 'M124 50 H146 L166 70 H124 Z', fill: '#CFE3F5', stroke: '#1D1D1F', 'stroke-width': 4, 'stroke-linejoin': 'round' }],
+    ['path', { d: 'M10 84 H190', stroke: '#1D1D1F', 'stroke-width': 5, 'stroke-linecap': 'round' }],
+    ['circle', { cx: 52, cy: 84, r: 14, fill: '#1D1D1F' }],
+    ['circle', { cx: 52, cy: 84, r: 5, fill: '#fff' }],
+    ['circle', { cx: 148, cy: 84, r: 14, fill: '#1D1D1F' }],
+    ['circle', { cx: 148, cy: 84, r: 5, fill: '#fff' }],
+    ['path', { d: 'M30 34 H108', stroke: '#E5202E', 'stroke-width': 5, 'stroke-linecap': 'round' }],
+  ]);
+}
+
+/** I26 / I57 — Entreprise. */
+export function iconBuilding() {
+  return build('0 0 24 24', { ...STROKE_BASE, 'stroke-width': '2.2', 'aria-hidden': 'true' }, [
+    ['path', { d: 'M4 21V5l8-2 8 2v16M9 21v-4h6v4M8 9h.01M12 9h.01M16 9h.01M8 13h.01M12 13h.01M16 13h.01' }],
+  ]);
+}
+
+/** I27 / I58 — Utilisateurs (réglages). */
+export function iconTeam() {
+  return build('0 0 24 24', { ...STROKE_BASE, 'stroke-width': '2.2', 'aria-hidden': 'true' }, [
+    ['circle', { cx: 9, cy: 8, r: 3.5 }],
+    ['path', { d: 'M2.5 20c.8-3.5 3.3-5 6.5-5s5.7 1.5 6.5 5M16 4.5a3.5 3.5 0 0 1 0 7M18 15c2 .5 3.2 2 3.5 5' }],
+  ]);
+}
+
+/** I34 / I62 — Sécurité (cadenas). */
+export function iconLock() {
+  return build('0 0 24 24', { ...STROKE_BASE, 'stroke-width': '2.2', 'aria-hidden': 'true' }, [
+    ['rect', { x: 5, y: 11, width: 14, height: 10, rx: 2 }],
+    ['path', { d: 'M8 11V7a4 4 0 0 1 8 0v4' }],
+  ]);
+}
+
+/** I50 — Chevron retour. */
+export function iconChevronLeft() {
+  return build('0 0 24 24', { ...STROKE_BASE, 'stroke-width': '2.4', 'aria-hidden': 'true' }, [
+    ['path', { d: 'M15 6l-6 6 6 6' }],
+  ]);
+}
+
+/** I52 — Chevron droite. */
+export function iconChevronRight() {
+  return build('0 0 24 24', { fill: 'none', stroke: '#C7C7CC', 'stroke-width': '2.4', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' }, [
+    ['path', { d: 'M9 6l6 6-6 6' }],
+  ]);
+}
