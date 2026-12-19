@@ -6013,3 +6013,14 @@ Capture : `docs/maquettes/ecrans/phase3-mobile-18.png`. Intention : *On propose 
 - Élec.
 - Hybride
 - Ajouter le véhicule
+
+---
+
+# Phase 4 : coûts et factures
+
+Les 16 écrans ordinateur et les 15 écrans mobile de la phase 4 sont ceux de l'onglet « Phase 4 » des maquettes validées par Hamdi (fichier `phase4.html` de l'artefact des maquettes). Implémentation :
+
+- Ordinateur : fenêtre Coûts (`screens/couts.js`, feuilles dans `couts-feuilles.js`), onglet Coûts de la fiche véhicule, fenêtre « Coût réel » et compteur « Factures à vérifier » de l'accueil (`accueil-couts.js`), Réglages « Catégories de dépenses » et « Lecture des factures » (`reglages-couts.js`).
+- Mobile : `screens/couts-mobile.js` (Coûts Mois/Année, menu Ajouter, saisie, lecture en cours, À vérifier, Corriger, illisible, doublon, refus, détail et suppression), bloc coûts de la fiche véhicule, carte « Ce mois » de l'accueil.
+- Styles : `public/assets/css/couts.css` (préfixes `pf-ct-` ordinateur, `pf-ctm-` mobile).
+- Captures de recette : `docs/captures/tests-phase-4/`.

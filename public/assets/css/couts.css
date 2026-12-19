@@ -275,3 +275,4 @@
   .pf-ctm-form .pf-inp, .pf-ctm-form select, .pf-ctm-form input { width: 100%; max-width: none; height: 48px; border: 0; border-radius: 12px; background: #fff; padding: 0 14px; font-size: 16px; box-sizing: border-box; }
   .pf-ctm-form .pf-ct-f2, .pf-ctm-form .pf-ct-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 }
+.pf-ctm-vehicule { display: block; }
