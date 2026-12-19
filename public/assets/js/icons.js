@@ -297,3 +297,10 @@ export function iconCalendar() {
     ['path', { d: 'M3 10h18M8 3v4M16 3v4' }],
   ]);
 }
+
+/** Symbole euro (dock Coûts). */
+export function iconCoins() {
+  return build('0 0 24 24', { ...STROKE_BASE, 'aria-hidden': 'true' }, [
+    ['path', { d: 'M17 6.5A6.5 6.5 0 1 0 17 17.5M4 10.5h9M4 13.5h9' }],
+  ]);
+}

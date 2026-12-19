@@ -288,3 +288,156 @@ export function saveRappels(payload) {
 export function testRappel() {
   return apiPost('rappels.test', {}, { write: true });
 }
+
+// ---- Coûts et factures (phase 4)
+
+export function getCouts(query = {}) {
+  return apiGet('couts.resume', query);
+}
+
+export function listDepenses(query = {}) {
+  return apiGet('depenses.list', query);
+}
+
+export function getDepense(id) {
+  return apiGet('depenses.get', { id });
+}
+
+export function createDepense(payload) {
+  return apiPost('depenses.create', payload, { write: true });
+}
+
+export function updateDepense(payload) {
+  return apiPost('depenses.update', payload, { write: true });
+}
+
+export function deleteDepense(id) {
+  return apiPost('depenses.delete', { id }, { write: true });
+}
+
+export function listFactures(query = {}) {
+  return apiGet('factures.list', query);
+}
+
+export function getFacture(id) {
+  return apiGet('factures.get', { id });
+}
+
+export function validerFacture(payload) {
+  return apiPost('factures.valider', payload, { write: true });
+}
+
+export function refuserFacture(payload) {
+  return apiPost('factures.refuser', payload, { write: true });
+}
+
+export function relancerFacture(id) {
+  return apiPost('factures.relancer', { id }, { write: true });
+}
+
+/** Adresse du fichier d'une facture (justificatif), servi par l'API après contrôle de session. */
+export function factureFichierUrl(id, { miniature = false, telecharger = false } = {}) {
+  const params = new URLSearchParams({ action: 'factures.fichier', id });
+  if (miniature) {
+    params.set('miniature', '1');
+  }
+  if (telecharger) {
+    params.set('telecharger', '1');
+  }
+  return `/api/index.php?${params.toString()}`;
+}
+
+/** Adresse de l'export des coûts (téléchargement direct, session par cookie). */
+export function exportCoutsUrl({ periode, annee, mois, contenu, format, justificatifs }) {
+  const params = new URLSearchParams({ action: 'couts.export', periode, contenu, format });
+  if (annee) {
+    params.set('annee', String(annee));
+  }
+  if (mois) {
+    params.set('mois', mois);
+  }
+  if (justificatifs) {
+    params.set('justificatifs', '1');
+  }
+  return `/api/index.php?${params.toString()}`;
+}
+
+export function listCategoriesDepense() {
+  return apiGet('categories.list');
+}
+
+export function saveCategorieDepense(payload) {
+  return apiPost('categories.save', payload, { write: true });
+}
+
+export function getLecture() {
+  return apiGet('lecture.get');
+}
+
+export function saveLecture(payload) {
+  return apiPost('lecture.save', payload, { write: true });
+}
+
+/** Envoi d'une facture (multipart) : lecture automatique ou simple justificatif (lire = 0). */
+export async function uploadFacture(formData) {
+  const headers = { 'X-Requested-With': 'PrimeFleet' };
+  if (csrfToken !== '') {
+    headers['X-CSRF-Token'] = csrfToken;
+  }
+  const response = await fetch('/api/index.php?action=factures.upload', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers,
+    body: formData,
+  });
+  let payload = null;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new ApiError('INVALID_RESPONSE', 'Réponse serveur invalide.', response.status);
+  }
+  if (!response.ok || !payload || payload.ok !== true) {
+    throw new ApiError(payload?.error?.code ?? 'REQUEST_FAILED', payload?.error?.message ?? 'Impossible d’envoyer la facture.', response.status);
+  }
+
+  return payload.data;
+}
+
+/** Télécharge une adresse de l'API avec les en-têtes de l'application (l'OriginGuard refuse les liens directs). */
+export async function fetchBlobApi(url) {
+  const response = await fetch(url, { method: 'GET', credentials: 'same-origin', headers: { 'X-Requested-With': 'PrimeFleet' } });
+  if (!response.ok) {
+    let message = 'Impossible d’ouvrir ce fichier.';
+    try {
+      message = (await response.json())?.error?.message ?? message;
+    } catch {
+      // Réponse non JSON.
+    }
+    throw new ApiError('DOWNLOAD_FAILED', message, response.status);
+  }
+  const disposition = response.headers.get('Content-Disposition') ?? '';
+  const nom = /filename="?([^";]+)"?/i.exec(disposition)?.[1] ?? null;
+
+  return { blob: await response.blob(), nom };
+}
+
+/** Enregistre un fichier de l'API sur l'appareil. */
+export async function telechargerApi(url, nomParDefaut = 'fichier') {
+  const { blob, nom } = await fetchBlobApi(url);
+  const objet = URL.createObjectURL(blob);
+  const lien = document.createElement('a');
+  lien.href = objet;
+  lien.download = nom ?? nomParDefaut;
+  document.body.appendChild(lien);
+  lien.click();
+  lien.remove();
+  window.setTimeout(() => URL.revokeObjectURL(objet), 1000);
+}
+
+/** Ouvre un fichier de l'API dans un nouvel onglet. */
+export async function ouvrirApi(url) {
+  const { blob } = await fetchBlobApi(url);
+  const objet = URL.createObjectURL(blob);
+  window.open(objet, '_blank', 'noopener');
+  window.setTimeout(() => URL.revokeObjectURL(objet), 60000);
+}

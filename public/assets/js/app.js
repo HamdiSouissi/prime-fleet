@@ -2,8 +2,10 @@
 
 import { fetchMe, logout, setCsrf } from './api.js';
 import { el, formatMenuClock, setLocale } from './format.js';
-import { iconCalendar, iconLogo, iconMiniLogo, iconSearch, iconSettings, iconUsers, iconVehicle } from './icons.js';
+import { iconCalendar, iconCoins, iconLogo, iconMiniLogo, iconSearch, iconSettings, iconUsers, iconVehicle } from './icons.js';
 import { renderEcheancesDesktop, renderEcheancesMobile } from './screens/echeances.js';
+import { renderCoutsDesktop } from './screens/couts.js';
+import { renderCoutsMobile } from './screens/couts-mobile.js';
 import { listEcheances } from './api.js';
 import { createWindowManager } from './window-manager.js';
 import { initPwa } from './pwa.js';
@@ -124,6 +126,16 @@ function buildAppDefs(isManager, ctx) {
         defaultBounds: { left: 40, top: 20, width: 1360, height: 740 },
         renderDesktop: (body, winCtx) => renderEcheancesDesktop(body, { ...ctx, ...winCtx }),
         renderMobile: (body, navCtx) => renderEcheancesMobile(body, { ...ctx, ...navCtx }),
+      },
+      {
+        id: 'couts',
+        title: 'Coûts',
+        dockClass: 'pf-icon-grad-costs',
+        icon: iconCoins,
+        frameless: true,
+        defaultBounds: { left: 40, top: 20, width: 1360, height: 740 },
+        renderDesktop: (body, winCtx) => renderCoutsDesktop(body, { ...ctx, ...winCtx }),
+        renderMobile: (body, navCtx) => renderCoutsMobile(body, { ...ctx, ...navCtx }),
       },
       {
         id: 'reglages',
@@ -378,7 +390,7 @@ function mountShell() {
       el('button', { type: 'button', className: 'pf-mb-item', textContent: 'Véhicules', onClick: () => wm.open('vehicules') }),
       el('button', { type: 'button', className: 'pf-mb-item', textContent: 'Conducteurs', onClick: () => wm.open('conducteurs') }),
       el('button', { type: 'button', className: 'pf-mb-item', textContent: 'Échéances', onClick: () => wm.open('echeances') }),
-      el('button', { type: 'button', className: 'pf-mb-item', disabled: true, textContent: 'Coûts' }),
+      el('button', { type: 'button', className: 'pf-mb-item', textContent: 'Coûts', onClick: () => wm.open('couts') }),
       makeMenu('Aide', [
         { label: 'Prime Fleet', action: () => wm.open('accueil') },
       ]),

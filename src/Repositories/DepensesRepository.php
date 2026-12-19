@@ -224,12 +224,26 @@ final class DepensesRepository extends Repository
             [$this->entreprise(), $du, $au]
         );
         $km = $this->kmParConducteur($du, $au);
+        // Véhicule principal de chaque conducteur : celui où il a le plus dépensé sur la période.
+        $vehiculesConducteur = [];
+        $parVeh = $this->fetchAll(
+            'SELECT d.conducteur_id, v.marque, v.modele, SUM(d.montant_centimes) AS total
+             FROM depenses d JOIN vehicules v ON v.id = d.vehicule_id AND v.entreprise_id = d.entreprise_id
+             WHERE d.entreprise_id = ? AND d.date_depense BETWEEN ? AND ?
+             GROUP BY d.conducteur_id, d.vehicule_id, v.marque, v.modele ORDER BY total DESC',
+            [$this->entreprise(), $du, $au]
+        );
+        foreach ($parVeh as $pv) {
+            $cle = $pv['conducteur_id'] !== null ? (string) $pv['conducteur_id'] : '';
+            $vehiculesConducteur[$cle] ??= trim((string) $pv['marque'] . ' ' . (string) $pv['modele']);
+        }
         $liste = [];
         foreach ($rows as $r) {
             $cid = $r['conducteur_id'] !== null ? (string) $r['conducteur_id'] : '';
             $k = $km[$cid] ?? null;
             $liste[] = [
                 'conducteurId' => $cid !== '' ? $cid : null,
+                'vehicule' => $vehiculesConducteur[$cid] ?? null,
                 'prenom' => $r['prenom'] !== null ? (string) $r['prenom'] : null,
                 'nom' => $r['nom'] !== null ? (string) $r['nom'] : null,
                 'coutCentimes' => (int) $r['total'],
