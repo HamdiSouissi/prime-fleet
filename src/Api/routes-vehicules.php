@@ -99,9 +99,22 @@ $verifierPlaqueArchivee = static function (VehiculesRepository $repo, string $pl
     }
 };
 
+/** Véhicule actif qui porte déjà la plaque d'un véhicule archivé (restauration impossible), sinon null. */
+$plaqueReprise = static function (VehiculesRepository $repo, array $archive): ?array {
+    $autre = $repo->findActifParPlaque((string) $archive['plaque'], (string) $archive['id']);
+
+    return $autre === null ? null : [
+        'vehiculeId' => (string) $autre['id'],
+        'marque' => (string) $autre['marque'],
+        'modele' => (string) $autre['modele'],
+        'creeLe' => (string) $autre['cree_le'],
+    ];
+};
+
 $router->register('vehicules.list', static function (Request $request) use (
     &$sessionCourante,
     $formatVehicule,
+    $plaqueReprise,
     $categoriesVehicule,
     $filtresVehicule
 ): void {
@@ -153,6 +166,12 @@ $router->register('vehicules.list', static function (Request $request) use (
         }
     }
 
+    if ($filtre === 'archives') {
+        foreach ($vehicules as $i => $v) {
+            $vehicules[$i]['plaqueReprise'] = $plaqueReprise($repo, ['id' => $v['id'], 'plaque' => $v['plaque']]);
+        }
+    }
+
     Response::success([
         'vehicules' => $vehicules,
         'compteurs' => $compteurs,
@@ -162,6 +181,7 @@ $router->register('vehicules.list', static function (Request $request) use (
 $router->register('vehicules.get', static function (Request $request) use (
     &$sessionCourante,
     $formatVehicule,
+    $plaqueReprise,
     $formatDocumentPublic
 ): void {
     $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
@@ -195,6 +215,7 @@ $router->register('vehicules.get', static function (Request $request) use (
              WHERE j.entreprise_id = ? AND j.action = 'vehicule_archivage' AND j.cible_id = ? ORDER BY j.id DESC LIMIT 1"
         );
         $requete->execute([$entrepriseId, $id]);
+        $vehicule['plaqueReprise'] = $plaqueReprise($vehiculesRepo, $row);
         $vehicule['archivePar'] = ($prenom = $requete->fetchColumn()) !== false ? (string) $prenom : null;
     }
 
@@ -468,7 +489,12 @@ $router->register('vehicules.restore', static function (Request $request) use (&
         }
         $autre = $vehicules->findActifParPlaque((string) $vehicule['plaque'], $id);
         if ($autre !== null) {
-            return 'plaque_reused';
+            return ['plaque_reused' => [
+                'vehiculeId' => (string) $autre['id'],
+                'marque' => (string) $autre['marque'],
+                'modele' => (string) $autre['modele'],
+                'creeLe' => (string) $autre['cree_le'],
+            ]];
         }
         $vehicules->restaurer($id);
         (new JournalAuditRepository($pdo, $entrepriseId))
@@ -483,8 +509,8 @@ $router->register('vehicules.restore', static function (Request $request) use (&
     if ($resultat === 'not_archived') {
         Response::error('NOT_ARCHIVED', 'Ce véhicule n’est pas archivé.', 409);
     }
-    if ($resultat === 'plaque_reused') {
-        Response::error('PLAQUE_REUSED', 'Cette plaque est déjà utilisée par un autre véhicule de votre flotte. Changez-la ou archivez ce véhicule d’abord.', 409);
+    if (isset($resultat['plaque_reused'])) {
+        Response::error('PLAQUE_REUSED', 'Cette plaque est déjà utilisée par un autre véhicule de votre flotte. Changez-la ou archivez ce véhicule d’abord.', 409, $resultat['plaque_reused']);
     }
 
     Response::success(['vehicule' => $formatVehicule($resultat)]);

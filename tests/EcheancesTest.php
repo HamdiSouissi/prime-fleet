@@ -63,6 +63,10 @@ try {
         && ($c['json']['data']['echeance']['urgence'] ?? '') === 'bientot'
         && ($c['json']['data']['echeance']['jours'] ?? null) === 10, json_encode($c['json']));
 
+    $sansType = testApi($baseUrl, 'echeances.create', ['cible_type' => 'vehicule', 'vehicule_id' => $vehId, 'date_echeance' => $dans10], $auth);
+    check('Type d’échéance absent : message clair (400)', $sansType['status'] === 400 && str_contains((string) ($sansType['json']['error']['message'] ?? ''), 'Choisissez un type'), json_encode($sansType['json']));
+    $typeInconnu = testApi($baseUrl, 'echeances.create', ['cible_type' => 'vehicule', 'vehicule_id' => $vehId, 'type_id' => '4e74b9be-fbda-11f1-8559-02fc00000001', 'date_echeance' => $dans10], $auth);
+    check('Type d’échéance inconnu (même au format UUID v1) : 404 « introuvable », pas « invalide »', $typeInconnu['status'] === 404, json_encode($typeInconnu['json']));
     $dupType = testApi($baseUrl, 'echeances.create', ['cible_type' => 'conducteur', 'conducteur_id' => $vehId, 'type_id' => $typeId, 'date_echeance' => $dans10], $auth);
     check('Type véhicule sur cible conducteur refusé (400)', $dupType['status'] === 400);
 
@@ -151,7 +155,11 @@ try {
     $reuse2 = testApi($baseUrl, 'vehicules.create', ['marque' => 'Peugeot', 'modele' => 'Boxer', 'plaque' => 'AB-123-CD', 'plaque_archivee_acceptee' => true], $auth);
     check('Création confirmée sur plaque archivée → 201', $reuse2['status'] === 201, json_encode($reuse2['json']));
     $restore2 = testApi($baseUrl, 'vehicules.restore', ['id' => $vehId], $auth);
-    check('Restauration impossible si la plaque est reprise → 409 PLAQUE_REUSED', $restore2['status'] === 409 && testErrorCode($restore2) === 'PLAQUE_REUSED', json_encode($restore2['json']));
+    check('Restauration impossible si la plaque est reprise → 409 PLAQUE_REUSED', $restore2['status'] === 409 && testErrorCode($restore2) === 'PLAQUE_REUSED'
+        && ($restore2['json']['error']['details']['modele'] ?? '') === 'Boxer'
+        && ($restore2['json']['error']['details']['creeLe'] ?? '') !== '', json_encode($restore2['json']));
+    $getArch = testApiGet($baseUrl, 'vehicules.get', ['id' => $vehId], $auth);
+    check('Fiche archivée : plaqueReprise nomme le véhicule qui porte la plaque', ($getArch['json']['data']['vehicule']['plaqueReprise']['modele'] ?? '') === 'Boxer', json_encode($getArch['json']['data']['vehicule'] ?? null));
 
     // Retard : le lundi du premier e-mail de retard, pas de relance le même jour (revue phase 3).
     testApi($baseUrl, 'rappels.save', ['paliers' => [30, 15, 3], 'heure_envoi' => '07:30', 'relance_lundi' => true], $auth);

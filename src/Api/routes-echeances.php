@@ -337,7 +337,10 @@ $router->register('echeances.create', static function (Request $request) use (
     $repo = new EcheancesRepository($pdo, $entrepriseId);
 
     $cibleType = Validator::enum($payload['cible_type'] ?? null, ['vehicule', 'conducteur'], 'La cible');
-    $type = $repo->findType(Validator::uuid($payload['type_id'] ?? null, 'Le type d’échéance'));
+    if (($payload['type_id'] ?? '') === '') {
+        throw new InvalidArgumentException('Choisissez un type d’échéance.');
+    }
+    $type = $repo->findType(Validator::uuid($payload['type_id'], 'Le type d’échéance'));
     if ($type === null || (int) $type['actif'] !== 1) {
         Response::error('NOT_FOUND', 'Type d’échéance introuvable ou désactivé.', 404);
     }

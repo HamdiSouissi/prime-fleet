@@ -85,11 +85,11 @@ final class Validator
         return $email;
     }
 
-    /** Identifiant UUID v4. */
+    /** Identifiant UUID (versions 1 à 8 : certains identifiants viennent de la base, d’autres de PHP). */
     public static function uuid(mixed $value, string $field = 'L’identifiant'): string
     {
         if (!is_string($value)
-            || preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i', $value) !== 1
+            || preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i', $value) !== 1
         ) {
             throw new InvalidArgumentException(sprintf('%s est invalide.', $field));
         }
