@@ -1,26 +1,37 @@
 // Point d'entrée ES module de Prime Fleet (phase 1 complète).
 
-import { fetchMe, logout, setCsrf } from './api.js';
+import {
+  createAnomalie,
+  createPlein,
+  createReleveKm,
+  fetchMe,
+  logout,
+  saveConducteurReglages,
+  setCsrf,
+} from './api.js';
 import { el, formatMenuClock, setLocale } from './format.js';
-import { iconCalendar, iconCoins, iconLogo, iconMiniLogo, iconSearch, iconSettings, iconUsers, iconVehicle } from './icons.js';
+import { iconCalendar, iconCoins, iconInvoice, iconLogo, iconMiniLogo, iconSearch, iconSettings, iconUsers, iconVehicle } from './icons.js';
+import { isStandalone, initPwa } from './pwa.js';
+import { synchroniserFileAttente } from './offline-conducteur.js';
 import { renderEcheancesDesktop, renderEcheancesMobile } from './screens/echeances.js';
 import { renderCoutsDesktop } from './screens/couts.js';
 import { renderCoutsMobile } from './screens/couts-mobile.js';
 import { listEcheances } from './api.js';
 import { createWindowManager } from './window-manager.js';
-import { initPwa } from './pwa.js';
-import { renderAuthScreen, renderPasswordRequiredScreen } from './screens/auth.js';
-import { renderAccueilGestionnaireDesktop, renderAccueilGestionnaireMobile } from './screens/accueil-gestionnaire.js';
-import { renderConducteursDesktop, renderConducteursMobile } from './screens/conducteurs.js';
-import { renderVehiculesDesktop, renderVehiculesMobile } from './screens/vehicules.js';
-import { renderReglagesDesktop, renderReglagesMobile } from './screens/reglages.js';
 import {
   renderAccueilConducteurDesktop,
   renderAccueilConducteurMobile,
+  renderCeMoisConducteurDesktop,
   renderMesDocumentsDesktop,
   renderMonVehiculeMobile,
   renderAFaireDesktop,
 } from './screens/accueil-conducteur.js';
+import {
+  renderHistoriqueConducteurDesktop,
+  renderMesFacturesMobile,
+  renderMonVehiculeDesktop,
+  renderReglagesConducteurMobile,
+} from './screens/conducteur-vues.js';
 
 const appRoot = document.getElementById('app');
 const state = {
@@ -166,9 +177,29 @@ function buildAppDefs(isManager, ctx) {
       title: 'Mon véhicule',
       dockClass: 'pf-icon-grad-vehicles',
       icon: iconVehicle,
-      defaultBounds: { left: 70, top: 40, width: 760, height: 560 },
-      renderDesktop: (body, winCtx) => renderAccueilConducteurDesktop(body, { ...ctx, ...winCtx }),
+      frameless: true,
+      defaultBounds: { left: 70, top: 40, width: 900, height: 560 },
+      renderDesktop: (body, winCtx) => renderMonVehiculeDesktop(body, { ...ctx, ...winCtx }),
       renderMobile: (body, navCtx) => renderMonVehiculeMobile(body, { ...ctx, ...navCtx }),
+    },
+    {
+      id: 'factures-conducteur',
+      title: 'Mes factures',
+      dockClass: 'pf-icon-grad-invoices',
+      icon: iconInvoice,
+      frameless: true,
+      defaultBounds: { left: 70, top: 40, width: 1120, height: 680 },
+      renderDesktop: (body, winCtx) => renderHistoriqueConducteurDesktop(body, { ...ctx, ...winCtx }),
+      renderMobile: (body, navCtx) => renderMesFacturesMobile(body, { ...ctx, ...navCtx }),
+    },
+    {
+      id: 'historique',
+      title: 'Mon historique',
+      hideInDock: true,
+      frameless: true,
+      defaultBounds: { left: 70, top: 40, width: 1120, height: 680 },
+      renderDesktop: (body, winCtx) => renderHistoriqueConducteurDesktop(body, { ...ctx, ...winCtx }),
+      renderMobile: (body, navCtx) => renderMesFacturesMobile(body, { ...ctx, ...navCtx }),
     },
     {
       id: 'a-faire',
@@ -176,6 +207,14 @@ function buildAppDefs(isManager, ctx) {
       hideInDock: true,
       defaultBounds: { left: 860, top: 40, width: 380, height: 190 },
       renderDesktop: (body, winCtx) => renderAFaireDesktop(body, { ...ctx, ...winCtx }),
+      renderMobile: (body, navCtx) => renderMonVehiculeMobile(body, { ...ctx, ...navCtx }),
+    },
+    {
+      id: 'ce-mois',
+      title: 'Ce mois',
+      hideInDock: true,
+      defaultBounds: { left: 860, top: 245, width: 380, height: 140 },
+      renderDesktop: (body, winCtx) => renderCeMoisConducteurDesktop(body, { ...ctx, ...winCtx }),
       renderMobile: (body, navCtx) => renderMonVehiculeMobile(body, { ...ctx, ...navCtx }),
     },
     {
@@ -195,7 +234,7 @@ function buildAppDefs(isManager, ctx) {
       dockSeparatorBefore: true,
       defaultBounds: { left: 200, top: 40, width: 820, height: 420 },
       renderDesktop: (body, winCtx) => renderReglagesDesktop(body, { ...ctx, ...winCtx }),
-      renderMobile: (body, navCtx) => renderReglagesMobile(body, { ...ctx, ...navCtx }),
+      renderMobile: (body, navCtx) => renderReglagesConducteurMobile(body, { ...ctx, ...navCtx }),
     },
   ];
 }
@@ -208,6 +247,20 @@ function mountShell() {
   const shellSignal = state.shellController.signal;
 
   const isManager = state.user.role === 'gestionnaire';
+
+  // Pour un conducteur : marquer l'installation PWA si mode standalone + synchroniser la file hors ligne.
+  if (!isManager) {
+    if (isStandalone()) {
+      saveConducteurReglages({ pwaInstallee: true }).catch(() => {});
+    }
+    const syncQueue = () => synchroniserFileAttente({
+      kilometrage: (it) => createReleveKm(it.payload, it.fichiers?.[0] || null),
+      plein: (it) => createPlein(it.payload),
+      anomalie: (it) => createAnomalie(it.payload, it.fichiers || []),
+    }).catch(() => {});
+    syncQueue();
+    window.addEventListener('online', syncQueue, { signal: shellSignal });
+  }
   const entrepriseNameEl = el('span', { className: 'pf-mb-meta', textContent: state.entreprise.nom });
   const clockEl = el('span', { className: 'pf-mb-meta pf-tabular', textContent: formatMenuClock() });
 
