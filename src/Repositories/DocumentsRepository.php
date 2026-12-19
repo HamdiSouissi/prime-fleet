@@ -12,11 +12,13 @@ final class DocumentsRepository extends Repository
     public function listForCible(string $cibleType, string $cibleId): array
     {
         return $this->fetchAll(
-            'SELECT id, cible_type, cible_id, type, nom_affiche, mime, taille, sha256,
-                    date_expiration, chemin_miniature IS NOT NULL AS a_miniature, cree_le, mis_a_jour_le
-             FROM documents
-             WHERE entreprise_id = ? AND cible_type = ? AND cible_id = ?
-             ORDER BY cree_le DESC',
+            'SELECT d.id, d.cible_type, d.cible_id, d.type, d.nom_affiche, d.mime, d.taille, d.sha256,
+                    d.date_expiration, d.chemin_miniature IS NOT NULL AS a_miniature,
+                    u.prenom AS cree_par_prenom, d.cree_le, d.mis_a_jour_le
+             FROM documents d
+             LEFT JOIN utilisateurs u ON u.id = d.cree_par AND u.entreprise_id = d.entreprise_id
+             WHERE d.entreprise_id = ? AND d.cible_type = ? AND d.cible_id = ?
+             ORDER BY d.cree_le DESC',
             [$this->entreprise(), $cibleType, $cibleId]
         );
     }
@@ -25,11 +27,12 @@ final class DocumentsRepository extends Repository
     public function findById(string $id): ?array
     {
         return $this->fetchOne(
-            'SELECT id, entreprise_id, cible_type, cible_id, type, nom_affiche,
-                    chemin_stockage, chemin_miniature, mime, taille, sha256,
-                    date_expiration, cree_par, cree_le, mis_a_jour_le
-             FROM documents
-             WHERE entreprise_id = ? AND id = ?',
+            'SELECT d.id, d.entreprise_id, d.cible_type, d.cible_id, d.type, d.nom_affiche,
+                    d.chemin_stockage, d.chemin_miniature, d.mime, d.taille, d.sha256,
+                    d.date_expiration, d.cree_par, u.prenom AS cree_par_prenom, d.cree_le, d.mis_a_jour_le
+             FROM documents d
+             LEFT JOIN utilisateurs u ON u.id = d.cree_par AND u.entreprise_id = d.entreprise_id
+             WHERE d.entreprise_id = ? AND d.id = ?',
             [$this->entreprise(), $id]
         );
     }
