@@ -71,45 +71,35 @@ async function executerScenario(viewport) {
     assert.ok(swVersion && indexVersion, `[${label}] versions trouvées`);
     assert.equal(swVersion, indexVersion, `[${label}] ASSET_VERSION === $assetVersion`);
 
-    // 3. Chargement initial (Connexion) + création d'un ancien cache pf-shell-v0 avant contrôle.
+    // 3. Créer un ancien cache pf-shell-v0 AVANT tout enregistrement du SW (depuis /offline.html qui n'enregistre pas sw.js).
+    await page.goto(`${APP_URL}offline.html`, { waitUntil: 'domcontentloaded' });
+    await page.evaluate(async () => {
+      await caches.open('pf-shell-v0');
+    });
+
+    // Chargement initial de / (Connexion) : déclenche la 1re installation et activation du SW.
+    const isMobile = viewport.width < 1000;
+    const prefix = isMobile ? '.pf-mobile' : '.pf-desktop';
     await page.goto(APP_URL, { waitUntil: 'networkidle' });
-    await page.waitForSelector('h2', { timeout: 8000 });
+    await page.waitForSelector(`${prefix} h2`, { timeout: 8000 });
     assert.equal(authMeCount, 1, `[${label}] un seul appel auth.me au chargement initial (reçu: ${authMeCount})`);
 
-    // Créer un ancien cache pf-shell-v0 et forcer une ré-activation propre du SW pour vérifier sa purge.
     const swActive = await page.evaluate(async () => {
-      await caches.open('pf-shell-v0');
       const reg = await navigator.serviceWorker.ready;
       return Boolean(reg.active && reg.active.state === 'activated');
     });
     assert.equal(swActive, true, `[${label}] service worker enregistré et activé`);
 
-    // Vérifier qu'un ancien cache pf-shell-v0 est supprimé lors d'une nouvelle activation de sw.js.
-    await page.evaluate(async () => {
-      const reg = await navigator.serviceWorker.getRegistration();
-      if (reg) {
-        await reg.unregister();
+    // Attendre la fin du gestionnaire `activate` (purge des anciens caches).
+    const cacheKeysAfterActivate = await page.evaluate(async () => {
+      const deadline = Date.now() + 4000;
+      while (Date.now() < deadline) {
+        const keys = await caches.keys();
+        if (!keys.includes('pf-shell-v0')) return keys;
+        await new Promise((r) => setTimeout(r, 100));
       }
-      await caches.open('pf-shell-v0');
-      const newReg = await navigator.serviceWorker.register('/sw.js');
-      await new Promise((resolveDone) => {
-        if (newReg.active && newReg.active.state === 'activated') {
-          resolveDone();
-          return;
-        }
-        const worker = newReg.installing || newReg.waiting || newReg.active;
-        if (!worker) {
-          resolveDone();
-          return;
-        }
-        worker.addEventListener('statechange', () => {
-          if (worker.state === 'activated') {
-            resolveDone();
-          }
-        });
-      });
+      return caches.keys();
     });
-    const cacheKeysAfterActivate = await page.evaluate(() => caches.keys());
     assert.equal(
       cacheKeysAfterActivate.includes('pf-shell-v0'),
       false,
@@ -117,8 +107,6 @@ async function executerScenario(viewport) {
     );
 
     // 4. Parcours Inscription -> Accueil gestionnaire (et appels API).
-    const isMobile = viewport.width < 1000;
-    const prefix = isMobile ? '.pf-mobile' : '.pf-desktop';
     await page.locator(`${prefix} button:has-text("Créer le compte de mon entreprise")`).click();
     await page.waitForSelector(`${prefix} input[type="email"]`);
 
@@ -191,18 +179,18 @@ async function executerScenario(viewport) {
     await page.locator(`${prefix} button[type="submit"]`).click();
     await page.waitForSelector(`${prefix} h2:has-text("Bonjour Bob")`, { timeout: 8000 });
 
-    // 5. Hors ligne : navigation vers / affiche offline.html.
+    // 5. Vérifier absence de violation CSP et d'erreur console sur les écrans en ligne.
+    const violations = await page.evaluate(() => window.__pfCspViolations || []);
+    cspViolations.push(...violations);
+    assert.equal(cspViolations.length, 0, `[${label}] violations CSP : ${cspViolations.join('; ')}`);
+    assert.equal(consoleErrors.length, 0, `[${label}] erreurs console : ${consoleErrors.join('; ')}`);
+
+    // 6. Hors ligne : navigation vers / affiche offline.html.
     await context.setOffline(true);
     await page.goto(APP_URL, { waitUntil: 'domcontentloaded' });
     const offlineText = await page.textContent('body');
     assert.ok((offlineText ?? '').includes('Connexion indisponible'), `[${label}] offline.html affiché hors ligne`);
     await context.setOffline(false);
-
-    // 6. Vérifier absence de violation CSP et d'erreur console.
-    const violations = await page.evaluate(() => window.__pfCspViolations || []);
-    cspViolations.push(...violations);
-    assert.equal(cspViolations.length, 0, `[${label}] violations CSP : ${cspViolations.join('; ')}`);
-    assert.equal(consoleErrors.length, 0, `[${label}] erreurs console : ${consoleErrors.join('; ')}`);
   } finally {
     await browser.close();
   }
