@@ -192,14 +192,17 @@
   padding: 12px 16px;
 }
 
+.pf-seg .pf-seg-item,
 .pf-seg-item {
+  flex: 0 0 auto;
+  height: 26px;
   border: 0;
   background: transparent;
   color: var(--pf-grey);
   font: inherit;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
-  padding: 4px 10px;
+  padding: 0 11px;
   border-radius: 6px;
   cursor: pointer;
   white-space: nowrap;
@@ -348,14 +351,18 @@
   padding: 0 0 14px;
 }
 
-.pf-sheet-m .pf-sheh button {
+.pf-sheet-m .pf-sheh button,
+.pf-sheet-m .pf-sheh .pf-btn,
+.pf-sheet-m .pf-sheh .pf-btn.is-quiet {
   border: 0;
   background: transparent;
   color: var(--pf-blue);
   font: inherit;
   font-size: 16px;
   font-weight: 500;
+  height: auto;
   padding: 0;
+  border-radius: 0;
   cursor: pointer;
 }
 
@@ -446,7 +453,8 @@
   margin: 10px 0;
 }
 
-.pf-sheet-m .pf-btn {
+.pf-sheet-m .pf-btn,
+.pf-rg-group .pf-btn {
   height: 40px;
   padding: 0 14px;
   border-radius: 10px;
@@ -460,9 +468,24 @@
   white-space: nowrap;
 }
 
-.pf-sheet-m .pf-btn.is-quiet {
+.pf-rg-group .pf-btn.is-small {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+}
+
+.pf-sheet-m .pf-btn.is-quiet,
+.pf-rg-group .pf-btn.is-quiet {
   background: var(--pf-fill);
   color: var(--pf-text);
+}
+
+a.pf-mbtn {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .pf-mback {
