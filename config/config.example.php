@@ -1,0 +1,45 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Modèle de configuration Prime Fleet.
+ * Copier vers config/config.php et adapter localement (ne jamais commiter config/config.php).
+ */
+return [
+    'app' => [
+        // 'dev' en local, 'prod' en production.
+        'env' => 'dev',
+        // Origines exactes (schéma + hôte + port) autorisées à appeler l'API.
+        'allowed_origins' => [
+            'http://prime-fleet.test',
+            'https://prime-fleet.test',
+            'http://localhost:8000',
+            'http://127.0.0.1:8000',
+        ],
+        // URL publique HTTPS en production (sans slash final). Vide en dev.
+        'public_url' => '',
+        'timezone' => 'Europe/Paris',
+        // À activer uniquement derrière un reverse proxy de confiance (TLS terminé au proxy).
+        'trust_proxy_headers' => false,
+    ],
+    'db' => [
+        'host' => '127.0.0.1',
+        'port' => 3306,
+        'name' => 'prime_fleet',
+        'user' => 'root',
+        'password' => '',
+    ],
+    'session' => [
+        'cookie' => 'pf_session',
+        'duree_jours' => 30,
+        'duree_courte_heures' => 12,
+    ],
+    'rate_limit' => [
+        'default_read' => 240,
+        'default_write' => 60,
+        'auth.login' => 120,
+        'auth.login_compte' => 20,
+        'auth.signup' => 10,
+        'auth.logout' => 30,
+    ],
+];
