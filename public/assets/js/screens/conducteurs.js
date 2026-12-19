@@ -8,11 +8,11 @@ import {
   resetMembrePassword,
 } from '../api.js';
 import { el, formatShortDateTime, initiales, roleLabel } from '../format.js';
+import { showGlobalTempPasswordSheet } from '../temp-password-sheet.js';
 import {
   iconCheck,
   iconChevronLeft,
   iconChevronRight,
-  iconCopy,
   iconPlus,
   iconSearch,
   iconTeamEmpty,
@@ -20,10 +20,6 @@ import {
 
 function avatarColorClass(index) {
   return `pf-av-${index % 7}`;
-}
-
-function formatTempPassword(raw) {
-  return String(raw || '').replace(/(.{4})(?=.)/g, '$1 ').trim();
 }
 
 function filtrer(users, filtre, recherche) {
@@ -37,17 +33,6 @@ function filtrer(users, filtre, recherche) {
     }
     return true;
   });
-}
-
-async function copyText(text, btn, defaultLabel) {
-  try {
-    await navigator.clipboard.writeText(text);
-    btn.textContent = 'Copié';
-    window.setTimeout(() => { btn.textContent = defaultLabel; }, 1600);
-  } catch {
-    btn.textContent = 'Sélectionnez le texte';
-    window.setTimeout(() => { btn.textContent = defaultLabel; }, 2200);
-  }
 }
 
 export function renderConducteursDesktop(container, ctx) {
@@ -103,50 +88,6 @@ export function renderConducteursDesktop(container, ctx) {
     }
   }
 
-  function openTempPasswordSheet({ isReset, prenom, nom, email, password }) {
-    closeSheet();
-    const raw = String(password);
-    const copyLabel = 'Copier';
-    const copyBtn = el('button', {
-      type: 'button',
-      className: 'pf-btn is-secondary is-small',
-      onClick: () => copyText(raw, copyBtn, copyLabel),
-    }, [iconCopy(), copyLabel]);
-
-    const sheetTitle = isReset ? 'Mot de passe réinitialisé' : 'Mot de passe temporaire';
-    const heading = isReset ? `Nouveau mot de passe pour ${prenom} ${nom}` : `Compte créé pour ${prenom} ${nom}`;
-    const desc = isReset
-      ? 'L’ancien ne fonctionne plus. Voici le mot de passe temporaire :'
-      : `Voici son mot de passe temporaire. Il se connectera avec ${email}.`;
-    const warn = isReset
-      ? `Transmettez-le maintenant. ${prenom} choisira son propre mot de passe à sa prochaine connexion.`
-      : `Notez-le ou transmettez-le maintenant. ${prenom} devra choisir son propre mot de passe à sa première connexion. Si vous le perdez, vous pourrez en générer un nouveau depuis sa fiche.`;
-
-    sheetOverlay = el('div', { className: 'pf-sheet-backdrop', role: 'dialog', 'aria-modal': 'true', 'aria-label': sheetTitle }, [
-      el('div', { className: 'pf-sheet' }, [
-        el('div', { className: 'pf-shh' }, [el('h4', { textContent: sheetTitle })]),
-        el('div', { className: 'pf-tpw' }, [
-          el('div', { className: 'pf-tok' }, [iconCheck()]),
-          el('h5', { textContent: heading }),
-          el('p', { textContent: desc }),
-          el('div', { className: 'pf-pbox' }, [
-            el('span', { className: 'pf-pbox-code', textContent: formatTempPassword(raw) }),
-            copyBtn,
-          ]),
-          el('div', { className: 'pf-dl45' }, [
-            el('b', { textContent: 'Affiché une seule fois' }),
-            el('span', { textContent: warn }),
-          ]),
-        ]),
-        el('div', { className: 'pf-shf' }, [
-          el('button', { type: 'button', className: 'pf-btn', textContent: 'Terminé', onClick: closeSheet }),
-        ]),
-      ]),
-    ]);
-
-    container.appendChild(sheetOverlay);
-  }
-
   function openNewDriverSheet() {
     closeSheet();
     const firstInput = el('input', { id: 'pf-nd-first', type: 'text', className: 'pf-inp is-lg', maxLength: '80', required: true });
@@ -169,22 +110,21 @@ export function renderConducteursDesktop(container, ctx) {
             telephone: phoneInput.value.trim(),
             role: 'conducteur',
           });
-          if (signal?.aborted) {
-            return;
-          }
-          selectedId = data?.utilisateur?.id ?? null;
-          await load();
-          if (signal?.aborted) {
-            return;
-          }
           window.dispatchEvent(new CustomEvent('pf:equipe-changed'));
-          openTempPasswordSheet({
+          // Afficher immédiatement la feuille globale même si l'utilisateur a changé d'écran.
+          showGlobalTempPasswordSheet({
             isReset: false,
             prenom: data.utilisateur.prenom,
             nom: data.utilisateur.nom,
             email: data.utilisateur.email,
             password: data.mot_de_passe_temporaire,
           });
+          if (signal?.aborted) {
+            return;
+          }
+          closeSheet();
+          selectedId = data?.utilisateur?.id ?? null;
+          await load();
         } catch (err) {
           if (signal?.aborted) {
             return;
@@ -357,20 +297,18 @@ export function renderConducteursDesktop(container, ctx) {
     feedbackMsg = '';
     try {
       const data = await resetMembrePassword(user.id);
-      if (signal?.aborted) {
-        return;
-      }
-      await load();
-      if (signal?.aborted) {
-        return;
-      }
-      openTempPasswordSheet({
+      // Afficher immédiatement la feuille globale même si l'utilisateur a changé d'écran.
+      showGlobalTempPasswordSheet({
         isReset: true,
         prenom: user.prenom,
         nom: user.nom,
         email: user.email,
         password: data.mot_de_passe_temporaire,
       });
+      if (signal?.aborted) {
+        return;
+      }
+      await load();
     } catch (err) {
       if (signal?.aborted) {
         return;
@@ -523,41 +461,6 @@ export function renderConducteursMobile(container, ctx) {
     container.appendChild(sheet);
   }
 
-  function openTempPasswordSheet({ isReset, prenom, nom, email, password }) {
-    const raw = String(password);
-    const copyLabel = 'Copier le mot de passe';
-    const copyBtn = el('button', {
-      type: 'button',
-      className: 'pf-mcta is-secondary',
-      textContent: copyLabel,
-      onClick: () => copyText(raw, copyBtn, copyLabel),
-    });
-
-    const title = isReset ? 'Mot de passe réinitialisé' : 'Mot de passe temporaire';
-    const heading = isReset ? `Nouveau mot de passe pour ${prenom} ${nom}` : `Compte créé pour ${prenom} ${nom}`;
-    const desc = isReset
-      ? 'L’ancien ne fonctionne plus. Voici le mot de passe temporaire :'
-      : `Voici son mot de passe temporaire (${email}).`;
-    const warn = isReset
-      ? `Transmettez-le maintenant. ${prenom} choisira son propre mot de passe à sa prochaine connexion.`
-      : `Transmettez-le maintenant. ${prenom} devra choisir son propre mot de passe à sa première connexion.`;
-
-    showSheet(title, [
-      el('div', { className: 'pf-tpw-m' }, [
-        el('div', { className: 'pf-tok-m' }, [iconCheck()]),
-        el('h4', { textContent: heading }),
-        el('p', { textContent: desc }),
-        el('div', { className: 'pf-pbox-m' }, [el('span', { textContent: formatTempPassword(raw) })]),
-        copyBtn,
-        el('div', { className: 'pf-dl45m' }, [
-          el('b', { textContent: 'Affiché une seule fois' }),
-          el('span', { textContent: warn }),
-        ]),
-      ]),
-      el('button', { type: 'button', className: 'pf-mcta', textContent: 'Terminé', onClick: closeSheet }),
-    ], { hideCancel: true });
-  }
-
   function openNewDriverSheet() {
     const firstInput = el('input', { id: 'pf-nd-first-m', type: 'text', maxLength: '80', required: true });
     const lastInput = el('input', { id: 'pf-nd-last-m', type: 'text', maxLength: '80', required: true });
@@ -584,22 +487,21 @@ export function renderConducteursMobile(container, ctx) {
             telephone: phoneInput.value.trim(),
             role: 'conducteur',
           });
-          if (signal?.aborted) {
-            return;
-          }
-          selectedId = data?.utilisateur?.id ?? null;
-          await load();
-          if (signal?.aborted) {
-            return;
-          }
           window.dispatchEvent(new CustomEvent('pf:equipe-changed'));
-          openTempPasswordSheet({
+          // Afficher immédiatement la feuille globale même si l'utilisateur a changé d'écran.
+          showGlobalTempPasswordSheet({
             isReset: false,
             prenom: data.utilisateur.prenom,
             nom: data.utilisateur.nom,
             email: data.utilisateur.email,
             password: data.mot_de_passe_temporaire,
           });
+          if (signal?.aborted) {
+            return;
+          }
+          closeSheet();
+          selectedId = data?.utilisateur?.id ?? null;
+          await load();
         } catch (err) {
           if (signal?.aborted) {
             return;
@@ -779,20 +681,18 @@ export function renderConducteursMobile(container, ctx) {
   async function handleResetPassword(user) {
     try {
       const data = await resetMembrePassword(user.id);
-      if (signal?.aborted) {
-        return;
-      }
-      await load();
-      if (signal?.aborted) {
-        return;
-      }
-      openTempPasswordSheet({
+      // Afficher immédiatement la feuille globale même si l'utilisateur a changé d'écran.
+      showGlobalTempPasswordSheet({
         isReset: true,
         prenom: user.prenom,
         nom: user.nom,
         email: user.email,
         password: data.mot_de_passe_temporaire,
       });
+      if (signal?.aborted) {
+        return;
+      }
+      await load();
     } catch (err) {
       if (signal?.aborted) {
         return;
