@@ -3658,3 +3658,2358 @@ Capture : `docs/maquettes/ecrans/mobile-conducteurs-filtre-permis.png`.
 - Permis D
 - 0
 - Annuler
+
+# Phase 3 : échéances et alertes (validée le 19/12/2026)
+
+Source : onglet « Phase 3 » de `docs/maquettes/source/maquettes.html` (20 écrans ordinateur, 18 mobile). Priorité en cas de doute : capture > source html > ce guide. Les données sont des exemples ; les libellés fixes sont repris tels quels. Interdit d'utiliser des attributs `style` en ligne (CSP `style-src 'self'`) : classes CSS uniquement.
+
+## R1. Accueil du gestionnaire avec les échéances (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase3-ordinateur-01.png`.
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Aujourd'hui
+- ＋ Échéance
+- 2 échéances à traiter cette semaine
+- 12 véhicules et 9 conducteurs suivis. Tout le reste est à jour.
+- En retard
+- 1
+- Sous 30 jours
+- 5
+- Véhicules en atelier
+- 1
+- Faites ce mois
+- 3
+- Urgent
+- Contrôle technique · Renault Master
+- GE-482-KL · conduit par Karim B.
+- Dépassé de 2 j
+- Prendre RDV
+- Assurance · Peugeot Partner
+- FT-219-RB · contrat AXA Pro
+- Dans 4 jours
+- Marquer fait
+- Ce mois-ci
+- Vidange · Citroën Jumpy
+- HB-730-TZ · à 30 000 km, compteur 29 410 km
+- Dans 590 km
+- Planifier
+- Permis C · Sara M.
+- Visite médicale obligatoire
+- Dans 18 jours
+- Prévenir Sara
+- Pneus hiver · Ford Transit
+- EK-115-QP · rendez-vous mardi 22 déc. à 9:00
+- RDV pris
+- Marquer fait
+- Rappels envoyés par e-mail 30, 15 et 3 jours avant chaque échéance
+- Voir les 23 échéances
+- Flotte
+- 12
+- véhicules
+- 10 en service · 1 en atelier · 1 libre
+- Rendez-vous pris
+- Pneus hiver · Ford Transit
+- Mardi 22 déc. à 9:00 · Norauto Bobigny
+- Révision · Iveco Daily
+- Lundi 4 janv. à 14:00 · Garage Renault Pantin
+- 2
+
+## R2. Échéances, vue Liste (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase3-ordinateur-02.png`.
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Types
+- Contrôle technique
+- 12
+- Assurance
+- 12
+- Entretien
+- 18
+- Pneus
+- 6
+- Permis et visites
+- 4
+- Équipements
+- 5
+- Statut
+- En retard
+- 1
+- Sous 30 jours
+- 5
+- Faites ce mois
+- 3
+- Rappels par e-mail
+- 30, 15 et 3 jours avant, au gestionnaire et au conducteur.
+- Modifier
+- Toutes les échéances
+- Liste
+- Mois
+- Année
+- ＋ Échéance
+- En retard
+- Contrôle technique · Renault Master
+- GE-482-KL · Karim B.
+- jeu. 17 déc.
+- Dépassé de 2 j
+- Cette semaine
+- Assurance · Peugeot Partner
+- FT-219-RB · contrat AXA Pro
+- mer. 23 déc.
+- Dans 4 jours
+- Pneus hiver · Ford Transit
+- EK-115-QP · Sara M.
+- mar. 22 déc.
+- RDV à 9:00
+- Ce mois-ci et janvier
+- Vidange (estimée) · Citroën Jumpy
+- HB-730-TZ · à 30 000 km, compteur 29 410 km
+- vers le 30 déc.
+- Dans 590 km
+- Visite médicale · Sara M.
+- Permis C
+- mer. 6 janv.
+- Dans 18 jours
+- Révision · Iveco Daily
+- EZ-668-MN · Inès D.
+- lun. 4 janv.
+- RDV à 14:00
+- Faites ce mois
+- Extincteur · Renault Master
+- GE-482-KL
+- 15 déc.
+- Fait
+- Pneus · Renault Trafic
+- GN-904-AC
+- 11 déc.
+- Fait
+- Révision · Renault Clio
+- FV-377-HD
+- 9 déc.
+- Fait
+- Contrôle technique
+- Renault Master
+- F
+- GE-482-KL
+- Karim B.
+- Dépassé depuis 2 jours
+- Prévu le jeudi 17 décembre. Le véhicule ne doit plus circuler sans contrôle valide.
+- Prendre 
+
+## R3. Échéances, vue Année (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase3-ordinateur-03.png`.
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Types
+- Contrôle technique
+- 12
+- Assurance
+- 12
+- Entretien
+- 18
+- Pneus
+- 6
+- Permis et visites
+- 4
+- Équipements
+- 5
+- Statut
+- En retard
+- 1
+- Sous 30 jours
+- 5
+- Faites ce mois
+- 3
+- Rappels par e-mail
+- 30, 15 et 3 jours avant, au gestionnaire et au conducteur.
+- Modifier
+- 2027
+- Liste
+- Mois
+- Année
+- ‹
+- Aujourd'hui
+- ›
+- ＋ Échéance
+- Janvier
+- L
+- M
+- M
+- J
+- V
+- S
+- D
+- 1
+- 2
+- 3
+- 4
+- 5
+- 6
+- 7
+- 8
+- 9
+- 10
+- 11
+- 12
+- 13
+- 14
+- 15
+- 16
+- 17
+- 18
+- 19
+- 20
+- 21
+- 22
+- 23
+- 24
+- 25
+- 26
+- 27
+- 28
+- 29
+- 30
+- 31
+- 4 échéances
+- Février
+- L
+- M
+- M
+- J
+- V
+- S
+- D
+- 1
+- 2
+- 3
+- 4
+- 5
+- 6
+- 7
+- 8
+- 9
+- 10
+- 11
+- 12
+- 13
+- 14
+- 15
+- 16
+- 17
+- 18
+- 19
+- 20
+- 21
+- 22
+- 23
+- 24
+- 25
+- 26
+- 27
+- 28
+- 1 échéance
+- Mars
+- L
+- M
+- M
+- J
+- V
+- S
+- D
+- 1
+- 2
+- 3
+- 4
+- 5
+- 6
+- 7
+- 8
+- 9
+- 10
+- 11
+- 12
+- 13
+- 14
+- 15
+- 16
+- 17
+- 18
+- 19
+- 20
+- 21
+- 22
+- 23
+- 24
+- 25
+- 26
+- 27
+- 28
+- 29
+- 30
+- 31
+- 3 échéances
+- Avril
+- L
+- M
+- M
+- J
+- V
+- S
+- D
+- 1
+- 2
+- 3
+- 4
+- 5
+- 6
+- 7
+- 8
+- 9
+- 10
+- 11
+- 12
+- 13
+- 14
+- 15
+- 16
+- 17
+- 18
+- 19
+- 20
+- 21
+- 22
+- 23
+- 24
+- 25
+- 26
+- 27
+- 28
+- 29
+- 30
+- 1 échéance
+- Mai
+- L
+- M
+- M
+- J
+- V
+- S
+- D
+- 1
+- 2
+- 3
+- 4
+- 5
+- 6
+- 7
+- 8
+- 9
+- 10
+- 11
+- 12
+- 13
+- 14
+- 15
+- 16
+- 17
+- 18
+- 19
+- 20
+- 21
+- 22
+- 23
+- 24
+- 25
+- 26
+- 27
+- 28
+- 29
+- 3
+
+## R4. Échéances, aucune échéance (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase3-ordinateur-04.png`.
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Types
+- Contrôle technique
+- 0
+- Assurance
+- 0
+- Entretien
+- 0
+- Pneus
+- 0
+- Permis et visites
+- 0
+- Équipements
+- 0
+- Statut
+- En retard
+- 0
+- Sous 30 jours
+- 0
+- Faites ce mois
+- 0
+- Rappels par e-mail
+- 30, 15 et 3 jours avant, au gestionnaire et au conducteur.
+- Modifier
+- Toutes les échéances
+- Liste
+- Mois
+- Année
+- ＋ Échéance
+- Aucune échéance
+- Ajoutez le contrôle technique, l'assurance ou l'entretien d'un véhicule, ou le permis d'un conducteur. Les rappels partiront tout seuls.
+- ＋ Ajouter une échéance
+- Le détail d'une échéance apparaîtra ici : rappels, historique, justificatif.
+
+## R5. Nouvelle échéance (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase3-ordinateur-05.png`.
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Types
+- Contrôle technique
+- 12
+- Assurance
+- 12
+- Entretien
+- 18
+- Pneus
+- 6
+- Permis et visites
+- 4
+- Équipements
+- 5
+- Statut
+- En retard
+- 1
+- Sous 30 jours
+- 5
+- Faites ce mois
+- 3
+- Rappels par e-mail
+- 30, 15 et 3 jours avant, au gestionnaire et au conducteur.
+- Modifier
+- Décembre 2026
+- Liste
+- Mois
+- Année
+- ‹
+- Aujourd'hui
+- ›
+- ＋ Échéance
+- Lun.
+- Mar.
+- Mer.
+- Jeu.
+- Ven.
+- Sam.
+- Dim.
+- 7
+- 8
+- 9
+- Révision Clio
+- 10
+- 11
+- Pneus Trafic
+- 12
+- 13
+- 14
+- 15
+- Extincteur
+- 16
+- 17
+- CT Master
+- 18
+- 19
+- 20
+- 21
+- 22
+- 23
+- Assurance
+- 24
+- 25
+- 26
+- 27
+- 28
+- 29
+- 30
+- Vidange Jumpy
+- 31
+- 1 janv.
+- 2
+- 3
+- 4
+- 5
+- 6
+- Visite Sara
+- 7
+- 8
+- Pneus Transit
+- 9
+- 10
+- Contrôle technique
+- Renault Master
+- F
+- GE-482-KL
+- Karim B.
+- Dépassé depuis 2 jours
+- Prévu le jeudi 17 décembre. Le véhicule ne doit plus circuler sans contrôle valide.
+- Prendre rendez-vous
+- Marquer comme fait
+- Reporter
+- Rappels envoyés
+- 30 jours avant
+- 17 nov.
+- 15 jours avant
+- 2 déc.
+- 3 jours avant
+- 14 déc.
+- Relance chaque lundi
+- jusqu'au contrôle
+- Historique
+- Dernier contrôle · favorable
+- 17 déc. 2024
+- Centre
+- Autosur Pantin
+- PDF
+- PV contrôle 2024
+- ＋ Joindre le nouveau PV
+- Nouvelle échéance
+- Pour
+- Un véhicule
+- Un conducteur
+- Véhicule
+- Renault Master · GE-4
+
+## R6. Prendre rendez-vous (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase3-ordinateur-06.png`.
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Types
+- Contrôle technique
+- 12
+- Assurance
+- 12
+- Entretien
+- 18
+- Pneus
+- 6
+- Permis et visites
+- 4
+- Équipements
+- 5
+- Statut
+- En retard
+- 1
+- Sous 30 jours
+- 5
+- Faites ce mois
+- 3
+- Rappels par e-mail
+- 30, 15 et 3 jours avant, au gestionnaire et au conducteur.
+- Modifier
+- Décembre 2026
+- Liste
+- Mois
+- Année
+- ‹
+- Aujourd'hui
+- ›
+- ＋ Échéance
+- Lun.
+- Mar.
+- Mer.
+- Jeu.
+- Ven.
+- Sam.
+- Dim.
+- 7
+- 8
+- 9
+- Révision Clio
+- 10
+- 11
+- Pneus Trafic
+- 12
+- 13
+- 14
+- 15
+- Extincteur
+- 16
+- 17
+- CT Master
+- 18
+- 19
+- 20
+- 21
+- 22
+- 23
+- Assurance
+- 24
+- 25
+- 26
+- 27
+- 28
+- 29
+- 30
+- Vidange Jumpy
+- 31
+- 1 janv.
+- 2
+- 3
+- 4
+- 5
+- 6
+- Visite Sara
+- 7
+- 8
+- Pneus Transit
+- 9
+- 10
+- Contrôle technique
+- Renault Master
+- F
+- GE-482-KL
+- Karim B.
+- Dépassé depuis 2 jours
+- Prévu le jeudi 17 décembre. Le véhicule ne doit plus circuler sans contrôle valide.
+- Prendre rendez-vous
+- Marquer comme fait
+- Reporter
+- Rappels envoyés
+- 30 jours avant
+- 17 nov.
+- 15 jours avant
+- 2 déc.
+- 3 jours avant
+- 14 déc.
+- Relance chaque lundi
+- jusqu'au contrôle
+- Historique
+- Dernier contrôle · favorable
+- 17 déc. 2024
+- Centre
+- Autosur Pantin
+- PDF
+- PV contrôle 2024
+- ＋ Joindre le nouveau PV
+- Prendre rendez-vous
+- Contrôle technique · Renault Master
+- Date
+- Lundi 21 décembre 2026
+
+## R7. Échéance avec rendez-vous pris (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase3-ordinateur-07.png`.
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Types
+- Contrôle technique
+- 12
+- Assurance
+- 12
+- Entretien
+- 18
+- Pneus
+- 6
+- Permis et visites
+- 4
+- Équipements
+- 5
+- Statut
+- En retard
+- 1
+- Sous 30 jours
+- 5
+- Faites ce mois
+- 3
+- Rappels par e-mail
+- 30, 15 et 3 jours avant, au gestionnaire et au conducteur.
+- Modifier
+- Décembre 2026
+- Liste
+- Mois
+- Année
+- ‹
+- Aujourd'hui
+- ›
+- ＋ Échéance
+- Lun.
+- Mar.
+- Mer.
+- Jeu.
+- Ven.
+- Sam.
+- Dim.
+- 7
+- 8
+- 9
+- Révision Clio
+- 10
+- 11
+- Pneus Trafic
+- 12
+- 13
+- 14
+- 15
+- Extincteur
+- 16
+- 17
+- CT Master
+- 18
+- 19
+- 20
+- 21
+- 14:00 CT Master
+- 22
+- 23
+- Assurance
+- 24
+- 25
+- 26
+- 27
+- 28
+- 29
+- 30
+- Vidange Jumpy
+- 31
+- 1 janv.
+- 2
+- 3
+- 4
+- 5
+- 6
+- Visite Sara
+- 7
+- 8
+- Pneus Transit
+- 9
+- 10
+- Contrôle technique
+- Renault Master
+- F
+- GE-482-KL
+- Karim B.
+- Rendez-vous lundi 21 décembre à 14:00
+- Autosur Pantin · pris par Hamdi le 19 déc. Le contrôle reste dépassé : le véhicule ne doit pas circuler d'ici là.
+- Marquer comme fait
+- Modifier le rendez-vous
+- Reporter
+- Rappels
+- 3 jours avant
+- 14 déc.
+- Veille du rendez-vous
+- 20 déc. à 7:30
+- Relance du lundi
+- suspendue
+- Historique
+- Rendez-vous pris par Hamdi
+- 19 déc.
+- Dernier contrôle · favorable
+- 17 déc. 2024
+- PDF
+- PV contrôle 2024
+- 2
+
+## R8. Marquer comme fait (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase3-ordinateur-08.png`.
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Types
+- Contrôle technique
+- 12
+- Assurance
+- 12
+- Entretien
+- 18
+- Pneus
+- 6
+- Permis et visites
+- 4
+- Équipements
+- 5
+- Statut
+- En retard
+- 1
+- Sous 30 jours
+- 5
+- Faites ce mois
+- 3
+- Rappels par e-mail
+- 30, 15 et 3 jours avant, au gestionnaire et au conducteur.
+- Modifier
+- Décembre 2026
+- Liste
+- Mois
+- Année
+- ‹
+- Aujourd'hui
+- ›
+- ＋ Échéance
+- Lun.
+- Mar.
+- Mer.
+- Jeu.
+- Ven.
+- Sam.
+- Dim.
+- 7
+- 8
+- 9
+- Révision Clio
+- 10
+- 11
+- Pneus Trafic
+- 12
+- 13
+- 14
+- 15
+- Extincteur
+- 16
+- 17
+- CT Master
+- 18
+- 19
+- 20
+- 21
+- 14:00 CT Master
+- 22
+- 23
+- Assurance
+- 24
+- 25
+- 26
+- 27
+- 28
+- 29
+- 30
+- Vidange Jumpy
+- 31
+- 1 janv.
+- 2
+- 3
+- 4
+- 5
+- 6
+- Visite Sara
+- 7
+- 8
+- Pneus Transit
+- 9
+- 10
+- Contrôle technique
+- Renault Master
+- F
+- GE-482-KL
+- Karim B.
+- Rendez-vous lundi 21 décembre à 14:00
+- Autosur Pantin · pris par Hamdi le 19 déc. Le contrôle reste dépassé : le véhicule ne doit pas circuler d'ici là.
+- Marquer comme fait
+- Modifier le rendez-vous
+- Reporter
+- Rappels
+- 3 jours avant
+- 14 déc.
+- Veille du rendez-vous
+- 20 déc. à 7:30
+- Relance du lundi
+- suspendue
+- Historique
+- Rendez-vous pris par Hamdi
+- 19 déc.
+- Dernier contrôle · favorable
+- 17 déc. 2024
+- PDF
+- PV contrôle 2024
+- Marquer comme fait
+- Contrôle technique · Renault Master
+- Fait le 
+
+## R9. Reporter une échéance (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase3-ordinateur-09.png`.
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Types
+- Contrôle technique
+- 12
+- Assurance
+- 12
+- Entretien
+- 18
+- Pneus
+- 6
+- Permis et visites
+- 4
+- Équipements
+- 5
+- Statut
+- En retard
+- 1
+- Sous 30 jours
+- 5
+- Faites ce mois
+- 3
+- Rappels par e-mail
+- 30, 15 et 3 jours avant, au gestionnaire et au conducteur.
+- Modifier
+- Décembre 2026
+- Liste
+- Mois
+- Année
+- ‹
+- Aujourd'hui
+- ›
+- ＋ Échéance
+- Lun.
+- Mar.
+- Mer.
+- Jeu.
+- Ven.
+- Sam.
+- Dim.
+- 7
+- 8
+- 9
+- Révision Clio
+- 10
+- 11
+- Pneus Trafic
+- 12
+- 13
+- 14
+- 15
+- Extincteur
+- 16
+- 17
+- CT Master
+- 18
+- 19
+- 20
+- 21
+- 22
+- 23
+- Assurance
+- 24
+- 25
+- 26
+- 27
+- 28
+- 29
+- 30
+- Vidange Jumpy
+- 31
+- 1 janv.
+- 2
+- 3
+- 4
+- 5
+- 6
+- Visite Sara
+- 7
+- 8
+- Pneus Transit
+- 9
+- 10
+- Assurance
+- Peugeot Partner
+- F
+- FT-219-RB
+- Inès D.
+- Dans 4 jours
+- Contrat AXA Pro à renouveler avant le mercredi 23 décembre.
+- Prendre rendez-vous
+- Marquer comme fait
+- Reporter
+- Rappels envoyés
+- 30 jours avant
+- 23 nov.
+- 15 jours avant
+- 8 déc.
+- Reporter l'échéance
+- Prévue le mercredi 23 décembre 2026
+- Assurance · Peugeot Partner
+- Nouvelle date
+- Dimanche 31 janvier 2027
+- ⌄
+- Motif (obligatoire)
+- L'assureur prolonge la couverture par avenant jusqu'à fin janvier, la nouvelle attestation arrive à ce moment-là.
+- Justificatif (facultatif)
+- PDF
+- avenant-axa-pro.pdf
+- 186 Ko
+
+## R10. Fiche véhicule, onglet Échéances (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase3-ordinateur-10.png`.
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Flotte
+- Tous les véhicules
+- 12
+- En service
+- 10
+- En atelier
+- 1
+- Sans conducteur
+- 1
+- Archive
+- Archivés
+- 2
+- Tous les véhicules
+- ＋ Véhicule
+- Plaque, modèle, conducteur…
+- Renault Master
+- GE-482-KL · Karim B.
+- CT dépassé
+- Iveco Daily
+- EZ-668-MN · Inès D.
+- À jour
+- Ford Transit
+- EK-115-QP · Sara M.
+- Pneus dans 20 j
+- Toyota Proace
+- GC-221-LV · Léo P.
+- À jour
+- Citroën Jumpy
+- HB-730-TZ · Sans conducteur
+- Vidange dans 590 km
+- Modifier
+- Changer de conducteur
+- Renault Master L2H2
+- F
+- GE-482-KL
+- Diesel · 2021 · 135 ch
+- En service
+- Aperçu
+- Documents
+- Échéances
+- Affectations
+- Échéances du véhicule
+- ＋ Échéance
+- Contrôle technique
+- Tous les 2 ans · RDV le 21 déc. à 14:00
+- 17 déc. 2026
+- Dépassé de 2 j
+- Vidange
+- Tous les 30 000 km
+- à 90 000 km
+- Dans 3 580 km
+- Assurance
+- AXA Pro · tous les ans
+- 31 mars 2027
+- Dans 3 mois
+- Révision
+- Tous les ans
+- juin 2027
+- Dans 6 mois
+- Extincteur
+- Tous les ans
+- 15 déc. 2027
+- À jour
+- Historique
+- Extincteur vérifié · Sicli
+- 15 déc. 2026 · PDF
+- Assurance reportée · avenant AXA
+- 2 avr. 2026 · PDF
+- Contrôle technique · favorable
+- 17 déc. 2024 · PDF
+- 2
+
+## R11. Fiche conducteur avec ses échéances (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase3-ordinateur-11.png`.
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Équipe
+- Tous les conducteurs
+- 9
+- Actifs
+- 8
+- En congé
+- 1
+- Sans véhicule
+- 1
+- Permis
+- Permis B
+- 9
+- Permis C
+- 6
+- Permis CE
+- 1
+- Permis D
+- 0
+- Archive
+- Désactivés
+- 2
+- Tous les conducteurs
+- ＋ Conducteur
+- Nom, véhicule, permis
+- SM
+- Sara M.
+- Ford Transit · B, C
+- Visite dans 18 j
+- KB
+- Karim B.
+- Renault Master · B, C
+- ID
+- Inès D.
+- Iveco Daily · B
+- En congé
+- LP
+- Léo P.
+- Toyota Proace · B
+- MR
+- Marc R.
+- Sans véhicule · B
+- Modifier
+- Affecter un véhicule
+- SM
+- Sara Martin
+- 06 12 34 56 78
+- sara.martin@transports-martin.fr
+- Active depuis 2022
+- Application installée
+- Aperçu
+- Permis et qualifications
+- Documents
+- Affectations
+- Visite médicale du permis C dans 18 jours
+- À faire avant le mercredi 6 janvier. Sara a reçu un rappel le 7 déc.
+- Prendre rendez-vous
+- Véhicule affecté
+- Ford Transit
+- F
+- EK-115-QP depuis janv. 2024
+- Permis
+- B · C
+- valides
+- Documents
+- 4
+- dernier ajout le 3 déc.
+- Permis et qualifications
+- Permis B
+- valide jusqu'en 2033
+- Visite médicale (permis C)
+- 6 janv. 2027 · dans 18 j
+- Permis C
+- valide jusqu'en 2031
+- FCO (formation continue)
+- mai 2028
+- Carte conducteur
+- sept. 2027
+- Affectations
+- Ford Transit
+- janv. 2024 → en cours
+- Iveco Daily
+- sept. 2022 → déc. 2023
+- Documents
+- JPG
+- Permis rect
+
+## R12. Réglages, Rappels et notifications (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase3-ordinateur-12.png`.
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Rechercher
+- TM
+- Transports Martin
+- Hamdi · gestionnaire
+- Entreprise
+- Utilisateurs
+- Rappels et notifications
+- Types d'échéances
+- Sécurité
+- ‹
+- Rappels et notifications
+- Rappels par e-mail
+- Prévenir avant chaque échéance (contrôle technique, assurance, entretien, permis…)
+- Quand prévenir
+- 30 jours avant
+- 15 jours avant
+- 3 jours avant
+- ＋
+- Heure d'envoi
+- 7:30 ⌄
+- Relancer chaque lundi
+- Tant qu'une échéance dépassée n'est pas régularisée
+- Rappel la veille d'un rendez-vous
+- Quand un rendez-vous a été pris pour l'échéance
+- Qui reçoit les rappels
+- Les gestionnaires
+- Hamdi, Claire
+- Le conducteur concerné
+- Pour son permis, sa visite médicale et le véhicule qui lui est affecté
+- Une adresse en plus
+- compta@transports-martin.fr
+- Modifier
+- Vérifier
+- M'envoyer un e-mail d'essai
+- Dernier rappel envoyé ce matin à 7:30 · 3 e-mails
+- Envoyer
+
+## R13. Réglages, Types d'échéances (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase3-ordinateur-13.png`.
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Rechercher
+- TM
+- Transports Martin
+- Hamdi · gestionnaire
+- Entreprise
+- Utilisateurs
+- Rappels et notifications
+- Types d'échéances
+- Sécurité
+- ‹
+- Types d'échéances
+- La fréquence sert à proposer la prochaine échéance quand vous en marquez une comme faite. Un type désactivé disparaît du calendrier et des rappels.
+- Véhicules
+- Contrôle technique
+- Obligatoire, le véhicule ne doit pas circuler sans
+- Tous les 2 ans ⌄
+- Assurance
+- Renouvellement du contrat
+- Tous les ans ⌄
+- Entretien
+- Vidange, révision : selon la date ou le kilométrage
+- 30 000 km ou 1 an ⌄
+- Pneus
+- Montage été et hiver
+- Deux fois par an ⌄
+- Équipements
+- Extincteur, trousse de secours, chronotachygraphe
+- Tous les ans ⌄
+- Conducteurs
+- Permis et visites
+- Visite médicale, FCO, carte conducteur
+- Selon le document ⌄
+- Vos types
+- Lavage intérieur
+- Ajouté par Hamdi
+- Tous les 3 mois ⌄
+- ＋ Ajouter un type
+
+## R14. E-mail de rappel avant l'échéance (vu dans Mail)
+
+Capture : `docs/maquettes/ecrans/phase3-ordinateur-14.png`.
+
+### Textes dans l'ordre
+- Mail
+- Fichier
+- Édition
+- Présentation
+- Boîte aux lettres
+- Message
+- Fenêtre
+- Aide
+- Sam. 19 déc. 13:40
+- Boîte de réception
+- 4 messages
+- Prime Fleet
+- ven. 18 déc.
+- Contrôle technique dépassé · Renault Master
+- Le contrôle technique du Renault Master est dépassé depuis hier…
+- Prime Fleet
+- 14 déc.
+- Contrôle technique du Renault Master dans 3 jours
+- Bonjour Hamdi, le contrôle technique du Renault Master est à faire…
+- Prime Fleet
+- 8 déc.
+- Assurance du Peugeot Partner dans 15 jours
+- Bonjour Hamdi, le contrat AXA Pro du Peugeot Partner arrive…
+- Prime Fleet
+- 2 déc.
+- Contrôle technique du Renault Master dans 15 jours
+- Bonjour Hamdi, le contrôle technique du Renault Master est à faire…
+- Prime Fleet
+- 14 déc. 2026 à 7:30
+- À : Hamdi
+- Contrôle technique du Renault Master dans 3 jours
+- Prime Fleet
+- Contrôle technique dans 3 jours
+- Bonjour Hamdi, le contrôle technique du Renault Master est à faire avant le jeudi 17 décembre.
+- Véhicule
+- Renault Master · GE-482-KL
+- Conducteur
+- Karim B.
+- Échéance
+- Jeudi 17 décembre 2026
+- Dernier contrôle
+- 17 déc. 2024 · Autosur Pantin
+- Ouvrir l'échéance
+- Rendez-vous pris ou contrôle déjà fait ? Indiquez-le dans Prime Fleet et les rappels s'arrêtent.
+- Transports Martin · Vous recevez ce rappel parce que vous êtes gestionnaire dans Prime Fleet.
+- Régler les rappels
+
+## R15. E-mail de relance, échéance dépassée (vu dans Mail)
+
+Capture : `docs/maquettes/ecrans/phase3-ordinateur-15.png`.
+
+### Textes dans l'ordre
+- Mail
+- Fichier
+- Édition
+- Présentation
+- Boîte aux lettres
+- Message
+- Fenêtre
+- Aide
+- Sam. 19 déc. 13:40
+- Boîte de réception
+- 4 messages
+- Prime Fleet
+- ven. 18 déc.
+- Contrôle technique dépassé · Renault Master
+- Le contrôle technique du Renault Master est dépassé depuis hier…
+- Prime Fleet
+- 14 déc.
+- Contrôle technique du Renault Master dans 3 jours
+- Bonjour Hamdi, le contrôle technique du Renault Master est à faire…
+- Prime Fleet
+- 8 déc.
+- Assurance du Peugeot Partner dans 15 jours
+- Bonjour Hamdi, le contrat AXA Pro du Peugeot Partner arrive…
+- Prime Fleet
+- 2 déc.
+- Contrôle technique du Renault Master dans 15 jours
+- Bonjour Hamdi, le contrôle technique du Renault Master est à faire…
+- Prime Fleet
+- 18 déc. 2026 à 7:30
+- À : Hamdi
+- Contrôle technique dépassé · Renault Master
+- Prime Fleet
+- Contrôle technique dépassé
+- Le contrôle technique du Renault Master devait être fait le jeudi 17 décembre. Le véhicule ne doit plus circuler sans contrôle valide.
+- Véhicule
+- Renault Master · GE-482-KL
+- Conducteur
+- Karim B.
+- Dépassé depuis
+- 1 jour
+- Prendre rendez-vous
+- Vous recevrez une relance chaque lundi jusqu'à ce que l'échéance soit faite ou reportée.
+- Transports Martin · Vous recevez ce rappel parce que vous êtes gestionnaire dans Prime Fleet.
+- Régler les rappels
+
+## R16. Accueil du conducteur avec « À faire » (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase3-ordinateur-16.png`.
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Mon véhicule
+- Aide
+- Sara Martin
+- Sam. 19 déc. 13:20
+- Prime Fleet
+- Bonjour Sara
+- Samedi 19 décembre.
+- Ford Transit
+- F
+- EK-115-QP
+- 64 905 km · mis à jour par votre gestionnaire le 18 déc.
+- Affecté depuis janv. 2024
+- Documents du véhicule
+- PDF
+- Carte grise
+- Ford Transit
+- Ouvrir
+- PDF
+- Attestation d'assurance
+- Valable jusqu'au 31 mars 2027
+- Ouvrir
+- JPG
+- Contrôle technique
+- Dernier passage en 2025
+- Ouvrir
+- À faire
+- Visite médicale du permis C
+- Avant le 6 janvier · un rappel vous a été envoyé
+- Pneus hiver du Ford Transit
+- Mardi 22 déc. à 9:00 · Norauto Bobigny
+- Mes documents
+- JPG
+- Permis recto
+- Ouvrir
+- JPG
+- Permis verso
+- Ouvrir
+- PDF
+- Attestation FCO
+- Ouvrir
+
+## R17. Véhicules archivés (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase3-ordinateur-17.png`.
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Flotte
+- Tous les véhicules
+- 12
+- En service
+- 10
+- En atelier
+- 1
+- Sans conducteur
+- 1
+- Archive
+- Archivés
+- 2
+- Archivés
+- Plaque, modèle, conducteur…
+- Renault Kangoo
+- DS-104-AA · archivé le 3 déc.
+- Peugeot Expert
+- CX-552-PL · archivé en juin
+- Restaurer
+- Renault Kangoo Van
+- F
+- DS-104-AA
+- Diesel · 2018 · 95 ch
+- Archivé
+- Archivé le 3 décembre 2026 par Hamdi. Son historique, ses documents et ses échéances sont conservés ; les rappels sont arrêtés.
+- Aperçu
+- Documents
+- Échéances
+- Affectations
+- Kilométrage
+- 182 300 km
+- au moment de l'archivage
+- Conducteur
+- Aucun
+- dernier : Marc R., jusqu'au 3 déc.
+- Documents
+- 3
+- conservés
+- Documents
+- PDF
+- Carte grise
+- PDF
+- Attestation d'assurance 2026
+- PDF
+- Certificat de cession
+- 2
+
+## R18. Restaurer un véhicule (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase3-ordinateur-18.png`.
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Flotte
+- Tous les véhicules
+- 12
+- En service
+- 10
+- En atelier
+- 1
+- Sans conducteur
+- 1
+- Archive
+- Archivés
+- 2
+- Archivés
+- Plaque, modèle, conducteur…
+- Renault Kangoo
+- DS-104-AA · archivé le 3 déc.
+- Peugeot Expert
+- CX-552-PL · archivé en juin
+- Restaurer
+- Renault Kangoo Van
+- F
+- DS-104-AA
+- Diesel · 2018 · 95 ch
+- Archivé
+- Archivé le 3 décembre 2026 par Hamdi. Son historique, ses documents et ses échéances sont conservés ; les rappels sont arrêtés.
+- Aperçu
+- Documents
+- Échéances
+- Affectations
+- Kilométrage
+- 182 300 km
+- au moment de l'archivage
+- Conducteur
+- Aucun
+- dernier : Marc R., jusqu'au 3 déc.
+- Documents
+- 3
+- conservés
+- Documents
+- PDF
+- Carte grise
+- PDF
+- Attestation d'assurance 2026
+- PDF
+- Certificat de cession
+- Restaurer la Renault Kangoo ?
+- Le véhicule revient dans la liste « En service », sans conducteur. Ses échéances reprennent et les rappels repartent.
+- Annuler
+- Restaurer
+- 2
+
+## R19. Nouveau véhicule avec la plaque d'un véhicule archivé (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase3-ordinateur-19.png`.
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Flotte
+- Tous les véhicules
+- 12
+- En service
+- 10
+- En atelier
+- 1
+- Sans conducteur
+- 1
+- Archive
+- Archivés
+- 2
+- Tous les véhicules
+- ＋ Véhicule
+- Plaque, modèle, conducteur…
+- Renault Master
+- GE-482-KL · Karim B.
+- CT dépassé
+- Iveco Daily
+- EZ-668-MN · Inès D.
+- À jour
+- Ford Transit
+- EK-115-QP · Sara M.
+- Pneus dans 20 j
+- Toyota Proace
+- GC-221-LV · Léo P.
+- À jour
+- Citroën Jumpy
+- HB-730-TZ · Sans conducteur
+- Vidange dans 590 km
+- Modifier
+- Changer de conducteur
+- Renault Master L2H2
+- F
+- GE-482-KL
+- Diesel · 2021 · 135 ch
+- En service
+- Aperçu
+- Documents
+- Échéances
+- Affectations
+- Kilométrage
+- 86 420 km
+- Mis à jour par le gestionnaire le 18 déc.
+- Conducteur
+- KB
+- Karim B.
+- depuis le 4 mars 2025
+- Documents
+- 4
+- dernier ajout le 12 déc.
+- Caractéristiques
+- Type
+- Utilitaire
+- Carburant
+- Diesel
+- Année
+- 2021
+- Numéro de série
+- VF1MAFVL6M1234567
+- Affectations
+- Karim B.
+- 4 mars 2025 → en cours
+- Inès D.
+- 12 janv. 2024 → 3 mars 2025
+- Sara M.
+- 2 sept. 2022 → 11 janv. 2024
+- Documents
+- PDF
+- Carte grise
+- PDF
+- Attestation d'assurance
+- JPG
+- Contrôle technique 2024
+- JPG
+- Constat du 3 nov.
+- ＋ Ajouter
+- Nouveau véhicule
+- Plaque d'immatriculation
+- DS-104-AA
+- Marque
+- Marque
+- Modèle
+- Modèle
+- Cette plaque est celle de la Renault
+
+## R20. Restauration impossible, plaque déjà reprise (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase3-ordinateur-20.png`.
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Flotte
+- Tous les véhicules
+- 12
+- En service
+- 10
+- En atelier
+- 1
+- Sans conducteur
+- 1
+- Archive
+- Archivés
+- 2
+- Archivés
+- Plaque, modèle, conducteur…
+- Renault Kangoo
+- DS-104-AA · archivé le 3 déc.
+- Peugeot Expert
+- CX-552-PL · archivé en juin
+- Restaurer
+- Renault Kangoo Van
+- F
+- DS-104-AA
+- Diesel · 2018 · 95 ch
+- Archivé
+- Archivé le 3 décembre 2026 par Hamdi. Son historique, ses documents et ses échéances sont conservés ; les rappels sont arrêtés.
+- Aperçu
+- Documents
+- Échéances
+- Affectations
+- Kilométrage
+- 182 300 km
+- au moment de l'archivage
+- Conducteur
+- Aucun
+- dernier : Marc R., jusqu'au 3 déc.
+- Documents
+- 3
+- conservés
+- Documents
+- PDF
+- Carte grise
+- PDF
+- Attestation d'assurance 2026
+- PDF
+- Certificat de cession
+- Impossible de restaurer la Renault Kangoo
+- La plaque DS-104-AA est déjà utilisée par le Renault Kangoo E-Tech ajouté le 10 décembre. Changez la plaque de ce véhicule ou archivez-le d'abord.
+- Fermer
+- 2
+
+## RM1. Accueil du gestionnaire avec les échéances (mobile)
+
+Capture : `docs/maquettes/ecrans/phase3-mobile-01.png`. Intention : *Le coût du mois et l'activité des conducteurs arriveront avec leurs phases.*
+
+### Textes dans l'ordre
+- 13:40
+- Aujourd'hui
+- Samedi 19 décembre · Transports Martin
+- H
+- 2 échéances à traiter cette semaine
+- 12 véhicules et 9 conducteurs suivis. Tout le reste est à jour.
+- En retard
+- 1
+- Sous 30 jours
+- 5
+- Faites ce mois
+- 3
+- Urgent
+- Contrôle technique
+- Renault Master · dépassé de 2 j
+- Prendre RDV
+- Assurance
+- Peugeot Partner · dans 4 jours
+- Marquer fait
+- Rendez-vous pris
+- Pneus hiver
+- Ford Transit · mar. 22 déc. à 9:00
+- Révision
+- Iveco Daily · lun. 4 janv. à 14:00
+- 2
+
+## RM2. Échéances, vue Semaine (mobile)
+
+Capture : `docs/maquettes/ecrans/phase3-mobile-02.png`. Intention : *La bande de la semaine, puis chaque jour avec ses rendez-vous et échéances.*
+
+### Textes dans l'ordre
+- 13:40
+- Échéances
+- Semaine du 21 au 27 déc.
+- Liste
+- Semaine
+- Mois
+- Lun
+- 21
+- Mar
+- 22
+- Mer
+- 23
+- Jeu
+- 24
+- Ven
+- 25
+- Sam
+- 26
+- Dim
+- 27
+- Lundi 21 décembre
+- Contrôle technique
+- Renault Master · Autosur Pantin
+- RDV 14:00
+- Mardi 22
+- Pneus hiver
+- Ford Transit · Norauto Bobigny
+- RDV 9:00
+- Mercredi 23
+- Assurance
+- Peugeot Partner · AXA Pro
+- Échéance
+- Jeudi 24 au dimanche 27
+- Rien de prévu.
+- 2
+
+## RM3. Échéances, vue Mois (mobile)
+
+Capture : `docs/maquettes/ecrans/phase3-mobile-03.png`. Intention : *Un point de couleur par échéance, le jour touché se détaille dessous.*
+
+### Textes dans l'ordre
+- 13:40
+- Échéances
+- Décembre 2026
+- Liste
+- Semaine
+- Mois
+- L
+- M
+- M
+- J
+- V
+- S
+- D
+- 30
+- 1
+- 2
+- 3
+- 4
+- 5
+- 6
+- 7
+- 8
+- 9
+- 10
+- 11
+- 12
+- 13
+- 14
+- 15
+- 16
+- 17
+- 18
+- 19
+- 20
+- 21
+- 22
+- 23
+- 24
+- 25
+- 26
+- 27
+- 28
+- 29
+- 30
+- 31
+- 1
+- 2
+- 3
+- Jeudi 17 décembre
+- Contrôle technique
+- Renault Master · Karim B.
+- +2 j
+- 2
+
+## RM4. Échéances, aucune échéance (mobile)
+
+Capture : `docs/maquettes/ecrans/phase3-mobile-04.png`. Intention : *Un message, un bouton.*
+
+### Textes dans l'ordre
+- 13:40
+- Échéances
+- Aucune échéance
+- Liste
+- Semaine
+- Mois
+- Aucune échéance
+- Ajoutez le contrôle technique, l'assurance ou l'entretien d'un véhicule, ou le permis d'un conducteur.
+- Ajouter une échéance
+
+## RM5. Détail d'une échéance (mobile)
+
+Capture : `docs/maquettes/ecrans/phase3-mobile-05.png`. Intention : *L'alerte, les trois actions en gros boutons, puis les rappels et l'historique.*
+
+### Textes dans l'ordre
+- 13:40
+- Échéances
+- Contrôle technique
+- Renault Master
+- F
+- GE-482-KL Karim B.
+- Dépassé depuis 2 jours
+- Le véhicule ne doit plus circuler sans contrôle valide.
+- Prendre rendez-vous
+- Marquer comme fait
+- Reporter
+- Rappels envoyés
+- 30, 15 et 3 jours avant
+- 17 nov. → 14 déc.
+- Relance chaque lundi
+- jusqu'au contrôle
+- Historique
+- Dernier contrôle · favorable
+- 17 déc. 2024
+- 2
+
+## RM6. Prendre rendez-vous (mobile)
+
+Capture : `docs/maquettes/ecrans/phase3-mobile-06.png`. Intention : *Feuille : une date, une heure, un lieu.*
+
+### Textes dans l'ordre
+- 13:40
+- Échéances
+- Contrôle technique
+- Renault Master
+- F
+- GE-482-KL Karim B.
+- Dépassé depuis 2 jours
+- Le véhicule ne doit plus circuler sans contrôle valide.
+- Prendre rendez-vous
+- Marquer comme fait
+- Reporter
+- Rappels envoyés
+- 30, 15 et 3 jours avant
+- 17 nov. → 14 déc.
+- Relance chaque lundi
+- jusqu'au contrôle
+- Historique
+- Dernier contrôle · favorable
+- 17 déc. 2024
+- Annuler
+- Rendez-vous
+-  
+- Contrôle technique · Renault Master
+- Date
+- Lun. 21 déc.
+- Heure
+- 14:00
+- Lieu
+- Autosur Pantin
+- Note (facultatif)
+- Prévoir 45 minutes
+- Prévenir Karim B. par e-mail
+- Les relances du lundi s'arrêtent jusqu'au rendez-vous. La veille, un rappel part aux gestionnaires et à Karim B.
+- Enregistrer le rendez-vous
+
+## RM7. Marquer comme fait (mobile)
+
+Capture : `docs/maquettes/ecrans/phase3-mobile-07.png`. Intention : *Justificatif en photo ou PDF, et la prochaine échéance proposée.*
+
+### Textes dans l'ordre
+- 13:40
+- Échéances
+- Contrôle technique
+- Renault Master
+- F
+- GE-482-KL Karim B.
+- Dépassé depuis 2 jours
+- Le véhicule ne doit plus circuler sans contrôle valide.
+- Prendre rendez-vous
+- Marquer comme fait
+- Reporter
+- Rappels envoyés
+- 30, 15 et 3 jours avant
+- 17 nov. → 14 déc.
+- Relance chaque lundi
+- jusqu'au contrôle
+- Historique
+- Dernier contrôle · favorable
+- 17 déc. 2024
+- Annuler
+- Marquer comme fait
+-  
+- Contrôle technique · Renault Master
+- Fait le
+- Lun. 21 déc.
+- Kilométrage
+- 86 610 km
+- Lieu
+- Autosur Pantin
+- Résultat
+- Favorable
+- Contre-visite
+- Défavorable
+- PDF
+- pv-controle-2026.pdf
+- 412 Ko
+- Prochaine échéance : 21 décembre 2028
+- Dans 2 ans, comme le prévoit le type. Modifier
+- Marquer comme fait
+
+## RM8. Reporter une échéance (mobile)
+
+Capture : `docs/maquettes/ecrans/phase3-mobile-08.png`. Intention : *Toujours avec un motif, le justificatif est facultatif.*
+
+### Textes dans l'ordre
+- 13:40
+- Échéances
+- Contrôle technique
+- Renault Master
+- F
+- GE-482-KL Karim B.
+- Dépassé depuis 2 jours
+- Le véhicule ne doit plus circuler sans contrôle valide.
+- Prendre rendez-vous
+- Marquer comme fait
+- Reporter
+- Rappels envoyés
+- 30, 15 et 3 jours avant
+- 17 nov. → 14 déc.
+- Relance chaque lundi
+- jusqu'au contrôle
+- Historique
+- Dernier contrôle · favorable
+- 17 déc. 2024
+- Annuler
+- Reporter
+-  
+- Prévue le mercredi 23 décembre
+- Assurance · Peugeot Partner
+- Nouvelle date
+- Dim. 31 janvier 2027
+- ⌄
+- Motif (obligatoire)
+- L'assureur prolonge la couverture par avenant jusqu'à fin janvier.
+- PDF
+- avenant-axa-pro.pdf
+- facultatif
+- Le report est noté dans l'historique avec son motif.
+- Reporter au 31 janvier
+
+## RM9. Nouvelle échéance (mobile)
+
+Capture : `docs/maquettes/ecrans/phase3-mobile-09.png`. Intention : *Pour quoi, quel type, quand. La répétition vient du type.*
+
+### Textes dans l'ordre
+- 13:40
+- Échéances
+- Décembre 2026
+- Annuler
+- Nouvelle échéance
+-  
+- Un véhicule
+- Un conducteur
+- Véhicule
+- Renault Master · GE-482-KL
+- ⌄
+- Type
+- Contrôle technique
+- ⌄
+- À une date
+- À un kilométrage
+- Date
+- Ven. 17 décembre 2027
+- ⌄
+- Se répète
+- Tous les 2 ans
+- ⌄
+- Les rappels partiront 30, 15 et 3 jours avant, aux gestionnaires et à Karim B.
+- Ajouter l'échéance
+
+## RM10. Fiche véhicule avec ses échéances (mobile)
+
+Capture : `docs/maquettes/ecrans/phase3-mobile-10.png`. Intention : *L'alerte en tête, puis les prochaines échéances.*
+
+### Textes dans l'ordre
+- 13:40
+- Véhicules
+- Renault Master L2H2
+- F
+- GE-482-KL
+- Diesel · 2021
+- Contrôle technique dépassé
+- RDV lundi 21 déc. à 14:00
+- Kilométrage
+- 86 420 km
+- Documents
+- 4
+- Échéances
+- Contrôle technique
+- +2 j
+- Vidange
+- à 90 000 km
+- Assurance
+- 31 mars
+- Révision
+- juin
+- Toutes les échéances et l'historique
+- 2
+
+## RM11. Réglages, Rappels et notifications (mobile)
+
+Capture : `docs/maquettes/ecrans/phase3-mobile-11.png`. Intention : *Un écran par réglage, comme sur l'iPhone.*
+
+### Textes dans l'ordre
+- 13:40
+- Réglages
+- Rappels et notifications
+- Rappels par e-mail
+- Quand prévenir
+- 30, 15, 3 j
+- Heure d'envoi
+- 7:30
+- Relancer chaque lundi
+- Tant qu'une échéance dépassée n'est pas régularisée
+- Rappel la veille d'un rendez-vous
+- Qui reçoit les rappels
+- Les gestionnaires
+- Hamdi, Claire
+- Le conducteur concerné
+- Permis, visite médicale, son véhicule
+- Une adresse en plus
+- compta@transports-martin.fr
+- M'envoyer un e-mail d'essai
+
+## RM12. Réglages, Types d'échéances (mobile)
+
+Capture : `docs/maquettes/ecrans/phase3-mobile-12.png`. Intention : *Couleur et fréquence de chaque type.*
+
+### Textes dans l'ordre
+- 13:40
+- Réglages
+- Types d'échéances
+- Véhicules
+- Contrôle technique
+- 2 ans
+- Assurance
+- 1 an
+- Entretien
+- 30 000 km
+- Pneus
+- 2 fois par an
+- Équipements
+- 1 an
+- Conducteurs
+- Permis et visites
+- Selon le document
+- Vos types
+- Lavage intérieur
+- Désactivé
+- ＋ Ajouter un type
+
+## RM13. E-mail de rappel au conducteur (vu dans Mail) (mobile)
+
+Capture : `docs/maquettes/ecrans/phase3-mobile-13.png`. Intention : *Même modèle que pour le gestionnaire, sans lien vers les réglages.*
+
+### Textes dans l'ordre
+- 13:40
+- ‹ Boîte de réception
+- Prime Fleet
+- À : Sara · 7 déc. 2026 à 7:30
+- Visite médicale du permis C dans 30 jours
+- Prime Fleet
+- Visite médicale dans 30 jours
+- Bonjour Sara, la visite médicale de votre permis C est à faire avant le mercredi 6 janvier.
+- Permis
+- C
+- À faire avant le
+- 6 janvier 2027
+- Ouvrir Prime Fleet
+- Une fois la visite faite, remettez le certificat à votre gestionnaire.
+- Transports Martin · Vous recevez ce rappel parce que vous êtes conducteur dans Prime Fleet.
+
+## RM14. Accueil du conducteur avec « À faire » (mobile)
+
+Capture : `docs/maquettes/ecrans/phase3-mobile-14.png`. Intention : *Ses échéances et les rendez-vous pris pour son véhicule.*
+
+### Textes dans l'ordre
+- 13:40
+- Bonjour Sara
+- Samedi 19 décembre
+- SM
+- Ford Transit
+- F
+- EK-115-QP
+- 64 905 km · mis à jour par votre gestionnaire le 18 déc.
+- À faire
+- Visite médicale du permis C
+- Avant le 6 janvier
+- Pneus hiver
+- Mardi 22 déc. à 9:00 · Norauto
+- Documents du véhicule
+- PDF
+- Carte grise
+- Ford Transit
+- PDF
+- Attestation d'assurance
+- Valable jusqu'au 31 mars 2027
+- JPG
+- Contrôle technique
+- Dernier passage en 2025
+- Mes documents
+- JPG
+- Permis
+- Recto et verso
+- PDF
+- Attestation FCO
+- Valable jusqu'en mai 2028
+
+## RM15. Véhicules archivés (mobile)
+
+Capture : `docs/maquettes/ecrans/phase3-mobile-15.png`. Intention : *Un filtre de plus dans la liste.*
+
+### Textes dans l'ordre
+- 13:40
+- Véhicules
+- 2 véhicules archivés
+- Plaque, modèle, conducteur
+- Tous 12
+- En service 10
+- En atelier 1
+- Archivés 2
+- Renault Kangoo
+- DS-104-AA · archivé le 3 déc.
+- Peugeot Expert
+- CX-552-PL · archivé en juin
+- 2
+
+## RM16. Fiche d'un véhicule archivé (mobile)
+
+Capture : `docs/maquettes/ecrans/phase3-mobile-16.png`. Intention : *En lecture seule, un seul bouton : « Restaurer ».*
+
+### Textes dans l'ordre
+- 13:40
+- Véhicules
+- Renault Kangoo Van
+- F
+- DS-104-AA
+- Diesel · 2018
+- Archivé le 3 décembre 2026 par Hamdi. Historique, documents et échéances conservés ; rappels arrêtés.
+- Restaurer
+- Kilométrage
+- 182 300 km
+- Documents
+- 3
+- Documents
+- Voir les 3 documents
+- 2
+
+## RM17. Restaurer un véhicule (mobile)
+
+Capture : `docs/maquettes/ecrans/phase3-mobile-17.png`. Intention : *Alerte iOS : la conséquence est dite.*
+
+### Textes dans l'ordre
+- 13:40
+- Véhicules
+- Renault Kangoo Van
+- F
+- DS-104-AA
+- Diesel · 2018
+- Archivé le 3 décembre 2026 par Hamdi. Historique, documents et échéances conservés ; rappels arrêtés.
+- Restaurer
+- Kilométrage
+- 182 300 km
+- Documents
+- 3
+- Documents
+- Voir les 3 documents
+- Restaurer la Renault Kangoo ?
+- Le véhicule revient dans la liste, sans conducteur. Ses échéances reprennent et les rappels repartent.
+- Annuler
+- Restaurer
+
+## RM18. Nouveau véhicule avec la plaque d'un véhicule archivé (mobile)
+
+Capture : `docs/maquettes/ecrans/phase3-mobile-18.png`. Intention : *On propose de restaurer, on peut aussi continuer.*
+
+### Textes dans l'ordre
+- 13:40
+- Véhicules
+- 12 véhicules
+- Annuler
+- Nouveau véhicule
+-  
+- Plaque d'immatriculation
+- DS-104-AA
+- Plaque de la Renault Kangoo Van, archivée le 3 décembre.
+- Même véhicule ? Restaurez-le pour retrouver son historique. Sinon, continuez.
+- Restaurer la Kangoo
+- Marque
+- Marque
+- Modèle
+- Modèle
+- Utilitaire
+- Voiture
+- Poids lourd
+- Diesel
+- Essence
+- Élec.
+- Hybride
+- Ajouter le véhicule

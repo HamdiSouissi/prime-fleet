@@ -301,3 +301,7 @@
 .pf-ec-qdue { font-size: 12.5px; }
 .pf-ec-qdue.is-amber { color: var(--pf-amber-text); }
 .pf-ec-qdue.is-red { color: var(--pf-danger); }
+
+/* Crochets de structure (sans effet visuel) */
+.pf-ec-vues { flex: none; }
+.pf-ec-dbody { min-width: 0; }
