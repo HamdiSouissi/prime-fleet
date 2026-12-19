@@ -8,12 +8,12 @@ Toutes les icônes sont des SVG en ligne, **jamais une bibliothèque d'icônes e
 
 Numérotation = ordre de première apparition dans `docs/maquettes/source/maquettes.html`.
 
-## I01 — 11 utilisation(s)
+## I01 — 12 utilisation(s)
 ```html
 <svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="23" fill="#0A0A0A"/><path d="M30.2 73.8 A28 28 0 1 1 69.8 73.8" stroke="#FFF" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M50 54 L64 38" stroke="#E5202E" stroke-width="7" stroke-linecap="round"/><circle cx="50" cy="54" r="7" fill="#E5202E"/><path d="M34 54 H38 M50 38 V42 M62 54 H66" stroke="#FFF" stroke-width="5" stroke-linecap="round"/></svg>
 ```
 
-## I02 — 9 utilisation(s)
+## I02 — 17 utilisation(s)
 ```html
 <svg viewBox="0 0 100 100"><path d="M30.2 73.8 A28 28 0 1 1 69.8 73.8" stroke="#1D1D1F" stroke-width="11" fill="none" stroke-linecap="round"/><path d="M50 54 L64 38" stroke="#E5202E" stroke-width="9" stroke-linecap="round"/><circle cx="50" cy="54" r="8" fill="#E5202E"/></svg>
 ```
@@ -68,12 +68,12 @@ Numérotation = ordre de première apparition dans `docs/maquettes/source/maquet
 <svg viewBox="0 0 24 24" fill="none" stroke="#6C6C70" stroke-width="2" stroke-linecap="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
 ```
 
-## I13 — 21 utilisation(s)
+## I13 — 32 utilisation(s)
 ```html
 <svg viewBox="0 0 100 100"><rect width="100" height="100" rx="23" fill="#0A0A0A"/><path d="M30.2 73.8 A28 28 0 1 1 69.8 73.8" stroke="#FFF" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M50 54 L64 38" stroke="#E5202E" stroke-width="7" stroke-linecap="round"/><circle cx="50" cy="54" r="7" fill="#E5202E"/><path d="M34 54 H38 M50 38 V42 M62 54 H66" stroke="#FFF" stroke-width="5" stroke-linecap="round"/></svg>
 ```
 
-## I14 — 7 utilisation(s)
+## I14 — 12 utilisation(s)
 ```html
 <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16V8h11v3h4l3 3v2h-2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M9 17h6"/></svg>
 ```
@@ -93,7 +93,7 @@ Numérotation = ordre de première apparition dans `docs/maquettes/source/maquet
 <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M17 6.5A6.5 6.5 0 1 0 17 17.5M4 10.5h9M4 13.5h9"/></svg>
 ```
 
-## I18 — 7 utilisation(s)
+## I18 — 12 utilisation(s)
 ```html
 <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l3 3v15l-2-1-2 1-2-1-2 1-2-1-2 1z"/><path d="M9 9h6M9 13h6"/></svg>
 ```
@@ -113,7 +113,7 @@ Numérotation = ordre de première apparition dans `docs/maquettes/source/maquet
 <svg viewBox="0 0 24 24" fill="none" stroke="#8E8E93" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
 ```
 
-## I22 — 30 utilisation(s)
+## I22 — 33 utilisation(s)
 ```html
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16V8h11v3h4l3 3v2h-2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M9 17h6"/></svg>
 ```
@@ -128,7 +128,7 @@ Numérotation = ordre de première apparition dans `docs/maquettes/source/maquet
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
 ```
 
-## I25 — 7 utilisation(s)
+## I25 — 9 utilisation(s)
 ```html
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
 ```
@@ -178,32 +178,32 @@ Numérotation = ordre de première apparition dans `docs/maquettes/source/maquet
 <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
 ```
 
-## I35 — 3 utilisation(s)
+## I35 — 5 utilisation(s)
 ```html
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18a8 8 0 1 1 14 0"/><path d="M12 14l4-4"/></svg>
 ```
 
-## I36 — 3 utilisation(s)
+## I36 — 5 utilisation(s)
 ```html
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M3 21h13M15 10h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3"/><path d="M7 7h5v4H7z"/></svg>
 ```
 
-## I37 — 12 utilisation(s)
+## I37 — 14 utilisation(s)
 ```html
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6"/></svg>
 ```
 
-## I38 — 18 utilisation(s)
+## I38 — 21 utilisation(s)
 ```html
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
 ```
 
-## I39 — 4 utilisation(s)
+## I39 — 5 utilisation(s)
 ```html
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>
 ```
 
-## I40 — 17 utilisation(s)
+## I40 — 25 utilisation(s)
 ```html
 <svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1" opacity=".3"/></svg>
 ```
@@ -223,22 +223,22 @@ Numérotation = ordre de première apparition dans `docs/maquettes/source/maquet
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>
 ```
 
-## I44 — 1 utilisation(s)
+## I44 — 5 utilisation(s)
 ```html
 <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
 ```
 
-## I45 — 12 utilisation(s)
+## I45 — 14 utilisation(s)
 ```html
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>
 ```
 
-## I46 — 10 utilisation(s)
+## I46 — 12 utilisation(s)
 ```html
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>
 ```
 
-## I47 — 16 utilisation(s)
+## I47 — 24 utilisation(s)
 ```html
 <svg viewBox="0 0 26 12"><rect x=".5" y=".5" width="21" height="11" rx="3.5" fill="none" stroke="#888"/><rect x="2" y="2" width="16" height="8" rx="2"/><rect x="23" y="4" width="2" height="4" rx="1" opacity=".4"/></svg>
 ```
@@ -248,7 +248,7 @@ Numérotation = ordre de première apparition dans `docs/maquettes/source/maquet
 <svg width=20 height=20 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
 ```
 
-## I49 — 2 utilisation(s)
+## I49 — 3 utilisation(s)
 ```html
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
 ```
@@ -321,4 +321,94 @@ Numérotation = ordre de première apparition dans `docs/maquettes/source/maquet
 ## I63 — 2 utilisation(s)
 ```html
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+```
+
+## I64 — 8 utilisation(s)
+```html
+<svg viewBox="0 0 24 24" fill="none" stroke="#1D1D1F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+```
+
+## I65 — 10 utilisation(s)
+```html
+<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+```
+
+## I66 — 1 utilisation(s)
+```html
+<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+```
+
+## I67 — 4 utilisation(s)
+```html
+<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>
+```
+
+## I68 — 5 utilisation(s)
+```html
+<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+```
+
+## I69 — 4 utilisation(s)
+```html
+<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 6.5A6.5 6.5 0 1 0 17 17.5M4 10.5h9M4 13.5h9"/></svg>
+```
+
+## I70 — 5 utilisation(s)
+```html
+<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>
+```
+
+## I71 — 3 utilisation(s)
+```html
+<svg viewBox="0 0 24 24" fill="none" stroke="#8E8E93" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+```
+
+## I72 — 3 utilisation(s)
+```html
+<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#8E8E93" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.3-5 6.5-5s5.7 1.5 6.5 5"/><path d="M16 4.7a3.5 3.5 0 0 1 0 6.6M18 15.3c2 .7 3.2 2.3 3.5 4.7"/></svg>
+```
+
+## I73 — 1 utilisation(s)
+```html
+<svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="#AEAEB2" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16V8h11v3h4l3 3v2h-2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M9 17h6"/></svg>
+```
+
+## I74 — 2 utilisation(s)
+```html
+<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+```
+
+## I75 — 1 utilisation(s)
+```html
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 9V6.5A2.5 2.5 0 0 0 12.5 4h-6A2.5 2.5 0 0 0 4 6.5v6A2.5 2.5 0 0 0 6.5 15H9"/></svg>
+```
+
+## I76 — 2 utilisation(s)
+```html
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
+```
+
+## I77 — 1 utilisation(s)
+```html
+<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+```
+
+## I78 — 1 utilisation(s)
+```html
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+```
+
+## I79 — 1 utilisation(s)
+```html
+<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#8E8E93" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.3-5 6.5-5s5.7 1.5 6.5 5"/><path d="M16 4.7a3.5 3.5 0 0 1 0 6.6M18 15.3c2 .7 3.2 2.3 3.5 4.7"/></svg>
+```
+
+## I80 — 1 utilisation(s)
+```html
+<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#AEAEB2" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16V8h11v3h4l3 3v2h-2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M9 17h6"/></svg>
+```
+
+## I81 — 1 utilisation(s)
+```html
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l3 3v15l-2-1-2 1-2-1-2 1-2-1-2 1z"/><path d="M9 9h6M9 13h6"/></svg>
 ```
