@@ -278,9 +278,12 @@ $router->register('releves.create', static function (Request $request) use (
     $repo = new RelevesKmRepository($pdo, $entrepriseId);
     if ($clientId !== null) {
         $existant = $repo->findByClientId($clientId);
-        if ($existant !== null && (string) ($existant['conducteur_id'] ?? '') === $conducteurId) {
-            $complet = $repo->findById((string) $existant['id']) ?? $existant;
-            Response::success(['releve' => $formatReleve($complet), 'dejaEnregistre' => true], 200);
+        if ($existant !== null) {
+            if ((string) ($existant['conducteur_id'] ?? '') === $conducteurId) {
+                $complet = $repo->findById((string) $existant['id']) ?? $existant;
+                Response::success(['releve' => $formatReleve($complet), 'dejaEnregistre' => true], 200);
+            }
+            Response::error('CLIENT_ID_CONFLICT', 'Cet identifiant d’envoi est déjà utilisé.', 409);
         }
     }
 
@@ -368,6 +371,19 @@ $router->register('releves.create', static function (Request $request) use (
 
             return $cree;
         });
+    } catch (\PDOException $e) {
+        if ($photo !== null) {
+            $storage->deleteStoredFiles($entrepriseId, $photo['chemin_stockage'], $photo['chemin_miniature']);
+        }
+        if ($e->getCode() === '23000' && $clientId !== null) {
+            $existant = $repo->findByClientId($clientId);
+            if ($existant !== null && (string) ($existant['conducteur_id'] ?? '') === $conducteurId) {
+                $complet = $repo->findById((string) $existant['id']) ?? $existant;
+                Response::success(['releve' => $formatReleve($complet), 'dejaEnregistre' => true], 200);
+            }
+            Response::error('CLIENT_ID_CONFLICT', 'Cet identifiant d’envoi est déjà utilisé.', 409);
+        }
+        throw $e;
     } catch (\Throwable $e) {
         if ($photo !== null) {
             $storage->deleteStoredFiles($entrepriseId, $photo['chemin_stockage'], $photo['chemin_miniature']);
@@ -403,9 +419,12 @@ $router->register('pleins.create', static function (Request $request) use (
     $pleinsRepo = new PleinsRepository($pdo, $entrepriseId);
     if ($clientId !== null) {
         $existant = $pleinsRepo->findByClientId($clientId);
-        if ($existant !== null && (string) ($existant['conducteur_id'] ?? '') === $conducteurId) {
-            $complet = $pleinsRepo->findById((string) $existant['id']) ?? $existant;
-            Response::success(['plein' => $formatPlein($complet), 'dejaEnregistre' => true], 200);
+        if ($existant !== null) {
+            if ((string) ($existant['conducteur_id'] ?? '') === $conducteurId) {
+                $complet = $pleinsRepo->findById((string) $existant['id']) ?? $existant;
+                Response::success(['plein' => $formatPlein($complet), 'dejaEnregistre' => true], 200);
+            }
+            Response::error('CLIENT_ID_CONFLICT', 'Cet identifiant d’envoi est déjà utilisé.', 409);
         }
     }
 
@@ -457,89 +476,101 @@ $router->register('pleins.create', static function (Request $request) use (
         }
     }
 
-    $plein = Repository::enTransaction($pdo, static function () use (
-        $pdo,
-        $entrepriseId,
-        $vehiculeId,
-        $conducteurId,
-        $dernierKm,
-        $reglages,
-        $carburant,
-        $litres,
-        $montantCentimes,
-        $compteur,
-        $conso,
-        $station,
-        $pleinLe,
-        $factureId,
-        $clientId,
-        $request
-    ): array {
-        $depensesRepo = new DepensesRepository($pdo, $entrepriseId);
-        $depenseId = $depensesRepo->creer([
-            'vehicule_id' => $vehiculeId,
-            'conducteur_id' => $conducteurId,
-            'categorie' => 'carburant',
-            'categorie_perso_id' => null,
-            'libelle' => null,
-            'date_depense' => substr($pleinLe, 0, 10),
-            'montant_centimes' => $montantCentimes,
-            'tva_centimes' => null,
-            'fournisseur' => $station,
-            'note' => null,
-            'km' => $compteur,
-            'litres' => $litres,
-            'facture_id' => $factureId,
-            'cree_par' => $conducteurId,
-        ]);
-
-        $releveKmId = null;
-        if ($compteur !== null) {
-            $ecart = $compteur - $dernierKm;
-            $aVerifier = $compteur < $dernierKm || $ecart > $reglages['seuilEcartKm'];
-            $relevesRepo = new RelevesKmRepository($pdo, $entrepriseId);
-            $rel = $relevesRepo->create([
+    try {
+        $plein = Repository::enTransaction($pdo, static function () use (
+            $pdo,
+            $entrepriseId,
+            $vehiculeId,
+            $conducteurId,
+            $dernierKm,
+            $reglages,
+            $carburant,
+            $litres,
+            $montantCentimes,
+            $compteur,
+            $conso,
+            $station,
+            $pleinLe,
+            $factureId,
+            $clientId,
+            $request
+        ): array {
+            $depensesRepo = new DepensesRepository($pdo, $entrepriseId);
+            $depenseId = $depensesRepo->creer([
                 'vehicule_id' => $vehiculeId,
                 'conducteur_id' => $conducteurId,
-                'valeur' => $compteur,
-                'valeur_precedente' => $dernierKm,
-                'releve_le' => $pleinLe,
-                'source' => 'plein',
-                'statut' => $aVerifier ? 'a_verifier' : 'ok',
+                'categorie' => 'carburant',
+                'categorie_perso_id' => null,
+                'libelle' => null,
+                'date_depense' => substr($pleinLe, 0, 10),
+                'montant_centimes' => $montantCentimes,
+                'tva_centimes' => null,
+                'fournisseur' => $station,
+                'note' => null,
+                'km' => $compteur,
+                'litres' => $litres,
+                'facture_id' => $factureId,
                 'cree_par' => $conducteurId,
             ]);
-            $releveKmId = (string) $rel['id'];
 
-            if (!$aVerifier && $compteur >= $dernierKm) {
-                $st = $pdo->prepare(
-                    'UPDATE vehicules SET kilometrage = ?, date_releve_km = ? WHERE entreprise_id = ? AND id = ?'
-                );
-                $st->execute([$compteur, substr($pleinLe, 0, 10), $entrepriseId, $vehiculeId]);
+            $releveKmId = null;
+            if ($compteur !== null) {
+                $ecart = $compteur - $dernierKm;
+                $aVerifier = $compteur < $dernierKm || $ecart > $reglages['seuilEcartKm'];
+                $relevesRepo = new RelevesKmRepository($pdo, $entrepriseId);
+                $rel = $relevesRepo->create([
+                    'vehicule_id' => $vehiculeId,
+                    'conducteur_id' => $conducteurId,
+                    'valeur' => $compteur,
+                    'valeur_precedente' => $dernierKm,
+                    'releve_le' => $pleinLe,
+                    'source' => 'plein',
+                    'statut' => $aVerifier ? 'a_verifier' : 'ok',
+                    'cree_par' => $conducteurId,
+                ]);
+                $releveKmId = (string) $rel['id'];
+
+                if (!$aVerifier && $compteur >= $dernierKm) {
+                    $st = $pdo->prepare(
+                        'UPDATE vehicules SET kilometrage = ?, date_releve_km = ? WHERE entreprise_id = ? AND id = ?'
+                    );
+                    $st->execute([$compteur, substr($pleinLe, 0, 10), $entrepriseId, $vehiculeId]);
+                }
             }
+
+            $cree = (new PleinsRepository($pdo, $entrepriseId))->create([
+                'vehicule_id' => $vehiculeId,
+                'conducteur_id' => $conducteurId,
+                'carburant' => $carburant,
+                'litres' => $litres,
+                'montant_centimes' => $montantCentimes,
+                'compteur' => $compteur,
+                'conso_l_100' => $conso,
+                'station' => $station,
+                'plein_le' => $pleinLe,
+                'facture_id' => $factureId,
+                'depense_id' => $depenseId,
+                'releve_km_id' => $releveKmId,
+                'client_id' => $clientId,
+                'cree_par' => $conducteurId,
+            ]);
+
+            (new JournalAuditRepository($pdo, $entrepriseId))
+                ->enregistrer($conducteurId, 'plein_creation', 'plein', (string) $cree['id'], $request->ip());
+
+            return $cree;
+        });
+    } catch (\PDOException $e) {
+        if ($e->getCode() === '23000' && $clientId !== null) {
+            $existant = $pleinsRepo->findByClientId($clientId);
+            if ($existant !== null && (string) ($existant['conducteur_id'] ?? '') === $conducteurId) {
+                $complet = $pleinsRepo->findById((string) $existant['id']) ?? $existant;
+                Response::success(['plein' => $formatPlein($complet), 'dejaEnregistre' => true], 200);
+            }
+            Response::error('CLIENT_ID_CONFLICT', 'Cet identifiant d’envoi est déjà utilisé.', 409);
         }
-
-        $cree = (new PleinsRepository($pdo, $entrepriseId))->create([
-            'vehicule_id' => $vehiculeId,
-            'conducteur_id' => $conducteurId,
-            'carburant' => $carburant,
-            'litres' => $litres,
-            'montant_centimes' => $montantCentimes,
-            'compteur' => $compteur,
-            'conso_l_100' => $conso,
-            'station' => $station,
-            'plein_le' => $pleinLe,
-            'facture_id' => $factureId,
-            'depense_id' => $depenseId,
-            'releve_km_id' => $releveKmId,
-            'client_id' => $clientId,
-            'cree_par' => $conducteurId,
-        ]);
-
-        (new JournalAuditRepository($pdo, $entrepriseId))
-            ->enregistrer($conducteurId, 'plein_creation', 'plein', (string) $cree['id'], $request->ip());
-
-        return $cree;
-    });
+        throw $e;
+    }
 
     Response::success(['plein' => $formatPlein($plein)], 201);
 });
@@ -570,10 +601,13 @@ $router->register('anomalies.create', static function (Request $request) use (
     $anomaliesRepo = new AnomaliesRepository($pdo, $entrepriseId);
     if ($clientId !== null) {
         $existante = $anomaliesRepo->findByClientId($clientId);
-        if ($existante !== null && (string) $existante['conducteur_id'] === $conducteurId) {
-            $photos = $anomaliesRepo->listPhotos((string) $existante['id']);
-            $messages = $anomaliesRepo->listMessages((string) $existante['id']);
-            Response::success(['anomalie' => $formatAnomalie($existante, $photos, $messages), 'dejaEnregistre' => true], 200);
+        if ($existante !== null) {
+            if ((string) $existante['conducteur_id'] === $conducteurId) {
+                $photos = $anomaliesRepo->listPhotos((string) $existante['id']);
+                $messages = $anomaliesRepo->listMessages((string) $existante['id']);
+                Response::success(['anomalie' => $formatAnomalie($existante, $photos, $messages), 'dejaEnregistre' => true], 200);
+            }
+            Response::error('CLIENT_ID_CONFLICT', 'Cet identifiant d’envoi est déjà utilisé.', 409);
         }
     }
 
@@ -645,6 +679,20 @@ $router->register('anomalies.create', static function (Request $request) use (
                 'photos' => $repo->listPhotos($anomalieId),
             ];
         });
+    } catch (\PDOException $e) {
+        foreach ($stockees as $ph) {
+            $storage->deleteStoredFiles($entrepriseId, $ph['chemin_stockage'], $ph['chemin_miniature']);
+        }
+        if ($e->getCode() === '23000' && $clientId !== null) {
+            $existante = $anomaliesRepo->findByClientId($clientId);
+            if ($existante !== null && (string) $existante['conducteur_id'] === $conducteurId) {
+                $photos = $anomaliesRepo->listPhotos((string) $existante['id']);
+                $messages = $anomaliesRepo->listMessages((string) $existante['id']);
+                Response::success(['anomalie' => $formatAnomalie($existante, $photos, $messages), 'dejaEnregistre' => true], 200);
+            }
+            Response::error('CLIENT_ID_CONFLICT', 'Cet identifiant d’envoi est déjà utilisé.', 409);
+        }
+        throw $e;
     } catch (\Throwable $e) {
         foreach ($stockees as $ph) {
             $storage->deleteStoredFiles($entrepriseId, $ph['chemin_stockage'], $ph['chemin_miniature']);
