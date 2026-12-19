@@ -47,12 +47,23 @@ return [
         'documents' => [
             'upload' => 20,
         ],
+        'factures' => [
+            'upload' => 20,
+        ],
         'auth' => [
             'login' => 120,
             'login_compte' => 20,
             'signup' => 10,
             'logout' => 30,
         ],
+    ],
+    // Lecture des factures : un faux service Ollama local (tests/support/faux-ollama.php) remplace l'IA réelle.
+    'ia' => [
+        'url' => (getenv('PF_TEST_IA_URL') !== false && getenv('PF_TEST_IA_URL') !== '') ? (string) getenv('PF_TEST_IA_URL') : 'http://127.0.0.1:8119',
+        'modele' => 'qwen3-vl:8b',
+        'delai_secondes' => 20,
+        'php_cli' => PHP_BINARY,
+        'lancement_auto' => true,
     ],
     'mail' => [
         // 'log' (écrit un .eml dans storage/mail, développement), 'mail' (fonction PHP) ou 'smtp'.

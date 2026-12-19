@@ -196,7 +196,7 @@ test('Recette visuelle phase 3 : accueils, échéances, actions, réglages, arch
     assert.ok(home.includes('Contrôle technique · Renault Master') && home.includes('Prendre RDV'), 'D1 : CT en retard avec Prendre RDV');
     assert.ok(home.includes('Assurance · Ford Transit') && home.includes('Marquer fait'), 'D1 : assurance avec Marquer fait');
     assert.ok(home.includes('RDV pris'), 'D1 : rendez-vous pris');
-    assert.equal(await page.locator('.pf-ah-widget').count(), 2, 'D1 : widgets Flotte et Rendez-vous pris');
+    assert.equal(await page.locator('.pf-ah-widget').count(), 3, 'D1 : widgets Flotte, Rendez-vous pris et Coût réel (phase 4)');
     await page.screenshot({ path: path.join(CAP_DIR, 'ordinateur-accueil-gestionnaire.png') });
     await trackCss(page);
 

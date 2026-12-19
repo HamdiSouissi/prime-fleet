@@ -35,19 +35,20 @@ try {
     $r1 = runMigrate($migrDb);
     check('1re migration sur base neuve réussit (exit 0)', $r1['code'] === 0, $r1['err']);
     check(
-        '001_socle, 002_sessions_persistante, 003_vehicules_conducteurs, 004_vehicule_numero_serie et 005_echeances_rappels appliquées',
+        '001_socle, 002_sessions_persistante, 003_vehicules_conducteurs, 004_vehicule_numero_serie 005_echeances_rappels et 007_couts_factures appliquées',
         str_contains($r1['out'], '001_socle')
             && str_contains($r1['out'], '002_sessions_persistante')
             && str_contains($r1['out'], '003_vehicules_conducteurs')
             && str_contains($r1['out'], '004_vehicule_numero_serie')
-            && str_contains($r1['out'], '005_echeances_rappels'),
+            && str_contains($r1['out'], '005_echeances_rappels')
+            && str_contains($r1['out'], '007_couts_factures'),
         $r1['out']
     );
 
     // Vérification schéma créé.
     $pdoServer->exec("USE `{$migrDb}`");
     $tables = $pdoServer->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
-    foreach (['entreprises', 'utilisateurs', 'sessions', 'tentatives_connexion', 'journal_audit', 'vehicules', 'affectations', 'qualifications', 'documents', 'types_echeance', 'echeances', 'echeance_evenements', 'rappels_reglages', 'rappels_envoyes', 'schema_migrations'] as $t) {
+    foreach (['entreprises', 'utilisateurs', 'sessions', 'tentatives_connexion', 'journal_audit', 'vehicules', 'affectations', 'qualifications', 'documents', 'types_echeance', 'echeances', 'echeance_evenements', 'rappels_reglages', 'rappels_envoyes', 'categories_depense', 'factures', 'depenses', 'lecture_reglages', 'schema_migrations'] as $t) {
         check("Table {$t} présente dans {$migrDb}", in_array($t, $tables, true));
     }
 

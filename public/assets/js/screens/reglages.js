@@ -2,8 +2,17 @@
 
 import { getEntreprise, listEquipe, logout, updateEntreprise } from '../api.js';
 import { el, initiales, initialesEntreprise, roleLabel } from '../format.js';
-import { iconBuilding, iconCalendar, iconChevronLeft, iconChevronRight, iconLock, iconTeam } from '../icons.js';
+import { iconBuilding, iconCalendar, iconCoins, iconInvoice, iconChevronLeft, iconChevronRight, iconLock, iconTeam } from '../icons.js';
 import { renderSectionRappels, renderSectionTypes } from './reglages-echeances.js';
+import { renderSectionCategories, renderSectionLecture } from './reglages-couts.js';
+
+// Rubriques des Réglages rendues par un module dédié : [titre, fonction de rendu].
+const RUBRIQUES = {
+  rappels: ['Rappels et notifications', renderSectionRappels],
+  types: ['Types d’échéances', renderSectionTypes],
+  categories: ['Catégories de dépenses', renderSectionCategories],
+  lecture: ['Lecture des factures', renderSectionLecture],
+};
 
 export function renderReglagesDesktop(container, ctx) {
   const { user, entreprise, onEntrepriseUpdated, onLogout, signal } = ctx;
@@ -23,6 +32,8 @@ export function renderReglagesDesktop(container, ctx) {
       { id: 'utilisateurs', label: 'Utilisateurs', sic: 'pf-sic-blue', icon: iconTeam },
       { id: 'rappels', label: 'Rappels et notifications', sic: 'pf-sic-red', icon: iconCalendar },
       { id: 'types', label: 'Types d’échéances', sic: 'pf-sic-indigo', icon: iconCalendar },
+      { id: 'categories', label: 'Catégories de dépenses', sic: 'pf-sic-green', icon: iconCoins },
+      { id: 'lecture', label: 'Lecture des factures', sic: 'pf-sic-amber', icon: iconInvoice },
     ] : []),
     { id: 'securite', label: 'Sécurité', sic: 'pf-sic-dark', icon: iconLock },
   ];
@@ -62,15 +73,15 @@ export function renderReglagesDesktop(container, ctx) {
 
   function renderContent() {
     contentEl.textContent = '';
-    const titleMap = { entreprise: 'Entreprise', utilisateurs: 'Utilisateurs', rappels: 'Rappels et notifications', types: 'Types d’échéances', securite: 'Sécurité' };
+    const titleMap = { entreprise: 'Entreprise', utilisateurs: 'Utilisateurs', securite: 'Sécurité', ...Object.fromEntries(Object.entries(RUBRIQUES).map(([id, [titre]]) => [id, titre])) };
     contentEl.appendChild(el('div', { className: 'pf-sth' }, [
       el('h4', { textContent: titleMap[activeSection] || 'Réglages' }),
     ]));
 
-    if ((activeSection === 'rappels' || activeSection === 'types') && isManager) {
+    if (RUBRIQUES[activeSection] && isManager) {
       const host = el('div', { className: 'pf-rg' });
       contentEl.appendChild(host);
-      (activeSection === 'rappels' ? renderSectionRappels : renderSectionTypes)(host, { signal });
+      RUBRIQUES[activeSection][1](host, { signal });
       return;
     }
 
@@ -305,16 +316,16 @@ export function renderReglagesMobile(container, ctx) {
       return;
     }
 
-    if ((activeSection === 'rappels' || activeSection === 'types') && isManager) {
+    if (RUBRIQUES[activeSection] && isManager) {
       const host = el('div', { className: 'pf-rg is-mobile' });
       container.appendChild(el('div', {}, [
         el('div', { className: 'pf-mnav' }, [
           el('button', { type: 'button', className: 'pf-back', onClick: () => { activeSection = null; render(); } }, [iconChevronLeft(), 'Réglages']),
         ]),
-        el('header', { className: 'pf-mh' }, [el('h2', { textContent: activeSection === 'rappels' ? 'Rappels et notifications' : 'Types d’échéances' })]),
+        el('header', { className: 'pf-mh' }, [el('h2', { textContent: RUBRIQUES[activeSection][0] })]),
         host,
       ]));
-      (activeSection === 'rappels' ? renderSectionRappels : renderSectionTypes)(host, { signal, mobile: true });
+      RUBRIQUES[activeSection][1](host, { signal, mobile: true });
       return;
     }
 
@@ -398,6 +409,20 @@ export function renderReglagesMobile(container, ctx) {
           ? el('button', { type: 'button', className: 'pf-mrow', onClick: () => { activeSection = 'types'; render(); } }, [
             el('span', { className: 'pf-mic pf-sic-indigo' }, [iconCalendar()]),
             el('span', { className: 'pf-mrow-body' }, [el('b', { textContent: 'Types d’échéances' })]),
+            el('span', {}, [iconChevronRight()]),
+          ])
+          : null,
+        isManager
+          ? el('button', { type: 'button', className: 'pf-mrow', onClick: () => { activeSection = 'categories'; render(); } }, [
+            el('span', { className: 'pf-mic pf-sic-green' }, [iconCoins()]),
+            el('span', { className: 'pf-mrow-body' }, [el('b', { textContent: 'Catégories de dépenses' })]),
+            el('span', {}, [iconChevronRight()]),
+          ])
+          : null,
+        isManager
+          ? el('button', { type: 'button', className: 'pf-mrow', onClick: () => { activeSection = 'lecture'; render(); } }, [
+            el('span', { className: 'pf-mic pf-sic-amber' }, [iconInvoice()]),
+            el('span', { className: 'pf-mrow-body' }, [el('b', { textContent: 'Lecture des factures' })]),
             el('span', {}, [iconChevronRight()]),
           ])
           : null,

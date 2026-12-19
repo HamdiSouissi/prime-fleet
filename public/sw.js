@@ -1,5 +1,5 @@
 /* Prime Fleet — Service worker (coquille versionnée, API jamais mise en cache). */
-const ASSET_VERSION = '10';
+const ASSET_VERSION = '12';
 const CACHE_NAME = `pf-shell-v${ASSET_VERSION}`;
 
 const SHELL_ASSETS = [
@@ -10,6 +10,7 @@ const SHELL_ASSETS = [
   `/assets/css/desktop.css?v=${ASSET_VERSION}`,
   `/assets/css/mobile.css?v=${ASSET_VERSION}`,
   `/assets/css/echeances.css?v=${ASSET_VERSION}`,
+  `/assets/css/couts.css?v=${ASSET_VERSION}`,
   '/assets/fonts/inter-latin-wght-normal.woff2',
   '/assets/fonts/inter-latin-ext-wght-normal.woff2',
   `/assets/js/app.js?v=${ASSET_VERSION}`,
@@ -17,6 +18,8 @@ const SHELL_ASSETS = [
   `/assets/js/breakpoints.js`,
   `/assets/js/documents-ui.js`,
   `/assets/js/echeances-ui.js`,
+  `/assets/js/couts-ui.js`,
+  `/assets/js/couts-feuilles.js`,
   `/assets/js/format.js`,
   `/assets/js/icons.js`,
   `/assets/js/pwa.js`,
@@ -30,6 +33,10 @@ const SHELL_ASSETS = [
   `/assets/js/screens/reglages.js`,
   `/assets/js/screens/reglages-echeances.js`,
   `/assets/js/screens/echeances.js`,
+  `/assets/js/screens/couts.js`,
+  `/assets/js/screens/accueil-couts.js`,
+  `/assets/js/screens/reglages-couts.js`,
+  `/assets/js/screens/couts-mobile.js`,
   `/assets/js/screens/accueil-echeances.js`,
   `/assets/brand/compteur-icone.svg?v=${ASSET_VERSION}`,
   `/assets/icons/compteur-apple-touch-180.png?v=${ASSET_VERSION}`,

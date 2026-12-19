@@ -131,7 +131,7 @@ function testResetState(PDO $pdo, bool $resetAll = false): void
     $pdo->exec('DELETE FROM sessions');
     if ($resetAll) {
         testCleanupTestUploads($pdo);
-        foreach (['rappels_envoyes', 'echeance_evenements', 'echeances', 'types_echeance', 'rappels_reglages'] as $t) {
+        foreach (['depenses', 'factures', 'categories_depense', 'lecture_reglages', 'rappels_envoyes', 'echeance_evenements', 'echeances', 'types_echeance', 'rappels_reglages'] as $t) {
             $pdo->exec('DELETE FROM ' . $t);
         }
         $pdo->exec('DELETE FROM documents');
