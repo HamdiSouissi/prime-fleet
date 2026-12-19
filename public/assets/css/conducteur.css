@@ -144,10 +144,15 @@
   z-index: 1;
 }
 
-@media (max-width: 1220px) {
+@media (max-width: 999px) {
   .pf-ah-wkm,
   .pf-c5-notifs-wrap {
     display: none;
+  }
+
+  .pf-c5-qr {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }
 
