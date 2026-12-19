@@ -11,7 +11,7 @@
 | `docs/DESIGN.md` (ce fichier) | Valeurs (tokens), composants, règles, structure des écrans | Référence écrite |
 | `docs/DESIGN-ECRANS.md` | Pour chaque écran : disposition et **tous les textes exacts** dans l'ordre | Référence des libellés |
 | `docs/DESIGN-ICONES.md` | **Code SVG exact** de chaque icône et illustration | Référence des icônes |
-| `docs/maquettes/ecrans/*.png` | Une capture propre par écran (71 captures : 32 ordinateur 1440×900 et 39 mobile 410×864) | **Référence visuelle : ce qu'on voit doit être ce qu'on obtient** |
+| `docs/maquettes/ecrans/*.png` | Une capture propre par écran (76 captures : 34 ordinateur 1440×900 et 42 mobile 410×864) | **Référence visuelle : ce qu'on voit doit être ce qu'on obtient** |
 | `docs/maquettes/source/maquettes.html` | Le code HTML/CSS/JS complet des maquettes (une seule page, tout en ligne) | **Source de vérité ultime** pour une valeur ou un balisage |
 | `docs/maquettes/*.png` | Anciennes captures avec cadre de page (ordre de grandeur uniquement) | Secondaire |
 | `docs/identite/` | Logo et icônes PWA (SVG + PNG 180/192/512/maskable) | Fichiers officiels de l'identité |
@@ -238,6 +238,8 @@ Colonne gauche `.sts` fond `rgba(240,240,245,.6)`, items 13px, pastille d'icône
 - **Action destructive** : lien rouge `#D11F2B` 13px/600 en bas à gauche de la feuille (Archiver le véhicule, Désactiver ce conducteur). **Confirmation** : alerte `.alr` (400px, rayon 16, `rgba(252,252,254,.96)`, pastille ambre 52px, titre 16px, texte 12.5px, boutons égaux « Annuler » + bouton plein rouge `.btn.dng` `#D11F2B`). Le bouton rouge plein n'existe **que** dans cette alerte.
 - **Étape faite** `.stp.done` : rond vert `#34C759` 34px, coche blanche ; étape non disponible grisée avec « Bientôt disponible ».
 - **Affectations** : point vert = en cours, point gris `#AEAEB2` = terminée ; dates au format `4 mars 2025 → en cours`. Date de début obligatoire, l'affectation précédente est clôturée la veille.
+- **Statut du véhicule** : contrôle segmenté `.segs` « En service / En atelier » dans « Modifier le véhicule » (le nouveau véhicule est En service par défaut). **Version** : champ facultatif séparé du modèle (« Master » + « L2H2 135 ch »). **Disponibilité du conducteur** : contrôle segmenté « Actif / En congé » dans « Modifier le conducteur » ; un conducteur en congé porte la puce orange `.chip.a2` « En congé » dans sa fiche et le texte orange « En congé » (`#B26A00`) dans la liste.
+- **Filtres de la liste Conducteurs** (ordinateur) : barre latérale en 3 groupes — Équipe (Tous les conducteurs, Actifs, En congé, Sans véhicule), Permis (Permis B, C, CE, D), Archive (Désactivés) — chaque item avec son compteur ; un clic filtre la colonne centrale dont le titre devient celui du filtre. **Mobile** : pastilles `.mchips` défilantes horizontalement (Tous, Actifs, En congé, Sans véhicule, Permis ⌄, Désactivés) ; « Permis ⌄ » ouvre un menu iOS (Tous les permis, B, C, CE, D avec compteurs, bouton « Annuler »).
 - Icônes ajoutées : archive, envoi, téléchargement, crayon, croix, corbeille (DESIGN-ICONES.md).
 
 ## 6. Composants mobile (iPhone)
@@ -348,6 +350,8 @@ Détail et textes exacts : section « Phase 2 » de `DESIGN-ECRANS.md` (écrans 
 | Archiver le véhicule | `ordinateur-archiver-vehicule` | `mobile-archiver-vehicule` |
 | Accueil conducteur avec véhicule | `ordinateur-conducteur-accueil-avec-vehicule` | `mobile-conducteur-accueil-avec-vehicule` |
 | Accueil gestionnaire, étapes 1 et 2 faites | `ordinateur-gestionnaire-accueil-etapes-faites` | `mobile-gestionnaire-accueil-etapes-faites` |
+
+**Ajouts validés le 19 décembre 2026 (statut, version, disponibilité, filtres)** : les captures `ordinateur-nouveau-vehicule`, `ordinateur-modifier-vehicule`, `ordinateur-modifier-conducteur`, `mobile-nouveau-vehicule`, `mobile-modifier-vehicule` et `mobile-modifier-conducteur` **remplacent** les versions précédentes (mêmes noms de fichiers). Nouvelles captures : `ordinateur-conducteurs-filtres`, `ordinateur-conducteurs-filtre-conge`, `mobile-conducteurs-filtres`, `mobile-conducteurs-filtre-conge`, `mobile-conducteurs-filtre-permis`.
 
 Rappel : le séparateur du dock avant « Réglages » est présent partout (les captures de phase 1 ont été refaites).
 

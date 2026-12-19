@@ -107,7 +107,7 @@ export function renderAccueilConducteurDesktop(container, ctx) {
           buildPlaque(v.plaque, v.paysPlaque),
           el('div', {
             className: 'pf-mut2 pf-mt-6 pf-fs-12',
-            textContent: `${formatNumber(v.kilometrage)} km${v.dateReleveKm ? ` · mis à jour le ${formatDayMonth(v.dateReleveKm)}` : ''}`,
+            textContent: `${formatNumber(v.kilometrage)} km${v.dateReleveKm ? ` · mis à jour par votre gestionnaire le ${formatDayMonth(v.dateReleveKm)}` : ''}`,
           }),
         ]),
         el('span', { className: 'pf-chip', textContent: `Affecté depuis ${formatMonthYear(v.depuis)}` }),
@@ -278,7 +278,7 @@ export function renderAccueilConducteurMobile(container, ctx) {
           el('b', { textContent: `${v.marque} ${v.modele}` }),
           buildPlaque(v.plaque, v.paysPlaque),
           el('small', {
-            textContent: `${formatNumber(v.kilometrage)} km${v.dateReleveKm ? ` · mis à jour le ${formatDayMonth(v.dateReleveKm)}` : ''}`,
+            textContent: `${formatNumber(v.kilometrage)} km${v.dateReleveKm ? ` · mis à jour par votre gestionnaire le ${formatDayMonth(v.dateReleveKm)}` : ''}`,
           }),
         ]),
       ]),

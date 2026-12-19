@@ -152,10 +152,18 @@
     color: var(--pf-grey);
   }
 
-  .pf-mrow svg.pf-chev {
+  .pf-mrow svg.pf-chev,
+  .pf-mrow .pf-chev svg {
     width: 18px;
     height: 18px;
     flex: none;
+    display: block;
+  }
+
+  .pf-mrow .pf-chev {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
   }
 
   .pf-mic {
@@ -1577,5 +1585,127 @@
   .pf-mvc-pic svg {
     width: 74px;
     height: 44px;
+  }
+
+  .pf-mchips.is-scroll {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    margin-right: -16px;
+    padding-right: 16px;
+    scrollbar-width: none;
+  }
+
+  .pf-mchips.is-scroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  .pf-mchips.is-scroll button {
+    flex: none;
+  }
+
+  .pf-mst-a {
+    flex: none;
+    font-size: 12px;
+    font-weight: 600;
+    color: #9A5B00;
+    margin-right: 6px;
+    white-space: nowrap;
+  }
+
+  .pf-ioscrim.is-sheetbot {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, .3);
+    z-index: 1300;
+    display: grid;
+    place-items: end center;
+    padding: 0 8px calc(24px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .pf-ioas-wrap {
+    width: 100%;
+    max-width: 420px;
+  }
+
+  .pf-ioas {
+    width: 100%;
+    background: rgba(248, 248, 250, .97);
+    border-radius: 16px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+
+  .pf-ioh {
+    text-align: center;
+    font-size: 13px;
+    color: #6C6C70;
+    padding: 12px;
+  }
+
+  .pf-ior {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 18px;
+    font-size: 17px;
+    background: transparent;
+    border: 0;
+    border-top: .5px solid rgba(0, 0, 0, .15);
+    color: var(--pf-text);
+    text-align: left;
+  }
+
+  .pf-ior span:last-child {
+    color: #8E8E93;
+    font-size: 15px;
+  }
+
+  .pf-ior.is-on span:last-child {
+    color: #0A84FF;
+    font-weight: 600;
+  }
+
+  .pf-ior.is-cancel {
+    border-top: 0;
+    color: #0A84FF;
+    font-weight: 600;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .pf-mobile-content {
+    width: 100%;
+    min-height: 100%;
+  }
+
+  .pf-mobile-screen {
+    width: 100%;
+  }
+
+  .pf-rb.is-dark {
+    background: var(--pf-ink);
+    color: #fff;
+  }
+
+  .pf-rb.is-dark svg {
+    stroke: #fff;
+  }
+
+  .pf-mcta.is-compact {
+    width: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 24px;
+    height: 46px;
+    font-size: 15px;
+    margin: 0 auto;
+  }
+
+  .pf-maction-circle.is-off,
+  .pf-maction-circle:disabled {
+    opacity: .42;
+    cursor: default;
   }
 }

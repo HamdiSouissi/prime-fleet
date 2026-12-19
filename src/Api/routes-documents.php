@@ -52,6 +52,7 @@ $formatDocument = static function (array $row): array {
         'sha256' => (string) $row['sha256'],
         'dateExpiration' => $row['date_expiration'] !== null ? (string) $row['date_expiration'] : null,
         'aMiniature' => !empty($row['a_miniature']) || !empty($row['chemin_miniature']),
+        'ajoutePar' => isset($row['cree_par_prenom']) && $row['cree_par_prenom'] !== null ? (string) $row['cree_par_prenom'] : null,
         'creeLe' => (string) $row['cree_le'],
     ];
 };
