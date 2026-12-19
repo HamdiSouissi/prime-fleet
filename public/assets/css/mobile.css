@@ -1,6 +1,10 @@
 /* Prime Fleet — interface mobile (< 1000 px), valeurs exactes de maquettes.html sans cadre iPhone */
 
 @media (max-width: 999px) {
+  .pf-pwa-banner {
+    bottom: calc(104px + env(safe-area-inset-bottom));
+  }
+
   html,
   body {
     font-size: 15px;

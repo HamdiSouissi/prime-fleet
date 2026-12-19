@@ -3,7 +3,9 @@
 // - Q14 / QM13 : avec véhicule affecté (version réduite phase 2)
 // - M17 : Mon véhicule et mes documents
 
-import { getMonVehicule } from '../api.js';
+import { getMonVehicule, listMesEcheances } from '../api.js';
+import { heureCourte, jourLong, moisNom, parseIso, titreEcheance } from '../echeances-ui.js';
+import { tuileCategorie } from './accueil-echeances.js';
 import { openDocumentPreviewSheet } from '../documents-ui.js';
 import {
   buildPlaque,
@@ -82,11 +84,78 @@ function docSubText(doc, fallback) {
   return fallback || `Ajouté le ${formatShortDate(doc.creeLe)}`;
 }
 
+/** Échéances restant à traiter pour le conducteur (lecture seule), les plus proches d'abord. */
+function chargerAFaire() {
+  return listMesEcheances().then((data) => (Array.isArray(data?.echeances) ? data.echeances : [])
+    .filter((e) => e.statut !== 'fait')
+    .sort((a, b) => String(a.rdv?.le ?? a.dateEcheance ?? '9999').localeCompare(String(b.rdv?.le ?? b.dateEcheance ?? '9999'))))
+    .catch(() => []);
+}
+
+function libelleAFaire(e, avecVehicule) {
+  const cible = e.cibleType === 'vehicule' && e.vehicule && avecVehicule ? ` du ${e.vehicule.marque} ${e.vehicule.modele}` : '';
+  return `${titreEcheance(e)}${cible}`;
+}
+
+function detailAFaire(e) {
+  if (e.statut === 'rdv_pris' && e.rdv) {
+    const jour = jourLong(String(e.rdv.le).slice(0, 10));
+    return `${jour.charAt(0).toUpperCase()}${jour.slice(1)} à ${heureCourte(e.rdv.le)}${e.rdv.lieu ? ` · ${e.rdv.lieu}` : ''}`;
+  }
+  if (e.mode === 'km' && e.kmEcheance !== null) {
+    return `À ${formatNumber(e.kmEcheance)} km`;
+  }
+  if (!e.dateEcheance) {
+    return '';
+  }
+  const d = parseIso(e.dateEcheance);
+  return `Avant le ${d.getDate() === 1 ? '1er' : d.getDate()} ${moisNom(d.getMonth())}`;
+}
+
+export function renderAFaireDesktop(container, ctx) {
+  const { signal } = ctx;
+  const body = el('div', { className: 'pf-af' });
+  container.textContent = '';
+  container.appendChild(body);
+  chargerAFaire().then((liste) => {
+    if (signal?.aborted || !body.isConnected) {
+      return;
+    }
+    for (const e of liste) {
+      body.appendChild(el('div', { className: 'pf-af-row' }, [
+        el('span', { className: `pf-af-dot${e.statut === 'rdv_pris' ? ' is-blue' : ''}`, 'aria-hidden': 'true' }),
+        el('div', {}, [
+          el('b', { textContent: libelleAFaire(e, true) }),
+          el('span', { textContent: detailAFaire(e) }),
+        ]),
+      ]));
+    }
+  });
+}
+
+function groupeAFaireMobile(liste) {
+  if (liste.length === 0) {
+    return [];
+  }
+  return [
+    el('div', { className: 'pf-mgt', textContent: 'À faire' }),
+    el('div', { className: 'pf-mgrp' }, liste.map((e) => el('div', { className: 'pf-mrow pf-ah-mrow' }, [
+      tuileCategorie(e.type.categorie),
+      el('span', { className: 'pf-mrow-body' }, [
+        el('b', { textContent: libelleAFaire(e, false) }),
+        el('span', { className: 'pf-mrow-sub', textContent: detailAFaire(e) }),
+      ]),
+    ]))),
+  ];
+}
+
 export function renderAccueilConducteurDesktop(container, ctx) {
   const { user, signal } = ctx;
   renderSansVehiculeDesktop(container, user);
 
-  getMonVehicule().then((data) => {
+  const aFaire = chargerAFaire();
+
+  getMonVehicule().then(async (data) => {
     if (signal?.aborted || !container.isConnected) {
       return;
     }
@@ -140,9 +209,13 @@ export function renderAccueilConducteurDesktop(container, ctx) {
     container.textContent = '';
     container.appendChild(root);
 
-    // Ouvre la fenêtre compagnon « Mes documents » (Q14).
+    // Ouvre les fenêtres compagnons « À faire » (D16) puis « Mes documents » (Q14).
+    const aFaireListe = await aFaire;
+    if (typeof ctx.openApp === 'function' && aFaireListe.length > 0) {
+      ctx.openApp('a-faire');
+    }
     if (typeof ctx.openApp === 'function' && Array.isArray(data?.mesDocuments) && data.mesDocuments.length > 0) {
-      ctx.openApp('mes-documents');
+      ctx.openApp('mes-documents', aFaireListe.length > 0 ? { bounds: { top: 236 } } : {});
     }
   }).catch(() => {});
 }
@@ -235,7 +308,9 @@ export function renderAccueilConducteurMobile(container, ctx) {
   const { user, signal } = ctx;
   renderSansVehiculeMobile(container, user);
 
-  getMonVehicule().then((data) => {
+  const aFaire = chargerAFaire();
+
+  getMonVehicule().then(async (data) => {
     if (signal?.aborted || !container.isConnected) {
       return;
     }
@@ -245,6 +320,10 @@ export function renderAccueilConducteurMobile(container, ctx) {
     }
     const docsVeh = Array.isArray(data?.documentsVehicule) ? data.documentsVehicule : [];
     const mesDocs = Array.isArray(data?.mesDocuments) ? data.mesDocuments : [];
+    const aFaireListe = await aFaire;
+    if (signal?.aborted || !container.isConnected) {
+      return;
+    }
 
     const buildDocRow = (d, fallback) => {
       const badge = documentBadge(d.mime);
@@ -282,6 +361,7 @@ export function renderAccueilConducteurMobile(container, ctx) {
           }),
         ]),
       ]),
+      ...groupeAFaireMobile(aFaireListe),
       el('div', { className: 'pf-mgt', textContent: 'Documents du véhicule' }),
       el('div', { className: 'pf-mgrp' }, docsVeh.length > 0
         ? docsVeh.map((d) => buildDocRow(d, `${v.marque} ${v.modele}`))

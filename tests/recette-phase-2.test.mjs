@@ -235,9 +235,6 @@ test('Recette visuelle phase 2 : Q1–Q15, QM1–QM14, CSS, clavier et reprises 
 
     await apiCall(page, 'affectations.assign', { csrf, body: { vehicule_id: v1Id, conducteur_id: d1Id, debut: '2025-03-04' } });
     await apiCall(page, 'affectations.assign', { csrf, body: { vehicule_id: v2Id, conducteur_id: d2Id, debut: '2024-01-12' } });
-    await apiCall(page, 'qualifications.save', { csrf, body: { conducteur_id: d2Id, type: 'permis_B', date_expiration: '2033-05-01' } });
-    await apiCall(page, 'qualifications.save', { csrf, body: { conducteur_id: d2Id, type: 'permis_C', date_expiration: '2031-08-01' } });
-    await apiCall(page, 'qualifications.save', { csrf, body: { conducteur_id: d2Id, type: 'fco', date_expiration: '2028-05-01' } });
 
     // Q15 : Accueil gestionnaire étapes 1 et 2 faites.
     await page.reload({ waitUntil: 'networkidle' });
@@ -247,6 +244,12 @@ test('Recette visuelle phase 2 : Q1–Q15, QM1–QM14, CSS, clavier et reprises 
     assert.ok(q15Text.includes('Renault Master · GE-482-KL'), 'Q15 affiche bien le 1er véhicule');
     await page.screenshot({ path: path.join(CAP_DIR, 'ordinateur-gestionnaire-accueil-etapes-faites.png') });
     await trackCss(page);
+
+    // Phase 3 : une qualification crée une échéance, donc l'accueil de démarrage laisse la place à l'accueil des échéances.
+    // Les qualifications sont donc enregistrées après la capture Q15.
+    await apiCall(page, 'qualifications.save', { csrf, body: { conducteur_id: d2Id, type: 'permis_B', date_expiration: '2033-05-01' } });
+    await apiCall(page, 'qualifications.save', { csrf, body: { conducteur_id: d2Id, type: 'permis_C', date_expiration: '2031-08-01' } });
+    await apiCall(page, 'qualifications.save', { csrf, body: { conducteur_id: d2Id, type: 'fco', date_expiration: '2028-05-01' } });
 
     // Q4 : Fiche véhicule réduite.
     await page.click('.pf-dock-app.pf-icon-grad-vehicles');
@@ -363,7 +366,8 @@ test('Recette visuelle phase 2 : Q1–Q15, QM1–QM14, CSS, clavier et reprises 
     // ================= MOBILE 390x844 =================
     await page.setViewportSize({ width: 390, height: 844 });
     await page.reload({ waitUntil: 'networkidle' });
-    await page.waitForSelector('.pf-mgrp');
+    // Phase 3 : avec des qualifications (donc des échéances), l'accueil mobile devient l'accueil des échéances (M1).
+    await page.waitForSelector('.pf-mhero');
     await page.waitForTimeout(250);
     await checkNoHorizontalOverflow(page, 'QM14');
     await page.screenshot({ path: path.join(CAP_DIR, 'mobile-gestionnaire-accueil-etapes-faites.png') });

@@ -1,10 +1,11 @@
 // Écrans P4 / Q15 (desktop) et PM4 / QM14 (mobile) : accueil gestionnaire.
 // P4/PM4 : démarrage. Q15/QM14 : dès qu'au moins 1 véhicule et 1 conducteur existent.
 
-import { listEquipe, listVehicules } from '../api.js';
+import { listEcheances, listEquipe, listVehicules } from '../api.js';
 import { isMobileViewport } from '../breakpoints.js';
 import { el, formatLongDate, initiales, shortDriverName } from '../format.js';
 import { iconCheck } from '../icons.js';
+import { calculerAccueil, renderHomeEcheancesDesktop, renderHomeEcheancesMobile } from './accueil-echeances.js';
 
 function byOldestCreated(a, b) {
   const ta = String(a?.creeLe || '');
@@ -70,14 +71,28 @@ function renderOnboardingDesktop(container, ctx, vehicules, users) {
       }),
     ]);
 
-  const step3 = el('div', { className: 'pf-stp is-off' }, [
-    el('div', { className: 'pf-sn', textContent: '3' }),
-    el('div', {}, [
-      el('b', { textContent: 'Renseignez les échéances' }),
-      el('span', { className: 'pf-stp-desc', textContent: 'Contrôle technique, assurance, entretien : les rappels partent tout seuls.' }),
-    ]),
-    el('span', { className: 'pf-stp-desc', textContent: bothDone ? 'Bientôt disponible' : 'Après le premier véhicule' }),
-  ]);
+  const step3 = bothDone || hasVehicle
+    ? el('div', { className: 'pf-stp' }, [
+      el('div', { className: 'pf-sn is-on', textContent: '3' }),
+      el('div', {}, [
+        el('b', { textContent: 'Renseignez les échéances' }),
+        el('span', { className: 'pf-stp-desc', textContent: 'Contrôle technique, assurance, entretien : les rappels partent tout seuls.' }),
+      ]),
+      el('button', {
+        type: 'button',
+        className: bothDone ? 'pf-btn' : 'pf-btn is-secondary',
+        textContent: '＋ Ajouter une échéance',
+        onClick: () => openApp('echeances', { openNewEcheance: true }),
+      }),
+    ])
+    : el('div', { className: 'pf-stp is-off' }, [
+      el('div', { className: 'pf-sn', textContent: '3' }),
+      el('div', {}, [
+        el('b', { textContent: 'Renseignez les échéances' }),
+        el('span', { className: 'pf-stp-desc', textContent: 'Contrôle technique, assurance, entretien : les rappels partent tout seuls.' }),
+      ]),
+      el('span', { className: 'pf-stp-desc', textContent: 'Après le premier véhicule' }),
+    ]);
 
   const footerRight = bothDone
     ? el('button', {
@@ -119,12 +134,18 @@ export function renderAccueilGestionnaireDesktop(container, ctx) {
     Promise.all([
       listVehicules().catch(() => ({ vehicules: [] })),
       listEquipe().catch(() => ({ utilisateurs: [] })),
-    ]).then(([vehData, eqData]) => {
+      listEcheances().catch(() => ({ echeances: [] })),
+    ]).then(([vehData, eqData, ecData]) => {
       if (signal?.aborted || !container.isConnected) {
         return;
       }
       const vehicules = Array.isArray(vehData?.vehicules) ? vehData.vehicules : [];
       const users = Array.isArray(eqData?.utilisateurs) ? eqData.utilisateurs : [];
+      const echeances = Array.isArray(ecData?.echeances) ? ecData.echeances : [];
+      if (echeances.length > 0 && vehicules.length > 0 && users.some((u) => u.role === 'conducteur')) {
+        renderHomeEcheancesDesktop(container, ctx, calculerAccueil(echeances, vehicules, users), ecData);
+        return;
+      }
       renderOnboardingDesktop(container, ctx, vehicules, users);
     });
   };
@@ -140,6 +161,7 @@ export function renderAccueilGestionnaireDesktop(container, ctx) {
   };
   window.addEventListener('pf:equipe-changed', onChanged, signal ? { signal } : undefined);
   window.addEventListener('pf:vehicules-changed', onChanged, signal ? { signal } : undefined);
+  window.addEventListener('pf:echeances-changed', onChanged, signal ? { signal } : undefined);
 }
 
 function renderOnboardingMobile(container, ctx, vehicules, users) {
@@ -203,13 +225,22 @@ function renderOnboardingMobile(container, ctx, vehicules, users) {
         hasDriver ? el('span', { className: 'pf-msn is-done', 'aria-label': 'Étape terminée' }, [iconCheck()]) : el('span', { className: 'pf-msn is-on', textContent: '2' }),
         step2Body,
       ]),
-      el('div', { className: 'pf-mstp is-off' }, [
-        el('span', { className: 'pf-msn', textContent: '3' }),
-        el('span', { className: 'pf-mrow-body' }, [
-          el('b', { textContent: 'Renseignez les échéances' }),
-          el('span', { className: 'pf-mrow-sub', textContent: bothDone ? 'Bientôt disponible.' : 'Disponible après le premier véhicule.' }),
+      hasVehicle
+        ? el('div', { className: 'pf-mstp' }, [
+          el('span', { className: 'pf-msn is-on', textContent: '3' }),
+          el('span', { className: 'pf-mrow-body' }, [
+            el('b', { textContent: 'Renseignez les échéances' }),
+            el('span', { className: 'pf-mrow-sub', textContent: 'Contrôle technique, assurance, entretien.' }),
+            el('button', { type: 'button', className: 'pf-mbtn', textContent: 'Ajouter une échéance', onClick: () => navigate('echeances', { openNewEcheance: true }) }),
+          ]),
+        ])
+        : el('div', { className: 'pf-mstp is-off' }, [
+          el('span', { className: 'pf-msn', textContent: '3' }),
+          el('span', { className: 'pf-mrow-body' }, [
+            el('b', { textContent: 'Renseignez les échéances' }),
+            el('span', { className: 'pf-mrow-sub', textContent: 'Disponible après le premier véhicule.' }),
+          ]),
         ]),
-      ]),
     ]),
   ]);
 
@@ -226,12 +257,18 @@ export function renderAccueilGestionnaireMobile(container, ctx) {
     Promise.all([
       listVehicules().catch(() => ({ vehicules: [] })),
       listEquipe().catch(() => ({ utilisateurs: [] })),
-    ]).then(([vehData, eqData]) => {
+      listEcheances().catch(() => ({ echeances: [] })),
+    ]).then(([vehData, eqData, ecData]) => {
       if (signal?.aborted || !container.isConnected) {
         return;
       }
       const vehicules = Array.isArray(vehData?.vehicules) ? vehData.vehicules : [];
       const users = Array.isArray(eqData?.utilisateurs) ? eqData.utilisateurs : [];
+      const echeances = Array.isArray(ecData?.echeances) ? ecData.echeances : [];
+      if (echeances.length > 0 && vehicules.length > 0 && users.some((u) => u.role === 'conducteur')) {
+        renderHomeEcheancesMobile(container, ctx, calculerAccueil(echeances, vehicules, users), ecData);
+        return;
+      }
       renderOnboardingMobile(container, ctx, vehicules, users);
     });
   };
@@ -247,4 +284,5 @@ export function renderAccueilGestionnaireMobile(container, ctx) {
   };
   window.addEventListener('pf:equipe-changed', onChanged, signal ? { signal } : undefined);
   window.addEventListener('pf:vehicules-changed', onChanged, signal ? { signal } : undefined);
+  window.addEventListener('pf:echeances-changed', onChanged, signal ? { signal } : undefined);
 }

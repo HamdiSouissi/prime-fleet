@@ -2,7 +2,9 @@
 
 import { fetchMe, logout, setCsrf } from './api.js';
 import { el, formatMenuClock, setLocale } from './format.js';
-import { iconLogo, iconMiniLogo, iconSearch, iconSettings, iconUsers, iconVehicle } from './icons.js';
+import { iconCalendar, iconLogo, iconMiniLogo, iconSearch, iconSettings, iconUsers, iconVehicle } from './icons.js';
+import { renderEcheancesDesktop, renderEcheancesMobile } from './screens/echeances.js';
+import { listEcheances } from './api.js';
 import { createWindowManager } from './window-manager.js';
 import { initPwa } from './pwa.js';
 import { renderAuthScreen, renderPasswordRequiredScreen } from './screens/auth.js';
@@ -15,6 +17,7 @@ import {
   renderAccueilConducteurMobile,
   renderMesDocumentsDesktop,
   renderMonVehiculeMobile,
+  renderAFaireDesktop,
 } from './screens/accueil-conducteur.js';
 
 const appRoot = document.getElementById('app');
@@ -112,6 +115,17 @@ function buildAppDefs(isManager, ctx) {
         renderMobile: (body, navCtx) => renderConducteursMobile(body, { ...ctx, ...navCtx }),
       },
       {
+        id: 'echeances',
+        title: 'Échéances',
+        dockClass: 'pf-icon-grad-deadlines',
+        icon: iconCalendar,
+        frameless: true,
+        badge: true,
+        defaultBounds: { left: 40, top: 20, width: 1360, height: 740 },
+        renderDesktop: (body, winCtx) => renderEcheancesDesktop(body, { ...ctx, ...winCtx }),
+        renderMobile: (body, navCtx) => renderEcheancesMobile(body, { ...ctx, ...navCtx }),
+      },
+      {
         id: 'reglages',
         title: 'Réglages',
         dockClass: 'pf-icon-grad-settings',
@@ -142,6 +156,14 @@ function buildAppDefs(isManager, ctx) {
       icon: iconVehicle,
       defaultBounds: { left: 70, top: 40, width: 760, height: 560 },
       renderDesktop: (body, winCtx) => renderAccueilConducteurDesktop(body, { ...ctx, ...winCtx }),
+      renderMobile: (body, navCtx) => renderMonVehiculeMobile(body, { ...ctx, ...navCtx }),
+    },
+    {
+      id: 'a-faire',
+      title: 'À faire',
+      hideInDock: true,
+      defaultBounds: { left: 860, top: 40, width: 380, height: 190 },
+      renderDesktop: (body, winCtx) => renderAFaireDesktop(body, { ...ctx, ...winCtx }),
       renderMobile: (body, navCtx) => renderMonVehiculeMobile(body, { ...ctx, ...navCtx }),
     },
     {
@@ -193,6 +215,9 @@ function mountShell() {
     onLogout: handleLogout,
     openNewDriver: false,
     openNewVehicle: false,
+    openNewEcheance: false,
+    section: null,
+    preCible: null,
   };
 
   const appDefs = buildAppDefs(isManager, ctx);
@@ -225,11 +250,24 @@ function mountShell() {
         wm.close(id);
       }
     }
+    if (opts.openNewEcheance || opts.section || opts.selectEcheance) {
+      ctx.openNewEcheance = Boolean(opts.openNewEcheance);
+      ctx.selectEcheance = opts.selectEcheance ?? null;
+      ctx.section = opts.section ?? null;
+      ctx.preCible = opts.preCible ?? null;
+      if (wm.isOpen(id)) {
+        wm.close(id);
+      }
+    }
     try {
-      wm.open(id);
+      wm.open(id, { bounds: opts.bounds });
     } finally {
       ctx.openNewDriver = false;
       ctx.openNewVehicle = false;
+      ctx.openNewEcheance = false;
+      ctx.selectEcheance = null;
+      ctx.section = null;
+      ctx.preCible = null;
     }
   }
 
@@ -260,6 +298,9 @@ function mountShell() {
       el('span', { className: 'pf-dock-tip', textContent: def.title }),
     ]);
 
+    if (def.badge) {
+      dockBtn.appendChild(el('span', { className: 'pf-dock-badge', hidden: true }));
+    }
     dockButtons.set(def.id, dockBtn);
     dockEl.appendChild(dockBtn);
   }
@@ -336,7 +377,7 @@ function mountShell() {
       ]),
       el('button', { type: 'button', className: 'pf-mb-item', textContent: 'Véhicules', onClick: () => wm.open('vehicules') }),
       el('button', { type: 'button', className: 'pf-mb-item', textContent: 'Conducteurs', onClick: () => wm.open('conducteurs') }),
-      el('button', { type: 'button', className: 'pf-mb-item', disabled: true, textContent: 'Échéances' }),
+      el('button', { type: 'button', className: 'pf-mb-item', textContent: 'Échéances', onClick: () => wm.open('echeances') }),
       el('button', { type: 'button', className: 'pf-mb-item', disabled: true, textContent: 'Coûts' }),
       makeMenu('Aide', [
         { label: 'Prime Fleet', action: () => wm.open('accueil') },
@@ -401,6 +442,8 @@ function mountShell() {
       signal: mobileController.signal,
       openNewDriver: Boolean(opts.openNewDriver),
       openNewVehicle: Boolean(opts.openNewVehicle),
+      openNewEcheance: Boolean(opts.openNewEcheance),
+      selectEcheance: opts.selectEcheance ?? null,
     });
   }
 
@@ -414,6 +457,9 @@ function mountShell() {
       'aria-label': def.title,
       onClick: () => navigateMobile(def.id),
     }, [def.icon()]);
+    if (def.badge) {
+      mBtn.appendChild(el('span', { className: 'pf-mapp-badge', hidden: true }));
+    }
     mobileButtons.set(def.id, mBtn);
     mobileDock.appendChild(mBtn);
   }
@@ -422,6 +468,31 @@ function mountShell() {
 
   appRoot.appendChild(desktopRoot);
   appRoot.appendChild(mobileRoot);
+
+  // Pastille rouge du dock : échéances en retard.
+  async function majBadges() {
+    if (!isManager) {
+      return;
+    }
+    try {
+      const data = await listEcheances();
+      // À traiter : en retard ou à faire sous 7 jours (sans rendez-vous déjà pris).
+      const n = (Array.isArray(data?.echeances) ? data.echeances : []).filter((e) => e.statut === 'a_faire'
+        && (e.urgence === 'retard' || (e.mode === 'date' && e.jours !== null && e.jours <= 7))).length;
+      for (const btn of [dockButtons.get('echeances'), mobileButtons.get('echeances')]) {
+        const badge = btn?.querySelector('.pf-dock-badge, .pf-mapp-badge');
+        if (badge) {
+          badge.textContent = String(n);
+          badge.hidden = n === 0;
+        }
+      }
+    } catch {
+      // Le badge est facultatif.
+    }
+  }
+  window.addEventListener('pf:echeances-changed', majBadges, { signal: shellSignal });
+  window.addEventListener('pf:vehicules-changed', majBadges, { signal: shellSignal });
+  majBadges();
 
   wm.open('accueil');
   navigateMobile(state.mobileTab);

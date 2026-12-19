@@ -18,6 +18,10 @@
 }
 
 :root {
+  /* Seuil unique de bascule mobile / ordinateur (en px). Les requêtes @media de mobile.css et echeances.css
+     (max-width: 999px) et de desktop.css (min-width: 1000px) en sont la traduction littérale
+     (CSS n'accepte pas de variable dans une requête) ; tests/breakpoints.test.mjs vérifie la concordance. */
+  --pf-bp-mobile-max: 999;
   color-scheme: light;
 
   /* Marque et états */
@@ -189,12 +193,6 @@ textarea:focus-visible {
 .pf-pwa-banner-btn.is-secondary {
   background: var(--pf-fill);
   color: var(--pf-text);
-}
-
-@media (max-width: 999px) {
-  .pf-pwa-banner {
-    bottom: calc(104px + env(safe-area-inset-bottom));
-  }
 }
 
 /* Utilitaires couleur sémantique */

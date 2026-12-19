@@ -5,6 +5,7 @@ use PrimeFleet\Config;
 use PrimeFleet\Http\Request;
 use PrimeFleet\Http\Response;
 use PrimeFleet\Repositories\AffectationsRepository;
+use PrimeFleet\Repositories\EcheancesRepository;
 use PrimeFleet\Repositories\JournalAuditRepository;
 use PrimeFleet\Repositories\QualificationsRepository;
 use PrimeFleet\Repositories\Repository;
@@ -93,6 +94,8 @@ $router->register('qualifications.save', static function (Request $request) use 
     ): array {
         $repo = new QualificationsRepository($pdo, $entrepriseId);
         $row = $repo->save($conducteurId, $type, $dateObtention, $dateExpiration);
+        // L'expiration d'une qualification est suivie comme une échéance du conducteur.
+        (new EcheancesRepository($pdo, $entrepriseId))->synchroniserQualification((string) $row['id'], $acteurId);
 
         $audit = new JournalAuditRepository($pdo, $entrepriseId);
         $audit->enregistrer($acteurId, 'qualification_enregistrement', 'qualification', (string) $row['id'], $request->ip());
@@ -124,6 +127,7 @@ $router->register('qualifications.delete', static function (Request $request) us
         if ($repo->findById($id) === null) {
             return false;
         }
+        (new EcheancesRepository($pdo, $entrepriseId))->annulerParQualification($id);
         $repo->delete($id);
 
         $audit = new JournalAuditRepository($pdo, $entrepriseId);

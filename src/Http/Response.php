@@ -45,14 +45,18 @@ final class Response
     }
 
     /** Réponse JSON d'erreur contrôlée : {"ok": false, "error": {"code", "message"}}. */
-    public static function error(string $code, string $message, int $status = 400): never
+    public static function error(string $code, string $message, int $status = 400, array $details = []): never
     {
+        $erreur = [
+            'code' => $code,
+            'message' => $message,
+        ];
+        if ($details !== []) {
+            $erreur['details'] = $details;
+        }
         self::sendJson([
             'ok' => false,
-            'error' => [
-                'code' => $code,
-                'message' => $message,
-            ],
+            'error' => $erreur,
         ], $status);
     }
 

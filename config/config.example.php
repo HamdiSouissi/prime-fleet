@@ -51,4 +51,16 @@ return [
             'logout' => 30,
         ],
     ],
+    'mail' => [
+        // 'log' (écrit un .eml dans storage/mail, développement), 'mail' (fonction PHP) ou 'smtp'.
+        'driver' => 'log',
+        'from' => 'no-reply@prime-fleet.test',
+        'from_name' => 'Prime Fleet',
+        // Pilote smtp uniquement : encryption 'tls' (STARTTLS, port 587) ou 'ssl' (port 465).
+        'host' => '',
+        'port' => 587,
+        'encryption' => 'tls',
+        'username' => '',
+        'password' => '',
+    ],
 ];
