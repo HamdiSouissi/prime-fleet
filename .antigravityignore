@@ -1,0 +1,11 @@
+# Fichiers ignorés par l'agent (secrets et bruit)
+config/config.php
+.env*
+node_modules/
+vendor/
+storage/
+tmp/
+*.log
+*.zip
+public/assets/fonts/
+*.woff2

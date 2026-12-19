@@ -1,0 +1,1442 @@
+---
+name: Écrans Prime Fleet — textes exacts
+description: Textes et structure de chaque écran validé (ordinateur et mobile), dans l'ordre d'apparition
+---
+# Écrans — contenu exact
+Chaque écran = disposition, puis **liste des textes exacts dans l'ordre de lecture** extraite du code de la maquette validée. Les noms, plaques, montants et dates sont des **exemples** (données de démonstration, « Transports Martin », Master GE-482-KL…) : dans l'application ils viennent de la base ; **les libellés fixes, eux, doivent être repris tels quels**. Date de référence des maquettes : samedi 19 décembre 2026, 13:12.
+
+Les phrases d'explication de la page de présentation (« Ce qu'on voit sur cette page », « Page validée… », bandeaux, notes) ne font **pas** partie de l'application et sont exclues.
+
+## 1. Accueil gestionnaire (ordinateur)
+
+Capture : `docs/maquettes/ecrans/ordinateur-gestionnaire-accueil.png` (1440×900).
+
+### Disposition
+Fond `.mac` (1440×900) + barre de menus + 4 blocs en verre posés sur le fond (pas de fenêtre plein écran) + dock.
+- **Fenêtre principale « Échéances »** `.w1` : x 40, y 58, 760×688 (colonne : titre 30px/700 « … » avec mot clé en rouge `#D11F2B`, sous-titre 14px gris, 4 KPI `.kpis` en grille 4 colonnes, liste `.list` groupée `.grp`, lignes `.row` 40px | texte | 120px | 110px, pied `.wfoot`).
+- **Widget 1** `.wg1` x 830, y 58, 200×220 (anneau de conformité 110×110) ; **widget 2** `.wg2` x 1050, y 58, 200×220 (liste `.fl` chiffres).
+- **Fenêtre « Coût du mois »** `.w2` x 830, y 300, 420×446 (total 30px/700, pics, barres `.bar` 132px | flexible | 62px, légende).
+- **Pile de notifications** `.notifs` x 1270, y 58, largeur 156, 3 cartes `.nf` (verre, rayon 14, 12px).
+- **Dock** centré, bas 14px.
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:02
+- Aujourd'hui
+- Échéances
+- Activité
+- Exporter
+- ＋ Ajouter
+- 2 échéances
+- à traiter cette semaine
+- 12 véhicules et 9 conducteurs suivis. Tout le reste est à jour.
+- En retard
+- 1
+- Sous 30 jours
+- 5
+- Véhicules immobilisés
+- 1
+- Factures à vérifier
+- 3
+- Urgent
+- Contrôle technique · Renault Master
+- GE-482-KL · conduit par Karim B.
+- Dépassé de 2 j
+- Prendre RDV
+- Assurance · Peugeot Partner
+- FT-219-RB · contrat AXA Pro
+- Dans 4 jours
+- Renouveler
+- Ce mois-ci
+- Vidange · Citroën Jumpy
+- HB-730-TZ · à 30 000 km, compteur 29 410 km
+- Dans 590 km
+- Planifier
+- Permis C · Sara M.
+- Visite médicale obligatoire
+- Dans 18 jours
+- Prévenir Sara
+- Pneus hiver · Ford Transit
+- EK-115-QP · montage avant le 15 janvier
+- Dans 27 jours
+- Planifier
+- Rappels envoyés par e-mail 30, 15 et 3 jours avant chaque échéance
+- Voir les 23 échéances
+- Flotte
+- 10 en service · 1 en atelier · 1 libre
+- Ce mois · kilomètres
+- 18 240 km
+- +6 % par rapport à novembre
+- Carburant
+- 2 412 €
+- Pleins saisis
+- 41
+- Conso. moyenne
+- 8,9 L
+- Coût réel · décembre
+- Mois
+- Année
+- 4 236 €
+- 12 véhicules
+- Coût moyen
+- 0,23 €/km
+- Le plus cher
+- Master
+- Renault Master
+- GE-482-KL · 0,41 €/km
+- 1 180 €
+- Ford Transit
+- EK-115-QP · 0,26 €/km
+- 642 €
+- Citroën Jumpy
+- HB-730-TZ · 0,21 €/km
+- 528 €
+- Peugeot Partner
+- FT-219-RB · 0,18 €/km
+- 401 €
+- 8 autres
+- 0,17 €/km en moyenne
+- 1 485 €
+- Carburant
+- Entretien
+- Réparations
+- il y a 4 min
+- Karim B. a envoyé une facture
+- Total Énergies · 68,40 €
+- Lue automatiquement
+- il y a 1 h
+- Anomalie signalée
+- Jumpy : voyant pression pneus, 2 photos
+- ce matin
+- Inès D. a saisi son km
+- Partner · 41 288 km
+- Échéances
+- 2
+- 3
+
+## 2. Véhicules
+
+Capture : `docs/maquettes/ecrans/ordinateur-gestionnaire-vehicules.png` (1440×900).
+
+### Disposition
+Une fenêtre en verre `.vw` x 40, y 50, 1360×740, grille **200px | 360px | flexible** (style Finder à 3 colonnes). Barre de titre `.wbar` 46px avec feux tricolores. Col. 1 `.side` : sections `.sg` (11px/600 gris) et items `.si`. Col. 2 `.mid` : titre « Véhicules » + bouton `+`, recherche `.srch` 30px, liste `.vl` de lignes `.vr` (icône 34px | nom + plaque | échéance colorée), ligne sélectionnée = fond noir `#0A0A0A` texte blanc. Col. 3 `.det` : fiche (barre d'actions `.dt` 50px, en-tête `.dh` avec illustration `.pic` 180×110 + nom 26px + plaque + puces, onglets `.tabs`, grille de cartes `.grid` 3 col., blocs `.two`, documents `.dl`).
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:12
+- Flotte
+- Tous les véhicules
+- 12
+- En service
+- 10
+- En atelier
+- 1
+- Sans conducteur
+- 1
+- Catégories
+- Utilitaires
+- 8
+- Voitures
+- 3
+- Poids lourds
+- 1
+- À surveiller
+- Échéance dépassée
+- 1
+- Sous 30 jours
+- 4
+- Coût au km élevé
+- 2
+- Tous les véhicules
+- ＋ Véhicule
+- Plaque, modèle, conducteur…
+- Renault Master
+- GE-482-KL · Karim B.
+- CT dépassé
+- Peugeot Partner
+- FT-219-RB · Inès D.
+- Assurance dans 4 j
+- Citroën Jumpy
+- HB-730-TZ · Julien P.
+- Vidange dans 590 km
+- Ford Transit
+- EK-115-QP · Sara M.
+- Pneus dans 27 j
+- Renault Trafic
+- GN-904-AC · Yanis K.
+- À jour
+- Renault Clio
+- FV-377-HD · Léa T.
+- À jour
+- Iveco Daily 35S
+- EZ-668-MN · Sans conducteur
+- Révision en mars
+- Peugeot 208
+- GB-512-SR · Nora B.
+- À jour
+- Modifier
+- Changer de conducteur
+- ＋ Dépense
+- Renault Master L2H2
+- F
+- GE-482-KL
+- Diesel · 2021 · 135 ch
+- Contrôle technique dépassé de 2 jours
+- En service
+- Aperçu
+- Échéances
+- Documents
+- Entretiens
+- Coûts
+- Sinistres
+- Kilométrage
+- 86 420 km
+- +1 240 km ce mois · saisi par Karim hier
+- Conducteur
+- KB
+- Karim B.
+- Permis B et C valides
+- Coût réel ce mois
+- 1 180 €
+- 0,41 €/km · moyenne flotte 0,23 €/km
+- Échéances
+- Contrôle technique
+- 17 déc., dépassé
+- Vidange
+- à 90 000 km
+- Assurance
+- 31 mars 2027
+- Révision constructeur
+- juin 2027
+- Dernières dépenses
+- Embrayage · Garage Durand
+- 520 €
+- Plein · Total Énergies
+- Facture lue
+- 92,10 €
+- Plein · Intermarché
+- Facture lue
+- 88,60 €
+- Lavage
+- 18 €
+- Documents
+- PDF
+- Carte grise
+- PDF
+- Attestation d'assurance
+- JPG
+- Contrôle technique 2024
+- JPG
+- Constat 03/11
+- ＋ Ajouter
+- 2
+- 3
+
+## 3. Conducteurs
+
+Capture : `docs/maquettes/ecrans/ordinateur-gestionnaire-conducteurs.png` (1440×900).
+
+### Disposition
+Même fenêtre `.vw` 3 colonnes que Véhicules (200 | 360 | flexible). Col. 2 : équipe avec avatars ronds `.av` 36px (couleur unie par personne). Col. 3 : fiche conducteur (grand avatar `.avbig` 96px dégradé `#8E8CFF→#5E5CE6`, véhicule, km, carburant, permis/qualifications avec dates, activité app, documents).
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:12
+- Équipe
+- Tous les conducteurs
+- 9
+- Actifs
+- 8
+- En congé
+- 1
+- Sans véhicule
+- 1
+- Permis
+- Permis B
+- 9
+- Permis C
+- 3
+- Permis CE
+- 1
+- À surveiller
+- Amendes à désigner
+- 2
+- Permis sous 90 j
+- 2
+- Sinistres cette année
+- 1
+- Tous les conducteurs
+- ＋ Conducteur
+- Nom, véhicule, permis…
+- SM
+- Sara M.
+- Ford Transit · B, C
+- Visite médicale 18 j
+- KB
+- Karim B.
+- Renault Master · B, C
+- Amende à désigner
+- ID
+- Inès D.
+- Peugeot Partner · Permis B
+- À jour
+- JP
+- Julien P.
+- Citroën Jumpy · Permis B
+- À jour
+- YK
+- Yanis K.
+- Renault Trafic · Permis B
+- À jour
+- LT
+- Léa T.
+- Renault Clio · Permis B
+- Permis expire en mars
+- NB
+- Nora B.
+- Peugeot 208 · Permis B
+- À jour
+- MA
+- Marc A.
+- Toyota Proace · Permis B
+- En congé
+- Modifier
+- Envoyer un message
+- Affecter un véhicule
+- SM
+- Sara Martin
+- 06 12 34 56 78
+- sara.martin@transports-martin.fr
+- Visite médicale du permis C dans 18 jours
+- Active depuis 2022
+- Application installée
+- Aperçu
+- Permis et qualifications
+- Véhicules
+- Amendes et sinistres
+- Activité
+- Véhicule affecté
+- Ford Transit
+- F
+- EK-115-QP
+- depuis janv. 2024
+- Kilomètres ce mois
+- 1 840 km
+- Saisis chaque soir dans l'application
+- Carburant ce mois
+- 412 €
+- 6 pleins · 9,1 L/100 km
+- Permis et qualifications
+- Permis B
+- valide jusqu'en 2033
+- Permis C · visite médicale
+- 6 janvier
+- FCO (formation continue)
+- mai 2028
+- Carte conducteur
+- sept. 2027
+- Dernière activité
+- Kilométrage saisi · 64 905 km
+- hier 18:42
+- Plein · Total Énergies
+- Facture lue
+- hier
+- Anomalie · rétroviseur fissuré
+- 12 déc.
+- Aucune amende ni sinistre en 2026
+- Documents
+- JPG
+- Permis recto
+- JPG
+- Permis verso
+- PDF
+- Attestation FCO
+- PDF
+- Carte conducteur
+- ＋ Ajouter
+- 2
+- 3
+
+## 4. Échéances
+
+Capture : `docs/maquettes/ecrans/ordinateur-gestionnaire-echeances.png` (1440×900).
+
+### Disposition
+Fenêtre `.vw.ew4` : grille **190px | flexible | 340px**. Col. 1 : filtres types (`.cb` carrés 13px couleur du type) + statuts + encart rappels `.rem`. Col. 2 `.calw` : calendrier mensuel façon Calendrier macOS (en-tête `.calh` 20px, jours `.dow`, grille `.cal` 7×5, jour courant = pastille rouge `#E5202E`, week-ends `rgba(0,0,0,.02)`, pastilles `.pill` par type ; `.done` barré gris, `.est` bordure pointillée indigo = prévu, `.sel` = anneau blanc + rouge). Col. 3 `.ed` : détail de l'échéance (alerte `.late` rouge pâle, boutons `.acts`, rappels envoyés, historique, justificatif).
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:12
+- Types
+- Contrôle technique
+- 12
+- Assurance
+- 12
+- Entretien
+- 18
+- Pneus
+- 6
+- Permis et visites
+- 4
+- Équipements
+- 5
+- Statut
+- En retard
+- 1
+- Sous 30 jours
+- 5
+- Faites ce mois
+- 3
+- Rappels par e-mail
+- 30, 15 et 3 jours avant, au gestionnaire et au conducteur.
+- Modifier
+- Décembre 2026
+- Liste
+- Mois
+- Année
+- ‹
+- Aujourd'hui
+- ›
+- ＋ Échéance
+- Lun.
+- Mar.
+- Mer.
+- Jeu.
+- Ven.
+- Sam.
+- Dim.
+- 7
+- 8
+- 9
+- Révision Clio
+- 10
+- 11
+- Pneus Trafic
+- 12
+- 13
+- 14
+- 15
+- Extincteur
+- 16
+- 17
+- CT Master
+- 18
+- 19
+- 20
+- 21
+- 22
+- 23
+- Assurance
+- 24
+- 25
+- 26
+- 27
+- 28
+- 29
+- 30
+- Vidange Jumpy
+- 31
+- 1 janv.
+- 2
+- 3
+- 4
+- 5
+- 6
+- Visite Sara
+- 7
+- 8
+- Pneus Transit
+- 9
+- 10
+- Contrôle technique
+- Renault Master
+- F
+- GE-482-KL
+- Karim B.
+- Dépassé depuis 2 jours
+- Prévu le jeudi 17 décembre. Le véhicule ne doit plus circuler sans contrôle valide.
+- Prendre rendez-vous
+- Marquer comme fait
+- Reporter
+- Rappels envoyés
+- 30 jours avant
+- 17 nov.
+- 15 jours avant
+- 2 déc.
+- 3 jours avant
+- 14 déc.
+- Relance chaque lundi
+- jusqu'au contrôle
+- Historique
+- Dernier contrôle · favorable
+- 17 déc. 2024
+- Centre
+- Autosur Pantin
+- PDF
+- PV contrôle 2024
+- ＋ Joindre le nouveau PV
+- 2
+- 3
+
+## 5. Coûts
+
+Capture : `docs/maquettes/ecrans/ordinateur-gestionnaire-couts.png` (1440×900).
+
+### Disposition
+Fenêtre `.vw.ew5` : grille **180px | flexible | 400px**. Col. 1 : période / catégories (pourcentages) / factures. Col. 2 `.cmid` : titre « Coût réel · 2026 », contrôle segmenté, boutons « Exporter » et « + Dépense », 4 KPI `.ck`, graphique empilé 12 mois `.chart` (hauteur barres 150px, couleurs carburant `#1D1D1F`, assurance `#AEAEB2`, entretien `#5E5CE6`, réparations `#E5202E`, mois courant en gras, autres à 85 % d'opacité), classement `.rank` « Coût au km par véhicule » (nom 170px | barre 8px | valeur 60px ; barre rouge `#E5202E` pour le plus cher, noire sinon). Col. 3 `.inv` : « Factures à vérifier » avec pastille orange, liste `.ivl`, reçu `.rcpt` 140px incliné −2°, champs lus `.fr`, boutons « Valider la dépense » / « Corriger » / « Refuser ».
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:12
+- Période
+- Ce mois
+- 3 derniers mois
+- Année 2026
+- Catégories
+- Carburant
+- 62 %
+- Assurance
+- 15 %
+- Entretien
+- 14 %
+- Réparations
+- 9 %
+- Factures
+- À vérifier
+- 3
+- Toutes les factures
+- 412
+- Coût réel · 2026
+- Par véhicule
+- Par conducteur
+- Exporter
+- ＋ Dépense
+- Total de l'année
+- 48 916 €
+- Coût moyen
+- 0,23 €/km
+- Kilomètres
+- 214 600 km
+- Le plus cher
+- Master · 0,41 €/km
+- Par mois
+- Carburant
+- Assurance
+- Entretien
+- Réparations
+- janv.
+- févr.
+- mars
+- avr.
+- mai
+- juin
+- juil.
+- août
+- sept.
+- oct.
+- nov.
+- déc.
+- Novembre : embrayage du Master (520 €) et pare-brise du Transit (430 €).
+- Coût au km par véhicule
+- moyenne flotte 0,23 €
+- Renault Master
+- GE-482-KL
+- 0,41 €
+- Iveco Daily
+- EZ-668-MN
+- 0,29 €
+- Ford Transit
+- EK-115-QP
+- 0,26 €
+- Toyota Proace
+- GC-221-LV
+- 0,22 €
+- Citroën Jumpy
+- HB-730-TZ
+- 0,21 €
+- Peugeot Partner
+- FT-219-RB
+- 0,18 €
+- Factures à vérifier
+- 3
+- Total Énergies
+- Karim B. · il y a 4 min
+- 68,40 €
+- Norauto
+- Sara M. · hier
+- 214,90 €
+- Intermarché carburant
+- Inès D. · hier
+- 54,12 €
+- TOTAL ÉNERGIES
+- Relais Pantin
+- 18/12/2026 17:41
+- GAZOLE 37,58 L
+- 1,820 €/L
+- TOTAL 68,40 €
+- TVA 20 % 11,40 €
+- CB **** 4512
+- Lue automatiquement · à vérifier
+- Fournisseur
+- Total Énergies, Pantin
+- Date
+- 18 décembre 2026
+- Catégorie
+- Carburant · 37,58 L
+- Montant TTC
+- 68,40 €
+- (TVA 11,40 €)
+- Véhicule
+- Renault Master · GE-482-KL
+- Valider la dépense
+- Corriger
+- Refuser
+- La photo est gardée comme justificatif avec la dépense.
+- 2
+- 3
+
+## 6. Sinistres et amendes
+
+Capture : `docs/maquettes/ecrans/ordinateur-gestionnaire-sinistres.png` (1440×900).
+
+### Disposition
+Fenêtre `.vw` 3 colonnes (200 | 360 | flexible). Col. 3 `.sd` : avis d'amende `.avis` (200px, incliné −1.5°, filet haut 6px bleu `#1F4BB8`), conducteur retrouvé `.who2`, délai de désignation 45 jours `.dl45` (fond `#FFF6E5`, barre `.dl45b` orange `#F5A623`), bouton « Désigner … » en un clic.
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:12
+- Amendes
+- À désigner
+- 2
+- Désignées
+- 5
+- Payées
+- 9
+- Contestées
+- 1
+- Sinistres
+- En cours
+- 1
+- Clos
+- 3
+- Cette année
+- Amendes
+- 17 · 1 245 €
+- Sinistres
+- 4 · 2 180 €
+- Amendes à désigner
+- ＋ Ajouter
+- Plaque, conducteur, n° d'avis…
+- Excès de vitesse · 135 €
+- Renault Master · 12 déc.
+- À désigner
+- Stationnement · 35 €
+- Peugeot Partner · 9 déc.
+- À désigner
+- Accrochage parking
+- Ford Transit · Sara M. · 3 nov.
+- Chez l'assureur
+- Feu rouge · 135 €
+- Citroën Jumpy · Julien P.
+- Désignée
+- Stationnement · 35 €
+- Renault Clio · Léa T.
+- Payée
+- Bris de glace
+- Ford Transit · 21 oct.
+- Clos · 430 €
+- Contester
+- Payer
+- AVIS DE CONTRAVENTION
+- N° 2026 1234 5678
+- Le 12/12/2026 à 08:47
+- A86 · Nanterre, sens ext.
+- Vitesse 87 km/h · limite 70
+- Véhicule GE-482-KL
+- Amende forfaitaire 135 €
+- Avis lu automatiquement
+- Excès de vitesse inférieur à 20 km/h
+- F
+- GE-482-KL
+- Renault Master · 12 déc. à 08:47
+- Montant
+- 135 €
+- Minoré si payé vite
+- 90 €
+- Points
+- 1
+- KB
+- Karim B. conduisait ce véhicule
+- Affecté au Renault Master le 12 décembre de 7 h à 17 h, d'après le planning et sa saisie de kilométrage.
+- À désigner avant le 26 janvier
+- L'entreprise doit désigner le conducteur dans les 45 jours, sinon une amende pour non-désignation s'ajoute.
+- Désigner Karim B.
+- Choisir un autre conducteur
+- Karim reçoit une notification et l'amende apparaît sur sa fiche conducteur.
+- 2
+- 3
+
+## 7. Réglages
+
+Capture : `docs/maquettes/ecrans/ordinateur-gestionnaire-reglages.png` (1440×900).
+
+### Disposition
+Fenêtre `.stw` x 230, y 56, 980×720, grille **250px | flexible**, style Réglages Système macOS. Col. 1 `.sts` : compte `.acc` (avatar 40px), liste `.sti` avec pastilles d'icônes colorées `.sic` 22px ; item actif fond bleu `#0A84FF` texte blanc. Col. 2 `.stc` : titre de section `.sth` 56px, groupes `.grp2` (blanc, rayon 12) de lignes `.gr`, interrupteurs `.tgl` 38×22, puces `.chps`, sélecteur `.sel`, lien bleu `.lnk`.
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:12
+- Rechercher
+- TM
+- Transports Martin
+- Hamdi · gestionnaire
+- Entreprise
+- Utilisateurs
+- Rappels et notifications
+- Types d'échéances
+- Catégories de dépenses
+- Lecture des factures
+- Application conducteur
+- Abonnement
+- Sécurité
+- ‹
+- Rappels et notifications
+- Rappels par e-mail
+- Prévenir avant chaque échéance (contrôle technique, assurance, entretien, permis…)
+- Quand prévenir
+- 30 jours avant
+- 15 jours avant
+- 3 jours avant
+- ＋
+- Heure d'envoi
+- 7:30 ⌄
+- Relancer chaque lundi
+- Tant qu'une échéance dépassée n'est pas régularisée
+- Qui reçoit les rappels
+- Les gestionnaires
+- Hamdi, Claire
+- Le conducteur concerné
+- Pour son permis, sa visite médicale et le véhicule qui lui est affecté
+- Une adresse en plus
+- Par exemple le comptable ou le garage partenaire
+- Ajouter
+- Résumé et notifications
+- Résumé de la semaine
+- Chaque lundi à 8:00 : échéances, coûts, factures à vérifier
+- Facture envoyée par un conducteur
+- Anomalie signalée
+- Kilométrage non saisi depuis 3 jours
+- 2
+- 3
+
+## 8. Accueil conducteur (ordinateur)
+
+Capture : `docs/maquettes/ecrans/ordinateur-conducteur-accueil.png` (1440×900).
+
+### Disposition
+Dock réduit à 4 espaces. Fenêtre principale `.cw` x 70, y 70, 760×610 : « Bonjour … » 32px, carte véhicule `.myv` (150px | flexible | pastille), 4 gros boutons `.qc` en grille 2×2 (icône 48px couleur, titre 15px, sous-titre 12.5px), zone de dépôt `.drop` bord pointillé. À droite : « À faire » `.cw2` x 860, y 70, 380×250 ; chiffres du mois `.cw3` x 860, y 340, 380×140 ; notification gestionnaire `.cnf` x 1268, y 70, 160px.
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Mon véhicule
+- Saisir
+- Aide
+- Sara Martin
+- Sam. 19 déc. 13:12
+- Prime Fleet
+- Mon historique
+- Bonjour Sara
+- Samedi 19 décembre. Votre dernière saisie date d'hier soir.
+- Ford Transit
+- F
+- EK-115-QP
+- 64 905 km · dernière saisie hier à 18:42
+- Véhicule en règle
+- Saisir le kilométrage
+- Compteur de ce soir
+- Ajouter un plein
+- Litres et montant
+- Envoyer une facture
+- Photo ou fichier PDF
+- Signaler une anomalie
+- Avec des photos
+- Glissez une facture ici : elle sera lue automatiquement et envoyée à votre gestionnaire.
+- À faire
+- Visite médicale du permis C
+- Avant le 6 janvier · un rappel vous a été envoyé
+- Montage des pneus hiver
+- Mardi 22 déc. à 9 h · Norauto Bobigny
+- Rétroviseur fissuré signalé
+- Pris en charge par Claire le 13 déc.
+- Ce mois
+- Kilomètres
+- 1 840 km
+- Pleins
+- 6
+- Factures envoyées
+- 4
+- Claire · gestionnaire · il y a 20 min
+- RDV pneus confirmé
+- Mardi 9 h chez Norauto, laissez les clés à l'accueil.
+- 1
+
+## 9. Envoyer une facture (conducteur, ordinateur)
+
+Capture : `docs/maquettes/ecrans/ordinateur-conducteur-facture.png` (1440×900).
+
+### Disposition
+Même fond que l'accueil conducteur atténué (`.cw.dim` : voile `rgba(240,240,245,.55)`) + **feuille** `.sheet` x 100, y 116, 700px de large, coins bas 16px, fond `rgba(252,252,254,.96)`. Corps en grille **180px | flexible** : reçu `.rcpt.big` (170px) + « Changer la photo », puis formulaire `.shf` (fournisseur, date, catégorie en contrôle segmenté `.segs`, montant, compteur avec focus bleu `.inp.focus`). Pied `.shf2` : boutons. Dessous : « Mes factures » avec statuts.
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Mon véhicule
+- Saisir
+- Aide
+- Sara Martin
+- Sam. 19 déc. 13:12
+- Prime Fleet
+- Mon historique
+- Bonjour Sara
+- Samedi 19 décembre. Votre dernière saisie date d'hier soir.
+- Ford Transit
+- F
+- EK-115-QP
+- 64 905 km · dernière saisie hier à 18:42
+- Véhicule en règle
+- Saisir le kilométrage
+- Compteur de ce soir
+- Ajouter un plein
+- Litres et montant
+- Envoyer une facture
+- Photo ou fichier PDF
+- Signaler une anomalie
+- Avec des photos
+- Glissez une facture ici : elle sera lue automatiquement et envoyée à votre gestionnaire.
+- Envoyer une facture
+- Lue automatiquement · vérifiez avant d'envoyer
+- TOTAL ÉNERGIES
+- Relais Bobigny
+- 19/12/2026 07:58
+- GAZOLE 52,30 L
+- 1,815 €/L
+- TOTAL 94,92 €
+- TVA 20 % 15,82 €
+- CB **** 2207
+- Changer de photo
+- Type de dépense
+- Carburant
+- Entretien
+- Pièces
+- Péage
+- Autre
+- Fournisseur
+- Total Énergies, Bobigny
+- Date
+- 19/12/2026
+- Litres
+- 52,30 L
+- Montant TTC
+- 94,92 €
+- Véhicule
+- Ford Transit · EK-115-QP ⌄
+- Compteur au moment du plein
+- 65 012
+- km
+- Dernière saisie : 64 905 km
+- Commentaire (facultatif)
+- Par exemple : plein avant la tournée de Meaux
+- La photo est envoyée à Claire avec la dépense.
+- Annuler
+- Envoyer la facture
+- Mes factures
+- Total Énergies · 68,40 €
+- 18 déc. · validée par Claire
+- Norauto · 214,90 €
+- 17 déc. · validée par Claire
+- Lavage Eurowash · 18 €
+- 15 déc. · en attente de vérification
+- 1
+
+# Mobile (iPhone 410×864, écran utile 390×844)
+
+Structure commune : voir DESIGN.md §6. La phrase en italique sous chaque titre est la **légende de présentation** (intention de l'écran, non affichée dans l'app).
+
+## M1. Accueil gestionnaire (mobile)
+
+Capture : `docs/maquettes/ecrans/mobile-gestionnaire-accueil.png`.
+
+Disposition : titre large `.mh` (34px/700) + avatar rond 38px, carte de tête en verre `.mhero` (rayon 24), 3 KPI `.mk3`, groupe « urgent » `.mgrp` avec boutons `.mbtn`, carte coût du mois `.mcard` + barre empilée `.mbar`, activité des conducteurs, dock verre `.mdock`.
+
+### Textes dans l'ordre
+- 13:12
+- Aujourd'hui
+- Samedi 19 décembre · Transports Martin
+- H
+- 2 échéances
+- à traiter cette semaine
+- 12 véhicules et 9 conducteurs suivis. Tout le reste est à jour.
+- En retard
+- 1
+- Sous 30 jours
+- 5
+- Factures à vérifier
+- 3
+- Urgent
+- Contrôle technique
+- Renault Master · dépassé de 2 j
+- Prendre RDV
+- Assurance
+- Peugeot Partner · dans 4 jours
+- Renouveler
+- Ce mois
+- 4 236 €
+- 0,23 €/km · 12 véhicules
+- Carburant
+- Assurance
+- Entretien
+- Réparations
+- Activité des conducteurs
+- Karim B. a envoyé une facture
+- Total Énergies · 68,40 € · lue automatiquement
+- Anomalie signalée
+- Jumpy · voyant pression pneus
+- 2
+- 3
+
+## M2. Gestionnaire — Véhicules
+
+Capture : `docs/maquettes/ecrans/mobile-gestionnaire-vehicules.png`. Intention : *La flotte en une liste, ce qui demande une action en couleur.*
+
+### Textes dans l'ordre
+- 13:12
+- Véhicules
+- 12 véhicules
+- Plaque, modèle, conducteur
+- Tous 12
+- À traiter 2
+- À l'atelier 1
+- Renault Master
+- GE-482-KL · Karim B.
+- CT dépassé
+- Peugeot Partner
+- FT-219-RB · Inès D.
+- Assurance 4 j
+- Citroën Jumpy
+- HB-730-TZ · Julien P.
+- Vidange bientôt
+- Ford Transit
+- EK-115-QP · Sara M.
+- Pneus 27 j
+- Renault Trafic
+- GN-904-AC · Yanis K.
+- À jour
+- Renault Clio
+- FV-377-HD · Léa T.
+- À jour
+- Peugeot 208
+- GB-512-SR · Nora B.
+- À jour
+- 2
+- 3
+
+## M3. Gestionnaire — Fiche véhicule
+
+Capture : `docs/maquettes/ecrans/mobile-gestionnaire-fiche-vehicule.png`. Intention : *Alerte et action en tête, deux chiffres, les prochaines échéances.*
+
+### Textes dans l'ordre
+- 13:12
+- Véhicules
+- Renault Master L2H2
+- F
+- GE-482-KL
+- Diesel · 2021
+- Contrôle technique dépassé
+- depuis 2 jours
+- Prendre RDV
+- Kilométrage
+- 86 420 km
+- Coût au km
+- 0,41 €
+- Prochaines échéances
+- Vidange
+- à 90 000 km
+- Assurance
+- 31 mars
+- Révision
+- juin
+- Conducteur
+- KB
+- Karim B.
+- Permis B et C valides
+- 2
+- 3
+
+## M4. Gestionnaire — Conducteurs
+
+Capture : `docs/maquettes/ecrans/mobile-gestionnaire-conducteurs.png`. Intention : *L'équipe, avec le véhicule de chacun et ce qui demande une action.*
+
+### Textes dans l'ordre
+- 13:12
+- Conducteurs
+- 9 conducteurs
+- Nom, véhicule, permis
+- Tous 9
+- À surveiller 3
+- En congé 1
+- SM
+- Sara M.
+- Ford Transit · B, C
+- Visite 18 j
+- KB
+- Karim B.
+- Renault Master · B, C
+- Amende
+- ID
+- Inès D.
+- Peugeot Partner · B
+- À jour
+- JP
+- Julien P.
+- Citroën Jumpy · B
+- À jour
+- YK
+- Yanis K.
+- Renault Trafic · B
+- À jour
+- LT
+- Léa T.
+- Renault Clio · B
+- Permis mars
+- MA
+- Marc A.
+- Toyota Proace · B
+- En congé
+- 2
+- 3
+
+## M5. Gestionnaire — Fiche conducteur
+
+Capture : `docs/maquettes/ecrans/mobile-gestionnaire-fiche-conducteur.png`. Intention : *Les gestes courants en haut (appeler, écrire), permis et activité dessous.*
+
+### Textes dans l'ordre
+- 13:12
+- Conducteurs
+- SM
+- Sara Martin
+- Ford Transit · active depuis 2022
+- Appeler
+- Message
+- Véhicule
+- Visite médicale du permis C
+- dans 18 jours · rappel envoyé
+- Km ce mois
+- 1 840 km
+- Carburant
+- 412 €
+- Permis et qualifications
+- Permis B
+- 2033
+- Permis C · visite
+- 6 janv.
+- FCO
+- mai 2028
+- Dernière activité
+- Kilométrage saisi
+- hier 18:42
+- Plein · facture lue
+- hier
+- 2
+- 3
+
+## M6. Gestionnaire — Échéances
+
+Capture : `docs/maquettes/ecrans/mobile-gestionnaire-echeances.png`. Intention : *Bande de la semaine puis liste groupée par urgence.*
+
+### Textes dans l'ordre
+- 13:12
+- Échéances
+- Décembre 2026
+- Liste
+- Semaine
+- Mois
+- Lun
+- 14
+- Mar
+- 15
+- Mer
+- 16
+- Jeu
+- 17
+- Ven
+- 18
+- Sam
+- 19
+- Dim
+- 20
+- En retard
+- Contrôle technique
+- Renault Master · Karim B.
+- +2 j
+- Cette semaine
+- Assurance
+- Peugeot Partner
+- 23 déc.
+- Ce mois-ci et janvier
+- Vidange (estimée)
+- Citroën Jumpy
+- ~30 déc.
+- Visite médicale
+- Sara M. · permis C
+- 6 janv.
+- Pneus hiver
+- Ford Transit
+- 8 janv.
+- 2
+- 3
+
+## M7. Gestionnaire — Coûts
+
+Capture : `docs/maquettes/ecrans/mobile-gestionnaire-couts.png`. Intention : *Total, tendance, factures à vérifier, coût au km par véhicule.*
+
+### Textes dans l'ordre
+- 13:12
+- Coûts
+- Décembre 2026
+- Mois
+- Année
+- 4 236 €
+- 0,23 €/km
+- juil.
+- août
+- sept.
+- oct.
+- nov.
+- déc.
+- 3 factures à vérifier
+- lues automatiquement
+- Coût au km par véhicule
+- Master
+- 0,41 €
+- Iveco
+- 0,29 €
+- Transit
+- 0,26 €
+- Jumpy
+- 0,21 €
+- Partner
+- 0,18 €
+- 2
+- 3
+
+## M8. Gestionnaire — Facture à vérifier
+
+Capture : `docs/maquettes/ecrans/mobile-gestionnaire-facture-a-verifier.png`. Intention : *Photo, champs lus, un bouton pour valider.*
+
+### Textes dans l'ordre
+- 13:12
+- Coûts
+- Facture de Karim B.
+- Total Énergies · il y a 4 min
+- TOTAL ÉNERGIES
+- Relais Bobigny
+- 19/12/2026 07:58
+- GAZOLE 52,30 L
+- 1,815 €/L
+- TOTAL 94,92 €
+- TVA 20 % 15,82 €
+- CB **** 2207
+- Lue automatiquement · à vérifier
+- Fournisseur
+- Total Énergies
+- Date
+- 19 déc. 2026
+- Catégorie
+- Carburant · 52,3 L
+- Montant TTC
+- 94,92 €
+- Véhicule
+- Renault Master
+- Valider la dépense
+- Corriger
+- 2
+- 3
+
+## M9. Gestionnaire — Amende
+
+Capture : `docs/maquettes/ecrans/mobile-gestionnaire-amende.png`. Intention : *Le conducteur est retrouvé tout seul, il reste à confirmer.*
+
+### Textes dans l'ordre
+- 13:12
+- Amendes et sinistres
+- Excès de vitesse
+- Avis du 12 déc. · 135 €
+- Montant
+- 135 €
+- Minoré
+- 90 €
+- Points
+- 1
+- KB
+- Karim B. conduisait
+- Renault Master, le 12 déc. à 08:47
+- À désigner avant le 26 janvier
+- 45 jours pour désigner le conducteur.
+- Dossier
+- Lieu
+- A86 · Nanterre
+- Vitesse
+- 87 km/h · limite 70
+- Avis
+- N° 2026 1234 5678
+- Désigner Karim B.
+- 2
+- 3
+
+## M10. Gestionnaire — Réglages
+
+Capture : `docs/maquettes/ecrans/mobile-gestionnaire-reglages.png`. Intention : *Comme les Réglages de l'iPhone : une liste, puis un écran par réglage.*
+
+### Textes dans l'ordre
+- 13:12
+- Réglages
+- TM
+- Transports Martin
+- Hamdi · gestionnaire
+- Entreprise
+- Utilisateurs
+- Rappels et notifications
+- Types d'échéances
+- Catégories de dépenses
+- Lecture des factures
+- Abonnement
+- Sécurité
+- 2
+- 3
+
+## M11. Conducteur — Accueil conducteur
+
+Capture : `docs/maquettes/ecrans/mobile-conducteur-accueil.png`. Intention : *Son véhicule et quatre gros boutons : tout se fait en deux appuis.*
+
+### Textes dans l'ordre
+- 13:12
+- Bonjour Sara
+- Samedi 19 décembre
+- Ford Transit
+- F
+- EK-115-QP
+- 64 905 km · saisi hier à 18:42
+- Kilométrage
+- Ce soir
+- Plein
+- Litres et montant
+- Facture
+- Photo ou PDF
+- Anomalie
+- Avec photos
+- À faire
+- Visite médicale du permis C
+- Avant le 6 janvier
+- Pneus hiver
+- Mardi 22 déc. à 9 h · Norauto
+- 1
+
+## M12. Conducteur — Saisir le kilométrage
+
+Capture : `docs/maquettes/ecrans/mobile-conducteur-kilometrage.png`. Intention : *Un gros chiffre, un clavier numérique, la différence avec hier.*
+
+### Textes dans l'ordre
+- 13:12
+- Bonjour Sara
+- Samedi 19 décembre
+- Ford Transit
+- Annuler
+- Kilométrage
+- 65 012
+- km
+- +107 km depuis hier
+- Dernière saisie : 64 905 km, hier à 18:42
+- Enregistrer
+- 1
+- 2
+- 3
+- 4
+- 5
+- 6
+- 7
+- 8
+- 9
+- 0
+- ⌫
+
+## M13. Conducteur — Ajouter un plein
+
+Capture : `docs/maquettes/ecrans/mobile-conducteur-plein.png`. Intention : *Quatre champs, la facture en option.*
+
+### Textes dans l'ordre
+- 13:12
+- Annuler
+- Plein
+- Gazole
+- Essence
+- Électrique
+- Litres
+- 52,30 L
+- Montant TTC
+- 94,92 €
+- Compteur
+- 65 012 km
+- Station
+- Total Énergies
+- Ajouter la facture en photo
+- Enregistrer le plein
+- Consommation calculée : 9,1 L/100 km
+
+## M14. Conducteur — Photographier une facture
+
+Capture : `docs/maquettes/ecrans/mobile-conducteur-photo-facture.png`. Intention : *Le cadre se cale sur la facture, un seul appui.*
+
+### Textes dans l'ordre
+- 13:12
+- Annuler
+- Facture
+- TOTAL ÉNERGIES
+- Relais Bobigny
+- 19/12/2026 07:58
+- GAZOLE 52,30 L
+- 1,815 €/L
+- TOTAL 94,92 €
+- TVA 20 % 15,82 €
+- CB **** 2207
+- Posez la facture à plat, bien éclairée
+- ⚡
+
+## M15. Conducteur — Facture lue
+
+Capture : `docs/maquettes/ecrans/mobile-conducteur-facture-lue.png`. Intention : *Tout est pré-rempli, seul le compteur est à vérifier.*
+
+### Textes dans l'ordre
+- 13:12
+- Annuler
+- Envoyer la facture
+- TOTAL ÉNERGIES
+- Relais Bobigny
+- 19/12/2026 07:58
+- GAZOLE 52,30 L
+- 1,815 €/L
+- TOTAL 94,92 €
+- TVA 20 % 15,82 €
+- CB **** 2207
+- Lue automatiquement
+- 94,92 €
+- Total Énergies · 19 déc.
+- Carburant
+- Entretien
+- Autre
+- Véhicule
+- Ford Transit
+- Litres
+- 52,30 L
+- Compteur
+- 65 012 km
+- Envoyer la facture
+- Votre gestionnaire la vérifie, la photo est conservée.
+
+## M16. Conducteur — Signaler une anomalie
+
+Capture : `docs/maquettes/ecrans/mobile-conducteur-anomalie.png`. Intention : *Catégorie, une phrase, des photos, la gravité.*
+
+### Textes dans l'ordre
+- 13:12
+- Annuler
+- Signaler une anomalie
+- Voyant
+- Carrosserie
+- Pneus
+- Mécanique
+- Autre
+- Voyant pression des pneus allumé depuis ce matin.
+- Pouvez-vous rouler ?
+- Oui
+- À voir vite
+- Non
+- Véhicule
+- Ford Transit
+- Compteur
+- 65 012 km
+- Envoyer à mon gestionnaire
+- Claire, votre gestionnaire, est prévenue tout de suite.
+
+## M17. Conducteur — Mon véhicule et mes documents
+
+Capture : `docs/maquettes/ecrans/mobile-conducteur-mon-vehicule.png`. Intention : *Tout ce qu'il faut avoir sur soi lors d'un contrôle.*
+
+### Textes dans l'ordre
+- 13:12
+- Mon véhicule
+- Ford Transit · EK-115-QP
+- Visite médicale
+- avant le 6 janvier
+- Documents du véhicule
+- Carte grise
+- Disponible hors ligne
+- Attestation d'assurance
+- Valable jusqu'au 31 mars
+- Contrôle technique
+- Valable jusqu'en juin 2027
+- Mes documents
+- Permis de conduire
+- B, C
+- Carte conducteur
+- Valable jusqu'en sept. 2027
+- 1

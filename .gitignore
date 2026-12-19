@@ -1,0 +1,21 @@
+# Secrets et configuration locale
+config/config.php
+.env*
+
+# Données générées et fichiers utilisateurs
+storage/logs/*
+storage/cache/*
+storage/uploads/*
+!storage/logs/.gitkeep
+!storage/cache/.gitkeep
+!storage/uploads/.gitkeep
+
+# Dépendances et artefacts éventuels
+node_modules/
+vendor/
+*.log
+*.zip
+
+# Fichiers système
+.DS_Store
+Thumbs.db
