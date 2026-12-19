@@ -102,6 +102,25 @@ function testClearRateLimits(): void
     }
 }
 
+/** Supprime les dossiers storage/uploads/<entreprise_id> liés aux entreprises présentes en base de test. */
+function testCleanupTestUploads(PDO $pdo): void
+{
+    $dbName = (string) $pdo->query('SELECT DATABASE()')->fetchColumn();
+    testAssertTestDatabase($dbName);
+
+    $uploadsRoot = testProjectRoot() . '/storage/uploads';
+    if (!is_dir($uploadsRoot)) {
+        return;
+    }
+
+    $ids = $pdo->query('SELECT id FROM entreprises')->fetchAll(PDO::FETCH_COLUMN);
+    foreach ($ids as $id) {
+        if (is_string($id) && preg_match('/^[0-9a-f-]{36}$/i', $id) === 1) {
+            testRemoveDir($uploadsRoot . DIRECTORY_SEPARATOR . $id);
+        }
+    }
+}
+
 /** Réinitialise l'état de test (`tentatives_connexion`, `sessions`, rate-limit, et optionnellement toutes les tables). */
 function testResetState(PDO $pdo, bool $resetAll = false): void
 {
@@ -111,6 +130,11 @@ function testResetState(PDO $pdo, bool $resetAll = false): void
     $pdo->exec('DELETE FROM tentatives_connexion');
     $pdo->exec('DELETE FROM sessions');
     if ($resetAll) {
+        testCleanupTestUploads($pdo);
+        $pdo->exec('DELETE FROM documents');
+        $pdo->exec('DELETE FROM qualifications');
+        $pdo->exec('DELETE FROM affectations');
+        $pdo->exec('DELETE FROM vehicules');
         $pdo->exec('DELETE FROM journal_audit');
         $pdo->exec('DELETE FROM utilisateurs');
         $pdo->exec('DELETE FROM entreprises');
@@ -322,6 +346,80 @@ function testHttpParallel(string $baseUrl, array $requests): array
 function testApi(string $baseUrl, string $action, ?array $payload = null, array $opts = []): array
 {
     return testHttp($baseUrl, '/api/index.php?action=' . rawurlencode($action), $payload, $opts);
+}
+
+/**
+ * Effectue un appel GET API avec paramètres query encodés.
+ *
+ * @param array<string, string|int|null> $query
+ * @param array<string, mixed> $opts
+ */
+function testApiGet(string $baseUrl, string $action, array $query = [], array $opts = []): array
+{
+    $params = array_merge(['action' => $action], array_filter($query, static fn ($v) => $v !== null && $v !== ''));
+    $opts['method'] = 'GET';
+    return testHttp($baseUrl, '/api/index.php?' . http_build_query($params), null, $opts);
+}
+
+/**
+ * Effectue un envoi multipart/form-data réel via cURL (CURLFile).
+ *
+ * @param array<string, string> $fields
+ * @param array<string, array{path: string, mime?: string, name?: string}> $files
+ * @param array{cookie?: string|null, csrf?: string|null, origin?: string|null, requested_with?: string|null, method?: string} $opts
+ */
+function testHttpMultipart(string $baseUrl, string $action, array $fields = [], array $files = [], array $opts = []): array
+{
+    $method = strtoupper((string) ($opts['method'] ?? 'POST'));
+    $headers = [];
+
+    $requestedWith = array_key_exists('requested_with', $opts) ? $opts['requested_with'] : 'PrimeFleet';
+    if ($requestedWith !== null) {
+        $headers[] = 'X-Requested-With: ' . $requestedWith;
+    }
+
+    $origin = array_key_exists('origin', $opts) ? $opts['origin'] : rtrim($baseUrl, '/');
+    if ($origin !== null) {
+        $headers[] = 'Origin: ' . $origin;
+    }
+
+    if (!empty($opts['csrf'])) {
+        $headers[] = 'X-CSRF-Token: ' . $opts['csrf'];
+    }
+
+    $postFields = $fields;
+    foreach ($files as $fieldName => $spec) {
+        $postFields[$fieldName] = new CURLFile(
+            $spec['path'],
+            $spec['mime'] ?? 'application/octet-stream',
+            $spec['name'] ?? basename($spec['path'])
+        );
+    }
+
+    $ch = curl_init(rtrim($baseUrl, '/') . '/api/index.php?action=' . rawurlencode($action));
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_HEADER, true);
+    curl_setopt($ch, CURLOPT_CUSTOMREQUEST, $method);
+    curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
+    curl_setopt($ch, CURLOPT_TIMEOUT, 30);
+    if (!empty($opts['cookie'])) {
+        curl_setopt($ch, CURLOPT_COOKIE, 'pf_session=' . $opts['cookie']);
+    }
+    curl_setopt($ch, CURLOPT_POSTFIELDS, $postFields);
+
+    $start = hrtime(true);
+    $raw = curl_exec($ch);
+    $elapsedMs = (hrtime(true) - $start) / 1_000_000;
+    if ($raw === false) {
+        $err = curl_error($ch);
+        curl_close($ch);
+        throw new RuntimeException('Erreur cURL multipart : ' . $err);
+    }
+    $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $headerSize = (int) curl_getinfo($ch, CURLINFO_HEADER_SIZE);
+    curl_close($ch);
+
+    return testParseHttpResponse($raw, $headerSize, $status, $elapsedMs);
 }
 
 /** @return array{response: array, cookie: string|null, csrf: string|null, user: array|null, entreprise: array|null} */

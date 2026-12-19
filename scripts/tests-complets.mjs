@@ -92,7 +92,12 @@ async function main() {
   }
 
   if (suitesJs.length > 0) {
-    const serveur = spawn('php', ['-S', `127.0.0.1:${JS_PORT}`, '-t', 'public'], {
+    const serveur = spawn('php', [
+      '-d', 'upload_max_filesize=12M',
+      '-d', 'post_max_size=14M',
+      '-S', `127.0.0.1:${JS_PORT}`,
+      '-t', 'public',
+    ], {
       cwd: RACINE,
       env: { ...process.env, PRIME_FLEET_CONFIG: CONFIG_TEST },
       stdio: 'ignore',
