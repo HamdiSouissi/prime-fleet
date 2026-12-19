@@ -133,4 +133,144 @@ final class Validator
 
         return $value;
     }
+
+    /** Plaque d'immatriculation normalisée (majuscules, lettres/chiffres/tirets, 2 à 15 car.). */
+    public static function plaque(mixed $value): string
+    {
+        if (!is_string($value)) {
+            throw new InvalidArgumentException('La plaque d’immatriculation est invalide.');
+        }
+        $normalized = strtoupper(trim($value));
+        $normalized = preg_replace('/\s+/', '-', $normalized) ?? $normalized;
+        if (strlen($normalized) < 2 || strlen($normalized) > 15 || preg_match('/^[A-Z0-9-]+$/', $normalized) !== 1) {
+            throw new InvalidArgumentException('La plaque doit contenir entre 2 et 15 caractères (lettres, chiffres et tirets).');
+        }
+
+        return $normalized;
+    }
+
+    /** Code pays ISO 3166-1 alpha-2 en majuscules. */
+    public static function paysCode(mixed $value, string $default = 'FR'): string
+    {
+        if ($value === null || $value === '') {
+            return $default;
+        }
+        if (!is_string($value)) {
+            throw new InvalidArgumentException('Le pays de la plaque est invalide.');
+        }
+        $code = strtoupper(trim($value));
+        if (preg_match('/^[A-Z]{2}$/', $code) !== 1) {
+            throw new InvalidArgumentException('Le code pays doit comporter 2 lettres.');
+        }
+
+        return $code;
+    }
+
+    /**
+     * Valide une valeur appartenant à une énumération fermée.
+     *
+     * @param list<string> $allowed
+     */
+    public static function enum(mixed $value, array $allowed, string $field): string
+    {
+        if (!is_string($value) || !in_array($value, $allowed, true)) {
+            throw new InvalidArgumentException(sprintf('%s est invalide.', $field));
+        }
+
+        return $value;
+    }
+
+    /** Année facultative plausible (1950 à année courante + 1). */
+    public static function optionalYear(mixed $value, string $field = 'L’année'): ?int
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+        if (is_int($value)) {
+            $year = $value;
+        } elseif (is_string($value) && ctype_digit(trim($value))) {
+            $year = (int) trim($value);
+        } else {
+            throw new InvalidArgumentException(sprintf('%s est invalide.', $field));
+        }
+
+        $max = (int) date('Y') + 1;
+        if ($year < 1950 || $year > $max) {
+            throw new InvalidArgumentException(sprintf('%s doit être comprise entre 1950 et %d.', $field, $max));
+        }
+
+        return $year;
+    }
+
+    /** Entier positif facultatif borné. */
+    public static function optionalPositiveInt(mixed $value, string $field, int $max = 10000): ?int
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+        if (is_int($value)) {
+            $int = $value;
+        } elseif (is_string($value) && ctype_digit(trim($value))) {
+            $int = (int) trim($value);
+        } else {
+            throw new InvalidArgumentException(sprintf('%s est invalide.', $field));
+        }
+
+        if ($int < 1 || $int > $max) {
+            throw new InvalidArgumentException(sprintf('%s doit être compris entre 1 et %d.', $field, $max));
+        }
+
+        return $int;
+    }
+
+    /** Entier positif ou nul borné. */
+    public static function nonNegativeInt(mixed $value, string $field, int $max = 9999999): int
+    {
+        if (is_int($value)) {
+            $int = $value;
+        } elseif (is_string($value) && ctype_digit(trim($value))) {
+            $int = (int) trim($value);
+        } else {
+            throw new InvalidArgumentException(sprintf('%s doit être un nombre entier positif.', $field));
+        }
+
+        if ($int < 0 || $int > $max) {
+            throw new InvalidArgumentException(sprintf('%s doit être compris entre 0 et %d.', $field, $max));
+        }
+
+        return $int;
+    }
+
+    /** Date obligatoire au format YYYY-MM-DD vérifiée par checkdate. */
+    public static function date(mixed $value, string $field = 'La date'): string
+    {
+        if (!is_string($value)) {
+            throw new InvalidArgumentException(sprintf('%s est invalide.', $field));
+        }
+        $trimmed = trim($value);
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $trimmed, $m) !== 1) {
+            throw new InvalidArgumentException(sprintf('%s doit être au format AAAA-MM-JJ.', $field));
+        }
+        if (!checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
+            throw new InvalidArgumentException(sprintf('%s n’existe pas dans le calendrier.', $field));
+        }
+
+        return $trimmed;
+    }
+
+    /** Date facultative au format YYYY-MM-DD (null si absente ou vide). */
+    public static function optionalDate(mixed $value, string $field = 'La date'): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+        if (!is_string($value)) {
+            throw new InvalidArgumentException(sprintf('%s est invalide.', $field));
+        }
+        if (trim($value) === '') {
+            return null;
+        }
+
+        return self::date($value, $field);
+    }
 }
