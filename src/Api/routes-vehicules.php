@@ -1,0 +1,407 @@
+<?php
+declare(strict_types=1);
+
+use PrimeFleet\Config;
+use PrimeFleet\Http\Request;
+use PrimeFleet\Http\Response;
+use PrimeFleet\Repositories\AffectationsRepository;
+use PrimeFleet\Repositories\DocumentsRepository;
+use PrimeFleet\Repositories\JournalAuditRepository;
+use PrimeFleet\Repositories\QualificationsRepository;
+use PrimeFleet\Repositories\Repository;
+use PrimeFleet\Repositories\VehiculesRepository;
+use PrimeFleet\Security\Validator;
+use PrimeFleet\Support\Database;
+
+/**
+ * Routes API : gestion des véhicules et vue conducteur « Mon véhicule ».
+ * Inclus par public/api/index.php.
+ */
+
+$formatVehicule = static function (array $row): array {
+    $vehicule = [
+        'id' => (string) $row['id'],
+        'marque' => (string) $row['marque'],
+        'modele' => (string) $row['modele'],
+        'version' => $row['version'] !== null ? (string) $row['version'] : null,
+        'plaque' => (string) $row['plaque'],
+        'paysPlaque' => (string) $row['pays_plaque'],
+        'categorie' => (string) $row['categorie'],
+        'energie' => (string) $row['energie'],
+        'annee' => $row['annee'] !== null ? (int) $row['annee'] : null,
+        'puissanceCh' => $row['puissance_ch'] !== null ? (int) $row['puissance_ch'] : null,
+        'kilometrage' => (int) $row['kilometrage'],
+        'dateReleveKm' => $row['date_releve_km'] !== null ? (string) $row['date_releve_km'] : null,
+        'statut' => (string) $row['statut'],
+        'archiveLe' => $row['archive_le'] !== null ? (string) $row['archive_le'] : null,
+        'creeLe' => isset($row['cree_le']) ? (string) $row['cree_le'] : null,
+        'misAJourLe' => isset($row['mis_a_jour_le']) ? (string) $row['mis_a_jour_le'] : null,
+    ];
+
+    if (array_key_exists('conducteur_id', $row)) {
+        $vehicule['conducteur'] = $row['conducteur_id'] !== null ? [
+            'id' => (string) $row['conducteur_id'],
+            'prenom' => (string) $row['conducteur_prenom'],
+            'nom' => (string) $row['conducteur_nom'],
+            'affectationId' => $row['affectation_id'] !== null ? (string) $row['affectation_id'] : null,
+            'depuis' => $row['affectation_debut'] !== null ? (string) $row['affectation_debut'] : null,
+        ] : null;
+    }
+
+    return $vehicule;
+};
+
+$formatDocumentPublic = static function (array $row): array {
+    return [
+        'id' => (string) $row['id'],
+        'cibleType' => (string) $row['cible_type'],
+        'cibleId' => (string) $row['cible_id'],
+        'type' => (string) $row['type'],
+        'nomAffiche' => (string) $row['nom_affiche'],
+        'mime' => (string) $row['mime'],
+        'taille' => (int) $row['taille'],
+        'sha256' => (string) $row['sha256'],
+        'dateExpiration' => $row['date_expiration'] !== null ? (string) $row['date_expiration'] : null,
+        'aMiniature' => (int) ($row['a_miniature'] ?? 0) === 1,
+        'creeLe' => (string) $row['cree_le'],
+    ];
+};
+
+$categoriesVehicule = ['utilitaire', 'voiture', 'poids_lourd'];
+$energiesVehicule = ['diesel', 'essence', 'electrique', 'hybride', 'gpl', 'gnv'];
+$statutsVehicule = ['en_service', 'en_atelier'];
+$filtresVehicule = ['tous', 'en_service', 'en_atelier', 'sans_conducteur'];
+
+$router->register('vehicules.list', static function (Request $request) use (
+    &$sessionCourante,
+    $formatVehicule,
+    $categoriesVehicule,
+    $filtresVehicule
+): void {
+    $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $rawFiltre = $request->query('filtre');
+    $filtre = is_string($rawFiltre) && $rawFiltre !== ''
+        ? Validator::enum($rawFiltre, $filtresVehicule, 'Le filtre')
+        : 'tous';
+
+    $rawCategorie = $request->query('categorie');
+    $categorie = is_string($rawCategorie) && $rawCategorie !== ''
+        ? Validator::enum($rawCategorie, $categoriesVehicule, 'La catégorie')
+        : null;
+
+    $rawRecherche = $request->query('q');
+    $recherche = is_string($rawRecherche) ? mb_substr(trim($rawRecherche), 0, 80, 'UTF-8') : null;
+
+    $pdo = Database::get(Config::all());
+    $repo = new VehiculesRepository($pdo, $entrepriseId);
+
+    $vehicules = array_map($formatVehicule, $repo->listFiltered($filtre, $categorie, $recherche));
+    $compteurs = $repo->counts();
+
+    Response::success([
+        'vehicules' => $vehicules,
+        'compteurs' => $compteurs,
+    ]);
+}, ['GET']);
+
+$router->register('vehicules.get', static function (Request $request) use (
+    &$sessionCourante,
+    $formatVehicule,
+    $formatDocumentPublic
+): void {
+    $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $id = Validator::uuid($request->query('id'), 'L’identifiant du véhicule');
+
+    $pdo = Database::get(Config::all());
+    $vehiculesRepo = new VehiculesRepository($pdo, $entrepriseId);
+    $row = $vehiculesRepo->findById($id);
+    if ($row === null) {
+        Response::error('NOT_FOUND', 'Véhicule introuvable.', 404);
+    }
+
+    $affectationsRepo = new AffectationsRepository($pdo, $entrepriseId);
+    $open = $affectationsRepo->findOpenForVehicule($id);
+    $documentsRepo = new DocumentsRepository($pdo, $entrepriseId);
+
+    $vehicule = $formatVehicule($row);
+    $vehicule['conducteur'] = $open !== null ? [
+        'id' => (string) $open['conducteur_id'],
+        'prenom' => (string) $open['conducteur_prenom'],
+        'nom' => (string) $open['conducteur_nom'],
+        'email' => (string) $open['conducteur_email'],
+        'disponibilite' => (string) $open['conducteur_disponibilite'],
+        'affectationId' => (string) $open['id'],
+        'depuis' => (string) $open['debut'],
+    ] : null;
+
+    $documents = array_map($formatDocumentPublic, $documentsRepo->listForCible('vehicule', $id));
+    $historique = array_map(
+        static fn (array $item): array => [
+            'id' => (string) $item['id'],
+            'conducteurId' => (string) $item['conducteur_id'],
+            'prenom' => (string) $item['conducteur_prenom'],
+            'nom' => (string) $item['conducteur_nom'],
+            'email' => (string) $item['conducteur_email'],
+            'debut' => (string) $item['debut'],
+            'fin' => $item['fin'] !== null ? (string) $item['fin'] : null,
+        ],
+        $affectationsRepo->historyByVehicule($id)
+    );
+
+    Response::success([
+        'vehicule' => $vehicule,
+        'documents' => $documents,
+        'affectations' => $historique,
+    ]);
+}, ['GET']);
+
+$router->register('vehicules.create', static function (Request $request) use (
+    &$sessionCourante,
+    $formatVehicule,
+    $categoriesVehicule,
+    $energiesVehicule,
+    $statutsVehicule
+): void {
+    $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $acteurId = (string) $sessionCourante['utilisateur']['id'];
+    $payload = $request->json();
+
+    $data = [
+        'marque' => Validator::text($payload['marque'] ?? null, 'La marque', 60, 1),
+        'modele' => Validator::text($payload['modele'] ?? null, 'Le modèle', 80, 1),
+        'version' => Validator::optionalText($payload['version'] ?? null, 'La version', 80),
+        'plaque' => Validator::plaque($payload['plaque'] ?? null),
+        'pays_plaque' => Validator::paysCode($payload['pays_plaque'] ?? 'FR'),
+        'categorie' => Validator::enum($payload['categorie'] ?? 'utilitaire', $categoriesVehicule, 'La catégorie'),
+        'energie' => Validator::enum($payload['energie'] ?? 'diesel', $energiesVehicule, 'L’énergie'),
+        'annee' => Validator::optionalYear($payload['annee'] ?? null),
+        'puissance_ch' => Validator::optionalPositiveInt($payload['puissance_ch'] ?? null, 'La puissance (ch)', 2000),
+        'kilometrage' => Validator::nonNegativeInt($payload['kilometrage'] ?? 0, 'Le kilométrage', 5000000),
+        'date_releve_km' => Validator::optionalDate($payload['date_releve_km'] ?? null, 'La date du relevé kilométrique')
+            ?? date('Y-m-d'),
+        'statut' => Validator::enum($payload['statut'] ?? 'en_service', $statutsVehicule, 'Le statut'),
+    ];
+
+    $pdo = Database::get(Config::all());
+
+    try {
+        $created = Repository::enTransaction($pdo, static function () use (
+            $pdo,
+            $entrepriseId,
+            $acteurId,
+            $data,
+            $request
+        ): array {
+            $repo = new VehiculesRepository($pdo, $entrepriseId);
+            $vehicule = $repo->create($data);
+
+            $audit = new JournalAuditRepository($pdo, $entrepriseId);
+            $audit->enregistrer($acteurId, 'vehicule_creation', 'vehicule', (string) $vehicule['id'], $request->ip());
+
+            return $vehicule;
+        });
+    } catch (\PDOException $error) {
+        if ($error->getCode() === '23000') {
+            Response::error('PLAQUE_TAKEN', 'Un véhicule avec cette plaque existe déjà dans votre flotte.', 409);
+        }
+        throw $error;
+    }
+
+    Response::success(['vehicule' => $formatVehicule($created)], 201);
+});
+
+$router->register('vehicules.update', static function (Request $request) use (
+    &$sessionCourante,
+    $formatVehicule,
+    $categoriesVehicule,
+    $energiesVehicule,
+    $statutsVehicule
+): void {
+    $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $acteurId = (string) $sessionCourante['utilisateur']['id'];
+    $payload = $request->json();
+    $id = Validator::uuid($payload['id'] ?? null, 'L’identifiant du véhicule');
+
+    $pdo = Database::get(Config::all());
+    $repo = new VehiculesRepository($pdo, $entrepriseId);
+    $existing = $repo->findById($id);
+    if ($existing === null) {
+        Response::error('NOT_FOUND', 'Véhicule introuvable.', 404);
+    }
+    if ($existing['archive_le'] !== null) {
+        Response::error('VEHICLE_ARCHIVED', 'Un véhicule archivé ne peut plus être modifié.', 409);
+    }
+
+    $nouveauKm = array_key_exists('kilometrage', $payload)
+        ? Validator::nonNegativeInt($payload['kilometrage'], 'Le kilométrage', 5000000)
+        : (int) $existing['kilometrage'];
+    $ancienKm = (int) $existing['kilometrage'];
+    $confirmerBaisse = !empty($payload['confirmer_baisse_km']);
+
+    if ($nouveauKm < $ancienKm && !$confirmerBaisse) {
+        Response::error(
+            'KM_DECREASE_CONFIRMATION_REQUIRED',
+            'Le kilométrage est inférieur à la valeur enregistrée. Confirmez la correction pour continuer.',
+            409
+        );
+    }
+
+    $dateReleve = array_key_exists('date_releve_km', $payload)
+        ? Validator::optionalDate($payload['date_releve_km'], 'La date du relevé kilométrique')
+        : ($nouveauKm !== $ancienKm ? date('Y-m-d') : ($existing['date_releve_km'] !== null ? (string) $existing['date_releve_km'] : null));
+
+    $data = [
+        'marque' => array_key_exists('marque', $payload)
+            ? Validator::text($payload['marque'], 'La marque', 60, 1)
+            : (string) $existing['marque'],
+        'modele' => array_key_exists('modele', $payload)
+            ? Validator::text($payload['modele'], 'Le modèle', 80, 1)
+            : (string) $existing['modele'],
+        'version' => array_key_exists('version', $payload)
+            ? Validator::optionalText($payload['version'], 'La version', 80)
+            : ($existing['version'] !== null ? (string) $existing['version'] : null),
+        'plaque' => array_key_exists('plaque', $payload)
+            ? Validator::plaque($payload['plaque'])
+            : (string) $existing['plaque'],
+        'pays_plaque' => array_key_exists('pays_plaque', $payload)
+            ? Validator::paysCode($payload['pays_plaque'])
+            : (string) $existing['pays_plaque'],
+        'categorie' => array_key_exists('categorie', $payload)
+            ? Validator::enum($payload['categorie'], $categoriesVehicule, 'La catégorie')
+            : (string) $existing['categorie'],
+        'energie' => array_key_exists('energie', $payload)
+            ? Validator::enum($payload['energie'], $energiesVehicule, 'L’énergie')
+            : (string) $existing['energie'],
+        'annee' => array_key_exists('annee', $payload)
+            ? Validator::optionalYear($payload['annee'])
+            : ($existing['annee'] !== null ? (int) $existing['annee'] : null),
+        'puissance_ch' => array_key_exists('puissance_ch', $payload)
+            ? Validator::optionalPositiveInt($payload['puissance_ch'], 'La puissance (ch)', 2000)
+            : ($existing['puissance_ch'] !== null ? (int) $existing['puissance_ch'] : null),
+        'kilometrage' => $nouveauKm,
+        'date_releve_km' => $dateReleve,
+        'statut' => array_key_exists('statut', $payload)
+            ? Validator::enum($payload['statut'], $statutsVehicule, 'Le statut')
+            : (string) $existing['statut'],
+    ];
+
+    try {
+        $updated = Repository::enTransaction($pdo, static function () use (
+            $pdo,
+            $entrepriseId,
+            $acteurId,
+            $id,
+            $data,
+            $request
+        ): array {
+            $repo = new VehiculesRepository($pdo, $entrepriseId);
+            $repo->update($id, $data);
+
+            $audit = new JournalAuditRepository($pdo, $entrepriseId);
+            $audit->enregistrer($acteurId, 'vehicule_modification', 'vehicule', $id, $request->ip());
+
+            return $repo->findById($id) ?? [];
+        });
+    } catch (\PDOException $error) {
+        if ($error->getCode() === '23000') {
+            Response::error('PLAQUE_TAKEN', 'Un véhicule avec cette plaque existe déjà dans votre flotte.', 409);
+        }
+        throw $error;
+    }
+
+    Response::success(['vehicule' => $formatVehicule($updated)]);
+});
+
+$router->register('vehicules.archive', static function (Request $request) use (&$sessionCourante): void {
+    $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $acteurId = (string) $sessionCourante['utilisateur']['id'];
+    $payload = $request->json();
+    $id = Validator::uuid($payload['id'] ?? null, 'L’identifiant du véhicule');
+
+    $pdo = Database::get(Config::all());
+
+    $outcome = Repository::enTransaction($pdo, static function () use ($pdo, $entrepriseId, $acteurId, $id, $request): string {
+        $vehicules = new VehiculesRepository($pdo, $entrepriseId);
+        $vehicule = $vehicules->findByIdForUpdate($id);
+        if ($vehicule === null) {
+            return 'not_found';
+        }
+        if ($vehicule['archive_le'] !== null) {
+            return 'already_archived';
+        }
+
+        $affectations = new AffectationsRepository($pdo, $entrepriseId);
+        if ($affectations->findOpenForVehicule($id) !== null) {
+            return 'assigned';
+        }
+
+        $vehicules->archive($id);
+
+        $audit = new JournalAuditRepository($pdo, $entrepriseId);
+        $audit->enregistrer($acteurId, 'vehicule_archivage', 'vehicule', $id, $request->ip());
+
+        return 'ok';
+    });
+
+    if ($outcome === 'not_found') {
+        Response::error('NOT_FOUND', 'Véhicule introuvable.', 404);
+    }
+    if ($outcome === 'assigned') {
+        Response::error('VEHICLE_ASSIGNED', 'Ce véhicule est encore affecté à un conducteur. Clôturez l’affectation avant de l’archiver.', 409);
+    }
+
+    Response::success(['id' => $id, 'archive' => true]);
+});
+
+$router->register('vehicules.mine', static function () use (&$sessionCourante, $formatDocumentPublic): void {
+    $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $conducteurId = (string) $sessionCourante['utilisateur']['id'];
+
+    $pdo = Database::get(Config::all());
+    $vehiculesRepo = new VehiculesRepository($pdo, $entrepriseId);
+    $documentsRepo = new DocumentsRepository($pdo, $entrepriseId);
+    $qualificationsRepo = new QualificationsRepository($pdo, $entrepriseId);
+
+    $row = $vehiculesRepo->findActiveForConducteur($conducteurId);
+    $vehicule = null;
+    $documentsVehicule = [];
+
+    if ($row !== null) {
+        $vehiculeId = (string) $row['id'];
+        $vehicule = [
+            'id' => $vehiculeId,
+            'marque' => (string) $row['marque'],
+            'modele' => (string) $row['modele'],
+            'version' => $row['version'] !== null ? (string) $row['version'] : null,
+            'plaque' => (string) $row['plaque'],
+            'paysPlaque' => (string) $row['pays_plaque'],
+            'categorie' => (string) $row['categorie'],
+            'energie' => (string) $row['energie'],
+            'annee' => $row['annee'] !== null ? (int) $row['annee'] : null,
+            'puissanceCh' => $row['puissance_ch'] !== null ? (int) $row['puissance_ch'] : null,
+            'kilometrage' => (int) $row['kilometrage'],
+            'dateReleveKm' => $row['date_releve_km'] !== null ? (string) $row['date_releve_km'] : null,
+            'statut' => (string) $row['statut'],
+            'depuis' => (string) $row['affectation_debut'],
+        ];
+        $documentsVehicule = array_map($formatDocumentPublic, $documentsRepo->listForCible('vehicule', $vehiculeId));
+    }
+
+    $mesDocuments = array_map($formatDocumentPublic, $documentsRepo->listForCible('conducteur', $conducteurId));
+    $qualifications = array_map(
+        static fn (array $q): array => [
+            'id' => (string) $q['id'],
+            'type' => (string) $q['type'],
+            'dateObtention' => $q['date_obtention'] !== null ? (string) $q['date_obtention'] : null,
+            'dateExpiration' => $q['date_expiration'] !== null ? (string) $q['date_expiration'] : null,
+        ],
+        $qualificationsRepo->listForConducteur($conducteurId)
+    );
+
+    Response::success([
+        'vehicule' => $vehicule,
+        'documentsVehicule' => $documentsVehicule,
+        'mesDocuments' => $mesDocuments,
+        'qualifications' => $qualifications,
+    ]);
+}, ['GET']);
