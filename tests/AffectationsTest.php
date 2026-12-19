@@ -83,6 +83,7 @@ try {
         $okVeh === 1 && $openCountVeh === 1,
         "201={$okVeh}, open={$openCountVeh}"
     );
+    $pdo->prepare('DELETE FROM affectations WHERE entreprise_id = ?')->execute([$entrepriseId]);
 
     // 3. Course affectations.assign vs vehicules.archive (5 répétitions) : jamais archivé + affectation ouverte.
     $raceOk = true;
