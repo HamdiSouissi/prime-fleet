@@ -1,5 +1,5 @@
 /* Prime Fleet — Service worker (coquille versionnée, API jamais mise en cache). */
-const ASSET_VERSION = '8';
+const ASSET_VERSION = '9';
 const CACHE_NAME = `pf-shell-v${ASSET_VERSION}`;
 
 const SHELL_ASSETS = [
@@ -30,6 +30,7 @@ const SHELL_ASSETS = [
   `/assets/js/screens/reglages.js`,
   `/assets/js/screens/reglages-echeances.js`,
   `/assets/js/screens/echeances.js`,
+  `/assets/js/screens/accueil-echeances.js`,
   `/assets/brand/compteur-icone.svg?v=${ASSET_VERSION}`,
   `/assets/icons/compteur-apple-touch-180.png?v=${ASSET_VERSION}`,
   '/assets/icons/compteur-icone-192.png',

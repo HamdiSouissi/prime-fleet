@@ -149,7 +149,7 @@ export function createWindowManager(stageEl, { onStateChange, signal } = {}) {
     ]);
   }
 
-  function open(id) {
+  function open(id, options = {}) {
     if (instances.has(id)) {
       focus(id);
       return;
@@ -181,7 +181,7 @@ export function createWindowManager(stageEl, { onStateChange, signal } = {}) {
       },
     }, barEl ? [barEl, bodyEl] : [bodyEl]);
 
-    const bounds = clampBounds(appDef.defaultBounds ?? {});
+    const bounds = clampBounds({ ...(appDef.defaultBounds ?? {}), ...(options.bounds ?? {}) });
     winEl.style.left = `${bounds.left}px`;
     winEl.style.top = `${bounds.top}px`;
     winEl.style.width = `${bounds.width}px`;
@@ -197,7 +197,7 @@ export function createWindowManager(stageEl, { onStateChange, signal } = {}) {
 
     appDef.render(bodyEl, {
       close: () => close(id),
-      openApp: (targetId) => open(targetId),
+      openApp: (targetId, opts = {}) => open(targetId, opts),
       signal: controller.signal,
       windowControls: appDef.frameless ? dotsEl : null,
       attachDragHandle: (handleEl) => {

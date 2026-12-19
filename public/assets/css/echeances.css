@@ -154,6 +154,43 @@
   .pf-ec-ym small { display: block; font-size: 10.5px; color: var(--pf-grey); margin-top: 3px; }
   .pf-ec-sheet { width: min(560px, 92%); }
   .pf-ec-sheet .pf-sheet-form, .pf-ec-sheet form { display: block; }
+  /* Accueil gestionnaire avec échéances (D1) */
+  .pf-ah { display: flex; flex-direction: column; min-height: 0; flex: 1; position: relative; }
+  .pf-ah-bar { position: absolute; top: -34px; right: 12px; }
+  .pf-ah-new { height: 26px; padding: 0 12px; border: 0; border-radius: 13px; background: var(--pf-ink); color: #fff; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+  .pf-ah-new svg { width: 12px; height: 12px; }
+  .pf-home-hero .pf-big em.is-ok { color: var(--pf-green-text); }
+  .pf-kpi b.is-red { color: var(--pf-danger); }
+  .pf-kpi b.is-amber { color: var(--pf-amber-text); }
+  .pf-ah-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto 110px; align-items: center; gap: 12px; padding: 9px 10px; border-radius: 10px; }
+  .pf-ah-row:nth-child(even) { background: rgba(255, 255, 255, .55); }
+  .pf-ah-ty { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: #fff; }
+  .pf-ah-ty svg { width: 20px; height: 20px; }
+  .pf-ah-main b { display: block; font-size: 14px; }
+  .pf-ah-main span { display: block; font-size: 12px; color: var(--pf-grey); }
+  .pf-ah-due { font-size: 12.5px; font-weight: 600; text-align: right; }
+  .pf-ah-due.is-red { color: var(--pf-danger); }
+  .pf-ah-due.is-amber { color: var(--pf-amber-text); }
+  .pf-ah-due.is-blue, .pf-ah-due.is-green { color: var(--pf-green-text); }
+  .pf-ah-due.is-grey { color: var(--pf-grey); }
+  .pf-ah-btn { height: 28px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--pf-fill); color: var(--pf-text); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .pf-ah-btn.is-primary { background: var(--pf-ink); color: #fff; }
+  .pf-ah-widget { position: absolute; right: 24px; width: 262px; padding: 12px 16px; border-radius: 20px; background: var(--pf-glass); backdrop-filter: var(--pf-blur); box-shadow: var(--pf-shadow-card); z-index: 0; }
+  .pf-ah-widget h3 { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: var(--pf-grey); }
+  .pf-ah-wflotte { top: 24px; text-align: center; }
+  .pf-ah-wflotte p { margin: 8px 0 0; font-size: 11.5px; color: var(--pf-grey); }
+  .pf-ah-ring { width: 84px; height: 84px; margin: 0 auto; border-radius: 50%; display: grid; place-content: center; background: conic-gradient(var(--pf-green) var(--pf-ah-service, 0%), var(--pf-amber) 0); position: relative; }
+  .pf-ah-ring::before { content: ""; position: absolute; inset: 9px; border-radius: 50%; background: #fff; }
+  .pf-ah-ring b, .pf-ah-ring span { position: relative; line-height: 1.1; }
+  .pf-ah-ring b { font-size: 22px; }
+  .pf-ah-ring span { font-size: 10px; color: var(--pf-grey); }
+  .pf-ah-wrdv { top: 190px; }
+  .pf-ah-rdv { display: flex; gap: 10px; padding: 8px 0; align-items: flex-start; }
+  .pf-ah-rdv + .pf-ah-rdv { border-top: 1px solid var(--pf-hair); }
+  .pf-ah-rdv-dot { flex: none; width: 14px; height: 14px; margin-top: 2px; border-radius: 50%; border: 2px solid #0A84FF; }
+  .pf-ah-rdv b { display: block; font-size: 13px; }
+  .pf-ah-rdv span { font-size: 11.5px; color: var(--pf-grey); }
+  @media (max-width: 1500px) { .pf-ah-widget { display: none; } }
 }
 
 /* ============================ MOBILE ============================ */
@@ -207,6 +244,15 @@
   .pf-ecm-sheet .pf-inp { width: 100%; height: 44px; }
   .pf-ecm-sheet .pf-f2, .pf-ecm-sheet .pf-f3 { display: block; }
   .pf-rg.is-mobile { padding: 0 16px 24px; }
+
+  /* Accueil gestionnaire avec échéances (M1) */
+  .pf-mhero .pf-mbig em.is-ok, .pf-mbig em.is-ok { color: var(--pf-green-text); }
+  .pf-mk3 b.is-red { color: var(--pf-danger); }
+  .pf-mk3 b.is-amber { color: var(--pf-amber-text); }
+  .pf-ah-mrow { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+  .pf-ah-mrow .pf-mrow-body { flex: 1; min-width: 0; }
+  .pf-ah-ty { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: #fff; flex: none; }
+  .pf-ah-ty svg { width: 20px; height: 20px; }
 }
 
 /* Couleurs de catégorie (le CSP interdit les attributs style en ligne) */
@@ -237,3 +283,21 @@
 .pf-ec-plate-warn.is-mobile b { color: #7A4A00; } .pf-ec-plate-warn.is-mobile span { display: block; }
 .pf-ec-banner.is-mobile { margin: 12px 0; }
 .pf-ec-plate-warn .pf-btn{flex:none;white-space:nowrap}
+
+/* Fenêtre « À faire » du conducteur (D16) */
+.pf-af { padding: 4px 16px 10px; }
+.pf-af-row { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; }
+.pf-af-row + .pf-af-row { border-top: 1px solid var(--pf-hair); }
+.pf-af-dot { flex: none; width: 16px; height: 16px; margin-top: 1px; border-radius: 50%; border: 2px solid var(--pf-amber); }
+.pf-af-dot.is-blue { border-color: #0A84FF; }
+.pf-af-row b { display: block; font-size: 13px; }
+.pf-af-row span:not(.pf-af-dot) { display: block; font-size: 11.5px; color: var(--pf-grey); }
+
+/* Fiche conducteur : alerte avec action et échéance dans la liste des qualifications */
+.pf-ec-alert.has-action { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 14px; }
+.pf-ec-alert.has-action .pf-btn { flex: none; white-space: nowrap; }
+.pf-aff-dot.is-amber { background: var(--pf-amber); }
+.pf-aff-dot.is-red { background: var(--pf-danger); }
+.pf-ec-qdue { font-size: 12.5px; }
+.pf-ec-qdue.is-amber { color: var(--pf-amber-text); }
+.pf-ec-qdue.is-red { color: var(--pf-danger); }

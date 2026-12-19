@@ -17,6 +17,7 @@ import {
   renderAccueilConducteurMobile,
   renderMesDocumentsDesktop,
   renderMonVehiculeMobile,
+  renderAFaireDesktop,
 } from './screens/accueil-conducteur.js';
 
 const appRoot = document.getElementById('app');
@@ -158,6 +159,14 @@ function buildAppDefs(isManager, ctx) {
       renderMobile: (body, navCtx) => renderMonVehiculeMobile(body, { ...ctx, ...navCtx }),
     },
     {
+      id: 'a-faire',
+      title: 'À faire',
+      hideInDock: true,
+      defaultBounds: { left: 860, top: 40, width: 380, height: 190 },
+      renderDesktop: (body, winCtx) => renderAFaireDesktop(body, { ...ctx, ...winCtx }),
+      renderMobile: (body, navCtx) => renderMonVehiculeMobile(body, { ...ctx, ...navCtx }),
+    },
+    {
       id: 'mes-documents',
       title: 'Mes documents',
       hideInDock: true,
@@ -241,8 +250,9 @@ function mountShell() {
         wm.close(id);
       }
     }
-    if (opts.openNewEcheance || opts.section) {
+    if (opts.openNewEcheance || opts.section || opts.selectEcheance) {
       ctx.openNewEcheance = Boolean(opts.openNewEcheance);
+      ctx.selectEcheance = opts.selectEcheance ?? null;
       ctx.section = opts.section ?? null;
       ctx.preCible = opts.preCible ?? null;
       if (wm.isOpen(id)) {
@@ -250,11 +260,12 @@ function mountShell() {
       }
     }
     try {
-      wm.open(id);
+      wm.open(id, { bounds: opts.bounds });
     } finally {
       ctx.openNewDriver = false;
       ctx.openNewVehicle = false;
       ctx.openNewEcheance = false;
+      ctx.selectEcheance = null;
       ctx.section = null;
       ctx.preCible = null;
     }
@@ -432,6 +443,7 @@ function mountShell() {
       openNewDriver: Boolean(opts.openNewDriver),
       openNewVehicle: Boolean(opts.openNewVehicle),
       openNewEcheance: Boolean(opts.openNewEcheance),
+      selectEcheance: opts.selectEcheance ?? null,
     });
   }
 

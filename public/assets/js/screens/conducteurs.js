@@ -12,6 +12,7 @@ import {
   enableMembre,
   historyAffectations,
   listDocuments,
+  listEcheances,
   listEquipe,
   listVehicules,
   resetMembrePassword,
@@ -19,6 +20,7 @@ import {
   updateMembre,
 } from '../api.js';
 import { openAddDocumentSheet, openDocumentPreviewSheet } from '../documents-ui.js';
+import { jourLong, jourMoisAnnee } from '../echeances-ui.js';
 import {
   buildPlaque,
   documentBadge,
@@ -106,6 +108,22 @@ function qualDateText(q) {
   return formatMonthYear(q.dateExpiration);
 }
 
+/** Échéances ouvertes d'un conducteur, la plus urgente d'abord (nécessite la liste complète). */
+function echeancesOuvertes(echeances, conducteurId) {
+  return echeances
+    .filter((e) => e.cibleType === 'conducteur' && e.conducteur?.id === conducteurId && e.statut !== 'fait')
+    .sort((a, b) => String(a.dateEcheance ?? '9999').localeCompare(String(b.dateEcheance ?? '9999')));
+}
+
+function urgente(e) {
+  return e && (e.urgence === 'retard' || e.urgence === 'bientot');
+}
+
+function nbJours(e) {
+  const j = e.jours ?? 0;
+  return j < 0 ? `dépassée de ${-j} jour${-j > 1 ? 's' : ''}` : `dans ${j} jour${j > 1 ? 's' : ''}`;
+}
+
 function emitEquipeChanged() {
   window.dispatchEvent(new CustomEvent('pf:equipe-changed'));
 }
@@ -120,6 +138,7 @@ export function renderConducteursDesktop(container, ctx) {
   let activeTab = 'apercu';
   let driverDocs = [];
   let driverAffs = [];
+  let toutesEcheances = [];
   let feedbackMsg = '';
   let feedbackType = 'is-ok';
   let sheetOverlay = null;
@@ -189,10 +208,14 @@ export function renderConducteursDesktop(container, ctx) {
 
   async function load() {
     try {
-      const data = await listEquipe();
+      const [data, ecData] = await Promise.all([
+        listEquipe(),
+        listEcheances().catch(() => ({ echeances: [] })),
+      ]);
       if (signal?.aborted || !container.isConnected) {
         return;
       }
+      toutesEcheances = Array.isArray(ecData?.echeances) ? ecData.echeances : [];
       allUsers = (Array.isArray(data?.utilisateurs) ? data.utilisateurs : [])
         .filter((u) => u.role === 'conducteur');
       const visible = filtrer(allUsers, filtre, recherche);
@@ -742,6 +765,7 @@ export function renderConducteursDesktop(container, ctx) {
       }
       const isConge = user.actif && user.disponibilite === 'conge';
       const badge = !user.actif ? 'Désactivé' : (isConge ? 'En congé' : '');
+      const prochaine = echeancesOuvertes(toutesEcheances, user.id).find(urgente);
 
       listEl.appendChild(el('button', {
         type: 'button',
@@ -761,7 +785,9 @@ export function renderConducteursDesktop(container, ctx) {
         ]),
         isConge
           ? el('span', { className: 'pf-nx-a', textContent: 'En congé' })
-          : (badge ? el('span', { className: 'pf-badge is-grey', textContent: badge }) : null),
+          : (badge ? el('span', { className: 'pf-badge is-grey', textContent: badge }) : (prochaine
+            ? el('span', { className: 'pf-nx-a', textContent: `${String(prochaine.titre ?? prochaine.type.nom).split(' ')[0]} ${prochaine.jours !== null && prochaine.jours < 0 ? `en retard de ${-prochaine.jours} j` : `dans ${prochaine.jours ?? 0} j`}` })
+            : null)),
       ]));
     });
     midEl.appendChild(listEl);
@@ -829,7 +855,45 @@ export function renderConducteursDesktop(container, ctx) {
 
     const body = el('div', { className: 'pf-det-pad' });
 
+    const echeancesDuConducteur = echeancesOuvertes(toutesEcheances, user.id);
+    const alerteEcheance = echeancesDuConducteur.find(urgente) ?? null;
+    const echeanceDeQualif = (q) => echeancesDuConducteur.find((e) => e.qualificationId === q.id) ?? null;
+    const ligneQualif = (q) => {
+      const e = echeanceDeQualif(q);
+      if (e && urgente(e)) {
+        const j = e.jours ?? 0;
+        return el('div', { className: 'pf-ln' }, [
+          el('span', {}, [
+            el('span', { className: `pf-aff-dot ${e.urgence === 'retard' ? 'is-red' : 'is-amber'}` }),
+            qualificationLabel(q.type),
+          ]),
+          el('b', {
+            className: `pf-ec-qdue ${e.urgence === 'retard' ? 'is-red' : 'is-amber'}`,
+            textContent: `${jourMoisAnnee(e.dateEcheance)} · ${j < 0 ? `en retard de ${-j} j` : `dans ${j} j`}`,
+          }),
+        ]);
+      }
+      return el('div', { className: 'pf-ln' }, [
+        el('span', { textContent: qualificationLabel(q.type) }),
+        el('span', { className: 'pf-mut2', textContent: qualDateText(q) }),
+      ]);
+    };
+
     if (activeTab === 'apercu') {
+      if (alerteEcheance) {
+        body.appendChild(el('div', { className: `pf-ec-alert has-action ${alerteEcheance.urgence === 'retard' ? 'is-red' : 'is-amber'}` }, [
+          el('div', {}, [
+            el('b', { textContent: `${alerteEcheance.titre ?? alerteEcheance.type.nom} ${nbJours(alerteEcheance)}` }),
+            el('span', { textContent: `À faire avant le ${jourLong(alerteEcheance.dateEcheance)}.` }),
+          ]),
+          el('button', {
+            type: 'button',
+            className: 'pf-btn is-secondary is-small',
+            textContent: 'Prendre rendez-vous',
+            onClick: () => ctx.openApp('echeances', { selectEcheance: { id: alerteEcheance.id, action: 'rdv' } }),
+          }),
+        ]));
+      }
       const lastDocText = driverDocs.length > 0 ? `dernier ajout le ${formatDayMonth(driverDocs[0].creeLe)}` : 'aucun document';
       body.appendChild(el('div', { className: 'pf-kgrid' }, [
         el('div', { className: 'pf-kcard' }, [
@@ -863,10 +927,7 @@ export function renderConducteursDesktop(container, ctx) {
         el('div', { className: 'pf-card' }, [
           el('h4', { textContent: 'Permis et qualifications' }),
           ...(quals.length > 0
-            ? quals.map((q) => el('div', { className: 'pf-ln' }, [
-              el('span', { textContent: qualificationLabel(q.type) }),
-              el('span', { className: 'pf-mut2', textContent: qualDateText(q) }),
-            ]))
+            ? quals.map(ligneQualif)
             : [el('p', { className: 'pf-mut2', textContent: 'Aucun permis ou qualification renseigné.' })]),
         ]),
         el('div', { className: 'pf-card' }, [
@@ -911,10 +972,7 @@ export function renderConducteursDesktop(container, ctx) {
         el('button', { type: 'button', className: 'pf-btn is-secondary is-small', textContent: 'Modifier', onClick: () => openEditDriverSheet(user) }),
       ]));
       body.appendChild(el('div', { className: 'pf-card' }, quals.length > 0
-        ? quals.map((q) => el('div', { className: 'pf-ln' }, [
-          el('span', { textContent: qualificationLabel(q.type) }),
-          el('span', { className: 'pf-mut2', textContent: qualDateText(q) }),
-        ]))
+        ? quals.map(ligneQualif)
         : [el('p', { className: 'pf-mut2', textContent: 'Aucun permis ou qualification renseigné.' })]));
     } else if (activeTab === 'documents') {
       body.appendChild(el('div', { className: 'pf-dhh' }, [

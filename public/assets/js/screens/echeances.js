@@ -191,6 +191,7 @@ export function renderEcheancesDesktop(container, ctx) {
   let overlay = null;
   let opener = null;
   let pendingNew = Boolean(ctx.openNewEcheance);
+  let pendingSelect = ctx.selectEcheance ?? null; // { id, action } venant de l’accueil
   let rappelsTexte = '30, 15 et 3 jours avant, au gestionnaire et au conducteur.';
 
   const sideEl = el('aside', { className: 'pf-ec-side' });
@@ -636,6 +637,9 @@ export function renderEcheancesDesktop(container, ctx) {
       if (signal?.aborted || !container.isConnected) {
         return;
       }
+      if (pendingSelect && data.echeances.some((e) => e.id === pendingSelect.id)) {
+        selectedId = pendingSelect.id;
+      }
       if (selectedId && !data.echeances.some((e) => e.id === selectedId)) {
         selectedId = null;
         detail = null;
@@ -654,6 +658,14 @@ export function renderEcheancesDesktop(container, ctx) {
       if (pendingNew) {
         pendingNew = false;
         ouvrirFeuille('nouvelle');
+      }
+      if (pendingSelect) {
+        const cible = data.echeances.find((e) => e.id === pendingSelect.id);
+        const action = pendingSelect.action;
+        pendingSelect = null;
+        if (cible && action) {
+          ouvrirFeuille(action, cible);
+        }
       }
     } catch {
       if (!signal?.aborted) {
@@ -701,6 +713,7 @@ export function renderEcheancesMobile(container, ctx) {
   let sheetBackdrop = null;
   let sheetEl = null;
   let pendingNew = Boolean(ctx.openNewEcheance);
+  let pendingSelect = ctx.selectEcheance ?? null; // { id, action } venant de l’accueil
 
   container.textContent = '';
   const root = el('div', { className: 'pf-ecm' });
@@ -948,6 +961,10 @@ export function renderEcheancesMobile(container, ctx) {
       if (signal?.aborted || !container.isConnected) {
         return;
       }
+      if (pendingSelect && data.echeances.some((e) => e.id === pendingSelect.id)) {
+        selectedId = pendingSelect.id;
+        garderFiche = true;
+      }
       if (garderFiche && selectedId) {
         await ouvrirFiche(selectedId);
       } else {
@@ -957,6 +974,14 @@ export function renderEcheancesMobile(container, ctx) {
       if (pendingNew) {
         pendingNew = false;
         ouvrirFeuille('nouvelle');
+      }
+      if (pendingSelect) {
+        const cible = data.echeances.find((e) => e.id === pendingSelect.id);
+        const action = pendingSelect.action;
+        pendingSelect = null;
+        if (cible && action) {
+          ouvrirFeuille(action, cible);
+        }
       }
     } catch {
       render();
