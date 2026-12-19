@@ -50,7 +50,9 @@ function testServerStart(int $port, array $args, array $env = [], ?string $cwd =
 
     $server = ['process' => $process, 'port' => $port, 'log' => $log, 'stopped' => false];
     register_shutdown_function(static function () use (&$server): void {
-        testServerStop($server);
+        if (is_array($server)) {
+            testServerStop($server);
+        }
     });
 
     if (!testServerWait($server)) {
@@ -83,7 +85,7 @@ function testServerWait(array $server, int $timeoutMs = 8000): bool
 /** @param array{process: resource, port: int, log: string, stopped: bool} $server */
 function testServerStop(array &$server): void
 {
-    if (!empty($server['stopped'])) {
+    if (!empty($server['stopped']) || !isset($server['process']) || !is_resource($server['process'])) {
         return;
     }
     $server['stopped'] = true;
