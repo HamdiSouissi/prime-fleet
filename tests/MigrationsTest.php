@@ -48,7 +48,7 @@ try {
     // Vérification schéma créé.
     $pdoServer->exec("USE `{$migrDb}`");
     $tables = $pdoServer->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
-    foreach (['entreprises', 'utilisateurs', 'sessions', 'tentatives_connexion', 'journal_audit', 'vehicules', 'affectations', 'qualifications', 'documents', 'types_echeance', 'echeances', 'echeance_evenements', 'rappels_reglages', 'rappels_envoyes', 'categories_depense', 'factures', 'depenses', 'lecture_reglages', 'schema_migrations'] as $t) {
+    foreach (['entreprises', 'utilisateurs', 'sessions', 'tentatives_connexion', 'journal_audit', 'vehicules', 'affectations', 'qualifications', 'documents', 'types_echeance', 'echeances', 'echeance_evenements', 'rappels_reglages', 'rappels_envoyes', 'categories_depense', 'factures', 'depenses', 'lecture_reglages', 'ia_fournisseurs_etat', 'ia_lectures_journal', 'schema_migrations'] as $t) {
         check("Table {$t} présente dans {$migrDb}", in_array($t, $tables, true));
     }
 

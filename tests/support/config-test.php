@@ -64,7 +64,13 @@ return [
         'delai_secondes' => 20,
         'php_cli' => PHP_BINARY,
         'lancement_auto' => true,
-    ],
+    ] + (static function (): array {
+        // IaBasculeTest : fournisseurs d'API factices (ordre, autorisés, clés) lus dans un fichier JSON.
+        $f = getenv('PF_TEST_IA_EXTRA');
+        $extra = is_string($f) && $f !== '' && is_file($f) ? json_decode((string) file_get_contents($f), true) : null;
+
+        return is_array($extra) ? $extra : [];
+    })(),
     'mail' => [
         // 'log' (écrit un .eml dans storage/mail, développement), 'mail' (fonction PHP) ou 'smtp'.
         'driver' => 'log',
