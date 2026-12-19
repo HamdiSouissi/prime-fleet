@@ -1,0 +1,91 @@
+/* Prime Fleet — Service worker (coquille versionnée, API jamais mise en cache). */
+const ASSET_VERSION = '1';
+const CACHE_NAME = `pf-shell-v${ASSET_VERSION}`;
+
+const SHELL_ASSETS = [
+  '/',
+  '/offline.html',
+  '/manifest.json',
+  `/assets/css/tokens.css?v=${ASSET_VERSION}`,
+  `/assets/css/desktop.css?v=${ASSET_VERSION}`,
+  `/assets/css/mobile.css?v=${ASSET_VERSION}`,
+  `/assets/js/app.js?v=${ASSET_VERSION}`,
+  `/assets/js/api.js`,
+  `/assets/js/format.js`,
+  `/assets/js/icons.js`,
+  `/assets/js/pwa.js`,
+  `/assets/js/window-manager.js`,
+  `/assets/js/screens/auth.js`,
+  `/assets/js/screens/accueil-gestionnaire.js`,
+  `/assets/js/screens/accueil-conducteur.js`,
+  `/assets/js/screens/conducteurs.js`,
+  `/assets/js/screens/reglages.js`,
+  `/assets/brand/compteur-icone.svg?v=${ASSET_VERSION}`,
+  `/assets/icons/compteur-apple-touch-180.png?v=${ASSET_VERSION}`,
+  '/assets/icons/compteur-icone-192.png',
+  '/assets/icons/compteur-icone-512.png',
+  '/assets/icons/compteur-icone-maskable-512.png',
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_ASSETS))
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(
+        keys
+          .filter((key) => key !== CACHE_NAME)
+          .map((key) => caches.delete(key))
+      ))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  if (request.method !== 'GET') {
+    return;
+  }
+
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) {
+    return;
+  }
+
+  // L'API et toute donnée personnelle ne sont jamais mises en cache.
+  if (url.pathname.startsWith('/api/')) {
+    return;
+  }
+
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request).catch(() => caches.match('/offline.html'))
+    );
+    return;
+  }
+
+  event.respondWith(
+    caches.match(request).then((cached) => {
+      if (cached) {
+        return cached;
+      }
+      return fetch(request).then((response) => {
+        if (response && response.ok && response.type === 'basic') {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+        }
+        return response;
+      });
+    })
+  );
+});

@@ -19,6 +19,7 @@ $v = rawurlencode($assetVersion);
   <meta name="theme-color" content="#0A0A0A">
   <meta name="pf-asset-version" content="<?= $e($assetVersion) ?>">
   <title>Prime Fleet</title>
+  <link rel="manifest" href="/manifest.json">
   <link rel="icon" href="/assets/brand/compteur-icone.svg?v=<?= $v ?>" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/assets/icons/compteur-apple-touch-180.png?v=<?= $v ?>">
   <link rel="stylesheet" href="/assets/css/tokens.css?v=<?= $v ?>">

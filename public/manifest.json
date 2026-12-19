@@ -1,0 +1,39 @@
+{
+  "id": "/",
+  "name": "Prime Fleet",
+  "short_name": "Fleet",
+  "description": "Plus aucune échéance ratée, et le coût réel de chaque véhicule sous les yeux.",
+  "lang": "fr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#E4E9F2",
+  "theme_color": "#0A0A0A",
+  "icons": [
+    {
+      "src": "assets/brand/compteur-icone.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icons/compteur-icone-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icons/compteur-icone-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icons/compteur-icone-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
