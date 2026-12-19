@@ -6,6 +6,51 @@ const DISMISS_INSTALL_KEY = 'pf_pwa_install_dismissed';
 const DISMISS_IOS_KEY = 'pf_pwa_ios_dismissed';
 
 let activeBanner = null;
+let deferredInstallPrompt = null;
+
+export function isStandalone() {
+  return window.matchMedia('(display-mode: standalone)').matches
+    || window.navigator.standalone === true;
+}
+
+export function isIosSafari() {
+  const ua = window.navigator.userAgent || '';
+  const isIos = /iPhone|iPad|iPod/i.test(ua);
+  const isWebKit = /WebKit/i.test(ua);
+  const isOtherBrowser = /CriOS|FxiOS|EdgiOS/i.test(ua);
+  return isIos && isWebKit && !isOtherBrowser;
+}
+
+export function canInstallAndroid() {
+  return deferredInstallPrompt !== null && !isStandalone();
+}
+
+export async function triggerAndroidInstall() {
+  if (!deferredInstallPrompt) {
+    return false;
+  }
+  deferredInstallPrompt.prompt();
+  const choice = await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  return choice?.outcome === 'accepted';
+}
+
+export function isInstallGuideDismissed() {
+  try {
+    return sessionStorage.getItem(DISMISS_IOS_KEY) === '1' || sessionStorage.getItem(DISMISS_INSTALL_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function dismissInstallGuide() {
+  try {
+    sessionStorage.setItem(DISMISS_IOS_KEY, '1');
+    sessionStorage.setItem(DISMISS_INSTALL_KEY, '1');
+  } catch {
+    // sessionStorage indisponible
+  }
+}
 
 function showBanner(text, primaryLabel = null, onPrimary = null, onClose = null) {
   if (activeBanner) {
@@ -47,31 +92,18 @@ function showBanner(text, primaryLabel = null, onPrimary = null, onClose = null)
   document.body.appendChild(activeBanner);
 }
 
-function isStandalone() {
-  return window.matchMedia('(display-mode: standalone)').matches
-    || window.navigator.standalone === true;
-}
-
-function isIosSafari() {
-  const ua = window.navigator.userAgent || '';
-  const isIos = /iPhone|iPad|iPod/i.test(ua);
-  const isWebKit = /WebKit/i.test(ua);
-  const isOtherBrowser = /CriOS|FxiOS|EdgiOS/i.test(ua);
-  return isIos && isWebKit && !isOtherBrowser;
-}
-
 export function initPwa() {
   if (!('serviceWorker' in navigator)) {
     return;
   }
-
-  let deferredPrompt = null;
 
   window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();
     if (isStandalone()) {
       return;
     }
+    deferredInstallPrompt = event;
+    window.dispatchEvent(new CustomEvent('pf:pwa-install-available'));
     try {
       if (sessionStorage.getItem(DISMISS_INSTALL_KEY) === '1') {
         return;
@@ -79,15 +111,11 @@ export function initPwa() {
     } catch {
       // sessionStorage indisponible
     }
-    deferredPrompt = event;
     showBanner(
       'Installer Prime Fleet sur cet appareil.',
       'Installer',
       async () => {
-        if (!deferredPrompt) return;
-        deferredPrompt.prompt();
-        await deferredPrompt.userChoice;
-        deferredPrompt = null;
+        await triggerAndroidInstall();
       },
       () => {
         try { sessionStorage.setItem(DISMISS_INSTALL_KEY, '1'); } catch {}

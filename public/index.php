@@ -7,7 +7,7 @@ require __DIR__ . '/../src/bootstrap.php';
 
 Response::applySecurityHeaders();
 
-$assetVersion = '12';
+$assetVersion = '13';
 $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $v = rawurlencode($assetVersion);
 ?>
@@ -17,6 +17,9 @@ $v = rawurlencode($assetVersion);
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0A0A0A">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Prime Fleet">
   <meta name="pf-asset-version" content="<?= $e($assetVersion) ?>">
   <title>Prime Fleet</title>
   <link rel="manifest" href="/manifest.json">

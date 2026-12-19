@@ -1,4 +1,5 @@
 // Client API unique de Prime Fleet (jeton CSRF conservé uniquement en mémoire).
+import { viderDonneesHorsLigne } from './offline-conducteur.js';
 
 let csrfToken = '';
 
@@ -93,8 +94,12 @@ export function changePassword(currentPassword, newPassword) {
   }, { write: true });
 }
 
-export function logout() {
-  return apiPost('auth.logout', {}, { write: false });
+export async function logout() {
+  try {
+    return await apiPost('auth.logout', {}, { write: false });
+  } finally {
+    await viderDonneesHorsLigne();
+  }
 }
 
 export function listEquipe() {
@@ -441,4 +446,142 @@ export async function ouvrirApi(url) {
   const objet = URL.createObjectURL(blob);
   window.open(objet, '_blank', 'noopener');
   window.setTimeout(() => URL.revokeObjectURL(objet), 60000);
+}
+
+// -------------------------------------------- Phase 5 : espace conducteur & activité
+
+async function postMultipart(action, formData) {
+  const headers = { 'X-Requested-With': 'PrimeFleet' };
+  if (csrfToken !== '') {
+    headers['X-CSRF-Token'] = csrfToken;
+  }
+  const response = await fetch(`/api/index.php?action=${encodeURIComponent(action)}`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers,
+    body: formData,
+  });
+  let payload = null;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new ApiError('INVALID_RESPONSE', 'Réponse serveur invalide.', response.status);
+  }
+  if (!response.ok || !payload || payload.ok !== true) {
+    throw new ApiError(
+      payload?.error?.code ?? 'REQUEST_FAILED',
+      payload?.error?.message ?? 'Une erreur est survenue. Réessayez.',
+      response.status,
+      payload?.error?.details ?? null
+    );
+  }
+  return payload.data;
+}
+
+export function createReleveKm(payload, photo = null) {
+  if (photo) {
+    const fd = new FormData();
+    Object.entries(payload).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '') {
+        fd.append(k, typeof v === 'boolean' ? (v ? '1' : '0') : String(v));
+      }
+    });
+    fd.append('photo', photo, photo.name || 'compteur.jpg');
+    return postMultipart('releves.create', fd);
+  }
+  return apiPost('releves.create', payload, { write: true });
+}
+
+export function createPlein(payload) {
+  return apiPost('pleins.create', payload, { write: true });
+}
+
+export function createAnomalie(payload, photos = []) {
+  const fd = new FormData();
+  Object.entries(payload).forEach(([k, v]) => {
+    if (v !== undefined && v !== null && v !== '') {
+      fd.append(k, String(v));
+    }
+  });
+  photos.forEach((ph, idx) => {
+    if (ph) {
+      fd.append(`photo_${idx + 1}`, ph, ph.name || `photo-${idx + 1}.jpg`);
+    }
+  });
+  return postMultipart('anomalies.create', fd);
+}
+
+export function getAnomalie(id) {
+  return apiGet('anomalies.get', { id });
+}
+
+export function anomaliePhotoUrl(id, { miniature = false, telecharger = false } = {}) {
+  const params = new URLSearchParams({ action: 'anomalies.photo', id });
+  if (miniature) params.set('miniature', '1');
+  if (telecharger) params.set('telecharger', '1');
+  return `/api/index.php?${params.toString()}`;
+}
+
+export function listHistoriqueMine(filtre = 'tout') {
+  return apiGet('historique.mine', { filtre });
+}
+
+export function listFacturesMine() {
+  return apiGet('factures.mine');
+}
+
+export function getConducteurReglages() {
+  return apiGet('conducteur.reglages.get');
+}
+
+export function saveConducteurReglages(payload) {
+  return apiPost('conducteur.reglages.save', payload, { write: true });
+}
+
+export function listActivite() {
+  return apiGet('activite.list');
+}
+
+export function getActiviteVehicule(id) {
+  return apiGet('activite.vehicule', { id });
+}
+
+export function getActiviteConducteur(id) {
+  return apiGet('activite.conducteur', { id });
+}
+
+export function relancerKmConducteur(conducteurId) {
+  return apiPost('activite.relancer_km', { conducteur_id: conducteurId }, { write: true });
+}
+
+export function listAnomalies(params = {}) {
+  return apiGet('anomalies.list', params);
+}
+
+export function prendreEnChargeAnomalie(id, message = null) {
+  return apiPost('anomalies.prendre_en_charge', { id, message }, { write: true });
+}
+
+export function repondreAnomalie(id, message) {
+  return apiPost('anomalies.repondre', { id, message }, { write: true });
+}
+
+export function reglerAnomalie(payload) {
+  return apiPost('anomalies.regler', payload, { write: true });
+}
+
+export function corrigerReleveKm(payload) {
+  return apiPost('releves.corriger', payload, { write: true });
+}
+
+export function getApplicationConducteur() {
+  return apiGet('application_conducteur.get');
+}
+
+export function saveApplicationConducteur(payload) {
+  return apiPost('application_conducteur.save', payload, { write: true });
+}
+
+export function envoyerLienApplication(conducteurId = null) {
+  return apiPost('application_conducteur.envoyer_lien', conducteurId ? { conducteur_id: conducteurId } : {}, { write: true });
 }
