@@ -10,6 +10,9 @@
 8. Une seule suite : `php tests/CloisonnementTest.php` ou `node scripts/tests-complets.mjs Cloisonnement`.
 9. Surcharger la base de test : `$env:PF_TEST_DB_HOST`, `$env:PF_TEST_DB_PORT`, `$env:PF_TEST_DB_USER`, `$env:PF_TEST_DB_PASSWORD`.
 10. Chaque suite PHP démarre son propre `php -S 127.0.0.1:<port> -t public` avec `tests/support/config-test.php` (ne lit jamais `config/config.php`).
+11. `DocumentsTest.php` et le serveur JS de `scripts/tests-complets.mjs` passent `-d upload_max_filesize=12M -d post_max_size=14M` (car `php -S` ne lit pas `public/.user.ini`).
+12. `AffectationsTest.php` passe `PHP_CLI_SERVER_WORKERS=8` dans l'environnement du serveur de test pour tester la concurrence (pris en charge sur Linux/macOS ; ignoré par PHP CLI server sous Windows où `pcntl_fork` n'existe pas).
+13. `tests/support/fixtures-documents.php` génère dynamiquement les fichiers de test (PDF valide, faux PDF PHP, SVG XSS, fichier vide, PDF > 10 Mo, PNG valide, bombe PNG 20 000 × 20 000 px, JPEG corrompu, stub HEIC, JPEG avec EXIF GPS + Orientation 6).
 
 ## Suites disponibles
 
@@ -21,5 +24,10 @@
 | `tests/EquipeTest.php` | PHP | 8104 | Auto-désactivation/réinitialisation, dernier gestionnaire en parallèle, révocation sessions, 8 créations parallèles, `journal_audit` |
 | `tests/AuthTest.php` | PHP | 8105 | Connexion, temps constant, SEC-10 (5/20/50), rate-limit 429, anti-robot, entreprise suspendue / compte inactif |
 | `tests/SessionsTest.php` | PHP | 8106 | Attributs cookie `pf_session`, hash SHA-256, `sessions.persistante`, expiration, `purge.php`, config absente (503) |
-| `tests/MigrationsTest.php` | PHP | 8107 | `migrate.php` sur base neuve `prime_fleet_test_migr`, idempotence, refus `--name` invalide, refus web (403) |
-| `tests/pwa.test.mjs` | JS (Playwright) | 8110 | `manifest.json`, SW, `ASSET_VERSION`, purge `pf-shell-v0`, zéro `/api/` en cache, `offline.html`, 0 erreur console/CSP, 1 seul `auth.me` (1440×900 & 390×844) |
+| `tests/MigrationsTest.php` | PHP | 8107 | `migrate.php` sur base neuve `prime_fleet_test_migr` (001 à 004), idempotence, contraintes uniques et clés étrangères, refus `--name` invalide, refus web (403) |
+| `tests/CloisonnementPhase2Test.php` | PHP | 8108 | Cloisonnement multi-tenant A/B sur toutes les actions phase 2 (véhicules, affectations, qualifications, documents, `equipe.update`) |
+| `tests/DocumentsTest.php` | PHP | 8109 | Envois/lectures fichiers, formats refusés, > 10 Mo, bombe PNG, nettoyage EXIF/GPS + Orientation 6, miniature, permissions conducteur, CSRF/Origin, rate-limit 21e envoi, suppression disque + DB |
+| `tests/AffectationsTest.php` | PHP | 8111 | Concurrence 8× `affectations.assign` et `assign` vs `archive`, réaffectation la veille, refus futur/chevauchement, refus gestionnaire, clôture à `equipe.disable`, `journal_audit` |
+| `tests/VehiculesTest.php` | PHP | 8112 | Normalisation plaque, `PLAQUE_TAKEN`/`PLAQUE_ARCHIVED`, baisse km avec/sans confirmation, `VEHICLE_ARCHIVED`, bornes invalides, `vehicules.mine` |
+| `tests/pwa.test.mjs` | JS (Playwright) | 8110 | `manifest.json`, SW, `ASSET_VERSION`, purge `pf-shell-v0`, nouveaux modules phase 2 pré-cachés, zéro `/api/` en cache (y compris après `documents.download`), `offline.html`, 0 erreur console/CSP, 1 seul `auth.me`, `Marc U.` (1440×900 & 390×844) |
+| `tests/recette-phase-2.test.mjs` | JS (Playwright) | 8110 | Recette visuelle Q1–Q15 (1440×900) et QM1–QM14 (390×844), captures dans `docs/captures/tests-phase-2/`, 0 erreur console/CSP, 0 classe `pf-*` sans règle CSS, 0 débordement 390 px, clavier `Échap` + focus, reprises phase 1 (P4, PM4, mot de passe temporaire persistant) |

@@ -143,6 +143,106 @@ async function executerScenario(viewport) {
     const apiInCache = cachedUrls.filter((u) => u.includes('/api/'));
     assert.equal(apiInCache.length, 0, `[${label}] aucune URL /api/ dans les caches (${apiInCache.join(', ')})`);
 
+    // Vérifier que les nouveaux modules de la phase 2 sont bien pré-cachés par le SW.
+    for (const mod of [
+      '/assets/js/screens/vehicules.js',
+      '/assets/js/documents-ui.js',
+      '/assets/js/breakpoints.js',
+      '/assets/js/temp-password-sheet.js',
+    ]) {
+      assert.ok(
+        cachedUrls.some((u) => u.includes(mod)),
+        `[${label}] module ${mod} présent dans le cache du service worker`
+      );
+    }
+
+    // Créer un véhicule + un document réel puis l'ouvrir via documents.download (200) : rien ne doit entrer en cache SW.
+    const docCheck = await page.evaluate(async () => {
+      const me = await fetch('/api/index.php?action=auth.me', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'PrimeFleet' },
+        body: '{}',
+      }).then((r) => r.json());
+      const csrf = me?.data?.csrf ?? '';
+      const vRes = await fetch('/api/index.php?action=vehicules.create', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'PrimeFleet',
+          'X-CSRF-Token': csrf,
+        },
+        body: JSON.stringify({
+          marque: 'Renault',
+          modele: 'Kangoo',
+          plaque: 'PW-' + String(Math.floor(100 + Math.random() * 899)) + '-AA',
+          categorie: 'utilitaire',
+          energie: 'diesel',
+          annee: 2022,
+          kilometrage: 10000,
+        }),
+      }).then((r) => r.json());
+      const vehId = vRes?.data?.vehicule?.id;
+      const fd = new FormData();
+      fd.append('cible_type', 'vehicule');
+      fd.append('cible_id', vehId ?? '');
+      fd.append('type', 'autre');
+      fd.append('nom_affiche', 'Doc PWA');
+      fd.append('fichier', new Blob(['%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n'], { type: 'application/pdf' }), 'pwa.pdf');
+      const upRes = await fetch('/api/index.php?action=documents.upload', {
+        method: 'POST',
+        headers: { 'X-Requested-With': 'PrimeFleet', 'X-CSRF-Token': csrf },
+        body: fd,
+      }).then((r) => r.json());
+      const docId = upRes?.data?.document?.id;
+      const dlStatus = docId
+        ? await fetch(`/api/index.php?action=documents.download&id=${encodeURIComponent(docId)}`, {
+            method: 'GET',
+            headers: { 'X-Requested-With': 'PrimeFleet' },
+          }).then((r) => r.status)
+        : 0;
+      // Nettoyer le document et archiver le véhicule temporaire pour laisser l'accueil propre.
+      if (docId) {
+        await fetch('/api/index.php?action=documents.delete', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'PrimeFleet',
+            'X-CSRF-Token': csrf,
+          },
+          body: JSON.stringify({ id: docId }),
+        });
+      }
+      if (vehId) {
+        await fetch('/api/index.php?action=vehicules.archive', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'PrimeFleet',
+            'X-CSRF-Token': csrf,
+          },
+          body: JSON.stringify({ id: vehId }),
+        });
+      }
+      const names = await caches.keys();
+      const urls = [];
+      for (const name of names) {
+        const cache = await caches.open(name);
+        const reqs = await cache.keys();
+        for (const r of reqs) urls.push(r.url);
+      }
+      return {
+        vOk: Boolean(vRes?.ok && vehId),
+        upOk: Boolean(upRes?.ok && docId),
+        upError: upRes?.error?.message ?? null,
+        dlStatus,
+        apiUrls: urls.filter((u) => u.includes('/api/')),
+      };
+    });
+    assert.equal(docCheck.vOk, true, `[${label}] vehicules.create OK`);
+    assert.equal(docCheck.upOk, true, `[${label}] documents.upload OK (${docCheck.upError ?? ''})`);
+    assert.equal(docCheck.dlStatus, 200, `[${label}] documents.download renvoie 200`);
+    assert.equal(docCheck.apiUrls.length, 0, `[${label}] aucune URL /api/ en cache après ouverture de document`);
+
     // Vérifier création d'un conducteur + connexion conducteur (accueil sans véhicule).
     await page.locator(isMobile ? `${prefix} button:has-text("Ajouter un conducteur")` : `${prefix} button:has-text("＋ Ajouter un conducteur")`).click();
     const drvEmail = `pwa.drv.${unique}@pftest.local`;
@@ -251,7 +351,7 @@ test('Mobile 390x844 : feuille mot de passe stable et aucun écouteur empilé', 
       await page.waitForSelector('.pf-mobile h2:has-text("Bienvenue")', { timeout: 8000 });
       await page.locator('.pf-mdock button[aria-label="Conducteurs"]').click();
       await page.waitForSelector('.pf-mobile h2:has-text("Conducteurs")', { timeout: 8000 });
-      await page.waitForSelector('.pf-mobile :text("Marc Un")', { timeout: 8000 });
+      await page.waitForSelector('.pf-mobile :text("Marc U.")', { timeout: 8000 });
     }
 
     // 3. Compter les requêtes equipe.list déclenchées lors de la création d'un 2e conducteur.
