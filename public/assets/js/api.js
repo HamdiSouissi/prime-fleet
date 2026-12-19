@@ -7,6 +7,11 @@ export function setCsrf(token) {
   csrfToken = typeof token === 'string' ? token : '';
 }
 
+/** Retourne le jeton CSRF en mémoire (pour l'envoi multipart avec progression). */
+export function getCsrf() {
+  return csrfToken;
+}
+
 export class ApiError extends Error {
   constructor(code, message, status) {
     super(message);

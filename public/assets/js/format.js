@@ -79,6 +79,201 @@ export function roleLabel(role) {
   return role === 'gestionnaire' ? 'Gestionnaire' : 'Conducteur';
 }
 
+/** Ex. « 4 mars 2025 » à partir de YYYY-MM-DD ou DATETIME. */
+export function formatShortDate(dateString) {
+  if (!dateString) {
+    return '—';
+  }
+  const iso = String(dateString).includes('T') || String(dateString).includes(' ')
+    ? String(dateString).replace(' ', 'T')
+    : `${dateString}T00:00:00`;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return '—';
+  }
+  return new Intl.DateTimeFormat(currentLocale, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(date);
+}
+
+/** Ex. « 18 déc. » pour la date sans année. */
+export function formatDayMonth(dateString) {
+  if (!dateString) {
+    return '—';
+  }
+  const iso = String(dateString).includes('T') || String(dateString).includes(' ')
+    ? String(dateString).replace(' ', 'T')
+    : `${dateString}T00:00:00`;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return '—';
+  }
+  return new Intl.DateTimeFormat(currentLocale, {
+    day: 'numeric',
+    month: 'short',
+  }).format(date);
+}
+
+/** Ex. « janv. 2024 » ou « mai 2028 ». */
+export function formatMonthYear(dateString) {
+  if (!dateString) {
+    return '—';
+  }
+  const iso = String(dateString).includes('T') || String(dateString).includes(' ')
+    ? String(dateString).replace(' ', 'T')
+    : `${dateString}T00:00:00`;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return '—';
+  }
+  return new Intl.DateTimeFormat(currentLocale, {
+    month: 'short',
+    year: 'numeric',
+  }).format(date);
+}
+
+/** Ex. « 2033 ». */
+export function formatYear(dateString) {
+  if (!dateString) {
+    return '—';
+  }
+  const m = String(dateString).match(/^(\d{4})/);
+  return m ? m[1] : '—';
+}
+
+/** Ex. « 214 Ko » ou « 1,4 Mo ». */
+export function formatFileSize(bytes) {
+  const n = Number(bytes) || 0;
+  if (n < 1024) {
+    return `${n} o`;
+  }
+  if (n < 1048576) {
+    return `${Math.round(n / 1024)} Ko`;
+  }
+  const mo = n / 1048576;
+  return `${new Intl.NumberFormat(currentLocale, { maximumFractionDigits: 1 }).format(mo)} Mo`;
+}
+
+/** Ex. « 4 mars 2025 → en cours ». */
+export function formatAffectationRange(debut, fin) {
+  return `${formatShortDate(debut)} → ${fin ? formatShortDate(fin) : 'en cours'}`;
+}
+
+export function todayIso() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export function previousDayIso(dateIso) {
+  const d = new Date(`${dateIso}T00:00:00`);
+  if (Number.isNaN(d.getTime())) {
+    return dateIso;
+  }
+  d.setDate(d.getDate() - 1);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export function categorieLabel(cat) {
+  const map = {
+    utilitaire: 'Utilitaire',
+    voiture: 'Voiture',
+    poids_lourd: 'Poids lourd',
+  };
+  return map[cat] || cat || '—';
+}
+
+export function energieLabel(energie) {
+  const map = {
+    diesel: 'Diesel',
+    essence: 'Essence',
+    electrique: 'Électrique',
+    hybride: 'Hybride',
+    gpl: 'GPL',
+    gnv: 'GNV',
+  };
+  return map[energie] || energie || '—';
+}
+
+export function statutVehiculeLabel(statut) {
+  return statut === 'en_atelier' ? 'En atelier' : 'En service';
+}
+
+export function qualificationLabel(type) {
+  const map = {
+    permis_B: 'Permis B',
+    permis_C: 'Permis C',
+    permis_CE: 'Permis CE',
+    permis_D: 'Permis D',
+    visite_medicale: 'Visite médicale',
+    fco: 'FCO (formation continue)',
+    carte_conducteur: 'Carte conducteur',
+    adr: 'ADR',
+    caces: 'CACES',
+  };
+  return map[type] || type || '—';
+}
+
+export function permisShortLabel(type) {
+  const map = {
+    permis_B: 'B',
+    permis_C: 'C',
+    permis_CE: 'CE',
+    permis_D: 'D',
+  };
+  return map[type] || '';
+}
+
+export function documentTypeLabel(type) {
+  const map = {
+    carte_grise: 'Carte grise',
+    attestation_assurance: 'Assurance',
+    controle_technique: 'Contrôle technique',
+    constat: 'Constat',
+    permis_recto: 'Permis recto',
+    permis_verso: 'Permis verso',
+    attestation_fco: 'Attestation FCO',
+    carte_conducteur: 'Carte conducteur',
+    autre: 'Autre',
+  };
+  return map[type] || type || 'Document';
+}
+
+export function documentBadge(mime) {
+  if (mime === 'application/pdf') {
+    return { label: 'PDF', isPdf: true };
+  }
+  if (mime === 'image/png') {
+    return { label: 'PNG', isPdf: false };
+  }
+  if (mime === 'image/heic' || mime === 'image/heif') {
+    return { label: 'HEIC', isPdf: false };
+  }
+  return { label: 'JPG', isPdf: false };
+}
+
+export function shortDriverName(prenom = '', nom = '') {
+  const p = String(prenom || '').trim();
+  const n = String(nom || '').trim();
+  return n ? `${p} ${n.charAt(0).toUpperCase()}.` : p;
+}
+
+/** Pastille plaque d'immatriculation façon SIV (F | GE-482-KL). */
+export function buildPlaque(plaque, pays = 'FR') {
+  const code = String(pays || 'FR').toUpperCase().slice(0, 1);
+  return el('span', { className: 'pf-plaque' }, [
+    el('span', { className: 'pf-plaque-pays', textContent: code }),
+    el('span', { className: 'pf-plaque-num', textContent: plaque || '—' }),
+  ]);
+}
+
 /** Utilitaire de création DOM sûre (sans innerHTML). */
 export function el(tag, attrs = {}, children = []) {
   const node = document.createElement(tag);

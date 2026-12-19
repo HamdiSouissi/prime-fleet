@@ -193,3 +193,99 @@ export function iconPlus() {
     ['path', { d: 'M12 5v14M5 12h14' }],
   ]);
 }
+
+/** I14 / I22 — Véhicule (dock, liste, fiche). */
+export function iconVehicle() {
+  return build('0 0 24 24', { ...STROKE_BASE, 'aria-hidden': 'true' }, [
+    ['path', { d: 'M3 16V8h11v3h4l3 3v2h-2' }],
+    ['circle', { cx: 7, cy: 17, r: 2 }],
+    ['circle', { cx: 17, cy: 17, r: 2 }],
+    ['path', { d: 'M9 17h6' }],
+  ]);
+}
+
+/** I82 / I92 — Véhicule état vide. */
+export function iconVehicleEmpty() {
+  return build('0 0 24 24', { ...STROKE_BASE, stroke: '#8E8E93', 'aria-hidden': 'true' }, [
+    ['path', { d: 'M3 16V8h11v3h4l3 3v2h-2' }],
+    ['circle', { cx: 7, cy: 17, r: 2 }],
+    ['circle', { cx: 17, cy: 17, r: 2 }],
+    ['path', { d: 'M9 17h6' }],
+  ]);
+}
+
+/** I83 — Envoi de fichier (flèche vers le haut). */
+export function iconUpload() {
+  return build('0 0 24 24', { ...STROKE_BASE, stroke: '#0A84FF', 'aria-hidden': 'true' }, [
+    ['path', { d: 'M12 16V4M7 9l5-5 5 5' }],
+    ['path', { d: 'M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3' }],
+  ]);
+}
+
+/** I84 / I89 — Croix. */
+export function iconClose() {
+  return build('0 0 24 24', { ...STROKE_BASE, 'aria-hidden': 'true' }, [
+    ['path', { d: 'M6 6l12 12M18 6L6 18' }],
+  ]);
+}
+
+/** I85 / I96 — Alerte rouge (format refusé / erreur fichier). */
+export function iconAlertDanger() {
+  return build('0 0 24 24', { ...STROKE_BASE, stroke: '#D11F2B', 'aria-hidden': 'true' }, [
+    ['path', { d: 'M12 9v4M12 17h.01' }],
+    ['path', { d: 'M10.3 3.9L2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z' }],
+  ]);
+}
+
+/** I86 — Télécharger. */
+export function iconDownload() {
+  return build('0 0 24 24', { ...STROKE_BASE, 'aria-hidden': 'true' }, [
+    ['path', { d: 'M12 4v12M7 11l5 5 5-5' }],
+    ['path', { d: 'M4 18v1a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1' }],
+  ]);
+}
+
+/** I87 — Corbeille / Supprimer. */
+export function iconTrash() {
+  return build('0 0 24 24', { ...STROKE_BASE, 'aria-hidden': 'true' }, [
+    ['path', { d: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13' }],
+  ]);
+}
+
+/** I88 / I93 — Crayon / Modifier. */
+export function iconPencil() {
+  return build('0 0 24 24', { ...STROKE_BASE, 'aria-hidden': 'true' }, [
+    ['path', { d: 'M4 20h4L19 9l-4-4L4 16z' }],
+    ['path', { d: 'M13.5 6.5l4 4' }],
+  ]);
+}
+
+/** I90 — Archive. */
+export function iconArchive() {
+  return build('0 0 24 24', { ...STROKE_BASE, 'aria-hidden': 'true' }, [
+    ['rect', { x: 3, y: 4, width: 18, height: 5, rx: 1.5 }],
+    ['path', { d: 'M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4' }],
+  ]);
+}
+
+/** I47 — Téléphone (action Appeler mobile). */
+export function iconPhone() {
+  return build('0 0 24 24', { ...STROKE_BASE, 'aria-hidden': 'true' }, [
+    ['path', { d: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z' }],
+  ]);
+}
+
+/** I54 — Document (feuille). */
+export function iconDocument() {
+  return build('0 0 24 24', { ...STROKE_BASE, 'aria-hidden': 'true' }, [
+    ['path', { d: 'M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z' }],
+    ['path', { d: 'M14 3v5h5M9 13h6M9 17h4' }],
+  ]);
+}
+
+/** I55 — Bouclier (assurance). */
+export function iconShield() {
+  return build('0 0 24 24', { ...STROKE_BASE, 'aria-hidden': 'true' }, [
+    ['path', { d: 'M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-3z' }],
+  ]);
+}
