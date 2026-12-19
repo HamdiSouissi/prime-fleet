@@ -2,6 +2,7 @@
 // En phase 1 (aucun véhicule), reste sur P4/PM4 ; l'étape 2 passe à « fait » dès qu'un conducteur existe.
 
 import { listEquipe } from '../api.js';
+import { isMobileViewport } from '../breakpoints.js';
 import { el, formatLongDate, initiales } from '../format.js';
 import { iconCheck } from '../icons.js';
 
@@ -28,7 +29,7 @@ function renderOnboardingDesktop(container, ctx, conducteursCount) {
       onClick: () => openApp('conducteurs', { openNewDriver: true }),
     });
 
-  const root = el('div', {}, [
+  const root = el('div', { className: 'pf-onboarding' }, [
     el('div', { className: 'pf-home-hero' }, [
       el('div', { className: 'pf-big', textContent: `Bienvenue, ${user.prenom}` }),
       el('div', {
@@ -98,7 +99,7 @@ export function renderAccueilGestionnaireDesktop(container, ctx) {
   refresh();
 
   const onEquipeChanged = () => {
-    if (signal?.aborted || !container.isConnected || window.matchMedia('(max-width: 999px)').matches) {
+    if (signal?.aborted || !container.isConnected || isMobileViewport()) {
       return;
     }
     refresh();
@@ -128,7 +129,7 @@ function renderOnboardingMobile(container, ctx, conducteursCount) {
       onClick: () => navigate('conducteurs', { openNewDriver: true }),
     });
 
-  const root = el('div', {}, [
+  const root = el('div', { className: 'pf-onboarding' }, [
     el('header', { className: 'pf-mh' }, [
       el('div', {}, [
         el('h2', { textContent: 'Bienvenue' }),
@@ -147,18 +148,18 @@ function renderOnboardingMobile(container, ctx, conducteursCount) {
         el('span', { className: 'pf-mrow-body' }, [
           el('b', { textContent: 'Ajoutez votre premier véhicule' }),
           el('span', { className: 'pf-mrow-sub', textContent: 'Plaque, modèle, kilométrage.' }),
+          el('button', { type: 'button', className: 'pf-mbtn', disabled: true, textContent: 'Ajouter un véhicule' }),
         ]),
-        el('button', { type: 'button', className: 'pf-mbtn', disabled: true, textContent: 'Ajouter un véhicule' }),
       ]),
       el('div', { className: 'pf-mstp' }, [
         step2Badge,
         el('span', { className: 'pf-mrow-body' }, [
           el('b', { textContent: 'Ajoutez vos conducteurs' }),
           el('span', { className: 'pf-mrow-sub', textContent: 'Mot de passe temporaire pour chacun.' }),
+          step2Action,
         ]),
-        step2Action,
       ]),
-      el('div', { className: 'pf-mstp' }, [
+      el('div', { className: 'pf-mstp is-off' }, [
         el('span', { className: 'pf-msn', textContent: '3' }),
         el('span', { className: 'pf-mrow-body' }, [
           el('b', { textContent: 'Renseignez les échéances' }),
@@ -192,7 +193,7 @@ export function renderAccueilGestionnaireMobile(container, ctx) {
   refresh();
 
   const onEquipeChanged = () => {
-    if (signal?.aborted || !container.isConnected || !window.matchMedia('(max-width: 999px)').matches) {
+    if (signal?.aborted || !container.isConnected || !isMobileViewport()) {
       return;
     }
     refresh();
