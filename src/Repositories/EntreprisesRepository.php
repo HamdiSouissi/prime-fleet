@@ -43,6 +43,7 @@ final class EntreprisesRepository extends Repository
              VALUES (?, ?, ?, ?, ?, ?)'
         );
         $statement->execute([$id, $nom, $pays, $langue, $fuseau, 'active']);
+        EcheancesRepository::creerTypesParDefaut($pdo, $id);
 
         return [
             'id' => $id,

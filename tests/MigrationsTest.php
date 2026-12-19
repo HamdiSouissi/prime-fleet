@@ -35,18 +35,19 @@ try {
     $r1 = runMigrate($migrDb);
     check('1re migration sur base neuve réussit (exit 0)', $r1['code'] === 0, $r1['err']);
     check(
-        '001_socle, 002_sessions_persistante, 003_vehicules_conducteurs et 004_vehicule_numero_serie appliquées',
+        '001_socle, 002_sessions_persistante, 003_vehicules_conducteurs, 004_vehicule_numero_serie et 005_echeances_rappels appliquées',
         str_contains($r1['out'], '001_socle')
             && str_contains($r1['out'], '002_sessions_persistante')
             && str_contains($r1['out'], '003_vehicules_conducteurs')
-            && str_contains($r1['out'], '004_vehicule_numero_serie'),
+            && str_contains($r1['out'], '004_vehicule_numero_serie')
+            && str_contains($r1['out'], '005_echeances_rappels'),
         $r1['out']
     );
 
     // Vérification schéma créé.
     $pdoServer->exec("USE `{$migrDb}`");
     $tables = $pdoServer->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
-    foreach (['entreprises', 'utilisateurs', 'sessions', 'tentatives_connexion', 'journal_audit', 'vehicules', 'affectations', 'qualifications', 'documents', 'schema_migrations'] as $t) {
+    foreach (['entreprises', 'utilisateurs', 'sessions', 'tentatives_connexion', 'journal_audit', 'vehicules', 'affectations', 'qualifications', 'documents', 'types_echeance', 'echeances', 'echeance_evenements', 'rappels_reglages', 'rappels_envoyes', 'schema_migrations'] as $t) {
         check("Table {$t} présente dans {$migrDb}", in_array($t, $tables, true));
     }
 
@@ -60,8 +61,9 @@ try {
     check('Colonne vehicules.numero_serie présente', in_array('numero_serie', $colsVeh, true));
 
     // Contraintes d'unicité et clés étrangères vers entreprises.
-    $idxVeh = $pdoServer->query("SHOW INDEX FROM vehicules WHERE Key_name = 'uq_vehicule_entreprise_plaque'")->fetchAll(PDO::FETCH_ASSOC);
-    check('Index unique uq_vehicule_entreprise_plaque présent', count($idxVeh) === 2);
+    // Depuis 005 : la plaque n'est unique que parmi les véhicules actifs (plaque_active), pour pouvoir la réutiliser après archivage.
+    $idxVeh = $pdoServer->query("SHOW INDEX FROM vehicules WHERE Key_name = 'uq_vehicule_entreprise_plaque_active'")->fetchAll(PDO::FETCH_ASSOC);
+    check('Index unique uq_vehicule_entreprise_plaque_active présent', count($idxVeh) === 2);
 
     $idxQual = $pdoServer->query("SHOW INDEX FROM qualifications WHERE Key_name = 'uq_qualification_conducteur_type'")->fetchAll(PDO::FETCH_ASSOC);
     check('Index unique uq_qualification_conducteur_type présent', count($idxQual) === 3);

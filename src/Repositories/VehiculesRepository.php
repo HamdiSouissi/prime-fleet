@@ -28,7 +28,7 @@ final class VehiculesRepository extends Repository
                 LEFT JOIN utilisateurs u
                   ON u.entreprise_id = v.entreprise_id
                  AND u.id = a.conducteur_id
-                WHERE v.entreprise_id = ? AND v.archive_le IS NULL';
+                WHERE v.entreprise_id = ? AND v.archive_le ' . ($filtre === 'archives' ? 'IS NOT NULL' : 'IS NULL');
         $params = [$this->entreprise()];
 
         if ($filtre === 'en_service') {
@@ -54,7 +54,9 @@ final class VehiculesRepository extends Repository
             $params[] = $motif;
         }
 
-        $sql .= ' ORDER BY v.marque ASC, v.modele ASC, v.plaque ASC';
+        $sql .= $filtre === 'archives'
+            ? ' ORDER BY v.archive_le DESC, v.plaque ASC'
+            : ' ORDER BY v.marque ASC, v.modele ASC, v.plaque ASC';
 
         return $this->fetchAll($sql, $params);
     }
@@ -92,6 +94,10 @@ final class VehiculesRepository extends Repository
             'utilitaire' => (int) ($row['utilitaire'] ?? 0),
             'voiture' => (int) ($row['voiture'] ?? 0),
             'poids_lourd' => (int) ($row['poids_lourd'] ?? 0),
+            'archives' => (int) ($this->fetchOne(
+                'SELECT COUNT(*) AS n FROM vehicules WHERE entreprise_id = ? AND archive_le IS NOT NULL',
+                [$this->entreprise()]
+            )['n'] ?? 0),
         ];
     }
 
@@ -113,9 +119,10 @@ final class VehiculesRepository extends Repository
     public function findByPlaque(string $plaque): ?array
     {
         return $this->fetchOne(
-            'SELECT id, plaque, archive_le
+            'SELECT id, plaque, marque, modele, archive_le
              FROM vehicules
              WHERE entreprise_id = ? AND plaque = ?
+             ORDER BY (archive_le IS NULL) DESC, archive_le DESC
              LIMIT 1',
             [$this->entreprise(), $plaque]
         );
@@ -146,8 +153,8 @@ final class VehiculesRepository extends Repository
         $this->run(
             'INSERT INTO vehicules (
                 id, entreprise_id, marque, modele, version, numero_serie, plaque, pays_plaque,
-                categorie, energie, annee, puissance_ch, kilometrage, date_releve_km, statut
-             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                categorie, energie, annee, puissance_ch, kilometrage, km_initial, date_km_initial, date_releve_km, statut
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [
                 $id,
                 $this->entreprise(),
@@ -162,6 +169,8 @@ final class VehiculesRepository extends Repository
                 $data['annee'] ?? null,
                 $data['puissance_ch'] ?? null,
                 $data['kilometrage'] ?? 0,
+                $data['kilometrage'] ?? 0,
+                date('Y-m-d'),
                 $data['date_releve_km'] ?? null,
                 $data['statut'] ?? 'en_service',
             ]
@@ -199,6 +208,28 @@ final class VehiculesRepository extends Repository
         );
 
         return $statement->rowCount();
+    }
+
+    /** Restaure un véhicule archivé : retour « en service », sans conducteur. */
+    public function restaurer(string $id): int
+    {
+        $statement = $this->run(
+            "UPDATE vehicules SET archive_le = NULL, statut = 'en_service'
+             WHERE entreprise_id = ? AND id = ? AND archive_le IS NOT NULL",
+            [$this->entreprise(), $id]
+        );
+
+        return $statement->rowCount();
+    }
+
+    /** Véhicule non archivé portant cette plaque (hors $sauf). @return array<string, mixed>|null */
+    public function findActifParPlaque(string $plaque, ?string $sauf = null): ?array
+    {
+        return $this->fetchOne(
+            'SELECT id, plaque, marque, modele FROM vehicules
+             WHERE entreprise_id = ? AND plaque = ? AND archive_le IS NULL AND id <> ? LIMIT 1',
+            [$this->entreprise(), $plaque, $sauf ?? '']
+        );
     }
 
     public function archive(string $id): int

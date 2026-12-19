@@ -20,3 +20,5 @@ tests/output/
 # Fichiers système
 .DS_Store
 Thumbs.db
+storage/mail/*
+!storage/mail/.gitkeep

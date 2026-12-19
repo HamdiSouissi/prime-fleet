@@ -38,6 +38,7 @@ require __DIR__ . '/../../src/Api/routes-entreprise.php';
 require __DIR__ . '/../../src/Api/routes-vehicules.php';
 require __DIR__ . '/../../src/Api/routes-affectations.php';
 require __DIR__ . '/../../src/Api/routes-documents.php';
+require __DIR__ . '/../../src/Api/routes-echeances.php';
 
 $action = $request->query('action');
 $action = is_string($action) ? $action : '';
