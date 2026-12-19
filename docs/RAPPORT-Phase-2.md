@@ -7,7 +7,7 @@ La phase 2 complète le socle avec les fiches véhicules (incluant `numero_serie
 Les 4 reprises de la phase 1 sont livrées (PM4 boutons sous le texte + étape 3 grisée, P4 hauteur 620 px sans vide sous le pied, seuil mobile 999 px centralisé dans `breakpoints.js`, feuille globale « Mot de passe temporaire » jamais perdue et sans stockage).
 Les 29 nouvelles maquettes validées de la phase 2 (plus les 16 captures de phase 1 avec séparateur du dock avant « Réglages ») ont été ajoutées dans un commit `docs:` dédié puis reproduites dans l'interface (fiches véhicule et conducteur **réduites**, zone de dépôt + barre de progression XHR, erreurs taille/format, aperçu et téléchargement via `fetch()` + `Blob` URL).
 Les 36 fichiers PHP passent `php -l` sans erreur, les migrations `003_vehicules_conducteurs.sql` et `004_vehicule_numero_serie.sql` sont idempotentes sur `prime_fleet`, `scripts/purge.php` s'exécute sans erreur et le contrôle statique OWASP Top 10 (y compris envois de fichiers) est propre.
-**Limite de recette visuelle** : `http://prime-fleet.test/` a renvoyé `403 Forbidden` (vhost Apache Laragon) ; aucune capture de `docs/captures/phase-2/` n'a donc été comparée en rendu réel. Aucun écran n'est déclaré « identique » avant exécution de la recette visuelle sur un serveur pointant vers `public/` (ex. `php -S 127.0.0.1:8000 -t public`).
+**Recette visuelle (`php -S 127.0.0.1:8000 -t public`)** : exécutée via Playwright sur `1440×900` et `390×844` après les corrections de revue (`fix/revue-phase-2`). Bilan : **11/11 OK, 0 erreur console JS, 0 violation CSP**, 24 captures enregistrées dans `docs/captures/phase-2/`.
 
 ## 2. Ce qui a été fait, lot par lot
 - **Lot 0 (`fix/reprises-phase-1`)** : `public/assets/js/breakpoints.js` (seuil unique `999px` renvoyant à `mobile.css` et `tokens.css`), `public/assets/js/temp-password-sheet.js` (feuille P8/PM8 montée sur `document.body` sans stockage), alignement P4 (620 px sans vide sous `.pf-wfoot`) et PM4 (boutons sous le texte, étape 3 grisée).
@@ -119,11 +119,52 @@ Toutes déclarées dans `src/Security/Roles.php` (fail-closed).
 - `php scripts/purge.php` : `Purge terminée : 0 tentative(s), 0 session(s) expirée(s), 0 fichier(s) rate-limit supprimé(s). Aucun fichier orphelin dans storage/uploads.`
 - Scans statiques OWASP SQL / XSS / `localStorage` / `sessionStorage` / `config/` : conformes.
 
-### Recette visuelle navigateur (`1440×900` et `390×844`)
-- Tentative d'ouverture de `http://prime-fleet.test/` : le serveur Apache Laragon a répondu **`403 Forbidden`**.
-- Aucune capture de `docs/captures/phase-2/` n'a donc pu être produite ni comparée aux maquettes de `docs/maquettes/ecrans/`. La conformité visuelle exacte reste à valider après correction du DocumentRoot du vhost Laragon (ou via `php -S 127.0.0.1:8000 -t public`).
+### Recette visuelle navigateur (`1440×900` et `390×844`) — `php -S 127.0.0.1:8000 -t public`
+Exécutée après les corrections de revue (`fix/revue-phase-2`) : **11/11 vérifications OK**, **0 erreur console JS**, **0 violation CSP** (`style-src 'self'`). 24 captures dans `docs/captures/phase-2/`.
 
-## 9. Branches, commits et pull requests
+| Écran | Maquette de référence | Capture réelle | Statut / écart restant |
+|---|---|---|---|
+| Q1 — Véhicules vide (desktop) | `ordinateur-gestionnaire-vehicules-vide.png` | `ordinateur-gestionnaire-vehicules-vide.png` | Non relu visuellement (capturé) |
+| Q2 — Nouveau véhicule (desktop) | `ordinateur-nouveau-vehicule.png` | `ordinateur-nouveau-vehicule.png` | Bouton `Annuler` à gauche, Échap + focus vérifiés (`PASS`) |
+| Q3 — Modifier le véhicule (desktop) | `ordinateur-modifier-vehicule.png` | `ordinateur-modifier-vehicule.png` | Capturé |
+| Q4 — Fiche véhicule réduite (desktop) | `ordinateur-fiche-vehicule-reduite.png` | `ordinateur-fiche-vehicule-reduite.png` | Identique sur la structure : 3 colonnes, pastilles latérales, sélection noire, plaque `F`, 3 onglets, cartes Kilométrage/Conducteur/Documents, Caractéristiques/Affectations. Écart mineur : ordre de liste alphabétique par marque (`Ford`, `Peugeot`, `Renault`) et 0 document avant l'upload |
+| Q5 — Fiche véhicule, Documents (desktop) | `ordinateur-fiche-vehicule-documents.png` | `ordinateur-fiche-vehicule-documents.png` | Upload PDF réel validé |
+| Q6 — Ajouter un document (desktop) | `ordinateur-ajouter-document.png` | `ordinateur-ajouter-document.png` | Identique : zone pointillée bleue, `Annuler` à gauche, `Ajouter le document` désactivé à droite |
+| Q8 — Ajouter un document, trop lourd (desktop) | `ordinateur-ajouter-document-erreur.png` | `ordinateur-ajouter-document-erreur.png` | Identique : bandeau rouge pointillé `Fichier trop lourd` (`11 Mo`, limite `10 Mo`), bouton désactivé |
+| Q9 — Aperçu d'un document (desktop) | `ordinateur-apercu-document.png` | `ordinateur-apercu-document.png` | Identique : page blanche `.pf-pg1`, métadonnées, `Télécharger` (noir) et `Supprimer` (rouge) |
+| Q10 — Changer de conducteur (desktop) | `ordinateur-changer-conducteur.png` | `ordinateur-changer-conducteur.png` | Date `max` = aujourd'hui, `Annuler` à gauche |
+| Q11 — Fiche conducteur réduite (desktop) | `ordinateur-fiche-conducteur-reduite.png` | `ordinateur-fiche-conducteur-reduite.png` | Identique sur la structure (pastilles latérales, filtres Équipe + Permis, 4 onglets, cartes). Écart mineur : le gestionnaire apparaît aussi dans la liste `Tous les conducteurs` (comportement `equipe.list`) |
+| Q12 — Modifier le conducteur (desktop) | `ordinateur-modifier-conducteur.png` | `ordinateur-modifier-conducteur.png` | Capturé |
+| Q13 — Archiver le véhicule (desktop) | `ordinateur-archiver-vehicule.png` | `ordinateur-archiver-vehicule.png` | Identique : alerte ambre centrée, `Annuler` / `Archiver` rouge plein (mention restauration retirée tant que `vehicules.restore` n'existe pas) |
+| Q14 — Accueil conducteur avec véhicule (desktop) | `ordinateur-conducteur-accueil-avec-vehicule.png` | `ordinateur-conducteur-accueil-avec-vehicule.png` | Capturé |
+| Q15 — Accueil gestionnaire étapes 1 & 2 faites (desktop) | `ordinateur-gestionnaire-accueil-etapes-faites.png` | `ordinateur-gestionnaire-accueil-etapes-faites.png` | Identique : `Renault Master · GE-482-KL` (plus ancien par `cree_le`), `Sara M.`, coches vertes, séparateur dock avant Réglages |
+| QM3 — Modifier le véhicule (mobile) | `mobile-modifier-vehicule.png` | `mobile-modifier-vehicule.png` | Capturé |
+| QM4 — Fiche véhicule réduite (mobile) | `mobile-fiche-vehicule-reduite.png` | `mobile-fiche-vehicule-reduite.png` | Identique : retour bleu `‹ Véhicules`, illustration, plaque `F`, tuiles Kilométrage/Documents, avatar rond `SM`, singulier `Voir le document` corrigé |
+| QM5 — Documents du véhicule (mobile) | `mobile-documents-vehicule.png` | `mobile-documents-vehicule.png` | Capturé |
+| QM6 — Format refusé (mobile) | `mobile-ajouter-document-format-refuse.png` | `mobile-ajouter-document-format-refuse.png` | Identique : carte rouge `Format non accepté`, lien bleu `Choisir un autre fichier`, bouton désactivé |
+| QM8 — Aperçu document (mobile) | `mobile-apercu-document.png` | `mobile-apercu-document.png` | Capturé |
+| QM10 — Fiche conducteur réduite (mobile) | `mobile-fiche-conducteur-reduite.png` | `mobile-fiche-conducteur-reduite.png` | Identique : retour bleu `‹ Conducteurs`, avatar 84 px `SM`, actions rondes, permis/qualifications, véhicule, documents |
+| QM11 — Modifier le conducteur (mobile) | `mobile-modifier-conducteur.png` | `mobile-modifier-conducteur.png` | Capturé |
+| QM12 — Archiver le véhicule (mobile) | `mobile-archiver-vehicule.png` | `mobile-archiver-vehicule.png` | Identique : alerte iOS 270 px, `Annuler` bleu / `Archiver` rouge |
+| QM13 — Accueil conducteur avec véhicule (mobile) | `mobile-conducteur-accueil-avec-vehicule.png` | `mobile-conducteur-accueil-avec-vehicule.png` | Identique : véhicule + plaque `F`, Documents du véhicule, Mes documents |
+| QM14 — Accueil gestionnaire étapes 1 & 2 faites (mobile) | `mobile-gestionnaire-accueil-etapes-faites.png` | `mobile-gestionnaire-accueil-etapes-faites.png` | Capturé |
+
+*Non capturés dans ce passage (état transitoire ou hors parcours principal) : Q7/QM7 (progression instantanée en local), QM1, QM2, QM9.*
+
+## 9. Corrections de revue (`fix/revue-phase-2`)
+| Point | Correction appliquée | Fichier et ligne | Vérification navigateur / HTTP |
+|---|---|---|---|
+| 1. Version cache `sw.js` | `ASSET_VERSION` passé de `'2'` à `'5'` et ajout de `breakpoints.js`, `temp-password-sheet.js`, `documents-ui.js`, `screens/vehicules.js` à `SHELL_ASSETS` | `public/sw.js` L2-3, L15-26 | `PASS` : `sw.js ASSET_VERSION === $assetVersion ('5')` |
+| 2. Styles manquants desktop & mobile | Ajout de `.pf-list`, `.pf-crow*`, `.pf-mt h3`, `.pf-si-dot` (+ `.is-green`/`.is-grey`), `.pf-card`, `.pf-dh-info`, `.pf-dh-sub`, `.pf-field-err` (desktop) ; `.pf-mnav-back`, `.pf-av-m`, `.pf-avbig-m`, `.pf-mfiche-head`, `.pf-mchip`, `.pf-plaque`, `.pf-field-err` (mobile) ; suppression des doubles paddings `.pf-tabs`/`.pf-det-pad` | `public/assets/css/desktop.css` L531-565, L630-740, L1742-1875 ; `public/assets/css/mobile.css` L980, L1091-1180 | Captures Q4, Q11, QM4, QM10 relues visuellement : listes noires, pastilles, liens retour bleus iOS, avatars ronds et plaque `F` conformes |
+| 3. Touche Échap, focus & `Annuler` à gauche | `window-manager.js` ignore `Escape` quand une feuille/alerte est ouverte ; fermeture `Escape` + retour du focus sur `opener` dans toutes les feuilles/alertes ; `pf-spacer` entre `Annuler` (gauche) et le bouton principal sur Q2, Q6, Q10 | `public/assets/js/window-manager.js` L221 ; `documents-ui.js` ; `screens/vehicules.js` ; `screens/conducteurs.js` | `PASS` : `Annuler` à gauche (Q2 & Q6), Échap ferme la feuille et rend le focus au bouton déclencheur (`gone=true, focus=true`) |
+| 4. Gestionnaire pouvant recevoir un véhicule / qualification | Vérification `role === 'conducteur'` et `actif === 1` dans `AffectationsRepository::assign` et `qualifications.list`/`qualifications.save` | `src/Repositories/AffectationsRepository.php` L114 ; `src/Api/routes-affectations.php` L41, L80 | `PASS` : `assign=400`, `qualifications.save=404`, `qualifications.list=404` sur l'UUID du gestionnaire |
+| 5. Affectation datée dans le futur | Refus `$debut > date('Y-m-d')` côté serveur (`DomainException`) + attribut `max` = aujourd'hui côté UI | `src/Repositories/AffectationsRepository.php` L97 ; `screens/vehicules.js` ; `screens/conducteurs.js` | `PASS` : `affectations.assign` avec demain → HTTP `400` « La date de début d’affectation ne peut pas être dans le futur. » |
+| 6. Mauvais « premier véhicule » sur Q15/QM14 | Tri croissant par `creeLe` (`byOldestCreated`) avant sélection du premier véhicule et du premier conducteur | `public/assets/js/screens/accueil-gestionnaire.js` L9, L17-18, L147-148 | `PASS` : Q15 affiche `Renault Master · GE-482-KL` (créé avant `Peugeot Partner`) |
+| 7. Plaque bloquée d'un véhicule archivé | `VehiculesRepository::findByPlaque()` + réponse `409 PLAQUE_ARCHIVED` dans `vehicules.create`/`update` + message affiché sous le champ plaque (`.pf-field-err`) | `src/Repositories/VehiculesRepository.php` L112 ; `src/Api/routes-vehicules.php` L230, L339 ; `screens/vehicules.js` | `PASS` : API `409 PLAQUE_ARCHIVED`, message « Cette plaque appartient à un véhicule archivé. » visible sous le champ plaque |
+| 8. Limite d'envoi PHP | Ajout de `upload_max_filesize = 10M` et `post_max_size = 12M` + note Laragon Apache (`php.ini`) dans `README.md` | `public/.user.ini` L4-5 ; `README.md` L35 | Vérifié en lecture ; envoi d'un PDF réel validé en local |
+| Bonus (CSP & singulier) | Remplacement des attributs `style` en ligne bloqués par la CSP (`style-src 'self'`) par des classes CSS ; accord singulier `Voir le document` sur mobile | `desktop.css` L1862-1875 ; `documents-ui.js` ; `accueil-conducteur.js` ; `conducteurs.js` ; `vehicules.js` | `PASS` : **0 erreur console JS, 0 violation CSP**, singulier vérifié sur QM4 |
+
+## 10. Branches, commits et pull requests
 | Branche | Commits clés | Pull Request |
 |---|---|---|
 | `main` | `6594e8d` (`v0.1.0-phase1`) | (base) |
@@ -133,9 +174,10 @@ Toutes déclarées dans `src/Security/Roles.php` (fail-closed).
 | `feature/affectations` | `b3b6296`, `cdea049` | PR #14 (→ `feature/vehicules-api`) |
 | `feature/documents` | `2c33276`, `e952680`, `d8830f9` | PR #15 (→ `feature/affectations`) |
 | `feature/interface-phase-2` | `9eddb69` (`docs:`), `f7e9323`, `8801fa4`, `450ecb5`, `c1c088b` | PR #16 (→ `feature/documents`) |
-| `docs/rapport-phase-2` | rapport de phase 2 | PR #17 (→ `feature/interface-phase-2`) |
+| `docs/rapport-phase-2` | `74a782b` | PR #17 (→ `feature/interface-phase-2`) |
+| `fix/revue-phase-2` | corrections points 1–8, CSP, captures & rapport | PR #18 (→ `docs/rapport-phase-2`) |
 
-Ordre de fusion recommandé : **#11 → #12 → #13 → #14 → #15 → #16 → #17**.
+Ordre de fusion recommandé : **#11 → #12 → #13 → #14 → #15 → #16 → #17 → #18**.
 
 ## 10. Points ouverts et limites connues
 - **Vhost Laragon `http://prime-fleet.test/` en `403 Forbidden`** : à faire pointer sur `c:\laragon\www\prime-fleet\public` pour exécuter la recette visuelle et sauvegarder les captures dans `docs/captures/phase-2/`.
