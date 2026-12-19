@@ -261,7 +261,7 @@ function mountShell() {
       { label: 'Fermer la fenêtre active', action: () => wm.closeActive() },
     ]),
     makeMenu('Aide', [
-      { label: 'Prime Fleet · Phase 1', action: () => wm.open('accueil') },
+      { label: 'Prime Fleet', action: () => wm.open('accueil') },
     ]),
     el('span', { className: 'pf-mb-spacer' }),
     entrepriseNameEl,

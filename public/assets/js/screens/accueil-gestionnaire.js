@@ -43,7 +43,12 @@ function renderOnboardingDesktop(container, ctx, conducteursCount) {
           el('b', { textContent: 'Ajoutez votre premier véhicule' }),
           el('span', { className: 'pf-stp-desc', textContent: 'Plaque, modèle, kilométrage : une minute.' }),
         ]),
-        el('span', { className: 'pf-stp-desc', textContent: 'Disponible en phase 2' }),
+        el('button', {
+          type: 'button',
+          className: 'pf-btn',
+          disabled: true,
+          textContent: '＋ Ajouter un véhicule',
+        }),
       ]),
       el('div', { className: 'pf-stp' }, [
         step2Badge,
@@ -102,7 +107,7 @@ function renderOnboardingMobile(container, ctx, conducteursCount) {
     : el('button', {
       type: 'button',
       className: 'pf-mbtn',
-      textContent: 'Ajouter',
+      textContent: 'Ajouter un conducteur',
       onClick: () => navigate('conducteurs', { openNewDriver: true }),
     });
 
@@ -116,7 +121,7 @@ function renderOnboardingMobile(container, ctx, conducteursCount) {
     ]),
     el('div', { className: 'pf-mhero' }, [
       el('div', { className: 'pf-mbig' }, ['Trois gestes et vos échéances sont ', el('em', { textContent: 'suivies' })]),
-      el('span', { textContent: 'Rien n’est encore enregistré : commencez par ajouter votre équipe.' }),
+      el('span', { textContent: 'Rien n’est encore enregistré : commencez par un véhicule.' }),
     ]),
     el('div', { className: 'pf-mgt', textContent: 'Pour démarrer' }),
     el('div', { className: 'pf-mgrp' }, [
@@ -126,7 +131,7 @@ function renderOnboardingMobile(container, ctx, conducteursCount) {
           el('b', { textContent: 'Ajoutez votre premier véhicule' }),
           el('span', { className: 'pf-mrow-sub', textContent: 'Plaque, modèle, kilométrage.' }),
         ]),
-        el('button', { type: 'button', className: 'pf-mbtn is-secondary', disabled: true, textContent: 'Phase 2' }),
+        el('button', { type: 'button', className: 'pf-mbtn', disabled: true, textContent: 'Ajouter un véhicule' }),
       ]),
       el('div', { className: 'pf-mstp' }, [
         step2Badge,
