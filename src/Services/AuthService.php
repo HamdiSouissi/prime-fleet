@@ -84,50 +84,57 @@ final class AuthService
 
         $passwordHash = password_hash($password, PASSWORD_DEFAULT);
 
-        return Repository::enTransaction($this->pdo, function () use (
-            $nomEntreprise,
-            $prenom,
-            $nom,
-            $normalizedEmail,
-            $passwordHash,
-            $ip
-        ): array {
-            $entreprise = EntreprisesRepository::creer($this->pdo, $nomEntreprise);
-            $entrepriseId = (string) $entreprise['id'];
-
-            $users = new UtilisateursRepository($this->pdo, $entrepriseId);
-            $user = $users->create(
-                Roles::GESTIONNAIRE,
+        try {
+            return Repository::enTransaction($this->pdo, function () use (
+                $nomEntreprise,
                 $prenom,
                 $nom,
                 $normalizedEmail,
                 $passwordHash,
-                false,
-                null
-            );
+                $ip
+            ): array {
+                $entreprise = EntreprisesRepository::creer($this->pdo, $nomEntreprise);
+                $entrepriseId = (string) $entreprise['id'];
 
-            $token = bin2hex(random_bytes(32));
-            $csrf = bin2hex(random_bytes(32));
+                $users = new UtilisateursRepository($this->pdo, $entrepriseId);
+                $user = $users->create(
+                    Roles::GESTIONNAIRE,
+                    $prenom,
+                    $nom,
+                    $normalizedEmail,
+                    $passwordHash,
+                    false,
+                    null
+                );
 
-            $sessions = new SessionsRepository($this->pdo, $entrepriseId);
-            $sessions->create(
-                self::hashToken($token),
-                (string) $user['id'],
-                $csrf,
-                self::dureeJours(),
-                $this->userAgent
-            );
+                $token = bin2hex(random_bytes(32));
+                $csrf = bin2hex(random_bytes(32));
 
-            $audit = new JournalAuditRepository($this->pdo, $entrepriseId);
-            $audit->enregistrer((string) $user['id'], 'inscription', 'entreprise', $entrepriseId, $ip);
+                $sessions = new SessionsRepository($this->pdo, $entrepriseId);
+                $sessions->create(
+                    self::hashToken($token),
+                    (string) $user['id'],
+                    $csrf,
+                    self::dureeJours(),
+                    $this->userAgent
+                );
 
-            return [
-                'token' => $token,
-                'csrf' => $csrf,
-                'utilisateur' => self::formaterUtilisateur($user),
-                'entreprise' => self::formaterEntreprise($entreprise),
-            ];
-        });
+                $audit = new JournalAuditRepository($this->pdo, $entrepriseId);
+                $audit->enregistrer((string) $user['id'], 'inscription', 'entreprise', $entrepriseId, $ip);
+
+                return [
+                    'token' => $token,
+                    'csrf' => $csrf,
+                    'utilisateur' => self::formaterUtilisateur($user),
+                    'entreprise' => self::formaterEntreprise($entreprise),
+                ];
+            });
+        } catch (\PDOException $error) {
+            if ($error->getCode() === '23000') {
+                throw new DomainException('Impossible de finaliser l’inscription avec ces informations.');
+            }
+            throw $error;
+        }
     }
 
     /**

@@ -106,6 +106,20 @@ final class UtilisateursRepository extends Repository
         return (int) ($row['total'] ?? 0);
     }
 
+    /** Verrouille les gestionnaires actifs dans la transaction courante (protection anti-course). */
+    public function countActiveManagersForUpdate(): int
+    {
+        $rows = $this->fetchAll(
+            "SELECT id
+             FROM utilisateurs
+             WHERE entreprise_id = ? AND role = 'gestionnaire' AND actif = 1
+             FOR UPDATE",
+            [$this->entreprise()]
+        );
+
+        return count($rows);
+    }
+
     /** Vérifie si une adresse e-mail est déjà utilisée sur toute la plateforme. */
     public static function emailExiste(\PDO $pdo, string $email): bool
     {

@@ -61,26 +61,33 @@ $router->register('equipe.create', static function (Request $request) use (&$ses
     $motDePasseTemporaire = AuthService::genererMotDePasseTemporaire(12);
     $passwordHash = password_hash($motDePasseTemporaire, PASSWORD_DEFAULT);
 
-    $user = Repository::enTransaction($pdo, static function () use (
-        $pdo,
-        $entrepriseId,
-        $acteurId,
-        $role,
-        $prenom,
-        $nom,
-        $email,
-        $passwordHash,
-        $telephone,
-        $request
-    ): array {
-        $repo = new UtilisateursRepository($pdo, $entrepriseId);
-        $created = $repo->create($role, $prenom, $nom, $email, $passwordHash, true, $telephone);
+    try {
+        $user = Repository::enTransaction($pdo, static function () use (
+            $pdo,
+            $entrepriseId,
+            $acteurId,
+            $role,
+            $prenom,
+            $nom,
+            $email,
+            $passwordHash,
+            $telephone,
+            $request
+        ): array {
+            $repo = new UtilisateursRepository($pdo, $entrepriseId);
+            $created = $repo->create($role, $prenom, $nom, $email, $passwordHash, true, $telephone);
 
-        $audit = new JournalAuditRepository($pdo, $entrepriseId);
-        $audit->enregistrer($acteurId, 'compte_creation', 'utilisateur', (string) $created['id'], $request->ip());
+            $audit = new JournalAuditRepository($pdo, $entrepriseId);
+            $audit->enregistrer($acteurId, 'compte_creation', 'utilisateur', (string) $created['id'], $request->ip());
 
-        return $created;
-    });
+            return $created;
+        });
+    } catch (\PDOException $error) {
+        if ($error->getCode() === '23000') {
+            Response::error('EMAIL_TAKEN', 'Cette adresse e-mail est déjà utilisée.', 409);
+        }
+        throw $error;
+    }
 
     Response::success([
         'utilisateur' => [
@@ -110,22 +117,22 @@ $router->register('equipe.disable', static function (Request $request) use (&$se
     }
 
     $pdo = Database::get(Config::all());
-    $repo = new UtilisateursRepository($pdo, $entrepriseId);
-    $target = $repo->findById($targetId);
-    if ($target === null) {
-        Response::error('NOT_FOUND', 'Compte introuvable.', 404);
-    }
 
-    if ((int) $target['actif'] === 0) {
-        Response::success(['id' => $targetId, 'actif' => false]);
-    }
-
-    if ((string) $target['role'] === Roles::GESTIONNAIRE && $repo->countActiveManagers() <= 1) {
-        Response::error('LAST_MANAGER', 'Impossible de désactiver le dernier gestionnaire actif.', 400);
-    }
-
-    Repository::enTransaction($pdo, static function () use ($pdo, $entrepriseId, $acteurId, $targetId, $request): void {
+    $outcome = Repository::enTransaction($pdo, static function () use ($pdo, $entrepriseId, $acteurId, $targetId, $request): string {
         $users = new UtilisateursRepository($pdo, $entrepriseId);
+        $target = $users->findById($targetId);
+        if ($target === null) {
+            return 'not_found';
+        }
+
+        if ((int) $target['actif'] === 0) {
+            return 'ok';
+        }
+
+        if ((string) $target['role'] === Roles::GESTIONNAIRE && $users->countActiveManagersForUpdate() <= 1) {
+            return 'last_manager';
+        }
+
         $users->setActif($targetId, false);
 
         $sessions = new SessionsRepository($pdo, $entrepriseId);
@@ -133,7 +140,16 @@ $router->register('equipe.disable', static function (Request $request) use (&$se
 
         $audit = new JournalAuditRepository($pdo, $entrepriseId);
         $audit->enregistrer($acteurId, 'compte_desactivation', 'utilisateur', $targetId, $request->ip());
+
+        return 'ok';
     });
+
+    if ($outcome === 'not_found') {
+        Response::error('NOT_FOUND', 'Compte introuvable.', 404);
+    }
+    if ($outcome === 'last_manager') {
+        Response::error('LAST_MANAGER', 'Impossible de désactiver le dernier gestionnaire actif.', 400);
+    }
 
     Response::success(['id' => $targetId, 'actif' => false]);
 });
