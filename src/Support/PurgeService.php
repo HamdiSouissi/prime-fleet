@@ -68,7 +68,10 @@ final class PurgeService
         $connus = array_fill_keys(
             array_map(
                 static fn (string $p): string => strtolower(str_replace('\\', '/', $p)),
-                \PrimeFleet\Repositories\DocumentsRepository::listAllChemins($pdo)
+                array_merge(
+                    \PrimeFleet\Repositories\DocumentsRepository::listAllChemins($pdo),
+                    \PrimeFleet\Repositories\FacturesRepository::listAllChemins($pdo)
+                )
             ),
             true
         );

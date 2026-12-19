@@ -44,12 +44,26 @@ return [
         'documents' => [
             'upload' => 20,
         ],
+        'factures' => [
+            'upload' => 20,
+        ],
         'auth' => [
             'login' => 120,
             'login_compte' => 20,
             'signup' => 10,
             'logout' => 30,
         ],
+    ],
+    // Lecture automatique des factures : IA open source gratuite, installée sur votre serveur (Ollama).
+    // Installation : https://ollama.com puis `ollama pull qwen3-vl:8b` (ou qwen3-vl:4b sur un petit serveur).
+    'ia' => [
+        'url' => 'http://127.0.0.1:11434',
+        'modele' => 'qwen3-vl:8b',
+        'delai_secondes' => 180,
+        // Commande PHP en ligne de commande pour la lecture en arrière-plan (chemin complet sous Windows si besoin).
+        'php_cli' => 'php',
+        // false : pas de lancement automatique, la lecture se fait via le cron `scripts/lecture-factures.php`.
+        'lancement_auto' => true,
     ],
     'mail' => [
         // 'log' (écrit un .eml dans storage/mail, développement), 'mail' (fonction PHP) ou 'smtp'.

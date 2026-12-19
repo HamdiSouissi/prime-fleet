@@ -73,6 +73,24 @@ final class Roles
         'rappels.get' => self::GESTION,
         'rappels.save' => self::GESTION,
         'rappels.test' => self::GESTION,
+        'couts.resume' => self::GESTION,
+        'couts.export' => self::GESTION,
+        'depenses.list' => self::GESTION,
+        'depenses.get' => self::GESTION,
+        'depenses.create' => self::GESTION,
+        'depenses.update' => self::GESTION,
+        'depenses.delete' => self::GESTION,
+        'factures.upload' => self::GESTION,
+        'factures.list' => self::GESTION,
+        'factures.get' => self::GESTION,
+        'factures.fichier' => self::GESTION,
+        'factures.valider' => self::GESTION,
+        'factures.refuser' => self::GESTION,
+        'factures.relancer' => self::GESTION,
+        'categories.list' => self::GESTION,
+        'categories.save' => self::GESTION,
+        'lecture.get' => self::GESTION,
+        'lecture.save' => self::GESTION,
     ];
 
     /** @var list<string> Actions modifiant l'état serveur (exigent X-CSRF-Token si authentifiées). */
@@ -102,11 +120,21 @@ final class Roles
         'echeances.type_save',
         'rappels.save',
         'rappels.test',
+        'depenses.create',
+        'depenses.update',
+        'depenses.delete',
+        'factures.upload',
+        'factures.valider',
+        'factures.refuser',
+        'factures.relancer',
+        'categories.save',
+        'lecture.save',
     ];
 
     /** @var list<string> Actions acceptant multipart/form-data. */
     private const MULTIPART = [
         'documents.upload',
+        'factures.upload',
     ];
 
     public static function estPublique(string $action): bool
