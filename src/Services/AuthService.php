@@ -14,6 +14,7 @@ use PrimeFleet\Repositories\UtilisateursRepository;
 use PrimeFleet\Security\LoginThrottle;
 use PrimeFleet\Security\Roles;
 use PrimeFleet\Security\Validator;
+use PrimeFleet\Support\PurgeService;
 
 /**
  * Authentification, inscription libre, sessions glissantes et jeton CSRF.
@@ -226,6 +227,16 @@ final class AuthService
 
         $audit = new JournalAuditRepository($this->pdo, $entrepriseId);
         $audit->enregistrer($userId, 'connexion', 'utilisateur', $userId, $ip);
+
+        // Nettoyage occasionnel des données techniques expirées (1 connexion sur 50).
+        if (random_int(1, 50) === 1) {
+            try {
+                PurgeService::purgerBase($this->pdo, 24);
+                PurgeService::purgerRateLimit(dirname(__DIR__, 2) . '/storage/cache/rate-limit', 3600);
+            } catch (\Throwable) {
+                // La purge ne doit jamais bloquer une connexion.
+            }
+        }
 
         return [
             'token' => $token,
