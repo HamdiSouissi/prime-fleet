@@ -226,7 +226,7 @@ final class VehiculesRepository extends Repository
     public function findActifParPlaque(string $plaque, ?string $sauf = null): ?array
     {
         return $this->fetchOne(
-            'SELECT id, plaque, marque, modele FROM vehicules
+            'SELECT id, plaque, marque, modele, cree_le FROM vehicules
              WHERE entreprise_id = ? AND plaque = ? AND archive_le IS NULL AND id <> ? LIMIT 1',
             [$this->entreprise(), $plaque, $sauf ?? '']
         );

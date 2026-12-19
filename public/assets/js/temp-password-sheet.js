@@ -10,8 +10,10 @@ import { iconCheck, iconCopy } from './icons.js';
 let activeBackdrop = null;
 let activeSheet = null;
 
-function formatTempPassword(raw) {
-  return String(raw || '').replace(/(.{4})(?=.)/g, '$1 ').trim();
+/** Groupes de 4 caractères, séparés par une marge et non par des espaces : une sélection à la souris copie le mot de passe exact. */
+function tempPasswordGroups(raw) {
+  const groups = String(raw || '').match(/.{1,4}/g) ?? [];
+  return groups.map((g) => el('b', { className: 'pf-pw-g', textContent: g }));
 }
 
 async function copyText(text, btn, defaultLabel) {
@@ -92,7 +94,7 @@ export function showGlobalTempPasswordSheet({ isReset, prenom, nom, email, passw
         el('div', { className: 'pf-tok-m' }, [iconCheck()]),
         el('h4', { textContent: heading }),
         el('p', { textContent: descMobile }),
-        el('div', { className: 'pf-pbox-m' }, [el('span', { textContent: formatTempPassword(raw) })]),
+        el('div', { className: 'pf-pbox-m' }, [el('span', {}, tempPasswordGroups(raw))]),
         copyBtn,
         el('div', { className: 'pf-dl45m' }, [
           el('b', { textContent: 'Affiché une seule fois' }),
@@ -134,7 +136,7 @@ export function showGlobalTempPasswordSheet({ isReset, prenom, nom, email, passw
         el('h5', { textContent: heading }),
         el('p', { textContent: descDesktop }),
         el('div', { className: 'pf-pbox' }, [
-          el('span', { className: 'pf-pbox-code', textContent: formatTempPassword(raw) }),
+          el('span', { className: 'pf-pbox-code' }, tempPasswordGroups(raw)),
           copyBtn,
         ]),
         el('div', { className: 'pf-dl45' }, [

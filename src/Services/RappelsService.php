@@ -23,11 +23,11 @@ final class RappelsService
     }
 
     /** @return array{envoyes: int, echecs: int} */
-    public function envoyerTout(?\DateTimeImmutable $maintenant = null, ?string $entrepriseId = null): array
+    public function envoyerTout(?\DateTimeImmutable $maintenant = null, ?string $entrepriseId = null, bool $heureLocale = false): array
     {
         $maintenant ??= new \DateTimeImmutable('now');
         $stats = ['envoyes' => 0, 'echecs' => 0];
-        $sql = 'SELECT id, nom FROM entreprises';
+        $sql = 'SELECT id, nom, fuseau FROM entreprises';
         $params = [];
         if ($entrepriseId !== null) {
             $sql .= ' WHERE id = ?';
@@ -36,12 +36,34 @@ final class RappelsService
         $requete = $this->pdo->prepare($sql);
         $requete->execute($params);
         foreach ($requete->fetchAll(\PDO::FETCH_ASSOC) as $entreprise) {
-            $r = $this->envoyerEntreprise((string) $entreprise['id'], (string) $entreprise['nom'], $maintenant);
+            $r = $this->envoyerEntreprise(
+                (string) $entreprise['id'],
+                (string) $entreprise['nom'],
+                $this->heureEntreprise($maintenant, (string) ($entreprise['fuseau'] ?? ''), $heureLocale)
+            );
             $stats['envoyes'] += $r['envoyes'];
             $stats['echecs'] += $r['echecs'];
         }
 
         return $stats;
+    }
+
+    /**
+     * Heure locale de l'entreprise (son fuseau) : sert à l'heure d'envoi choisie et au calcul du jour.
+     * Avec $heureLocale (options --date/--heure du script), l'heure donnée est déjà celle de l'entreprise.
+     */
+    private function heureEntreprise(\DateTimeImmutable $maintenant, string $fuseau, bool $heureLocale): \DateTimeImmutable
+    {
+        try {
+            $zone = new \DateTimeZone($fuseau !== '' ? $fuseau : 'Europe/Paris');
+        } catch (\Exception) {
+            $zone = new \DateTimeZone('Europe/Paris');
+        }
+        if ($heureLocale) {
+            return new \DateTimeImmutable($maintenant->format('Y-m-d H:i:s'), $zone);
+        }
+
+        return $maintenant->setTimezone($zone);
     }
 
     /** @return array{envoyes: int, echecs: int} */
@@ -87,7 +109,11 @@ final class RappelsService
                     }
                 } elseif (!$this->dejaEnvoye($row['id'], 'retard', $date)) {
                     $envois[] = ['retard', $date];
-                } elseif ($estLundi && $reglages['relanceLundi'] && (string) $row['statut'] === 'a_faire') {
+                } elseif (
+                    $estLundi && $reglages['relanceLundi'] && (string) $row['statut'] === 'a_faire'
+                    && $this->retardEnvoyeAvant($row['id'], $date, $aujourdhui->format('Y-m-d'))
+                ) {
+                    // La relance ne part jamais le jour du premier e-mail de retard : elle commence le lundi suivant.
                     $envois[] = ['relance', $aujourdhui->format('Y-m-d')];
                 }
             }
@@ -98,7 +124,7 @@ final class RappelsService
             foreach ($envois as [$palier, $cle]) {
                 $destinataires = $this->destinataires($row, $palier, $gestionnaires, $reglages);
                 foreach ($destinataires as $dest) {
-                    $resultat = $this->envoyerUn($entrepriseId, $nomEntreprise, $row, $calcul, $palier, $cle, $dest);
+                    $resultat = $this->envoyerUn($entrepriseId, $nomEntreprise, $row, $calcul, $palier, $cle, $dest, $maintenant->format('Y-m-d H:i:s'));
                     if ($resultat === true) {
                         $stats['envoyes']++;
                     } elseif ($resultat === false) {
@@ -163,6 +189,17 @@ final class RappelsService
         );
     }
 
+    /** Vrai si l'e-mail de retard est parti un jour antérieur à $jour (jour local de l'entreprise). */
+    private function retardEnvoyeAvant(mixed $echeanceId, string $cle, string $jour): bool
+    {
+        $requete = $this->pdo->prepare(
+            "SELECT 1 FROM rappels_envoyes WHERE echeance_id = ? AND palier = 'retard' AND cle = ? AND statut = 'envoye' AND envoye_le < ? LIMIT 1"
+        );
+        $requete->execute([(string) $echeanceId, $cle, $jour . ' 00:00:00']);
+
+        return $requete->fetchColumn() !== false;
+    }
+
     private function dejaEnvoye(mixed $echeanceId, string $palier, string $cle): bool
     {
         $requete = $this->pdo->prepare(
@@ -179,13 +216,13 @@ final class RappelsService
      * @param array{email: string, prenom: string, role: string} $dest
      * @return bool|null true envoyé, false échec, null déjà envoyé
      */
-    private function envoyerUn(string $entrepriseId, string $nomEntreprise, array $row, array $calcul, string $palier, string $cle, array $dest): ?bool
+    private function envoyerUn(string $entrepriseId, string $nomEntreprise, array $row, array $calcul, string $palier, string $cle, array $dest, string $envoyeLe): ?bool
     {
         $reservation = $this->pdo->prepare(
             "INSERT IGNORE INTO rappels_envoyes (id, entreprise_id, echeance_id, palier, cle, destinataire, statut, envoye_le)
-             VALUES (UUID(), ?, ?, ?, ?, ?, 'envoye', NOW())"
+             VALUES (UUID(), ?, ?, ?, ?, ?, 'envoye', ?)"
         );
-        $reservation->execute([$entrepriseId, (string) $row['id'], $palier, $cle, strtolower($dest['email'])]);
+        $reservation->execute([$entrepriseId, (string) $row['id'], $palier, $cle, strtolower($dest['email']), $envoyeLe]);
         if ($reservation->rowCount() === 0) {
             return null;
         }

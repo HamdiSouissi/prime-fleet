@@ -7,7 +7,7 @@ require __DIR__ . '/../src/bootstrap.php';
 
 Response::applySecurityHeaders();
 
-$assetVersion = '11';
+$assetVersion = '12';
 $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $v = rawurlencode($assetVersion);
 ?>

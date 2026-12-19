@@ -52,6 +52,17 @@ try {
         check("Table {$t} présente dans {$migrDb}", in_array($t, $tables, true));
     }
 
+    // 006 : répare les types d'échéances à identifiant UUID v1 (créés par UUID() de MariaDB), refusés par l'API.
+    $pdoServer->exec("INSERT INTO entreprises (id, nom) VALUES ('0a0a0a0a-0000-4000-8000-000000000001', 'Ancienne')");
+    $pdoServer->exec("INSERT INTO types_echeance (id, entreprise_id, code, categorie, nom, cible, systeme, ordre)
+        VALUES ('4e74b9be-fbda-11f1-8559-02fc00000001', '0a0a0a0a-0000-4000-8000-000000000001', 'controle_technique', 'controle_technique', 'Contrôle technique', 'vehicule', 1, 1)");
+    $pdoServer->exec("DELETE FROM schema_migrations WHERE version LIKE '006%'");
+    $r006 = runMigrate($migrDb);
+    $idType = (string) $pdoServer->query("SELECT id FROM types_echeance WHERE entreprise_id = '0a0a0a0a-0000-4000-8000-000000000001'")->fetchColumn();
+    check('006 : un type à identifiant UUID v1 devient un UUID v4 accepté par l’API', $r006['code'] === 0
+        && preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/', $idType) === 1, $idType . ' ' . $r006['err']);
+    $pdoServer->exec("DELETE FROM entreprises WHERE id = '0a0a0a0a-0000-4000-8000-000000000001'");
+
     $colsSessions = $pdoServer->query('SHOW COLUMNS FROM sessions')->fetchAll(PDO::FETCH_COLUMN);
     check('Colonne sessions.persistante présente', in_array('persistante', $colsSessions, true));
 

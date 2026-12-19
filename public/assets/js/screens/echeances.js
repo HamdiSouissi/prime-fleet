@@ -511,7 +511,26 @@ export function renderEcheancesDesktop(container, ctx) {
     ]);
   }
 
+  /** Mois sélectionné par défaut en vue Année : le mois courant, sinon le premier mois qui a des échéances. */
+  function moisParDefaut(liste) {
+    const y = curseur.getFullYear();
+    const auj = parseIso(aujourdhuiIso);
+    if (auj.getFullYear() === y) {
+      return auj.getMonth();
+    }
+    for (let m = 0; m < 12; m++) {
+      const cle = `${y}-${String(m + 1).padStart(2, '0')}`;
+      if (liste.some((e) => (dateEffective(e) ?? '').slice(0, 7) === cle)) {
+        return m;
+      }
+    }
+    return 0;
+  }
+
   function renderAnnee(liste) {
+    if (moisAnnee === null) {
+      moisAnnee = moisParDefaut(liste);
+    }
     const y = curseur.getFullYear();
     const jours = parJour(liste);
     const grille = el('div', { className: 'pf-ec-year' });
@@ -579,7 +598,7 @@ export function renderEcheancesDesktop(container, ctx) {
   function renderResumeMois() {
     const y = curseur.getFullYear();
     if (moisAnnee === null) {
-      return el('p', { className: 'pf-ec-hint', textContent: 'Cliquez sur un mois pour voir ses échéances, puis de nouveau pour l’ouvrir en vue Mois.' });
+      moisAnnee = moisParDefaut(visibles());
     }
     const items = visibles().filter((e) => {
       const d = dateEffective(e);

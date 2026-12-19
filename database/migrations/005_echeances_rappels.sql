@@ -146,7 +146,8 @@ CREATE TABLE rappels_envoyes (
 
 -- Types d'échéances par défaut pour les entreprises existantes (les nouvelles les reçoivent à l'inscription).
 INSERT INTO types_echeance (id, entreprise_id, code, categorie, nom, description, cible, frequence_mois, frequence_km, systeme, ordre)
-SELECT UUID(), e.id, t.code, t.categorie, t.nom, t.description, t.cible, t.frequence_mois, t.frequence_km, 1, t.ordre
+-- Identifiant au format v4 (le contrôle d'identifiant de l'API n'accepte que ce format ; UUID() de MariaDB produit un v1).
+SELECT CONCAT(SUBSTR(UUID(), 1, 14), '4', SUBSTR(UUID(), 16)), e.id, t.code, t.categorie, t.nom, t.description, t.cible, t.frequence_mois, t.frequence_km, 1, t.ordre
 FROM entreprises e
 CROSS JOIN (
   SELECT 'controle_technique' AS code, 'controle_technique' AS categorie, 'Contrôle technique' AS nom,

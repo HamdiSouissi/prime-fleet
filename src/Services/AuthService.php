@@ -175,6 +175,11 @@ final class AuthService
         $row = $statement->fetch(\PDO::FETCH_ASSOC);
 
         $hash = is_array($row) ? (string) $row['password_hash'] : self::HASH_FACTICE;
+        // Un mot de passe temporaire est affiché par groupes de 4 caractères : on ignore les espaces saisis ou copiés
+        // (il n'en contient jamais). Une seule vérification dans tous les cas, donc aucun écart de durée.
+        if (is_array($row) && (int) $row['doit_changer_mdp'] === 1) {
+            $password = (string) preg_replace('/\s+/u', '', $password);
+        }
         $motDePasseOk = strlen($password) <= self::MDP_MAX_OCTETS && password_verify($password, $hash);
 
         $compteValide = is_array($row)
