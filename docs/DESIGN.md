@@ -11,7 +11,7 @@
 | `docs/DESIGN.md` (ce fichier) | Valeurs (tokens), composants, règles, structure des écrans | Référence écrite |
 | `docs/DESIGN-ECRANS.md` | Pour chaque écran : disposition et **tous les textes exacts** dans l'ordre | Référence des libellés |
 | `docs/DESIGN-ICONES.md` | **Code SVG exact** de chaque icône et illustration | Référence des icônes |
-| `docs/maquettes/ecrans/*.png` | Une capture propre par écran (26 captures, 1440×900 ordinateur, 410×864 mobile) | **Référence visuelle : ce qu'on voit doit être ce qu'on obtient** |
+| `docs/maquettes/ecrans/*.png` | Une capture propre par écran (42 captures : 17 ordinateur 1440×900 et 25 mobile 410×864) | **Référence visuelle : ce qu'on voit doit être ce qu'on obtient** |
 | `docs/maquettes/source/maquettes.html` | Le code HTML/CSS/JS complet des maquettes (une seule page, tout en ligne) | **Source de vérité ultime** pour une valeur ou un balisage |
 | `docs/maquettes/*.png` | Anciennes captures avec cadre de page (ordre de grandeur uniquement) | Secondaire |
 | `docs/identite/` | Logo et icônes PWA (SVG + PNG 180/192/512/maskable) | Fichiers officiels de l'identité |
@@ -218,9 +218,21 @@ Colonne gauche `.sts` fond `rgba(240,240,245,.6)`, items 13px, pastille d'icône
 ### 5.10 Feuille modale desktop (Envoyer une facture)
 `.sheet` posée sur la fenêtre atténuée : voir DESIGN-ECRANS.md (écran 9). Champ `.inp` : hauteur 30px, rayon 7px, fond blanc, liseré `0 0 0 .5px rgba(0,0,0,.18)` ; **focus** : `0 0 0 3px rgba(10,132,255,.35), 0 0 0 1px #0A84FF`, curseur bleu 1.5px ; placeholder `#AEAEB2`.
 
+### 5.11 Connexion, formulaires et états vides (phase 1, validés)
+- **Fenêtre d'authentification** `.auth` (connexion 440px, inscription 560px, mot de passe 460px) : fenêtre en verre §5.2 posée sur le fond, barre de menus réduite à « Prime Fleet » + date, **pas de dock** avant la connexion. Contenu centré (connexion, mot de passe) ou aligné à gauche (inscription), padding `30px 38px 26px`.
+- **Champ de formulaire** `.fld` : étiquette 11.5px/500 `#6C6C70` au-dessus ; champ `.inp.l` hauteur **38px**, rayon 9px, 14px ; focus bleu §5.10 ; mot de passe en points noirs (`letter-spacing:2px`) ; lien « Afficher » en `#0A84FF` 13px/600 à droite.
+- **Bouton plein** `.btn.big` : hauteur 42px, pleine largeur, rayon 10px, 14px/600, noir.
+- **Règles de mot de passe** `.rules` : ligne 12.5px ; pastille 16px ; remplie = fond `#34C759` + coche blanche, texte `#1E6B32` ; non remplie = cercle bordé 1.5px `#C7C7CC`, texte `#6C6C70`. **Règle validée : 12 caractères minimum, au moins une lettre et un chiffre, différent du mot de passe temporaire.**
+- **Pastille d'icône d'écran** `.aic` : 60×60, rayon 17, dégradé `#FFD36B→#F5A623`, ombre `0 6px 14px rgba(245,166,35,.35)`, icône blanche 28px.
+- **Étapes de démarrage** `.stp` : carte `rgba(255,255,255,.85)` rayon 14, rond numéroté 34px (actif noir/blanc, sinon `rgba(0,0,0,.07)`), bouton à droite ; étape non disponible : fond `rgba(255,255,255,.5)`, contenu à .7.
+- **État vide** `.emp` / `.memp` : rond gris `rgba(0,0,0,.06)` 64px avec icône 30–34px `#8E8E93`, titre 17–20px/700, texte 13–14px `#6C6C70` (max 290px), bouton noir. **Actions indisponibles = opacité .45** (jamais masquées) avec la raison écrite en clair.
+- **Mot de passe temporaire** : pastille de succès verte `#34C759` 48px (coche blanche), boîte `.pbox` blanche rayon 12 (liseré `0 0 0 .5px rgba(0,0,0,.14)`), `"SF Mono"` 26px/600 (23px sur mobile), 12 caractères en 3 groupes de 4 ; encart orange `.dl45` (mobile `.dl45m`) « Affiché une seule fois ». Même feuille pour la création et la réinitialisation.
+- Icônes ajoutées (même style, voir DESIGN-ICONES.md) : cadenas, coche, copier, équipe, retour (chevron), kilomètre (jauge), carburant.
+
 ## 6. Composants mobile (iPhone)
 
 - **Cadre** : 410×864 incluant 10px de cadre noir `#0B0B0C`, rayon 56px → écran utile **390×844**. **En production, l'application remplit simplement l'écran du téléphone : le cadre noir, l'île dynamique, la barre d'état et l'indicateur d'accueil sont ceux du vrai iPhone, ils ne sont pas à dessiner.** Il faut en revanche respecter les marges (zones sûres : haut 58px, bas jusqu'au-dessus du dock).
+- **Écrans d'authentification mobiles** `.mauth` : padding `48px 6px 0`, logo 76px, titre 30px/700 (26px pour « Choisissez votre mot de passe »), champs `.mfi` (blanc, rayon 14, padding `8px 14px`, étiquette 11.5px, valeur 16px, marge 10px), gros bouton `.mcta`, pied 13px `#6C6C70`. Pas de dock avant la connexion.
 - **Contenu** `.scr` : padding `58px 16px 0`.
 - **Barre d'état** (maquette seulement) : 15px, heure en gras.
 - **Titre large** `.mh` : marge `8px 4px 14px` ; titre 34px/700 ; sous-titre 13px `#6C6C70` ; avatar rond 38px à droite (dégradé noir).
@@ -290,11 +302,26 @@ Les détails (disposition + textes exacts) sont dans **`docs/DESIGN-ECRANS.md`**
 
 > Numérotation : dans `DESIGN-ECRANS.md` les écrans mobiles sont numérotés M1 à M17 dans cet ordre.
 
+### Phase 1 — écrans ajoutés (validés le 19 décembre 2026)
+| # | Écran | Capture ordinateur | Capture mobile |
+|---|---|---|---|
+| P1 | Connexion | `ordinateur-connexion.png` | `mobile-connexion.png` |
+| P2 | Inscription (entreprise + premier gestionnaire) | `ordinateur-inscription.png` | `mobile-inscription.png` |
+| P3 | Changement de mot de passe obligatoire | `ordinateur-mot-de-passe-obligatoire.png` | `mobile-mot-de-passe-obligatoire.png` |
+| P4 | Accueil gestionnaire, espace vide | `ordinateur-gestionnaire-accueil-vide.png` | `mobile-gestionnaire-accueil-vide.png` |
+| P5 | Conducteurs, liste vide | `ordinateur-gestionnaire-conducteurs-vide.png` | `mobile-gestionnaire-conducteurs-vide.png` |
+| P6 | Accueil conducteur, sans véhicule | `ordinateur-conducteur-accueil-sans-vehicule.png` | `mobile-conducteur-accueil-sans-vehicule.png` |
+| P7 | Nouveau conducteur (feuille) | `ordinateur-gestionnaire-nouveau-conducteur.png` | `mobile-gestionnaire-nouveau-conducteur.png` |
+| P8 | Mot de passe temporaire affiché une fois (création et réinitialisation) | `ordinateur-mot-de-passe-temporaire.png` | `mobile-mot-de-passe-temporaire.png` |
+
+Détail et textes exacts : section « Phase 1 » de `DESIGN-ECRANS.md`.
+
 ## 10. Comportements montrés par les maquettes (à implémenter tels quels)
 
 - **Échéances** : rappels à 30, 15 et 3 jours, relance chaque lundi tant qu'une échéance dépassée n'est pas régularisée, résumé hebdomadaire (réglages éditables).
 - **Factures** : une photo est lue automatiquement (IA gratuite), les champs sont pré-remplis, la pastille « Lue automatiquement · à vérifier » s'affiche, le gestionnaire choisit **Valider la dépense / Corriger / Refuser**, la photo est conservée comme justificatif.
 - **Amendes** : le conducteur est retrouvé tout seul d'après l'affectation à la date et l'heure ; compte à rebours de **45 jours** pour désigner ; bouton « Désigner … » en un clic.
+- **Mot de passe temporaire** : affiché une seule fois à la création d'un conducteur et à la réinitialisation ; le conducteur doit en choisir un nouveau à sa première connexion.
 - **Kilométrage** : gros chiffre + clavier numérique + différence avec la veille ; seul le compteur est à saisir sur une facture lue.
 - **Couleur seulement quand il y a une action** (voir §2.1).
 

@@ -1440,3 +1440,453 @@ Capture : `docs/maquettes/ecrans/mobile-conducteur-mon-vehicule.png`. Intention 
 - Carte conducteur
 - Valable jusqu'en sept. 2027
 - 1
+
+# Phase 1 — écrans ajoutés (validés le 19 décembre 2026)
+
+Écrans absents des premières maquettes, dessinés ensuite dans le même style et **validés par Hamdi**, y compris la règle de mot de passe (**12 caractères minimum, au moins une lettre et un chiffre**). Mêmes règles que le reste : valeurs dans DESIGN.md, icônes dans DESIGN-ICONES.md. Nouveaux composants : voir DESIGN.md §5.11 et §6.1.
+
+## P1. Connexion (ordinateur)
+
+Capture : `docs/maquettes/ecrans/ordinateur-connexion.png` (1440×900).
+
+### Disposition
+Pas de dock avant la connexion. Barre de menus réduite à « Prime Fleet » et la date. Fenêtre en verre `.auth` 440px, x 500, y 150 : barre de titre (feux + « Connexion »), logo 72px, titre 26px/700, sous-titre 14px gris, champs `.inp.l` (hauteur 38, rayon 9), champ actif avec focus bleu + lien « Afficher », bouton noir pleine largeur 42px (« Se connecter »), pied 12.5px avec lien bleu.
+
+### Textes dans l'ordre
+- Prime Fleet
+- Sam. 19 déc. 13:20
+- Connexion
+- Bienvenue sur Prime Fleet
+- Connectez-vous à l'espace de votre entreprise.
+- Adresse e-mail
+- hamdi@transports-martin.fr
+- Mot de passe
+- ●●●●●●●●●●●
+- Afficher
+- Se connecter
+- Pas encore d'espace ?
+- Créer le compte de mon entreprise
+
+## P2. Inscription (ordinateur)
+
+Capture : `docs/maquettes/ecrans/ordinateur-inscription.png` (1440×900).
+
+### Disposition
+Même fenêtre `.auth`, 560px, x 440, y 62, contenu aligné à gauche : logo 52px + titre, deux groupes (`.gt` « Votre entreprise », « Vous, premier gestionnaire »), grille 2 colonnes Prénom/Nom, règles de mot de passe `.rules` (pastille verte `#34C759` + coche blanche quand la règle est remplie, pastille vide bordée `#C7C7CC` sinon), bouton noir pleine largeur.
+
+### Textes dans l'ordre
+- Prime Fleet
+- Sam. 19 déc. 13:20
+- Créer mon espace
+- Créez l'espace de votre entreprise
+- Deux minutes. Vous ajouterez ensuite vos véhicules et vos conducteurs.
+- Votre entreprise
+- Nom de l'entreprise
+- Transports Martin
+- Vous, premier gestionnaire
+- Prénom
+- Hamdi
+- Nom
+- Souissi
+- Adresse e-mail professionnelle
+- hamdi@transports-martin.fr
+- Mot de passe
+- ●●●●●●●●●●●●●
+- Afficher
+- 12 caractères minimum
+- Au moins une lettre et un chiffre
+- Créer mon espace
+- En continuant, vous acceptez les conditions d'utilisation.
+- Déjà un espace ?
+- Se connecter
+
+## P3. Changement de mot de passe obligatoire (ordinateur)
+
+Capture : `docs/maquettes/ecrans/ordinateur-mot-de-passe-obligatoire.png` (1440×900).
+
+### Disposition
+Fenêtre `.auth` 460px, x 490, y 110. Pastille d'icône 60×60 rayon 17 dégradé `#FFD36B→#F5A623` (cadenas blanc), titre, texte, trois champs, trois règles, bouton noir, lien « Se déconnecter ». Barre de menus avec le nom du conducteur. Écran **bloquant** : aucune autre page n'est accessible.
+
+### Textes dans l'ordre
+- Prime Fleet
+- Karim Benali
+- Sam. 19 déc. 13:20
+- Mot de passe
+- Choisissez votre mot de passe
+- Le mot de passe temporaire remis par votre gestionnaire ne sert qu'une fois. Choisissez le vôtre pour continuer.
+- Mot de passe temporaire
+- ●●●●●●●●●●●●
+- Nouveau mot de passe
+- ●●●●●●●●●●●●●●
+- Afficher
+- Confirmer le nouveau mot de passe
+- ●●●●●●●●●●●●●●
+- 12 caractères minimum
+- Au moins une lettre et un chiffre
+- Différent du mot de passe temporaire
+- Enregistrer et continuer
+- Se déconnecter
+
+## P4. Accueil du gestionnaire, espace vide (ordinateur)
+
+Capture : `docs/maquettes/ecrans/ordinateur-gestionnaire-accueil-vide.png` (1440×900).
+
+### Disposition
+Barre de menus et dock gestionnaire complets, **sans badge**. Une fenêtre en verre x 330, y 90, 780×620 : titre 32px, sous-titre, trois cartes d'étape `.stp` (rond numéroté 34px : noir si active, gris sinon ; titre 15px/700 ; texte 12.5px gris ; bouton à droite). L'étape 3 est grisée (`.off`, opacité .7) avec « Après le premier véhicule ». Pied `.wfoot`.
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Prime Fleet
+- Bienvenue, Hamdi
+- L'espace de Transports Martin est prêt. Trois gestes et plus aucune échéance ne vous échappe.
+- 1
+- Ajoutez votre premier véhicule
+- Plaque, modèle, kilométrage : une minute.
+- ＋ Ajouter un véhicule
+- 2
+- Ajoutez vos conducteurs
+- Chacun reçoit un mot de passe temporaire pour se connecter.
+- ＋ Ajouter un conducteur
+- 3
+- Renseignez les échéances
+- Contrôle technique, assurance, entretien : les rappels partent tout seuls.
+- Après le premier véhicule
+- 0 véhicule · 0 conducteur
+- Vous pouvez tout faire plus tard.
+
+## P5. Conducteurs, liste vide (ordinateur)
+
+Capture : `docs/maquettes/ecrans/ordinateur-gestionnaire-conducteurs-vide.png` (1440×900).
+
+### Disposition
+Fenêtre `.vw` 3 colonnes identique à Conducteurs, tous compteurs à 0. Colonne centrale : état vide `.emp` (rond gris 64px avec icône « équipe », titre 17px, texte 13px gris, bouton noir). Colonne de droite : texte gris centré `.emp.r`.
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Équipe
+- Tous les conducteurs
+- 0
+- Actifs
+- 0
+- En congé
+- 0
+- Sans véhicule
+- 0
+- Tous les conducteurs
+- ＋ Conducteur
+- Nom, véhicule, permis
+- Aucun conducteur
+- Ajoutez votre équipe : chacun reçoit un mot de passe temporaire pour installer l'application sur son téléphone.
+- ＋ Ajouter un conducteur
+- La fiche d'un conducteur apparaîtra ici : véhicule, permis, activité.
+
+## P6. Accueil du conducteur, sans véhicule (ordinateur)
+
+Capture : `docs/maquettes/ecrans/ordinateur-conducteur-accueil-sans-vehicule.png` (1440×900).
+
+### Disposition
+Même fenêtre `.cw` que l'accueil conducteur, hauteur 560 : carte « Aucun véhicule affecté » (icône camionnette grise sur fond `rgba(0,0,0,.05)`), 4 gros boutons à **opacité .45**, zone de dépôt à opacité .55. Fenêtre « À faire » (190px de haut) avec « Rien à faire pour le moment. ». Dock conducteur.
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Mon véhicule
+- Saisir
+- Aide
+- Julien Roche
+- Sam. 19 déc. 13:20
+- Prime Fleet
+- Bonjour Julien
+- Samedi 19 décembre.
+- Aucun véhicule affecté
+- Votre gestionnaire doit vous en affecter un. Vous pourrez alors saisir le kilométrage, les pleins et les factures.
+- Saisir le kilométrage
+- Compteur de ce soir
+- Ajouter un plein
+- Litres et montant
+- Envoyer une facture
+- Photo ou fichier PDF
+- Signaler une anomalie
+- Avec des photos
+- Disponible dès qu'un véhicule vous est affecté.
+- À faire
+- Rien à faire pour le moment.
+
+## P7. Nouveau conducteur (feuille) (ordinateur)
+
+Capture : `docs/maquettes/ecrans/ordinateur-gestionnaire-nouveau-conducteur.png` (1440×900).
+
+### Disposition
+La fenêtre Conducteurs vide est voilée (`.dimw` : `rgba(240,240,245,.55)`). Feuille macOS `.sheet` x 330, y 116, 780px, rayon 16 : titre 18px, grille 2×2 de champs, champ « Véhicule affecté » avec valeur grisée `#AEAEB2` et chevron, aide 11px, pied avec « Annuler » (secondaire) et « Créer le conducteur » (noir).
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Équipe
+- Tous les conducteurs
+- 0
+- Actifs
+- 0
+- En congé
+- 0
+- Sans véhicule
+- 0
+- Tous les conducteurs
+- ＋ Conducteur
+- Nom, véhicule, permis
+- Aucun conducteur
+- Ajoutez votre équipe : chacun reçoit un mot de passe temporaire pour installer l'application sur son téléphone.
+- ＋ Ajouter un conducteur
+- La fiche d'un conducteur apparaîtra ici : véhicule, permis, activité.
+- Nouveau conducteur
+- Prénom
+- Julien
+- Nom
+- Roche
+- Adresse e-mail
+- julien.roche@transports-martin.fr
+- Téléphone (facultatif)
+- 06 12 34 56 78
+- Véhicule affecté (facultatif)
+- Aucun pour l'instant
+- ⌄
+- Un mot de passe temporaire sera créé. Vous le verrez une seule fois, à l'étape suivante.
+- Annuler
+- Créer le conducteur
+
+## P8. Mot de passe temporaire (affiché une fois) (ordinateur)
+
+Capture : `docs/maquettes/ecrans/ordinateur-mot-de-passe-temporaire.png` (1440×900).
+
+### Disposition
+Même feuille, deuxième état : pastille de succès verte 48px (coche blanche), titre 18px, texte, **boîte du mot de passe** `.pbox` (fond blanc, rayon 12, `SF Mono` 26px/600, espacement .04em, bouton « Copier » avec icône), encart orange `.dl45` « Affiché une seule fois », bouton « Terminé ». Le mot de passe s'affiche en 3 groupes de 4 caractères. La même feuille sert à la **réinitialisation** (seul le titre change : « Nouveau mot de passe pour … »).
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Équipe
+- Tous les conducteurs
+- 0
+- Actifs
+- 0
+- En congé
+- 0
+- Sans véhicule
+- 0
+- Tous les conducteurs
+- ＋ Conducteur
+- Nom, véhicule, permis
+- Aucun conducteur
+- Ajoutez votre équipe : chacun reçoit un mot de passe temporaire pour installer l'application sur son téléphone.
+- ＋ Ajouter un conducteur
+- La fiche d'un conducteur apparaîtra ici : véhicule, permis, activité.
+- Mot de passe temporaire
+- Compte créé pour Julien Roche
+- Voici son mot de passe temporaire. Il se connectera avec julien.roche@transports-martin.fr.
+- Kp7m Q4xR 2vWt
+- Copier
+- Affiché une seule fois
+- Notez-le ou transmettez-le maintenant. Julien devra choisir son propre mot de passe à sa première connexion. Si vous le perdez, vous pourrez en générer un nouveau depuis sa fiche.
+- Terminé
+
+## Mobile (410×864)
+
+Sans dock avant la connexion ; les écrans à feuille utilisent `.sheetm` (fond opaque `#F6F6FA`). Champs `.mfi` : fond blanc, rayon 14, étiquette 11.5px grise au-dessus de la valeur 16px ; champ actif : liseré `0 0 0 2px rgba(10,132,255,.55)`.
+
+## PM1. Connexion (mobile)
+
+Capture : `docs/maquettes/ecrans/mobile-connexion.png`.
+
+### Textes dans l'ordre
+- 13:20
+- Bienvenue sur Prime Fleet
+- Connectez-vous à l'espace de votre entreprise.
+- Adresse e-mail
+- hamdi@transports-martin.fr
+- Mot de passe
+- ●●●●●●●●●●●
+- Afficher
+- Se connecter
+- Pas encore d'espace ?
+- Créer le compte de mon entreprise
+
+## PM2. Inscription (mobile)
+
+Capture : `docs/maquettes/ecrans/mobile-inscription.png`.
+
+### Textes dans l'ordre
+- 13:20
+- Connexion
+- Créer mon espace
+- Deux minutes, puis vos véhicules et conducteurs.
+- Votre entreprise
+- Nom de l'entreprise
+- Transports Martin
+- Vous, premier gestionnaire
+- Prénom
+- Hamdi
+- Nom
+- Souissi
+- E-mail professionnel
+- hamdi@transports-martin.fr
+- Mot de passe
+- ●●●●●●●●●●●●●
+- Afficher
+- 12 caractères minimum
+- Au moins une lettre et un chiffre
+- Créer mon espace
+- En continuant, vous acceptez les conditions d'utilisation.
+
+## PM3. Mot de passe obligatoire (mobile)
+
+Capture : `docs/maquettes/ecrans/mobile-mot-de-passe-obligatoire.png`.
+
+### Textes dans l'ordre
+- 13:20
+- Choisissez votre mot de passe
+- Le mot de passe temporaire ne sert qu'une fois. Choisissez le vôtre pour continuer.
+- Mot de passe temporaire
+- ●●●●●●●●●●●●
+- Nouveau mot de passe
+- ●●●●●●●●●●●●●●
+- Afficher
+- Confirmer
+- ●●●●●●●●●●●●●●
+- 12 caractères minimum
+- Au moins une lettre et un chiffre
+- Différent du mot de passe temporaire
+- Enregistrer et continuer
+- Se déconnecter
+
+## PM4. Accueil du gestionnaire, espace vide (mobile)
+
+Capture : `docs/maquettes/ecrans/mobile-gestionnaire-accueil-vide.png`.
+
+### Textes dans l'ordre
+- 13:20
+- Bienvenue
+- Samedi 19 décembre · Transports Martin
+- H
+- Trois gestes et vos échéances sont
+- suivies
+- Rien n'est encore enregistré : commencez par un véhicule.
+- Pour démarrer
+- 1
+- Ajoutez votre premier véhicule
+- Plaque, modèle, kilométrage.
+- Ajouter un véhicule
+- 2
+- Ajoutez vos conducteurs
+- Mot de passe temporaire pour chacun.
+- Ajouter un conducteur
+- 3
+- Renseignez les échéances
+- Disponible après le premier véhicule.
+
+## PM5. Conducteurs, liste vide (mobile)
+
+Capture : `docs/maquettes/ecrans/mobile-gestionnaire-conducteurs-vide.png`.
+
+### Textes dans l'ordre
+- 13:20
+- Conducteurs
+- Aucun conducteur
+- Nom, véhicule, permis
+- Aucun conducteur
+- Ajoutez votre équipe : chacun reçoit un mot de passe temporaire pour installer l'application.
+- Ajouter un conducteur
+
+## PM6. Accueil du conducteur, sans véhicule (mobile)
+
+Capture : `docs/maquettes/ecrans/mobile-conducteur-accueil-sans-vehicule.png`.
+
+### Textes dans l'ordre
+- 13:20
+- Bonjour Julien
+- Samedi 19 décembre
+- JR
+- Aucun véhicule
+- Votre gestionnaire doit vous en affecter un.
+- Kilométrage
+- Ce soir
+- Plein
+- Litres et montant
+- Facture
+- Photo ou PDF
+- Anomalie
+- Avec photos
+- À faire
+- Rien à faire pour le moment.
+
+## PM7. Nouveau conducteur (mobile)
+
+Capture : `docs/maquettes/ecrans/mobile-gestionnaire-nouveau-conducteur.png`.
+
+### Textes dans l'ordre
+- 13:20
+- Conducteurs
+- Aucun conducteur
+- Annuler
+- Nouveau conducteur
+- Prénom
+- Julien
+- Nom
+- Roche
+- E-mail
+- julien.roche@transports-martin.fr
+- Téléphone (facultatif)
+- 06 12 34 56 78
+- Véhicule affecté (facultatif)
+- Aucun pour l'instant
+- ⌄
+- Un mot de passe temporaire sera créé. Vous le verrez une seule fois, à l'étape suivante.
+- Créer le conducteur
+
+## PM8. Mot de passe temporaire (réinitialisation) (mobile)
+
+Capture : `docs/maquettes/ecrans/mobile-mot-de-passe-temporaire.png`.
+
+### Textes dans l'ordre
+- 13:20
+- Conducteurs
+- KB
+- Karim B.
+- Renault Master · permis B, C
+- Mot de passe réinitialisé
+- Nouveau mot de passe pour Karim B.
+- L'ancien ne fonctionne plus. Voici le mot de passe temporaire :
+- Kp7m Q4xR 2vWt
+- Copier le mot de passe
+- Affiché une seule fois
+- Transmettez-le maintenant. Karim choisira son propre mot de passe à sa prochaine connexion.
+- Terminé

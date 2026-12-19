@@ -401,18 +401,34 @@ final class AuthService
     }
 
     /**
-     * Génère un mot de passe temporaire lisible (14 caractères, sans caractères ambigus).
+     * Génère un mot de passe temporaire lisible (12 caractères = 3 groupes de 4,
+     * sans caractères ambigus, contenant au moins une majuscule, une minuscule et un chiffre).
      */
-    public static function genererMotDePasseTemporaire(int $longueur = 14): string
+    public static function genererMotDePasseTemporaire(int $longueur = 12): string
     {
-        $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
-        $max = strlen($alphabet) - 1;
-        $resultat = '';
-        for ($i = 0; $i < $longueur; $i++) {
-            $resultat .= $alphabet[random_int(0, $max)];
+        $maj = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+        $min = 'abcdefghijkmnopqrstuvwxyz';
+        $num = '23456789';
+        $all = $maj . $min . $num;
+
+        $longueur = max(12, $longueur);
+        $chars = [
+            $maj[random_int(0, strlen($maj) - 1)],
+            $min[random_int(0, strlen($min) - 1)],
+            $num[random_int(0, strlen($num) - 1)],
+        ];
+        $maxAll = strlen($all) - 1;
+        while (count($chars) < $longueur) {
+            $chars[] = $all[random_int(0, $maxAll)];
         }
 
-        return $resultat;
+        // Mélange Fisher-Yates cryptographiquement sûr.
+        for ($i = count($chars) - 1; $i > 0; $i--) {
+            $j = random_int(0, $i);
+            [$chars[$i], $chars[$j]] = [$chars[$j], $chars[$i]];
+        }
+
+        return implode('', $chars);
     }
 
     /**
