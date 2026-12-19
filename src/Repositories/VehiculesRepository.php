@@ -15,7 +15,7 @@ final class VehiculesRepository extends Repository
      */
     public function listFiltered(?string $filtre = null, ?string $categorie = null, ?string $recherche = null): array
     {
-        $sql = 'SELECT v.id, v.marque, v.modele, v.version, v.plaque, v.pays_plaque,
+        $sql = 'SELECT v.id, v.marque, v.modele, v.version, v.numero_serie, v.plaque, v.pays_plaque,
                        v.categorie, v.energie, v.annee, v.puissance_ch, v.kilometrage,
                        v.date_releve_km, v.statut, v.archive_le, v.cree_le, v.mis_a_jour_le,
                        a.id AS affectation_id, a.debut AS affectation_debut,
@@ -99,7 +99,7 @@ final class VehiculesRepository extends Repository
     public function findById(string $id): ?array
     {
         return $this->fetchOne(
-            'SELECT id, entreprise_id, marque, modele, version, plaque, pays_plaque,
+            'SELECT id, entreprise_id, marque, modele, version, numero_serie, plaque, pays_plaque,
                     categorie, energie, annee, puissance_ch, kilometrage,
                     date_releve_km, statut, archive_le, cree_le, mis_a_jour_le
              FROM vehicules
@@ -113,7 +113,7 @@ final class VehiculesRepository extends Repository
     public function findByIdForUpdate(string $id): ?array
     {
         return $this->fetchOne(
-            'SELECT id, entreprise_id, marque, modele, version, plaque, pays_plaque,
+            'SELECT id, entreprise_id, marque, modele, version, numero_serie, plaque, pays_plaque,
                     categorie, energie, annee, puissance_ch, kilometrage,
                     date_releve_km, statut, archive_le, cree_le, mis_a_jour_le
              FROM vehicules
@@ -132,15 +132,16 @@ final class VehiculesRepository extends Repository
         $id = Repository::uuid();
         $this->run(
             'INSERT INTO vehicules (
-                id, entreprise_id, marque, modele, version, plaque, pays_plaque,
+                id, entreprise_id, marque, modele, version, numero_serie, plaque, pays_plaque,
                 categorie, energie, annee, puissance_ch, kilometrage, date_releve_km, statut
-             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [
                 $id,
                 $this->entreprise(),
                 $data['marque'],
                 $data['modele'],
                 $data['version'] ?? null,
+                $data['numero_serie'] ?? null,
                 $data['plaque'],
                 $data['pays_plaque'] ?? 'FR',
                 $data['categorie'] ?? 'utilitaire',
@@ -161,7 +162,7 @@ final class VehiculesRepository extends Repository
     {
         $statement = $this->run(
             'UPDATE vehicules
-             SET marque = ?, modele = ?, version = ?, plaque = ?, pays_plaque = ?,
+             SET marque = ?, modele = ?, version = ?, numero_serie = ?, plaque = ?, pays_plaque = ?,
                  categorie = ?, energie = ?, annee = ?, puissance_ch = ?,
                  kilometrage = ?, date_releve_km = ?, statut = ?
              WHERE entreprise_id = ? AND id = ? AND archive_le IS NULL',
@@ -169,6 +170,7 @@ final class VehiculesRepository extends Repository
                 $data['marque'],
                 $data['modele'],
                 $data['version'] ?? null,
+                $data['numero_serie'] ?? null,
                 $data['plaque'],
                 $data['pays_plaque'] ?? 'FR',
                 $data['categorie'] ?? 'utilitaire',
@@ -234,7 +236,7 @@ final class VehiculesRepository extends Repository
     public function findActiveForConducteur(string $conducteurId): ?array
     {
         return $this->fetchOne(
-            'SELECT v.id, v.marque, v.modele, v.version, v.plaque, v.pays_plaque,
+            'SELECT v.id, v.marque, v.modele, v.version, v.numero_serie, v.plaque, v.pays_plaque,
                     v.categorie, v.energie, v.annee, v.puissance_ch, v.kilometrage,
                     v.date_releve_km, v.statut, a.id AS affectation_id, a.debut AS affectation_debut
              FROM affectations a

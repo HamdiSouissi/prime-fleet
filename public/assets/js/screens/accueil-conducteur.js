@@ -1,16 +1,36 @@
-// Écrans P6 (desktop) et PM6 (mobile) : Accueil conducteur sans véhicule affecté (phase 1).
+// Écrans conducteur :
+// - P6 / PM6 : sans véhicule affecté
+// - Q14 / QM13 : avec véhicule affecté (version réduite phase 2)
+// - M17 : Mon véhicule et mes documents
 
-import { el, formatLongDate, initiales } from '../format.js';
+import { getMonVehicule } from '../api.js';
+import { openDocumentPreviewSheet } from '../documents-ui.js';
+import {
+  buildPlaque,
+  documentBadge,
+  el,
+  formatDayMonth,
+  formatLongDate,
+  formatMonthYear,
+  formatNumber,
+  formatShortDate,
+  initiales,
+  permisShortLabel,
+} from '../format.js';
 import {
   iconAlert,
+  iconChevronRight,
+  iconDocument,
   iconFuel,
   iconInvoice,
+  iconShield,
   iconSpeedometer,
+  iconUsers,
+  iconVanIllustration,
   iconVanOutline,
 } from '../icons.js';
 
-export function renderAccueilConducteurDesktop(container, ctx) {
-  const { user } = ctx;
+function renderSansVehiculeDesktop(container, user) {
   const root = el('div', { className: 'pf-cwb' }, [
     el('div', { className: 'pf-hello' }, [
       el('h2', { textContent: `Bonjour ${user.prenom}` }),
@@ -55,8 +75,114 @@ export function renderAccueilConducteurDesktop(container, ctx) {
   container.appendChild(root);
 }
 
-export function renderAccueilConducteurMobile(container, ctx) {
-  const { user } = ctx;
+function docSubText(doc, fallback) {
+  if (doc.dateExpiration) {
+    return `Valable jusqu’au ${formatShortDate(doc.dateExpiration)}`;
+  }
+  return fallback || `Ajouté le ${formatShortDate(doc.creeLe)}`;
+}
+
+export function renderAccueilConducteurDesktop(container, ctx) {
+  const { user, signal } = ctx;
+  renderSansVehiculeDesktop(container, user);
+
+  getMonVehicule().then((data) => {
+    if (signal?.aborted || !container.isConnected) {
+      return;
+    }
+    const v = data?.vehicule ?? null;
+    if (!v) {
+      return;
+    }
+    const docsVeh = Array.isArray(data?.documentsVehicule) ? data.documentsVehicule : [];
+    const root = el('div', { className: 'pf-cwb' }, [
+      el('div', { className: 'pf-hello' }, [
+        el('h2', { textContent: `Bonjour ${user.prenom}` }),
+        el('p', { textContent: `${formatLongDate()}.` }),
+      ]),
+      el('div', { className: 'pf-myv-ok' }, [
+        el('div', { className: 'pf-pic' }, [iconVanIllustration()]),
+        el('div', {}, [
+          el('b', { textContent: `${v.marque} ${v.modele}` }),
+          buildPlaque(v.plaque, v.paysPlaque),
+          el('div', {
+            className: 'pf-mut2',
+            style: 'margin-top:6px;font-size:12px',
+            textContent: `${formatNumber(v.kilometrage)} km${v.dateReleveKm ? ` · mis à jour le ${formatDayMonth(v.dateReleveKm)}` : ''}`,
+          }),
+        ]),
+        el('span', { className: 'pf-chip', textContent: `Affecté depuis ${formatMonthYear(v.depuis)}` }),
+      ]),
+      el('div', { className: 'pf-doc-card' }, [
+        el('h4', { textContent: 'Documents du véhicule' }),
+        ...(docsVeh.length > 0
+          ? docsVeh.map((d) => {
+            const badge = documentBadge(d.mime);
+            return el('div', { className: 'pf-ln is-doc' }, [
+              el('span', {}, [
+                el('i', { className: `pf-dx ${badge.isPdf ? 'is-pdf' : 'is-img'}`, textContent: badge.label }),
+                el('span', {}, [
+                  el('b', { textContent: d.nomAffiche }),
+                  el('div', { className: 'pf-mut2', style: 'font-size:11.5px', textContent: docSubText(d, `${v.marque} ${v.modele}`) }),
+                ]),
+              ]),
+              el('button', {
+                type: 'button',
+                className: 'pf-alink',
+                textContent: 'Ouvrir',
+                onClick: () => openDocumentPreviewSheet({ doc: d, canDelete: false, isMobile: false }),
+              }),
+            ]);
+          })
+          : [el('p', { className: 'pf-mut2', textContent: 'Aucun document disponible.' })]),
+      ]),
+    ]);
+
+    container.textContent = '';
+    container.appendChild(root);
+
+    // Ouvre la fenêtre compagnon « Mes documents » (Q14).
+    if (typeof ctx.openApp === 'function' && Array.isArray(data?.mesDocuments) && data.mesDocuments.length > 0) {
+      ctx.openApp('mes-documents');
+    }
+  }).catch(() => {});
+}
+
+export function renderMesDocumentsDesktop(container, ctx) {
+  const { signal } = ctx;
+  const body = el('div', { className: 'pf-det-pad', style: 'padding-top:12px' });
+  container.textContent = '';
+  container.appendChild(body);
+
+  getMonVehicule().then((data) => {
+    if (signal?.aborted || !body.isConnected) {
+      return;
+    }
+    const docs = Array.isArray(data?.mesDocuments) ? data.mesDocuments : [];
+    body.textContent = '';
+    if (docs.length === 0) {
+      body.appendChild(el('p', { className: 'pf-mut2', textContent: 'Aucun document personnel enregistré.' }));
+      return;
+    }
+    for (const d of docs) {
+      const badge = documentBadge(d.mime);
+      body.appendChild(el('div', { className: 'pf-ln is-doc' }, [
+        el('span', {}, [
+          el('i', { className: `pf-dx ${badge.isPdf ? 'is-pdf' : 'is-img'}`, textContent: badge.label }),
+          el('b', { textContent: d.nomAffiche }),
+        ]),
+        el('button', {
+          type: 'button',
+          className: 'pf-alink',
+          textContent: 'Ouvrir',
+          onClick: () => openDocumentPreviewSheet({ doc: d, canDelete: false, isMobile: false }),
+        }),
+      ]));
+    }
+  }).catch(() => {});
+}
+
+function renderSansVehiculeMobile(container, user) {
   const root = el('div', {}, [
     el('header', { className: 'pf-mh' }, [
       el('div', {}, [
@@ -104,4 +230,150 @@ export function renderAccueilConducteurMobile(container, ctx) {
 
   container.textContent = '';
   container.appendChild(root);
+}
+
+export function renderAccueilConducteurMobile(container, ctx) {
+  const { user, signal } = ctx;
+  renderSansVehiculeMobile(container, user);
+
+  getMonVehicule().then((data) => {
+    if (signal?.aborted || !container.isConnected) {
+      return;
+    }
+    const v = data?.vehicule ?? null;
+    if (!v) {
+      return;
+    }
+    const docsVeh = Array.isArray(data?.documentsVehicule) ? data.documentsVehicule : [];
+    const mesDocs = Array.isArray(data?.mesDocuments) ? data.mesDocuments : [];
+
+    const buildDocRow = (d, fallback) => {
+      const badge = documentBadge(d.mime);
+      return el('div', { className: 'pf-mrow' }, [
+        el('button', {
+          type: 'button',
+          className: 'pf-mrow-btn',
+          onClick: () => openDocumentPreviewSheet({ doc: d, canDelete: false, isMobile: true }),
+        }, [
+          el('i', { className: `pf-dx-m ${badge.isPdf ? 'is-pdf' : 'is-img'}`, textContent: badge.label }),
+          el('span', { className: 'pf-mrow-body' }, [
+            el('b', { textContent: d.nomAffiche }),
+            el('span', { className: 'pf-mrow-sub', textContent: docSubText(d, fallback) }),
+          ]),
+          el('span', { className: 'pf-chev' }, [iconChevronRight()]),
+        ]),
+      ]);
+    };
+
+    const root = el('div', {}, [
+      el('header', { className: 'pf-mh' }, [
+        el('div', {}, [
+          el('h2', { textContent: `Bonjour ${user.prenom}` }),
+          el('span', { textContent: formatLongDate() }),
+        ]),
+        el('div', { className: 'pf-mav', textContent: initiales(user.prenom, user.nom) }),
+      ]),
+      el('div', { className: 'pf-mvc' }, [
+        el('div', { className: 'pf-mvc-pic' }, [iconVanIllustration()]),
+        el('div', {}, [
+          el('b', { textContent: `${v.marque} ${v.modele}` }),
+          buildPlaque(v.plaque, v.paysPlaque),
+          el('small', {
+            textContent: `${formatNumber(v.kilometrage)} km${v.dateReleveKm ? ` · mis à jour le ${formatDayMonth(v.dateReleveKm)}` : ''}`,
+          }),
+        ]),
+      ]),
+      el('div', { className: 'pf-mgt', textContent: 'Documents du véhicule' }),
+      el('div', { className: 'pf-mgrp' }, docsVeh.length > 0
+        ? docsVeh.map((d) => buildDocRow(d, `${v.marque} ${v.modele}`))
+        : [el('div', { className: 'pf-mrow' }, [el('span', { className: 'pf-mrow-sub', textContent: 'Aucun document.' })])]),
+      el('div', { className: 'pf-mgt', textContent: 'Mes documents' }),
+      el('div', { className: 'pf-mgrp' }, mesDocs.length > 0
+        ? mesDocs.map((d) => buildDocRow(d, 'Document personnel'))
+        : [el('div', { className: 'pf-mrow' }, [el('span', { className: 'pf-mrow-sub', textContent: 'Aucun document personnel.' })])]),
+    ]);
+
+    container.textContent = '';
+    container.appendChild(root);
+  }).catch(() => {});
+}
+
+/** M17 — Conducteur : « Mon véhicule et mes documents ». */
+export function renderMonVehiculeMobile(container, ctx) {
+  const { signal } = ctx;
+  const wrap = el('div', {}, [
+    el('header', { className: 'pf-mh' }, [
+      el('div', {}, [
+        el('h2', { textContent: 'Mon véhicule' }),
+        el('span', { textContent: 'Chargement…' }),
+      ]),
+    ]),
+  ]);
+  container.textContent = '';
+  container.appendChild(wrap);
+
+  getMonVehicule().then((data) => {
+    if (signal?.aborted || !container.isConnected) {
+      return;
+    }
+    const v = data?.vehicule ?? null;
+    const docsVeh = Array.isArray(data?.documentsVehicule) ? data.documentsVehicule : [];
+    const mesDocs = Array.isArray(data?.mesDocuments) ? data.mesDocuments : [];
+    const quals = Array.isArray(data?.qualifications) ? data.qualifications : [];
+    const permisCodes = quals.map((q) => permisShortLabel(q.type)).filter(Boolean).join(', ');
+
+    const iconForType = (type) => {
+      if (type === 'attestation_assurance') return { cls: 'pf-icon-grad-invoices', icon: iconShield };
+      if (type === 'controle_technique') return { cls: 'pf-sic-green', icon: iconDocument };
+      if (type === 'permis_recto' || type === 'permis_verso') return { cls: 'pf-icon-grad-drivers', icon: iconUsers };
+      if (type === 'carte_conducteur') return { cls: 'pf-icon-grad-settings', icon: iconDocument };
+      return { cls: 'pf-sic-red', icon: iconDocument };
+    };
+
+    const rowDoc = (d) => {
+      const cfg = iconForType(d.type);
+      return el('div', { className: 'pf-mrow' }, [
+        el('button', {
+          type: 'button',
+          className: 'pf-mrow-btn',
+          onClick: () => openDocumentPreviewSheet({ doc: d, canDelete: false, isMobile: true }),
+        }, [
+          el('span', { className: `pf-sic ${cfg.cls}` }, [cfg.icon()]),
+          el('span', { className: 'pf-mrow-body' }, [
+            el('b', { textContent: d.nomAffiche }),
+            el('span', { className: 'pf-mrow-sub', textContent: docSubText(d, '') }),
+          ]),
+          el('span', { className: 'pf-chev' }, [iconChevronRight()]),
+        ]),
+      ]);
+    };
+
+    const root = el('div', {}, [
+      el('header', { className: 'pf-mh' }, [
+        el('div', {}, [
+          el('h2', { textContent: 'Mon véhicule' }),
+          el('span', { textContent: v ? `${v.marque} ${v.modele} · ${v.plaque}` : 'Aucun véhicule affecté' }),
+        ]),
+      ]),
+      el('div', { className: 'pf-mgt', textContent: 'Documents du véhicule' }),
+      el('div', { className: 'pf-mgrp' }, docsVeh.length > 0
+        ? docsVeh.map(rowDoc)
+        : [el('div', { className: 'pf-mrow' }, [el('span', { className: 'pf-mrow-sub', textContent: 'Aucun document disponible.' })])]),
+      el('div', { className: 'pf-mgt', textContent: 'Mes documents' }),
+      el('div', { className: 'pf-mgrp' }, [
+        ...(permisCodes ? [el('div', { className: 'pf-mrow' }, [
+          el('span', { className: 'pf-sic pf-icon-grad-drivers' }, [iconUsers()]),
+          el('span', { className: 'pf-mrow-body' }, [
+            el('b', { textContent: 'Permis de conduire' }),
+            el('span', { className: 'pf-mrow-sub', textContent: permisCodes }),
+          ]),
+        ])] : []),
+        ...mesDocs.map(rowDoc),
+        ...(!permisCodes && mesDocs.length === 0 ? [el('div', { className: 'pf-mrow' }, [el('span', { className: 'pf-mrow-sub', textContent: 'Aucun document personnel.' })])] : []),
+      ]),
+    ]);
+
+    container.textContent = '';
+    container.appendChild(root);
+  }).catch(() => {});
 }
