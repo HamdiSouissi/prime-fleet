@@ -20,6 +20,7 @@ import {
   updateMembre,
 } from '../api.js';
 import { openAddDocumentSheet, openDocumentPreviewSheet } from '../documents-ui.js';
+import { renderOngletActiviteConducteur } from './activite-gestionnaire.js';
 import { jourLong, jourMoisAnnee } from '../echeances-ui.js';
 import {
   buildPlaque,
@@ -848,6 +849,7 @@ export function renderConducteursDesktop(container, ctx) {
       { id: 'permis', label: 'Permis et qualifications' },
       { id: 'documents', label: 'Documents' },
       { id: 'affectations', label: 'Affectations' },
+      ...(user.role === 'conducteur' ? [{ id: 'activite', label: 'Activité' }] : []),
     ].map((t) => el('button', {
       type: 'button',
       className: `pf-tab${activeTab === t.id ? ' is-active' : ''}`,
@@ -1009,6 +1011,8 @@ export function renderConducteursDesktop(container, ctx) {
           ]);
         })
         : [el('p', { className: 'pf-mut2', textContent: 'Aucun document joint à ce conducteur.' })]));
+    } else if (activeTab === 'activite') {
+      renderOngletActiviteConducteur(body, user, { signal });
     } else {
       body.appendChild(el('div', { className: 'pf-dhh' }, [
         el('h4', { textContent: 'Historique des affectations' }),

@@ -3,7 +3,14 @@
 
 import { completerAccueilCouts } from './accueil-couts.js';
 import { completerAccueilCoutsMobile } from './couts-mobile.js';
-import { getRappels } from '../api.js';
+import { getRappels, listActivite } from '../api.js';
+import {
+  openAnomalieGestionnaireSheet,
+  renderActiviteMobile,
+  renderNotificationsPanel,
+  renderVueActiviteDesktop,
+  renderWidgetKmMois,
+} from './activite-gestionnaire.js';
 import {
   categorieInfo, jourCourt, heureCourte, nomCible, paliersTexte, statutChip, titreEcheance,
 } from '../echeances-ui.js';
@@ -35,8 +42,8 @@ function iconeCategorie(code) {
   return svg;
 }
 
-/** Barre de titre de la fenêtre d'accueil : « Aujourd'hui » et bouton « + Échéance » (D1), ou « Prime Fleet » (accueil de démarrage). */
-export function ajusterBarreAccueil(container, { avecEcheances, openApp }) {
+/** Barre de titre de la fenêtre d'accueil : « Aujourd'hui », segment « Échéances | Activité » et bouton « + Échéance ». */
+export function ajusterBarreAccueil(container, { avecEcheances, openApp, vueActive = 'echeances', onSwitchVue = null }) {
   const barre = container.closest('.pf-window')?.querySelector('.pf-wbar');
   if (!barre) {
     return;
@@ -46,7 +53,25 @@ export function ajusterBarreAccueil(container, { avecEcheances, openApp }) {
     titre.textContent = avecEcheances ? "Aujourd'hui" : 'Prime Fleet';
   }
   barre.querySelector('.pf-ah-new')?.remove();
+  barre.querySelector('.pf-ah-seg')?.remove();
   if (avecEcheances) {
+    if (typeof onSwitchVue === 'function') {
+      const seg = el('div', { className: 'pf-seg pf-ah-seg' }, [
+        el('button', {
+          type: 'button',
+          className: `pf-seg-item${vueActive === 'echeances' ? ' is-on' : ''}`,
+          textContent: 'Échéances',
+          onClick: () => onSwitchVue('echeances'),
+        }),
+        el('button', {
+          type: 'button',
+          className: `pf-seg-item${vueActive === 'activite' ? ' is-on' : ''}`,
+          textContent: 'Activité',
+          onClick: () => onSwitchVue('activite'),
+        }),
+      ]);
+      barre.appendChild(seg);
+    }
     barre.appendChild(el('button', {
       type: 'button', className: 'pf-ah-new', onClick: () => openApp('echeances', { openNewEcheance: true }),
     }, [iconPlus(), ' Échéance']));
@@ -224,16 +249,57 @@ export function renderHomeEcheancesDesktop(container, ctx, donnees, reponse) {
     }
   }).catch(() => {});
 
+  const monterActivite = () => {
+    const hostAct = el('div', { className: 'pf-ah' }, [el('p', { className: 'pf-mut2', textContent: 'Chargement de l’activité…' })]);
+    container.replaceChildren(hostAct);
+    ajusterBarreAccueil(container, { avecEcheances: true, openApp, vueActive: 'activite', onSwitchVue: basculerVue });
+    listActivite().then((actData) => {
+      if (ctx.signal?.aborted || !hostAct.isConnected) return;
+      renderVueActiviteDesktop(hostAct, {
+        data: actData,
+        onRefresh: monterActivite,
+        onOpenCouts: () => openApp('couts'),
+        onOpenVehicule: () => openApp('vehicules'),
+        onOpenEcheance: () => openApp('echeances', { openNewEcheance: true }),
+      });
+    }).catch(() => {
+      hostAct.replaceChildren(el('p', { className: 'pf-mut2', textContent: 'Impossible de charger l’activité.' }));
+    });
+  };
+
+  const basculerVue = (vue) => {
+    if (vue === 'activite') {
+      monterActivite();
+    } else {
+      container.replaceChildren(fenetre);
+      ajusterBarreAccueil(container, { avecEcheances: true, openApp, vueActive: 'echeances', onSwitchVue: basculerVue });
+    }
+  };
+
   container.textContent = '';
   container.appendChild(fenetre);
-  ajusterBarreAccueil(container, { avecEcheances: true, openApp });
+  ajusterBarreAccueil(container, { avecEcheances: true, openApp, vueActive: 'echeances', onSwitchVue: basculerVue });
 
   // Widgets posés sur le bureau, à droite de la fenêtre (retirés avec elle).
   const scene = container.closest('.pf-stage');
-  scene?.querySelectorAll('.pf-ah-widget').forEach((w) => w.remove());
+  scene?.querySelectorAll('.pf-ah-widget, .pf-c5-notifs-wrap').forEach((w) => w.remove());
   if (scene) {
     const lot = widgets(donnees);
+    const widgetKm = el('section', { className: 'pf-ah-widget pf-ah-wkm', 'aria-label': 'Ce mois · kilomètres', hidden: true });
+    const notifsWrap = el('div', { className: 'pf-c5-notifs pf-c5-notifs-wrap' });
+    lot.push(widgetKm, notifsWrap);
     scene.append(...lot);
+
+    listActivite().then((actData) => {
+      if (ctx.signal?.aborted || !widgetKm.isConnected) return;
+      renderWidgetKmMois(widgetKm, actData.ceMoisKm);
+      renderNotificationsPanel(notifsWrap, actData.notifications, {
+        onOpenAnomalie: (id) => openAnomalieGestionnaireSheet(id, { onChanged: () => basculerVue('activite') }),
+        onOpenCouts: () => openApp('couts'),
+        onOpenVehicule: () => openApp('vehicules'),
+      });
+    }).catch(() => {});
+
     const nettoyer = () => lot.forEach((w) => w.remove());
     ctx.signal?.addEventListener('abort', nettoyer, { once: true });
     new MutationObserver((_, obs) => {
@@ -314,4 +380,28 @@ export function renderHomeEcheancesMobile(container, ctx, donnees, reponse) {
   container.textContent = '';
   container.appendChild(root);
   completerAccueilCoutsMobile(root, ctx);
+
+  // Carte « Activité des conducteurs » sur l'accueil mobile (M1 -> SM14).
+  const carteAct = el('div', { className: 'pf-mgrp' });
+  listActivite().then((actData) => {
+    if (ctx.signal?.aborted || !root.isConnected) return;
+    const c = actData.compteurs;
+    const totalTraiter = (c.anomaliesOuvertes || 0) + (c.aVerifier || 0);
+    carteAct.replaceChildren(el('button', {
+      type: 'button',
+      className: 'pf-mrow pf-mrow-btn',
+      onClick: () => renderActiviteMobile(container, {
+        signal: ctx.signal,
+        onBack: () => renderHomeEcheancesMobile(container, ctx, donnees, reponse),
+        onOpenCouts: () => navigate('couts'),
+      }),
+    }, [
+      el('div', { className: 'pf-mrow-txt' }, [
+        el('b', { textContent: 'Activité des conducteurs' }),
+        el('span', { textContent: `${c.kmSaisisAujourdhui}/${c.conducteursActifs} km aujourd’hui · ${c.anomaliesOuvertes} anomalie${c.anomaliesOuvertes > 1 ? 's' : ''}` }),
+      ]),
+      totalTraiter > 0 ? el('span', { className: 'pf-c5-pill is-a', textContent: `${totalTraiter} à traiter` }) : null,
+    ]));
+    root.append(el('div', { className: 'pf-mgt', textContent: 'Activité des conducteurs' }), carteAct);
+  }).catch(() => {});
 }

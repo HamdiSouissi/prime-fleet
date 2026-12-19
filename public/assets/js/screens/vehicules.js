@@ -20,6 +20,7 @@ import { chipEl, frequenceLibelle, heureCourte, jourMoisAnnee, jourMoisCourt, st
 import { openAddDocumentSheet, openDocumentPreviewSheet } from '../documents-ui.js';
 import { blocCoutsVehiculeMobile } from './couts-mobile.js';
 import { renderOngletCoutsVehicule } from './couts.js';
+import { renderOngletActiviteVehicule } from './activite-gestionnaire.js';
 import {
   buildPlaque,
   categorieLabel,
@@ -852,6 +853,30 @@ export function renderVehiculesDesktop(container, ctx) {
       el('span', { className: 'pf-si-label', textContent: 'Archivés' }),
       el('b', { textContent: String(compteurs.archives ?? 0) }),
     ]));
+
+    // Section « À surveiller » (S12) : anomalies ouvertes, km à vérifier, sans saisie depuis N j.
+    const joursRappel = compteurs.rappel_km_jours ?? 3;
+    const surveillerItems = [
+      { id: 'anomalies_ouvertes', label: 'Anomalies ouvertes', count: compteurs.anomalies_ouvertes ?? 0 },
+      { id: 'km_a_verifier', label: 'Kilométrage à vérifier', count: compteurs.km_a_verifier ?? 0 },
+      { id: 'sans_saisie', label: `Sans saisie depuis ${joursRappel} j`, count: compteurs.sans_saisie ?? 0 },
+    ];
+    sideEl.appendChild(el('div', { className: 'pf-sg', textContent: 'À surveiller' }));
+    surveillerItems.forEach((it) => {
+      sideEl.appendChild(el('button', {
+        type: 'button',
+        className: `pf-si${filtre === it.id ? ' is-active' : ''}`,
+        onClick: () => {
+          filtre = it.id;
+          selectedId = null;
+          activeTab = 'activite';
+          load();
+        },
+      }, [
+        el('span', { className: 'pf-si-label', textContent: it.label }),
+        el('b', { textContent: String(it.count) }),
+      ]));
+    });
   }
 
   function renderList() {
@@ -862,6 +887,9 @@ export function renderVehiculesDesktop(container, ctx) {
       en_atelier: 'En atelier',
       sans_conducteur: 'Sans conducteur',
       archives: 'Archivés',
+      anomalies_ouvertes: 'Anomalies ouvertes',
+      km_a_verifier: 'Kilométrage à vérifier',
+      sans_saisie: 'Sans saisie',
     };
 
     const searchInput = el('input', {
@@ -1034,6 +1062,7 @@ export function renderVehiculesDesktop(container, ctx) {
       { id: 'documents', label: 'Documents' },
       { id: 'echeances', label: 'Échéances' },
       { id: 'couts', label: 'Coûts' },
+      { id: 'activite', label: 'Activité' },
       { id: 'affectations', label: 'Affectations' },
     ].map((t) => el('button', {
       type: 'button',
@@ -1176,6 +1205,8 @@ export function renderVehiculesDesktop(container, ctx) {
       renderEcheancesTab(body, v, archive);
     } else if (activeTab === 'couts') {
       renderOngletCoutsVehicule(body, v, { archive, signal, container, apresChangement: () => { renderDetail(); } });
+    } else if (activeTab === 'activite') {
+      renderOngletActiviteVehicule(body, v.id, { signal, mobile: false, onChanged: () => { load(); loadDetail(v.id); } });
     } else {
       body.appendChild(el('div', { className: 'pf-dhh' }, [
         el('h4', { textContent: 'Historique des affectations' }),
@@ -1825,6 +1856,12 @@ export function renderVehiculesMobile(container, ctx) {
         v.archiveLe ? null : el('div', { className: 'pf-mgt', textContent: 'Échéances' }),
         v.archiveLe ? null : echeancesGroupMobile(v),
         v.archiveLe ? null : blocCoutsVehiculeMobile(v, ctx),
+        v.archiveLe ? null : el('div', { className: 'pf-mgt', textContent: 'Activité' }),
+        v.archiveLe ? null : (() => {
+          const actHost = el('div');
+          renderOngletActiviteVehicule(actHost, v.id, { signal, mobile: true, onChanged: () => loadDetail(v.id) });
+          return actHost;
+        })(),
         v.archiveLe ? null : el('div', { className: 'pf-mgt', textContent: 'Conducteur' }),
         v.archiveLe ? null : el('div', { className: 'pf-mgrp' }, [
           el('div', { className: 'pf-mrow' }, [

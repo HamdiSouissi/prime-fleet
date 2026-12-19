@@ -134,6 +134,12 @@ export function renderSectionRappels(host, { signal, mobile = false }) {
         ligne('Le conducteur concerné', 'Pour son permis, sa visite médicale et le véhicule qui lui est affecté', interrupteur(r.destConducteur, (v) => enregistrer({ dest_conducteur: v }), 'Conducteur concerné')),
         ligne('Une adresse en plus', null, adresse),
       ]),
+      el('div', { className: 'pf-rg-title', textContent: 'Notifications dans l’application' }),
+      el('div', { className: 'pf-rg-group' }, [
+        ligne('Facture envoyée par un conducteur', 'Apparaît dans vos notifications et dans « Factures à vérifier »', interrupteur(r.notifFactureConducteur !== false, (v) => enregistrer({ notif_facture_conducteur: v }), 'Facture envoyée par un conducteur')),
+        ligne('Anomalie signalée', 'Les anomalies « ne peut pas rouler » envoient aussi un e-mail immédiat', interrupteur(r.notifAnomalie !== false, (v) => enregistrer({ notif_anomalie: v }), 'Anomalie signalée')),
+        ligne('Kilométrage non saisi depuis 3 jours', 'Alerte quand un conducteur actif n’a pas saisi son compteur', interrupteur(r.notifKmAbsent !== false, (v) => enregistrer({ notif_km_absent: v }), 'Kilométrage non saisi depuis 3 jours')),
+      ]),
       el('div', { className: 'pf-rg-group' }, [
         ligne(mobile ? 'M’envoyer un e-mail d’essai' : 'M’envoyer un e-mail d’essai', dernier, mobile ? null : essaiBtn),
       ]),
