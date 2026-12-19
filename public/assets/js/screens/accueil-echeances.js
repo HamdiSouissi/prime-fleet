@@ -2,6 +2,7 @@
 // Affiché dès qu'au moins un véhicule, un conducteur et une échéance existent ; sinon l'accueil de démarrage reste.
 
 import { completerAccueilCouts } from './accueil-couts.js';
+import { completerAccueilCoutsMobile } from './couts-mobile.js';
 import { getRappels } from '../api.js';
 import {
   categorieInfo, jourCourt, heureCourte, nomCible, paliersTexte, statutChip, titreEcheance,
@@ -296,4 +297,5 @@ export function renderHomeEcheancesMobile(container, ctx, donnees, reponse) {
   ]);
   container.textContent = '';
   container.appendChild(root);
+  completerAccueilCoutsMobile(root, ctx);
 }

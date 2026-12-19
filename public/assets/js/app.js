@@ -456,6 +456,8 @@ function mountShell() {
       openNewVehicle: Boolean(opts.openNewVehicle),
       openNewEcheance: Boolean(opts.openNewEcheance),
       selectEcheance: opts.selectEcheance ?? null,
+      ouvrirDepense: opts.ouvrirDepense ?? null,
+      coutsVehicule: opts.coutsVehicule ?? null,
     });
   }
 

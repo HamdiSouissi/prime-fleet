@@ -18,6 +18,7 @@ import {
 } from '../api.js';
 import { chipEl, frequenceLibelle, heureCourte, jourMoisAnnee, jourMoisCourt, statutChip, titreEcheance } from '../echeances-ui.js';
 import { openAddDocumentSheet, openDocumentPreviewSheet } from '../documents-ui.js';
+import { blocCoutsVehiculeMobile } from './couts-mobile.js';
 import { renderOngletCoutsVehicule } from './couts.js';
 import {
   buildPlaque,
@@ -1785,6 +1786,7 @@ export function renderVehiculesMobile(container, ctx) {
         ]),
         v.archiveLe ? null : el('div', { className: 'pf-mgt', textContent: 'Échéances' }),
         v.archiveLe ? null : echeancesGroupMobile(v),
+        v.archiveLe ? null : blocCoutsVehiculeMobile(v, ctx),
         v.archiveLe ? null : el('div', { className: 'pf-mgt', textContent: 'Conducteur' }),
         v.archiveLe ? null : el('div', { className: 'pf-mgrp' }, [
           el('div', { className: 'pf-mrow' }, [
