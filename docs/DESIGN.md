@@ -355,6 +355,44 @@ Détail et textes exacts : section « Phase 2 » de `DESIGN-ECRANS.md` (écrans 
 
 Rappel : le séparateur du dock avant « Réglages » est présent partout (les captures de phase 1 ont été refaites).
 
+### Phase 5 — espace conducteur (validée le 19 décembre 2026)
+Détail et textes exacts : section « Phase 5 » de `DESIGN-ECRANS.md` (S1 à S15 ordinateur, SM1 à SM18 mobile). Source : `maquettes/source/maquettes.html`, onglet « Phase 5 » (fichier `phase5.html` chargé par la page, à ouvrir par un serveur web local). Les écrans conducteur des sections 8, 9 et M11 à M17 restent la référence pour ce qu'ils montrent.
+| N° | Écran | Capture |
+|---|---|---|
+| S1 | Saisir le kilométrage, en feuille | `phase5-ordinateur-01` |
+| S2 | Kilométrage à vérifier | `phase5-ordinateur-02` |
+| S3 | Ajouter un plein, en feuille | `phase5-ordinateur-03` |
+| S4 | Signaler une anomalie, en feuille | `phase5-ordinateur-04` |
+| S5 | Facture déposée, lecture en cours | `phase5-ordinateur-05` |
+| S6 | Mon historique | `phase5-ordinateur-06` |
+| S7 | Mon historique, suivi d'une anomalie | `phase5-ordinateur-07` |
+| S8 | Mon véhicule | `phase5-ordinateur-08` |
+| S9 | Accueil du gestionnaire, vue « Activité » | `phase5-ordinateur-09` |
+| S10 | Anomalie reçue | `phase5-ordinateur-10` |
+| S11 | Marquer une anomalie réglée | `phase5-ordinateur-11` |
+| S12 | Fiche véhicule, onglet Activité | `phase5-ordinateur-12` |
+| S13 | Fiche conducteur, onglet Activité | `phase5-ordinateur-13` |
+| S14 | Réglages, Application conducteur | `phase5-ordinateur-14` |
+| S15 | E-mail « ne doit pas rouler » (vu dans Mail) | `phase5-ordinateur-15` |
+| SM1 | Installer l'application (iPhone) | `phase5-mobile-01` |
+| SM2 | L'icône sur l'écran d'accueil | `phase5-mobile-02` |
+| SM3 | Kilométrage à vérifier | `phase5-mobile-03` |
+| SM4 | Saisie enregistrée | `phase5-mobile-04` |
+| SM5 | Hors ligne | `phase5-mobile-05` |
+| SM6 | Facture, lecture en cours | `phase5-mobile-06` |
+| SM7 | Facture illisible | `phase5-mobile-07` |
+| SM8 | Anomalie envoyée | `phase5-mobile-08` |
+| SM9 | Mon historique | `phase5-mobile-09` |
+| SM10 | Suivi d'une anomalie | `phase5-mobile-10` |
+| SM11 | Mes factures | `phase5-mobile-11` |
+| SM12 | Facture refusée | `phase5-mobile-12` |
+| SM13 | Réglages du conducteur | `phase5-mobile-13` |
+| SM14 | Activité des conducteurs | `phase5-mobile-14` |
+| SM15 | Anomalie reçue | `phase5-mobile-15` |
+| SM16 | Marquer réglée | `phase5-mobile-16` |
+| SM17 | Fiche véhicule, activité | `phase5-mobile-17` |
+| SM18 | Réglages, Application conducteur | `phase5-mobile-18` |
+
 ## 10. Comportements montrés par les maquettes (à implémenter tels quels)
 
 - **Échéances** : rappels à 30, 15 et 3 jours, relance chaque lundi tant qu'une échéance dépassée n'est pas régularisée, résumé hebdomadaire (réglages éditables).
