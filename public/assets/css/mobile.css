@@ -661,6 +661,16 @@
     color: #fff;
   }
 
+  .pf-msn.is-done {
+    background: var(--pf-green);
+    color: #fff;
+  }
+
+  .pf-msn.is-done svg {
+    width: 15px;
+    height: 15px;
+  }
+
   .pf-mbtn {
     min-height: 34px;
     padding: 0 12px;

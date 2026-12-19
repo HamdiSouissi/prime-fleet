@@ -1311,6 +1311,16 @@
     color: #fff;
   }
 
+  .pf-sn.is-done {
+    background: var(--pf-green);
+    color: #fff;
+  }
+
+  .pf-sn.is-done svg {
+    width: 16px;
+    height: 16px;
+  }
+
   /* P5 : Conducteurs vide */
   .pf-emp {
     display: flex;
