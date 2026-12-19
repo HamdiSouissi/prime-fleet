@@ -1,0 +1,452 @@
+<?php
+declare(strict_types=1);
+
+namespace PrimeFleet\Services;
+
+use DomainException;
+use PrimeFleet\Config;
+use PrimeFleet\Http\Request;
+use PrimeFleet\Repositories\EntreprisesRepository;
+use PrimeFleet\Repositories\JournalAuditRepository;
+use PrimeFleet\Repositories\Repository;
+use PrimeFleet\Repositories\SessionsRepository;
+use PrimeFleet\Repositories\UtilisateursRepository;
+use PrimeFleet\Security\LoginThrottle;
+use PrimeFleet\Security\Roles;
+use PrimeFleet\Security\Validator;
+
+/**
+ * Authentification, inscription libre, sessions glissantes et jeton CSRF.
+ * Seul le hash SHA-256 du jeton de session est stocké en base.
+ */
+final class AuthService
+{
+    public const DUREE_JOURS_DEFAUT = 30;
+    public const DUREE_COURTE_HEURES_DEFAUT = 12;
+    public const MDP_MAX_OCTETS = 72;
+
+    /** Hash bcrypt factice (comparaison en temps constant quand l'e-mail est absent). */
+    private const HASH_FACTICE = '$2y$10$iQ0pO7.yqOp5DESReVh4..AmD6BRM8LZxZNWRc3WqWcKO3pkPpaLW';
+
+    private readonly LoginThrottle $throttle;
+
+    public function __construct(
+        private readonly \PDO $pdo,
+        private readonly string $userAgent = ''
+    ) {
+        $this->throttle = new LoginThrottle($pdo);
+    }
+
+    public static function nomCookie(): string
+    {
+        $nom = (string) Config::get('session.cookie', 'pf_session');
+
+        return $nom !== '' ? $nom : 'pf_session';
+    }
+
+    public static function dureeJours(): int
+    {
+        $jours = (int) Config::get('session.duree_jours', self::DUREE_JOURS_DEFAUT);
+
+        return $jours > 0 ? $jours : self::DUREE_JOURS_DEFAUT;
+    }
+
+    public static function dureeCourteHeures(): int
+    {
+        $heures = (int) Config::get('session.duree_courte_heures', self::DUREE_COURTE_HEURES_DEFAUT);
+
+        return $heures > 0 ? $heures : self::DUREE_COURTE_HEURES_DEFAUT;
+    }
+
+    public static function hashToken(string $token): string
+    {
+        return hash('sha256', $token);
+    }
+
+    /**
+     * Inscription libre d'une entreprise et de son premier gestionnaire dans une seule transaction.
+     *
+     * @return array{token: string, csrf: string, utilisateur: array<string, mixed>, entreprise: array<string, mixed>}
+     */
+    public function signup(
+        string $nomEntreprise,
+        string $prenom,
+        string $nom,
+        string $email,
+        string $password,
+        string $ip
+    ): array {
+        $normalizedEmail = mb_strtolower(trim($email), 'UTF-8');
+        if (UtilisateursRepository::emailExiste($this->pdo, $normalizedEmail)) {
+            // Message neutre : ne confirme pas l'existence du compte.
+            throw new DomainException('Impossible de finaliser l’inscription avec ces informations.');
+        }
+
+        $passwordHash = password_hash($password, PASSWORD_DEFAULT);
+
+        return Repository::enTransaction($this->pdo, function () use (
+            $nomEntreprise,
+            $prenom,
+            $nom,
+            $normalizedEmail,
+            $passwordHash,
+            $ip
+        ): array {
+            $entreprise = EntreprisesRepository::creer($this->pdo, $nomEntreprise);
+            $entrepriseId = (string) $entreprise['id'];
+
+            $users = new UtilisateursRepository($this->pdo, $entrepriseId);
+            $user = $users->create(
+                Roles::GESTIONNAIRE,
+                $prenom,
+                $nom,
+                $normalizedEmail,
+                $passwordHash,
+                false,
+                null
+            );
+
+            $token = bin2hex(random_bytes(32));
+            $csrf = bin2hex(random_bytes(32));
+
+            $sessions = new SessionsRepository($this->pdo, $entrepriseId);
+            $sessions->create(
+                self::hashToken($token),
+                (string) $user['id'],
+                $csrf,
+                self::dureeJours(),
+                $this->userAgent
+            );
+
+            $audit = new JournalAuditRepository($this->pdo, $entrepriseId);
+            $audit->enregistrer((string) $user['id'], 'inscription', 'entreprise', $entrepriseId, $ip);
+
+            return [
+                'token' => $token,
+                'csrf' => $csrf,
+                'utilisateur' => self::formaterUtilisateur($user),
+                'entreprise' => self::formaterEntreprise($entreprise),
+            ];
+        });
+    }
+
+    /**
+     * Établit une nouvelle session après vérification des identifiants.
+     *
+     * @return array{token: string, csrf: string, utilisateur: array<string, mixed>, entreprise: array<string, mixed>}
+     */
+    public function login(string $email, string $password, string $ip, bool $resterConnecte = true): array
+    {
+        $normalizedEmail = mb_strtolower(trim($email), 'UTF-8');
+        $this->throttle->verifier($normalizedEmail, $ip);
+
+        $statement = $this->pdo->prepare(
+            'SELECT
+                u.id,
+                u.entreprise_id,
+                u.role,
+                u.prenom,
+                u.nom,
+                u.email,
+                u.telephone,
+                u.password_hash,
+                u.doit_changer_mdp,
+                u.actif,
+                e.nom AS entreprise_nom,
+                e.siret AS entreprise_siret,
+                e.pays AS entreprise_pays,
+                e.langue AS entreprise_langue,
+                e.fuseau AS entreprise_fuseau,
+                e.statut AS entreprise_statut
+             FROM utilisateurs u
+             INNER JOIN entreprises e ON e.id = u.entreprise_id
+             WHERE u.email = ?
+             LIMIT 1'
+        );
+        $statement->execute([$normalizedEmail]);
+        $row = $statement->fetch(\PDO::FETCH_ASSOC);
+
+        $hash = is_array($row) ? (string) $row['password_hash'] : self::HASH_FACTICE;
+        $motDePasseOk = strlen($password) <= self::MDP_MAX_OCTETS && password_verify($password, $hash);
+
+        $compteValide = is_array($row)
+            && $motDePasseOk
+            && (int) $row['actif'] === 1
+            && (string) $row['entreprise_statut'] === 'active';
+
+        if (!$compteValide) {
+            $this->throttle->enregistrer($normalizedEmail, $ip, false);
+            JournalAuditRepository::enregistrerHorsSession(
+                $this->pdo,
+                is_array($row) ? (string) $row['entreprise_id'] : null,
+                is_array($row) ? (string) $row['id'] : null,
+                'connexion_echec',
+                'utilisateur',
+                is_array($row) ? (string) $row['id'] : null,
+                $ip
+            );
+            throw new DomainException('E-mail ou mot de passe incorrect.');
+        }
+
+        $this->throttle->enregistrer($normalizedEmail, $ip, true);
+
+        $entrepriseId = (string) $row['entreprise_id'];
+        $userId = (string) $row['id'];
+
+        if (password_needs_rehash((string) $row['password_hash'], PASSWORD_DEFAULT)) {
+            $users = new UtilisateursRepository($this->pdo, $entrepriseId);
+            $users->updatePassword($userId, password_hash($password, PASSWORD_DEFAULT), (bool) $row['doit_changer_mdp']);
+        }
+
+        $token = bin2hex(random_bytes(32));
+        $csrf = bin2hex(random_bytes(32));
+        $sessions = new SessionsRepository($this->pdo, $entrepriseId);
+
+        if ($resterConnecte) {
+            $sessions->create(self::hashToken($token), $userId, $csrf, self::dureeJours(), $this->userAgent);
+        } else {
+            $sessions->createHeures(
+                self::hashToken($token),
+                $userId,
+                $csrf,
+                self::dureeCourteHeures(),
+                $this->userAgent
+            );
+        }
+
+        $this->pdo->prepare('UPDATE utilisateurs SET derniere_connexion = NOW() WHERE entreprise_id = ? AND id = ?')
+            ->execute([$entrepriseId, $userId]);
+
+        $audit = new JournalAuditRepository($this->pdo, $entrepriseId);
+        $audit->enregistrer($userId, 'connexion', 'utilisateur', $userId, $ip);
+
+        return [
+            'token' => $token,
+            'csrf' => $csrf,
+            'utilisateur' => self::formaterUtilisateur($row),
+            'entreprise' => [
+                'id' => $entrepriseId,
+                'nom' => (string) $row['entreprise_nom'],
+                'siret' => $row['entreprise_siret'] ?? null,
+                'pays' => (string) $row['entreprise_pays'],
+                'langue' => (string) $row['entreprise_langue'],
+                'fuseau' => (string) $row['entreprise_fuseau'],
+                'statut' => (string) $row['entreprise_statut'],
+            ],
+        ];
+    }
+
+    /**
+     * Résout une session à partir du jeton de cookie brut.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function resoudre(?string $token): ?array
+    {
+        if ($token === null || strlen($token) !== 64 || !ctype_xdigit($token)) {
+            return null;
+        }
+
+        $tokenHash = self::hashToken($token);
+        $row = SessionsRepository::findActiveByTokenHash($this->pdo, $tokenHash);
+        if ($row === null) {
+            return null;
+        }
+
+        $refreshCookie = false;
+        $lastActivity = strtotime((string) $row['derniere_activite']);
+        if ($lastActivity === false || (time() - $lastActivity) >= 3600) {
+            $sessions = new SessionsRepository($this->pdo, (string) $row['entreprise_id']);
+            $sessions->touch((string) $row['session_id'], self::dureeJours());
+            $refreshCookie = true;
+        }
+
+        return [
+            'id' => (string) $row['session_id'],
+            'token' => $token,
+            'tokenHash' => $tokenHash,
+            'csrf' => (string) $row['csrf_token'],
+            'refreshCookie' => $refreshCookie,
+            'utilisateur' => [
+                'id' => (string) $row['user_id'],
+                'entrepriseId' => (string) $row['entreprise_id'],
+                'role' => (string) $row['role'],
+                'prenom' => (string) $row['prenom'],
+                'nom' => (string) $row['nom'],
+                'email' => (string) $row['email'],
+                'telephone' => $row['telephone'] ?? null,
+                'doitChangerMdp' => (int) $row['doit_changer_mdp'] === 1,
+                'actif' => true,
+            ],
+            'entreprise' => [
+                'id' => (string) $row['entreprise_id'],
+                'nom' => (string) $row['entreprise_nom'],
+                'siret' => $row['entreprise_siret'] ?? null,
+                'pays' => (string) $row['entreprise_pays'],
+                'langue' => (string) $row['entreprise_langue'],
+                'fuseau' => (string) $row['entreprise_fuseau'],
+                'statut' => (string) $row['entreprise_statut'],
+            ],
+        ];
+    }
+
+    /**
+     * Change le mot de passe, révoque toutes les autres sessions et fait tourner le jeton courant.
+     *
+     * @param array<string, mixed> $session
+     * @return array{token: string, csrf: string}
+     */
+    public function changerMotDePasse(array $session, string $ancienMdp, string $nouveauMdp, string $ip): array
+    {
+        $entrepriseId = (string) $session['utilisateur']['entrepriseId'];
+        $userId = (string) $session['utilisateur']['id'];
+
+        $statement = $this->pdo->prepare(
+            'SELECT password_hash FROM utilisateurs WHERE entreprise_id = ? AND id = ? LIMIT 1'
+        );
+        $statement->execute([$entrepriseId, $userId]);
+        $currentHash = $statement->fetchColumn();
+
+        if (!is_string($currentHash)
+            || strlen($ancienMdp) > self::MDP_MAX_OCTETS
+            || !password_verify($ancienMdp, $currentHash)
+        ) {
+            throw new DomainException('Le mot de passe actuel est incorrect.');
+        }
+
+        Validator::password($nouveauMdp);
+        if (hash_equals($ancienMdp, $nouveauMdp)) {
+            throw new DomainException('Le nouveau mot de passe doit être différent de l’ancien.');
+        }
+
+        $newHash = password_hash($nouveauMdp, PASSWORD_DEFAULT);
+        $newToken = bin2hex(random_bytes(32));
+        $newCsrf = bin2hex(random_bytes(32));
+
+        Repository::enTransaction($this->pdo, function () use (
+            $entrepriseId,
+            $userId,
+            $newHash,
+            $session,
+            $newToken,
+            $newCsrf,
+            $ip
+        ): void {
+            $users = new UtilisateursRepository($this->pdo, $entrepriseId);
+            $users->updatePassword($userId, $newHash, false);
+
+            $sessions = new SessionsRepository($this->pdo, $entrepriseId);
+            $sessions->deleteOtherForUser($userId, (string) $session['tokenHash']);
+            $sessions->rotateToken(
+                (string) $session['id'],
+                self::hashToken($newToken),
+                $newCsrf,
+                self::dureeJours()
+            );
+
+            $audit = new JournalAuditRepository($this->pdo, $entrepriseId);
+            $audit->enregistrer($userId, 'changement_mot_de_passe', 'utilisateur', $userId, $ip);
+        });
+
+        return [
+            'token' => $newToken,
+            'csrf' => $newCsrf,
+        ];
+    }
+
+    /** Supprime la session courante en base et écrit l'événement d'audit. */
+    public function deconnexion(?string $token, string $ip): void
+    {
+        if ($token === null || strlen($token) !== 64 || !ctype_xdigit($token)) {
+            return;
+        }
+
+        $tokenHash = self::hashToken($token);
+        $row = SessionsRepository::findActiveByTokenHash($this->pdo, $tokenHash);
+        SessionsRepository::deleteByTokenHash($this->pdo, $tokenHash);
+
+        if ($row !== null) {
+            $audit = new JournalAuditRepository($this->pdo, (string) $row['entreprise_id']);
+            $audit->enregistrer(
+                (string) $row['user_id'],
+                'deconnexion',
+                'utilisateur',
+                (string) $row['user_id'],
+                $ip
+            );
+        }
+    }
+
+    public static function poserCookie(string $token, bool $persistant = true): void
+    {
+        $options = [
+            'expires' => $persistant ? time() + (self::dureeJours() * 86400) : 0,
+            'path' => '/',
+            'secure' => Request::estHttps(),
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ];
+        setcookie(self::nomCookie(), $token, $options);
+    }
+
+    public static function effacerCookie(): void
+    {
+        setcookie(self::nomCookie(), '', [
+            'expires' => time() - 3600,
+            'path' => '/',
+            'secure' => Request::estHttps(),
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
+    }
+
+    /**
+     * Génère un mot de passe temporaire lisible (14 caractères, sans caractères ambigus).
+     */
+    public static function genererMotDePasseTemporaire(int $longueur = 14): string
+    {
+        $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+        $max = strlen($alphabet) - 1;
+        $resultat = '';
+        for ($i = 0; $i < $longueur; $i++) {
+            $resultat .= $alphabet[random_int(0, $max)];
+        }
+
+        return $resultat;
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @return array<string, mixed>
+     */
+    private static function formaterUtilisateur(array $row): array
+    {
+        return [
+            'id' => (string) $row['id'],
+            'role' => (string) $row['role'],
+            'prenom' => (string) $row['prenom'],
+            'nom' => (string) $row['nom'],
+            'email' => (string) $row['email'],
+            'telephone' => $row['telephone'] ?? null,
+            'doitChangerMdp' => !empty($row['doit_changer_mdp']),
+            'actif' => true,
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @return array<string, mixed>
+     */
+    private static function formaterEntreprise(array $row): array
+    {
+        return [
+            'id' => (string) $row['id'],
+            'nom' => (string) $row['nom'],
+            'siret' => $row['siret'] ?? null,
+            'pays' => (string) ($row['pays'] ?? 'FR'),
+            'langue' => (string) ($row['langue'] ?? 'fr'),
+            'fuseau' => (string) ($row['fuseau'] ?? 'Europe/Paris'),
+            'statut' => (string) ($row['statut'] ?? 'active'),
+        ];
+    }
+}

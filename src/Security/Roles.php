@@ -16,19 +16,29 @@ final class Roles
     /** @var list<string> Actions accessibles sans session active. */
     private const PUBLIQUES = [
         'ping',
+        'auth.signup',
+        'auth.login',
+        'auth.logout',
     ];
 
     /**
-     * Table action => rôles autorisés (pour les actions nécessitant une session).
+     * Table action => rôles autorisés.
      *
      * @var array<string, list<string>>
      */
     private const ACTIONS = [
         'ping' => self::TOUS,
+        'auth.signup' => self::TOUS,
+        'auth.login' => self::TOUS,
+        'auth.logout' => self::TOUS,
+        'auth.me' => self::TOUS,
+        'auth.password' => self::TOUS,
     ];
 
     /** @var list<string> Actions modifiant l'état serveur (exigent X-CSRF-Token si authentifiées). */
-    private const ECRITURE = [];
+    private const ECRITURE = [
+        'auth.password',
+    ];
 
     public static function estPublique(string $action): bool
     {
