@@ -58,7 +58,7 @@ $router->register('equipe.create', static function (Request $request) use (&$ses
         Response::error('EMAIL_TAKEN', 'Cette adresse e-mail est déjà utilisée.', 409);
     }
 
-    $motDePasseTemporaire = AuthService::genererMotDePasseTemporaire(14);
+    $motDePasseTemporaire = AuthService::genererMotDePasseTemporaire(12);
     $passwordHash = password_hash($motDePasseTemporaire, PASSWORD_DEFAULT);
 
     $user = Repository::enTransaction($pdo, static function () use (
@@ -187,7 +187,7 @@ $router->register('equipe.reset_password', static function (Request $request) us
         Response::error('NOT_FOUND', 'Compte introuvable.', 404);
     }
 
-    $motDePasseTemporaire = AuthService::genererMotDePasseTemporaire(14);
+    $motDePasseTemporaire = AuthService::genererMotDePasseTemporaire(12);
     $passwordHash = password_hash($motDePasseTemporaire, PASSWORD_DEFAULT);
 
     Repository::enTransaction($pdo, static function () use (

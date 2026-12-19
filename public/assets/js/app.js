@@ -1,9 +1,10 @@
-// Point d'entrée ES module de Prime Fleet (phase 1 : écrans déjà couverts par les maquettes).
+// Point d'entrée ES module de Prime Fleet (phase 1 complète).
 
 import { fetchMe, logout, setCsrf } from './api.js';
 import { el, formatMenuClock, setLocale } from './format.js';
 import { iconLogo, iconMiniLogo, iconSettings, iconUsers } from './icons.js';
 import { createWindowManager } from './window-manager.js';
+import { renderAuthScreen, renderPasswordRequiredScreen } from './screens/auth.js';
 import { renderAccueilGestionnaireDesktop, renderAccueilGestionnaireMobile } from './screens/accueil-gestionnaire.js';
 import { renderConducteursDesktop, renderConducteursMobile } from './screens/conducteurs.js';
 import { renderReglagesDesktop, renderReglagesMobile } from './screens/reglages.js';
@@ -24,16 +25,42 @@ function clearClock() {
   }
 }
 
-function renderUnauthenticated() {
+function handleAuthenticated(data) {
+  setCsrf(data.csrf);
+  state.user = data.utilisateur;
+  state.entreprise = data.entreprise;
+  setLocale(data.entreprise?.langue || 'fr');
+
+  if (state.user.doitChangerMdp) {
+    renderPasswordRequired();
+    return;
+  }
+
+  mountShell();
+}
+
+function handleLogout() {
   clearClock();
-  appRoot.textContent = '';
-  appRoot.appendChild(el('main', { className: 'pf-unauth-notice' }, [
-    el('section', { className: 'pf-unauth-card' }, [
-      iconLogo(),
-      el('h1', { textContent: 'Prime Fleet' }),
-      el('p', { textContent: 'Session requise.' }),
-    ]),
-  ]));
+  setCsrf('');
+  state.user = null;
+  state.entreprise = null;
+  state.mobileTab = 'accueil';
+  renderAuthScreen(appRoot, { onAuthenticated: handleAuthenticated });
+}
+
+function renderPasswordRequired() {
+  clearClock();
+  renderPasswordRequiredScreen(appRoot, {
+    user: state.user,
+    onPasswordChanged: (data) => {
+      if (data?.csrf) {
+        setCsrf(data.csrf);
+      }
+      state.user.doitChangerMdp = false;
+      mountShell();
+    },
+    onLogout: handleLogout,
+  });
 }
 
 function buildAppDefs(isManager, ctx) {
@@ -41,10 +68,10 @@ function buildAppDefs(isManager, ctx) {
     return [
       {
         id: 'accueil',
-        title: 'Aujourd’hui',
+        title: 'Prime Fleet',
         dockClass: 'is-logo',
         icon: iconLogo,
-        defaultBounds: { left: 40, top: 28, width: 760, height: 520 },
+        defaultBounds: { left: 260, top: 44, width: 780, height: 540 },
         renderDesktop: (body, winCtx) => renderAccueilGestionnaireDesktop(body, { ...ctx, ...winCtx }),
         renderMobile: (body, navCtx) => renderAccueilGestionnaireMobile(body, { ...ctx, ...navCtx }),
       },
@@ -75,7 +102,7 @@ function buildAppDefs(isManager, ctx) {
       title: 'Prime Fleet',
       dockClass: 'is-logo',
       icon: iconLogo,
-      defaultBounds: { left: 70, top: 40, width: 760, height: 340 },
+      defaultBounds: { left: 70, top: 40, width: 760, height: 560 },
       renderDesktop: (body, winCtx) => renderAccueilConducteurDesktop(body, { ...ctx, ...winCtx }),
       renderMobile: (body, navCtx) => renderAccueilConducteurMobile(body, { ...ctx, ...navCtx }),
     },
@@ -108,18 +135,12 @@ function mountShell() {
     entrepriseNameEl.textContent = updated.nom;
   };
 
-  const onLogout = () => {
-    setCsrf('');
-    state.user = null;
-    state.entreprise = null;
-    renderUnauthenticated();
-  };
-
   const ctx = {
     user: state.user,
     entreprise: state.entreprise,
     onEntrepriseUpdated,
-    onLogout,
+    onLogout: handleLogout,
+    openNewDriver: false,
   };
 
   const appDefs = buildAppDefs(isManager, ctx);
@@ -138,12 +159,22 @@ function mountShell() {
     },
   });
 
+  function openAppWithOpts(id, opts = {}) {
+    if (opts.openNewDriver) {
+      ctx.openNewDriver = true;
+      if (wm.isOpen(id)) {
+        wm.close(id);
+      }
+    }
+    wm.open(id);
+  }
+
   for (const def of appDefs) {
     wm.register({
       id: def.id,
       title: def.title,
       defaultBounds: def.defaultBounds,
-      render: def.renderDesktop,
+      render: (body, winCtx) => def.renderDesktop(body, { ...winCtx, openApp: openAppWithOpts }),
     });
 
     const dockBtn = el('button', {
@@ -221,7 +252,7 @@ function mountShell() {
       onClick: () => wm.open('accueil'),
     }, [iconMiniLogo(), el('b', { textContent: 'Prime Fleet' })]),
     makeMenu('Fichier', [
-      { label: 'Aujourd’hui', action: () => wm.open('accueil') },
+      { label: 'Accueil', action: () => wm.open('accueil') },
       ...(isManager ? [{ label: 'Conducteurs', action: () => wm.open('conducteurs') }] : []),
       { label: 'Réglages', action: () => wm.open('reglages') },
     ]),
@@ -242,7 +273,7 @@ function mountShell() {
           try {
             await logout();
           } finally {
-            onLogout();
+            handleLogout();
           }
         },
       },
@@ -257,7 +288,10 @@ function mountShell() {
   const mobileDock = el('nav', { className: 'pf-mdock', 'aria-label': 'Navigation' });
   const mobileButtons = new Map();
 
-  function navigateMobile(tabId) {
+  function navigateMobile(tabId, opts = {}) {
+    if (opts.openNewDriver) {
+      ctx.openNewDriver = true;
+    }
     const def = appDefs.find((d) => d.id === tabId) ?? appDefs[0];
     state.mobileTab = def.id;
     for (const [id, btn] of mobileButtons.entries()) {
@@ -289,13 +323,9 @@ function mountShell() {
 async function boot() {
   try {
     const data = await fetchMe();
-    setCsrf(data.csrf);
-    state.user = data.utilisateur;
-    state.entreprise = data.entreprise;
-    setLocale(data.entreprise?.langue || 'fr');
-    mountShell();
+    handleAuthenticated(data);
   } catch {
-    renderUnauthenticated();
+    renderAuthScreen(appRoot, { onAuthenticated: handleAuthenticated });
   }
 }
 

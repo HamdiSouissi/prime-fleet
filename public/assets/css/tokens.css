@@ -122,6 +122,63 @@ textarea:focus-visible {
   border: 0;
 }
 
+.pf-honeypot {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Bandeau PWA discret (installation et mise à jour) */
+.pf-pwa-banner {
+  position: fixed;
+  left: 50%;
+  bottom: 102px;
+  transform: translateX(-50%);
+  width: min(460px, calc(100vw - 24px));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--pf-card);
+  backdrop-filter: var(--pf-blur);
+  -webkit-backdrop-filter: var(--pf-blur);
+  box-shadow: var(--pf-shadow-glass);
+  font-size: 12.5px;
+  color: var(--pf-text);
+  z-index: 1300;
+}
+
+.pf-pwa-banner-text {
+  flex: 1;
+}
+
+.pf-pwa-banner-btn {
+  border: 0;
+  border-radius: 8px;
+  height: 28px;
+  padding: 0 11px;
+  background: var(--pf-ink);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pf-pwa-banner-btn.is-secondary {
+  background: var(--pf-fill);
+  color: var(--pf-text);
+}
+
+@media (max-width: 999px) {
+  .pf-pwa-banner {
+    bottom: calc(104px + env(safe-area-inset-bottom));
+  }
+}
+
 /* Utilitaires couleur sémantique */
 .pf-icon-grad-drivers { background: var(--pf-grad-drivers); }
 .pf-icon-grad-settings { background: var(--pf-grad-settings); }

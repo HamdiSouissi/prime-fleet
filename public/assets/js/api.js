@@ -63,12 +63,35 @@ export function fetchMe() {
   return apiPost('auth.me', {}, { write: false });
 }
 
+export function signup(payload) {
+  return apiPost('auth.signup', payload, { write: false });
+}
+
+export function login(email, password, resterConnecte = true) {
+  return apiPost('auth.login', { email, password, rester_connecte: resterConnecte }, { write: false });
+}
+
+export function changePassword(currentPassword, newPassword) {
+  return apiPost('auth.password', {
+    current_password: currentPassword,
+    new_password: newPassword,
+  }, { write: true });
+}
+
 export function logout() {
   return apiPost('auth.logout', {}, { write: false });
 }
 
 export function listEquipe() {
   return apiPost('equipe.list', {}, { write: false });
+}
+
+export function createMembre(payload) {
+  return apiPost('equipe.create', payload, { write: true });
+}
+
+export function resetMembrePassword(id) {
+  return apiPost('equipe.reset_password', { id }, { write: true });
 }
 
 export function disableMembre(id) {

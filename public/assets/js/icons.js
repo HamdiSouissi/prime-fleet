@@ -120,3 +120,76 @@ export function iconChevronRight() {
     ['path', { d: 'M9 6l6 6-6 6' }],
   ]);
 }
+
+/** I74 — Coche de validation / mot de passe temporaire. */
+export function iconCheck() {
+  return build('0 0 24 24', { ...STROKE_BASE, 'stroke-width': '3', 'aria-hidden': 'true' }, [
+    ['path', { d: 'M5 12.5l4.5 4.5L19 7.5' }],
+  ]);
+}
+
+/** I75 — Copier dans le presse-papiers. */
+export function iconCopy() {
+  return build('0 0 24 24', { ...STROKE_BASE, 'aria-hidden': 'true' }, [
+    ['rect', { x: 9, y: 9, width: 11, height: 11, rx: 2.5 }],
+    ['path', { d: 'M15 9V6.5A2.5 2.5 0 0 0 12.5 4h-6A2.5 2.5 0 0 0 4 6.5v6A2.5 2.5 0 0 0 6.5 15H9' }],
+  ]);
+}
+
+/** I72 / I79 — Équipe (état vide Conducteurs). */
+export function iconTeamEmpty() {
+  return build('0 0 24 24', { ...STROKE_BASE, stroke: '#8E8E93', 'aria-hidden': 'true' }, [
+    ['circle', { cx: 9, cy: 8, r: 3.5 }],
+    ['path', { d: 'M2.5 20c.8-3.5 3.3-5 6.5-5s5.7 1.5 6.5 5' }],
+    ['path', { d: 'M16 4.7a3.5 3.5 0 0 1 0 6.6M18 15.3c2 .7 3.2 2.3 3.5 4.7' }],
+  ]);
+}
+
+/** I73 / I80 — Camionnette contour gris (conducteur sans véhicule). */
+export function iconVanOutline() {
+  return build('0 0 24 24', { ...STROKE_BASE, stroke: '#AEAEB2', 'stroke-width': '1.6', 'aria-hidden': 'true' }, [
+    ['path', { d: 'M3 16V8h11v3h4l3 3v2h-2' }],
+    ['circle', { cx: 7, cy: 17, r: 2 }],
+    ['circle', { cx: 17, cy: 17, r: 2 }],
+    ['path', { d: 'M9 17h6' }],
+  ]);
+}
+
+/** I35 — Compteur kilométrique. */
+export function iconSpeedometer() {
+  return build('0 0 24 24', { ...STROKE_BASE, 'aria-hidden': 'true' }, [
+    ['path', { d: 'M5 18a8 8 0 1 1 14 0' }],
+    ['path', { d: 'M12 14l4-4' }],
+  ]);
+}
+
+/** I36 — Carburant / plein. */
+export function iconFuel() {
+  return build('0 0 24 24', { ...STROKE_BASE, 'aria-hidden': 'true' }, [
+    ['path', { d: 'M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M3 21h13M15 10h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3' }],
+    ['path', { d: 'M7 7h5v4H7z' }],
+  ]);
+}
+
+/** I81 — Facture / reçu. */
+export function iconInvoice() {
+  return build('0 0 24 24', { ...STROKE_BASE, 'aria-hidden': 'true' }, [
+    ['path', { d: 'M6 3h9l3 3v15l-2-1-2 1-2-1-2 1-2-1-2 1z' }],
+    ['path', { d: 'M9 9h6M9 13h6' }],
+  ]);
+}
+
+/** I25 — Alerte / anomalie. */
+export function iconAlert() {
+  return build('0 0 24 24', { ...STROKE_BASE, 'aria-hidden': 'true' }, [
+    ['path', { d: 'M12 9v4M12 17h.01' }],
+    ['path', { d: 'M10.3 3.9L2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z' }],
+  ]);
+}
+
+/** I48 / I78 — Plus. */
+export function iconPlus() {
+  return build('0 0 24 24', { ...STROKE_BASE, 'aria-hidden': 'true' }, [
+    ['path', { d: 'M12 5v14M5 12h14' }],
+  ]);
+}

@@ -97,7 +97,7 @@ final class Validator
         return strtolower($value);
     }
 
-    /** Valide un nouveau mot de passe (12 caractères min, 72 octets max, hors liste courante). */
+    /** Valide un nouveau mot de passe (12 caractères min, lettre + chiffre, 72 octets max, hors liste courante). */
     public static function password(mixed $value): string
     {
         if (!is_string($value)) {
@@ -110,6 +110,10 @@ final class Validator
 
         if (strlen($value) > self::MDP_MAX_OCTETS) {
             throw new InvalidArgumentException('Le mot de passe est trop long.');
+        }
+
+        if (preg_match('/\p{L}/u', $value) !== 1 || preg_match('/\d/', $value) !== 1) {
+            throw new InvalidArgumentException('Le mot de passe doit contenir au moins une lettre et un chiffre.');
         }
 
         $lower = mb_strtolower($value, 'UTF-8');
