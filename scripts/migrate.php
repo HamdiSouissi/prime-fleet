@@ -197,6 +197,31 @@ foreach ($files as $file) {
     $instructions = decouperSql($sql);
     echo "Application de {$version} (" . count($instructions) . " instructions)...\n";
 
+    // Garde-fou : refuser 009 si deux véhicules actifs d'une même entreprise partagent déjà la même plaque canonique.
+    if ($version === '009_plaque_canonique') {
+        $doublons = $pdo->query(
+            "SELECT entreprise_id, UPPER(REPLACE(REPLACE(TRIM(plaque), '-', ''), ' ', '')) AS canon,
+                    GROUP_CONCAT(plaque ORDER BY cree_le SEPARATOR ', ') AS plaques
+             FROM vehicules
+             WHERE archive_le IS NULL
+             GROUP BY entreprise_id, canon
+             HAVING COUNT(*) > 1"
+        )->fetchAll(PDO::FETCH_ASSOC);
+        if (is_array($doublons) && $doublons !== []) {
+            $details = array_map(
+                static fn (array $d): string => (string) $d['canon'] . ' (' . (string) $d['plaques'] . ')',
+                $doublons
+            );
+            fwrite(
+                STDERR,
+                "Échec de la migration {$version} : deux véhicules actifs d'une même entreprise partagent la même plaque canonique ("
+                . implode(' ; ', $details)
+                . "). Corrigez ou archivez les doublons avant de relancer la migration.\n"
+            );
+            exit(1);
+        }
+    }
+
     try {
         foreach ($instructions as $instruction) {
             $pdo->exec($instruction);

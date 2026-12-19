@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace PrimeFleet\Repositories;
 
+use PrimeFleet\Security\Validator;
+
 /**
  * Accès à la table vehicules (toujours cloisonné par entreprise_id issu de la session).
  */
@@ -46,12 +48,23 @@ final class VehiculesRepository extends Repository
 
         if ($recherche !== null && trim($recherche) !== '') {
             $motif = '%' . trim($recherche) . '%';
-            $sql .= " AND (v.plaque LIKE ? OR v.marque LIKE ? OR v.modele LIKE ? OR v.version LIKE ? OR CONCAT(COALESCE(u.prenom, ''), ' ', COALESCE(u.nom, '')) LIKE ?)";
-            $params[] = $motif;
-            $params[] = $motif;
-            $params[] = $motif;
-            $params[] = $motif;
-            $params[] = $motif;
+            $canon = Validator::plaqueCanonique($recherche);
+            if ($canon !== '') {
+                $sql .= " AND (v.plaque LIKE ? OR v.plaque_canonique LIKE ? OR v.marque LIKE ? OR v.modele LIKE ? OR v.version LIKE ? OR CONCAT(COALESCE(u.prenom, ''), ' ', COALESCE(u.nom, '')) LIKE ?)";
+                $params[] = $motif;
+                $params[] = '%' . $canon . '%';
+                $params[] = $motif;
+                $params[] = $motif;
+                $params[] = $motif;
+                $params[] = $motif;
+            } else {
+                $sql .= " AND (v.plaque LIKE ? OR v.marque LIKE ? OR v.modele LIKE ? OR v.version LIKE ? OR CONCAT(COALESCE(u.prenom, ''), ' ', COALESCE(u.nom, '')) LIKE ?)";
+                $params[] = $motif;
+                $params[] = $motif;
+                $params[] = $motif;
+                $params[] = $motif;
+                $params[] = $motif;
+            }
         }
 
         $sql .= $filtre === 'archives'
@@ -114,17 +127,22 @@ final class VehiculesRepository extends Repository
         );
     }
 
-    /** Recherche un véhicule par plaque normalisée, y compris archivé. */
+    /** Recherche un véhicule par plaque canonique, y compris archivé. */
     /** @return array<string, mixed>|null */
     public function findByPlaque(string $plaque): ?array
     {
+        $canon = Validator::plaqueCanonique($plaque);
+        if ($canon === '') {
+            return null;
+        }
+
         return $this->fetchOne(
             'SELECT id, plaque, marque, modele, archive_le
              FROM vehicules
-             WHERE entreprise_id = ? AND plaque = ?
+             WHERE entreprise_id = ? AND plaque_canonique = ?
              ORDER BY (archive_le IS NULL) DESC, archive_le DESC
              LIMIT 1',
-            [$this->entreprise(), $plaque]
+            [$this->entreprise(), $canon]
         );
     }
 
@@ -222,13 +240,18 @@ final class VehiculesRepository extends Repository
         return $statement->rowCount();
     }
 
-    /** Véhicule non archivé portant cette plaque (hors $sauf). @return array<string, mixed>|null */
+    /** Véhicule non archivé portant cette plaque canonique (hors $sauf). @return array<string, mixed>|null */
     public function findActifParPlaque(string $plaque, ?string $sauf = null): ?array
     {
+        $canon = Validator::plaqueCanonique($plaque);
+        if ($canon === '') {
+            return null;
+        }
+
         return $this->fetchOne(
             'SELECT id, plaque, marque, modele, cree_le FROM vehicules
-             WHERE entreprise_id = ? AND plaque = ? AND archive_le IS NULL AND id <> ? LIMIT 1',
-            [$this->entreprise(), $plaque, $sauf ?? '']
+             WHERE entreprise_id = ? AND plaque_canonique = ? AND archive_le IS NULL AND id <> ? LIMIT 1',
+            [$this->entreprise(), $canon, $sauf ?? '']
         );
     }
 
