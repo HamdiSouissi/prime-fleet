@@ -6024,3 +6024,1642 @@ Les 16 écrans ordinateur et les 15 écrans mobile de la phase 4 sont ceux de l'
 - Mobile : `screens/couts-mobile.js` (Coûts Mois/Année, menu Ajouter, saisie, lecture en cours, À vérifier, Corriger, illisible, doublon, refus, détail et suppression), bloc coûts de la fiche véhicule, carte « Ce mois » de l'accueil.
 - Styles : `public/assets/css/couts.css` (préfixes `pf-ct-` ordinateur, `pf-ctm-` mobile).
 - Captures de recette : `docs/captures/tests-phase-4/`.
+
+# Phase 5 : espace conducteur (validée le 19/12/2026)
+
+Source : onglet « Phase 5 » de `docs/maquettes/source/maquettes.html` (le contenu est dans `docs/maquettes/source/phase5.html`, chargé par la page ; ouvrir la page par un serveur web local, par exemple `php -S localhost:8000 -t docs/maquettes/source`). 15 écrans ordinateur, 18 écrans mobile. Priorité en cas de doute : capture > source html > ce guide. Les données sont des exemples ; les libellés fixes sont repris tels quels. Interdit d'utiliser des attributs `style` en ligne (CSP `style-src 'self'`) : classes CSS uniquement.
+
+Les écrans conducteur déjà validés (sections 8, 9 et M11 à M17) ne changent pas. La section « Rappels et notifications » des Réglages reprend la maquette validée n° 7 (interrupteurs « Facture envoyée par un conducteur », « Anomalie signalée », « Kilométrage non saisi depuis 3 jours »). Notifications : dans l'application et par e-mail uniquement, pas de notification push du téléphone.
+
+## S1. Saisir le kilométrage, en feuille (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase5-ordinateur-01.png`. Intention : *Le bouton « Saisir le kilométrage » ouvre une feuille : un gros chiffre, la différence avec la dernière saisie, la date. La photo du compteur est facultative.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Mon véhicule
+- Saisir
+- Aide
+- Sara Martin
+- Sam. 19 déc. 13:12
+- Prime Fleet
+- Mon historique
+- Bonjour Sara
+- Samedi 19 décembre. Votre dernière saisie date d'hier soir.
+- Ford Transit
+- F
+- EK-115-QP
+- 64 905 km · dernière saisie hier à 18:42
+- Véhicule en règle
+- Saisir le kilométrage
+- Compteur de ce soir
+- Ajouter un plein
+- Litres et montant
+- Envoyer une facture
+- Photo ou fichier PDF
+- Signaler une anomalie
+- Avec des photos
+- Glissez une facture ici : elle sera lue automatiquement et envoyée à votre gestionnaire.
+- À faire
+- Visite médicale du permis C
+- Avant le 6 janvier · un rappel vous a été envoyé
+- Montage des pneus hiver
+- Mardi 22 déc. à 9 h · Norauto Bobigny
+- Rétroviseur fissuré signalé
+- Pris en charge par Claire le 13 déc.
+- Ce mois
+- Kilomètres
+- 1 840 km
+- Pleins
+- 6
+- Factures envoyées
+- 4
+- Saisir le kilométrage
+- Ford Transit · EK-115-QP
+- Compteur du véhicule
+- 65 012
+- km
+- +107 km depuis hier
+- Dernière saisie : 64 905 km, hier à 18:42
+- Date et heure
+- Aujourd'hui, 19:05
+- ⌄
+- Photo du compteur (facultatif)
+- Glissez une photo
+- Choisir
+- Claire voit le relevé tout de suite.
+- Annuler
+- Enregistrer
+- 1
+
+## S2. Kilométrage à vérifier (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase5-ordinateur-02.png`. Intention : *Un chiffre inférieur à la dernière saisie, ou plus de 1 500 km d'un coup, est signalé avant l'envoi. Le conducteur corrige, ou envoie quand même et le gestionnaire vérifie.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Mon véhicule
+- Saisir
+- Aide
+- Sara Martin
+- Sam. 19 déc. 13:12
+- Prime Fleet
+- Mon historique
+- Bonjour Sara
+- Samedi 19 décembre. Votre dernière saisie date d'hier soir.
+- Ford Transit
+- F
+- EK-115-QP
+- 64 905 km · dernière saisie hier à 18:42
+- Véhicule en règle
+- Saisir le kilométrage
+- Compteur de ce soir
+- Ajouter un plein
+- Litres et montant
+- Envoyer une facture
+- Photo ou fichier PDF
+- Signaler une anomalie
+- Avec des photos
+- Glissez une facture ici : elle sera lue automatiquement et envoyée à votre gestionnaire.
+- À faire
+- Visite médicale du permis C
+- Avant le 6 janvier · un rappel vous a été envoyé
+- Montage des pneus hiver
+- Mardi 22 déc. à 9 h · Norauto Bobigny
+- Rétroviseur fissuré signalé
+- Pris en charge par Claire le 13 déc.
+- Ce mois
+- Kilomètres
+- 1 840 km
+- Pleins
+- 6
+- Factures envoyées
+- 4
+- Saisir le kilométrage
+- Ford Transit · EK-115-QP
+- Compteur du véhicule
+- 56 012
+- km
+- C'est 8 893 km de moins que votre dernière saisie
+- Dernière saisie : 64 905 km, hier à 18:42. Vérifiez le chiffre du compteur. Si le compteur a été changé, envoyez quand même : Claire vérifiera.
+- Date et heure
+- Aujourd'hui, 19:05
+- ⌄
+- Photo du compteur (facultatif)
+- Glissez une photo
+- Choisir
+- Annuler
+- Envoyer quand même
+- Corriger
+- 1
+
+## S3. Ajouter un plein, en feuille (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase5-ordinateur-03.png`. Intention : *Les quatre champs du mobile validé, plus la date. La facture glissée dans la feuille est lue et remplit les champs ; la consommation se calcule avec le compteur.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Mon véhicule
+- Saisir
+- Aide
+- Sara Martin
+- Sam. 19 déc. 13:12
+- Prime Fleet
+- Mon historique
+- Bonjour Sara
+- Samedi 19 décembre. Votre dernière saisie date d'hier soir.
+- Ford Transit
+- F
+- EK-115-QP
+- 64 905 km · dernière saisie hier à 18:42
+- Véhicule en règle
+- Saisir le kilométrage
+- Compteur de ce soir
+- Ajouter un plein
+- Litres et montant
+- Envoyer une facture
+- Photo ou fichier PDF
+- Signaler une anomalie
+- Avec des photos
+- Glissez une facture ici : elle sera lue automatiquement et envoyée à votre gestionnaire.
+- À faire
+- Visite médicale du permis C
+- Avant le 6 janvier · un rappel vous a été envoyé
+- Montage des pneus hiver
+- Mardi 22 déc. à 9 h · Norauto Bobigny
+- Rétroviseur fissuré signalé
+- Pris en charge par Claire le 13 déc.
+- Ce mois
+- Kilomètres
+- 1 840 km
+- Pleins
+- 6
+- Factures envoyées
+- 4
+- Ajouter un plein
+- Ford Transit · EK-115-QP
+- Carburant
+- Gazole
+- Essence
+- Électrique
+- Litres
+- 52,30 L
+- Montant TTC
+- 94,92 €
+- Compteur
+- 65 012
+- km
+- Dernière saisie : 64 905 km
+- Station
+- Total Énergies, Bobigny
+- Date
+- Aujourd'hui, 07:58
+- ⌄
+- Facture (facultatif)
+- Glissez la photo de la facture : elle est lue et jointe au plein.
+- Choisir
+- Consommation calculée : 9,1 L/100 km
+- Annuler
+- Enregistrer le plein
+- 1
+
+## S4. Signaler une anomalie, en feuille (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase5-ordinateur-04.png`. Intention : *Catégorie, une phrase, jusqu'à 5 photos, et « Pouvez-vous rouler ? ». Avec « Non », le gestionnaire reçoit aussi un e-mail tout de suite.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Mon véhicule
+- Saisir
+- Aide
+- Sara Martin
+- Sam. 19 déc. 13:12
+- Prime Fleet
+- Mon historique
+- Bonjour Sara
+- Samedi 19 décembre. Votre dernière saisie date d'hier soir.
+- Ford Transit
+- F
+- EK-115-QP
+- 64 905 km · dernière saisie hier à 18:42
+- Véhicule en règle
+- Saisir le kilométrage
+- Compteur de ce soir
+- Ajouter un plein
+- Litres et montant
+- Envoyer une facture
+- Photo ou fichier PDF
+- Signaler une anomalie
+- Avec des photos
+- Glissez une facture ici : elle sera lue automatiquement et envoyée à votre gestionnaire.
+- À faire
+- Visite médicale du permis C
+- Avant le 6 janvier · un rappel vous a été envoyé
+- Montage des pneus hiver
+- Mardi 22 déc. à 9 h · Norauto Bobigny
+- Rétroviseur fissuré signalé
+- Pris en charge par Claire le 13 déc.
+- Ce mois
+- Kilomètres
+- 1 840 km
+- Pleins
+- 6
+- Factures envoyées
+- 4
+- Signaler une anomalie
+- Ford Transit · EK-115-QP
+- Catégorie
+- Voyant
+- Carrosserie
+- Pneus
+- Mécanique
+- Autre
+- Ce que vous constatez
+- Voyant pression des pneus allumé depuis ce matin.
+- Photos (jusqu'à 5)
+- Ajouter
+- Pouvez-vous rouler ?
+- Oui
+- À voir vite
+- Non
+- Véhicule
+- Ford Transit · EK-115-QP
+- Compteur
+- 65 012 km
+- Claire, votre gestionnaire, est prévenue tout de suite.
+- Annuler
+- Envoyer à mon gestionnaire
+- 1
+
+## S5. Facture déposée, lecture en cours (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase5-ordinateur-05.png`. Intention : *Avant l'écran validé « Envoyer une facture » : la lecture prend de quelques secondes à une minute. Le conducteur peut attendre pour vérifier, ou envoyer tout de suite.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Mon véhicule
+- Saisir
+- Aide
+- Sara Martin
+- Sam. 19 déc. 13:12
+- Prime Fleet
+- Mon historique
+- Bonjour Sara
+- Samedi 19 décembre. Votre dernière saisie date d'hier soir.
+- Ford Transit
+- F
+- EK-115-QP
+- 64 905 km · dernière saisie hier à 18:42
+- Véhicule en règle
+- Saisir le kilométrage
+- Compteur de ce soir
+- Ajouter un plein
+- Litres et montant
+- Envoyer une facture
+- Photo ou fichier PDF
+- Signaler une anomalie
+- Avec des photos
+- Glissez une facture ici : elle sera lue automatiquement et envoyée à votre gestionnaire.
+- À faire
+- Visite médicale du permis C
+- Avant le 6 janvier · un rappel vous a été envoyé
+- Montage des pneus hiver
+- Mardi 22 déc. à 9 h · Norauto Bobigny
+- Rétroviseur fissuré signalé
+- Pris en charge par Claire le 13 déc.
+- Ce mois
+- Kilomètres
+- 1 840 km
+- Pleins
+- 6
+- Factures envoyées
+- 4
+- Envoyer une facture
+- TOTAL ÉNERGIES
+- Relais Bobigny
+- 19/12/2026 07:58
+- GAZOLE 52,30 L
+- 1,815 €/L
+- TOTAL 94,92 €
+- TVA 20 % 15,82 €
+- CB **** 2207
+- Changer de photo
+- Lecture de la facture…
+- De quelques secondes à une minute. Les champs se remplissent tout seuls.
+- Type de dépense
+- Fournisseur
+- Date
+- Litres
+- Montant TTC
+- Claire vérifiera la lecture.
+- Annuler
+- Envoyer sans attendre
+- Envoyer la facture
+- 1
+
+## S6. Mon historique (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase5-ordinateur-06.png`. Intention : *« Mon historique » ouvre une fenêtre : tout ce que le conducteur a envoyé, par jour, avec le statut donné par le gestionnaire. Ici, une facture refusée et son motif.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Mon véhicule
+- Saisir
+- Aide
+- Sara Martin
+- Sam. 19 déc. 13:12
+- Mon historique
+- Tout
+- Kilométrage
+- Pleins
+- Factures
+- Anomalies
+- Aujourd'hui
+- Kilométrage · 65 012 km
+- 19:05 · +107 km
+- Anomalie · voyant pression des pneus
+- 13:20 · 2 photos
+- Prise en charge
+- Plein · 52,30 L · 94,92 €
+- 07:58 · Total Énergies · facture lue
+- À vérifier
+- Hier
+- Kilométrage · 64 905 km
+- 18:42 · +96 km
+- Facture · Total Énergies · 68,40 €
+- 12:10 · lue automatiquement
+- Validée
+- Mercredi 16 décembre
+- Facture · Restaurant Le Relais · 16,50 €
+- 12:40
+- Refusée
+- Kilométrage · 64 702 km
+- 18:30 · +118 km
+- Anomalie · rétroviseur fissuré
+- 08:05 · 1 photo
+- Réglée
+- Restaurant Le Relais · 16,50 €
+- Envoyée le mercredi 16 décembre à 12:40
+- Refusée par Claire le 16 déc.
+- Motif : pas une dépense de la flotte. Elle ne compte dans aucun coût.
+- LE RELAIS
+- Restaurant · Meaux
+- 16/12/2026 12:31
+- MENU DU JOUR
+- CAFÉ
+- TOTAL 16,50 €
+- TVA 10 % 1,50 €
+- Type de dépense
+- Autre
+- Véhicule
+- Ford Transit
+- Lue automatiquement
+- oui
+- Envoyée à
+- Claire
+- Une erreur de photo ? Envoyez la bonne facture depuis l'accueil, elle repart en vérification.
+- 1
+
+## S7. Mon historique, suivi d'une anomalie (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase5-ordinateur-07.png`. Intention : *Le filtre « Anomalies » et le suivi : envoyée, prise en charge, réglée. La réponse du gestionnaire s'affiche dans le suivi ; un rendez-vous pris apparaît aussi dans « À faire ».*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Mon véhicule
+- Saisir
+- Aide
+- Sara Martin
+- Sam. 19 déc. 13:12
+- Mon historique
+- Tout
+- Kilométrage
+- Pleins
+- Factures
+- Anomalies
+- Aujourd'hui
+- Anomalie · voyant pression des pneus
+- 13:20 · 2 photos
+- Prise en charge
+- Mercredi 16 décembre
+- Anomalie · rétroviseur fissuré
+- 08:05 · 1 photo
+- Réglée
+- Novembre
+- Anomalie · bruit au freinage
+- 24 nov. · 1 photo
+- Réglée
+- Voyant pression des pneus
+- Signalée aujourd'hui à 13:20 · Ford Transit · 65 012 km
+- Votre signalement
+- Catégorie
+- Voyant
+- Ce que vous constatez
+- Voyant allumé depuis ce matin
+- Pouvez-vous rouler ?
+- Oui
+- Suivi
+- Envoyée à Claire
+- Aujourd'hui à 13:20
+- Prise en charge par Claire
+- Aujourd'hui à 13:42
+- Claire
+- Merci Sara. RDV mardi 9 h chez Norauto avec les pneus hiver, ils contrôleront la valve.
+- Réglée
+- Claire la marquera réglée après le passage au garage
+- 1
+
+## S8. Mon véhicule (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase5-ordinateur-08.png`. Intention : *L'icône camion du dock : la version ordinateur de l'écran mobile validé « Mon véhicule et mes documents », avec les échéances du véhicule.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Mon véhicule
+- Saisir
+- Aide
+- Sara Martin
+- Sam. 19 déc. 13:12
+- Mon véhicule
+- Signaler une anomalie
+- Ford Transit
+- F
+- EK-115-QP
+- 64 905 km · dernière saisie hier à 18:42
+- Véhicule en règle
+- Échéances
+- Visite médicale du permis C
+- avant le 6 janvier
+- Pneus hiver
+- mardi 22 déc. à 9 h · Norauto
+- Assurance
+- 31 mars 2027
+- Contrôle technique
+- juin 2027
+- Vidange
+- à 75 000 km
+- Documents du véhicule
+- PDF
+- Carte grise
+- disponible hors ligne
+- PDF
+- Attestation d'assurance
+- valable jusqu'au 31 mars
+- JPG
+- Contrôle technique
+- valable jusqu'en juin 2027
+- Mes documents
+- JPG
+- Permis de conduire
+- B, C
+- PDF
+- Carte conducteur
+- valable jusqu'en sept. 2027
+- Les documents s'ouvrent même sans réseau : utile lors d'un contrôle.
+- 1
+
+## S9. Accueil du gestionnaire, vue « Activité » (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase5-ordinateur-09.png`. Intention : *Le segment « Activité » de l'accueil validé : ce qui est à traiter (anomalies, relevés douteux, factures), puis les saisies du jour. Les widgets kilomètres et les notifications validés reviennent à droite.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Aujourd'hui
+- Échéances
+- Activité
+- Exporter
+- ＋ Ajouter
+- 2 anomalies
+- signalées aujourd'hui
+- 7 conducteurs sur 9 ont saisi leur kilométrage. 4 factures envoyées cette semaine.
+- Anomalies ouvertes
+- 2
+- À vérifier
+- 4
+- Kilométrage du jour
+- 7 / 9
+- Pleins cette semaine
+- 12
+- À traiter
+- Anomalie · Renault Master
+- Fumée blanche au démarrage · Karim B. · 2 photos
+- Ne roule pas
+- Ouvrir
+- Anomalie · Citroën Jumpy
+- Voyant pression des pneus · Julien P. · 2 photos
+- À voir vite
+- Ouvrir
+- Kilométrage à vérifier · Renault Master
+- 68 402 km, soit 18 018 km de moins que la veille
+- À vérifier
+- Vérifier
+- Facture · Total Énergies · 68,40 €
+- Envoyée par Karim B. · lue automatiquement
+- À vérifier
+- Vérifier
+- Aujourd'hui
+- Inès D. a saisi son kilométrage
+- Peugeot Partner · 41 288 km (+212 km)
+- 08:12
+- Sara M. a ajouté un plein
+- Ford Transit · 52,30 L · 94,92 € · 9,1 L/100 km
+- 07:58
+- Pas de saisie depuis 3 jours
+- Yanis K. · Renault Trafic
+- Relancer
+- Envoyé depuis l'application des conducteurs
+- Tout l'historique
+- Flotte
+- 12
+- véhicules
+- 10 en service · 1 en atelier · 1 libre
+- Ce mois · kilomètres
+- 18 240 km
+- +6 % par rapport à novembre
+- Carburant
+- 2 412 €
+- Pleins saisis
+- 41
+- Conso. moyenne
+- 8,9 L
+- Coût réel · décembre
+- Mois
+- Année
+- 4 236 €
+- 12 véhicules
+- Coût moyen
+- 0,23 €/km
+- Le plus cher
+- Master
+- Renault Master
+- GE-482-KL · 0,41 €/km
+- 1 180 €
+- Ford Transit
+- EK-115-QP · 0,26 €/km
+- 642 €
+- Citroën Jumpy
+- HB-730-TZ · 0,21 €/km
+- 528 €
+- Peugeot Partner
+- FT-219-RB · 0,18 €/km
+- 401 €
+- 8 autres
+- 0,17 €/km en moyenne
+- 1 485 €
+- Carburant
+- Entretien
+- Réparations
+- il y a 4 min
+- Karim B. a envoyé une facture
+- Total Énergies · 68,40 €
+- Lue automatiquement
+- il y a 1 h
+- Anomalie signalée
+- Jumpy : voyant pression pneus, 2 photos
+- ce matin
+- Inès D. a saisi son km
+- Partner · 41 288 km
+- 2
+
+## S10. Anomalie reçue (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase5-ordinateur-10.png`. Intention : *Depuis l'activité ou la notification : les photos, ce que dit le conducteur, et trois gestes. « Prendre rendez-vous » reprend la feuille validée de la phase 3.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Aujourd'hui
+- Échéances
+- Activité
+- Exporter
+- ＋ Ajouter
+- 2 échéances
+- à traiter cette semaine
+- 12 véhicules et 9 conducteurs suivis. Tout le reste est à jour.
+- En retard
+- 1
+- Sous 30 jours
+- 5
+- Véhicules immobilisés
+- 1
+- Factures à vérifier
+- 3
+- Urgent
+- Contrôle technique · Renault Master
+- GE-482-KL · conduit par Karim B.
+- Dépassé de 2 j
+- Prendre RDV
+- Assurance · Peugeot Partner
+- FT-219-RB · contrat AXA Pro
+- Dans 4 jours
+- Renouveler
+- Ce mois-ci
+- Vidange · Citroën Jumpy
+- HB-730-TZ · à 30 000 km, compteur 29 410 km
+- Dans 590 km
+- Planifier
+- Permis C · Sara M.
+- Visite médicale obligatoire
+- Dans 18 jours
+- Prévenir Sara
+- Pneus hiver · Ford Transit
+- EK-115-QP · montage avant le 15 janvier
+- Dans 27 jours
+- Planifier
+- Rappels envoyés par e-mail 30, 15 et 3 jours avant chaque échéance
+- Voir les 23 échéances
+- Flotte
+- 12
+- véhicules
+- 10 en service · 1 en atelier · 1 libre
+- Ce mois · kilomètres
+- 18 240 km
+- +6 % par rapport à novembre
+- Carburant
+- 2 412 €
+- Pleins saisis
+- 41
+- Conso. moyenne
+- 8,9 L
+- Coût réel · décembre
+- Mois
+- Année
+- 4 236 €
+- 12 véhicules
+- Coût moyen
+- 0,23 €/km
+- Le plus cher
+- Master
+- Renault Master
+- GE-482-KL · 0,41 €/km
+- 1 180 €
+- Ford Transit
+- EK-115-QP · 0,26 €/km
+- 642 €
+- Citroën Jumpy
+- HB-730-TZ · 0,21 €/km
+- 528 €
+- Peugeot Partner
+- FT-219-RB · 0,18 €/km
+- 401 €
+- 8 autres
+- 0,17 €/km en moyenne
+- 1 485 €
+- Carburant
+- Entretien
+- Réparations
+- Anomalie · Citroën Jumpy
+- À voir vite
+- « Voyant pression des pneus allumé depuis ce matin, le pneu arrière droit paraît dégonflé. »
+- Signalée par
+- Julien P. · aujourd'hui à 12:10
+- Véhicule
+- Citroën Jumpy · HB-730-TZ
+- Compteur
+- 29 640 km
+- Catégorie
+- Voyant
+- Peut rouler ?
+- À voir vite
+- Répondre à Julien
+- Par exemple : passe chez Speedy demain matin, c'est réservé.
+- Julien voit votre réponse et le statut dans son application.
+- Marquer réglée
+- Prendre rendez-vous
+- Fermer
+- Prendre en charge
+- 2
+
+## S11. Marquer une anomalie réglée (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase5-ordinateur-11.png`. Intention : *Ce qui a été fait, et le coût si on le connaît : avec un montant, la dépense s'ajoute aux coûts du véhicule, justificatif compris. Le conducteur est prévenu.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Aujourd'hui
+- Échéances
+- Activité
+- Exporter
+- ＋ Ajouter
+- 2 échéances
+- à traiter cette semaine
+- 12 véhicules et 9 conducteurs suivis. Tout le reste est à jour.
+- En retard
+- 1
+- Sous 30 jours
+- 5
+- Véhicules immobilisés
+- 1
+- Factures à vérifier
+- 3
+- Urgent
+- Contrôle technique · Renault Master
+- GE-482-KL · conduit par Karim B.
+- Dépassé de 2 j
+- Prendre RDV
+- Assurance · Peugeot Partner
+- FT-219-RB · contrat AXA Pro
+- Dans 4 jours
+- Renouveler
+- Ce mois-ci
+- Vidange · Citroën Jumpy
+- HB-730-TZ · à 30 000 km, compteur 29 410 km
+- Dans 590 km
+- Planifier
+- Permis C · Sara M.
+- Visite médicale obligatoire
+- Dans 18 jours
+- Prévenir Sara
+- Pneus hiver · Ford Transit
+- EK-115-QP · montage avant le 15 janvier
+- Dans 27 jours
+- Planifier
+- Rappels envoyés par e-mail 30, 15 et 3 jours avant chaque échéance
+- Voir les 23 échéances
+- Flotte
+- 12
+- véhicules
+- 10 en service · 1 en atelier · 1 libre
+- Ce mois · kilomètres
+- 18 240 km
+- +6 % par rapport à novembre
+- Carburant
+- 2 412 €
+- Pleins saisis
+- 41
+- Conso. moyenne
+- 8,9 L
+- Coût réel · décembre
+- Mois
+- Année
+- 4 236 €
+- 12 véhicules
+- Coût moyen
+- 0,23 €/km
+- Le plus cher
+- Master
+- Renault Master
+- GE-482-KL · 0,41 €/km
+- 1 180 €
+- Ford Transit
+- EK-115-QP · 0,26 €/km
+- 642 €
+- Citroën Jumpy
+- HB-730-TZ · 0,21 €/km
+- 528 €
+- Peugeot Partner
+- FT-219-RB · 0,18 €/km
+- 401 €
+- 8 autres
+- 0,17 €/km en moyenne
+- 1 485 €
+- Carburant
+- Entretien
+- Réparations
+- Marquer l'anomalie réglée
+- Citroën Jumpy · voyant pression des pneus
+- Date
+- Samedi 19 décembre 2026
+- ⌄
+- Kilométrage (facultatif)
+- 29 702 km
+- Ce qui a été fait
+- Valve du pneu arrière droit changée, pressions refaites
+- Coût TTC (facultatif)
+- 24,90 €
+- Fournisseur
+- Speedy Bobigny
+- Justificatif (facultatif)
+- Glissez la facture : elle est lue et jointe à la dépense.
+- Choisir
+- Avec un coût, une dépense « Réparations » est ajoutée au Citroën Jumpy.
+- Prévenir Julien
+- Il voit « Réglée » et votre note dans son application
+- Annuler
+- Marquer réglée
+- 2
+
+## S12. Fiche véhicule, onglet Activité (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase5-ordinateur-12.png`. Intention : *Le nouvel onglet : compteur, kilomètres par jour, relevés, pleins et anomalies. Un relevé douteux se corrige en un clic. La barre latérale gagne « À surveiller ».*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Flotte
+- Tous les véhicules
+- 12
+- En service
+- 10
+- En atelier
+- 1
+- Sans conducteur
+- 1
+- Archive
+- Archivés
+- 2
+- À surveiller
+- Anomalies ouvertes
+- 2
+- Kilométrage à vérifier
+- 1
+- Sans saisie depuis 3 j
+- 1
+- Tous les véhicules
+- ＋ Véhicule
+- Plaque, modèle, conducteur…
+- Renault Master
+- GE-482-KL · Karim B.
+- CT dépassé
+- Iveco Daily
+- EZ-668-MN · Inès D.
+- À jour
+- Ford Transit
+- EK-115-QP · Sara M.
+- Pneus dans 20 j
+- Toyota Proace
+- GC-221-LV · Léo P.
+- À jour
+- Citroën Jumpy
+- HB-730-TZ · Sans conducteur
+- Vidange dans 590 km
+- Modifier
+- Changer de conducteur
+- Renault Master L2H2
+- F
+- GE-482-KL
+- Diesel · 2021 · 135 ch
+- En service
+- Aperçu
+- Documents
+- Échéances
+- Coûts
+- Activité
+- Affectations
+- Compteur
+- 86 420 km
+- saisi hier à 18:12 par Karim B.
+- Ce mois
+- 1 912 km
+- 17 relevés · 4 pleins
+- Consommation
+- 10,8 L/100
+- moyenne flotte 8,9 L
+- Kilométrage à vérifier : 68 402 km saisis ce matin par Karim B.
+- C'est 18 018 km de moins que la veille. Chiffres inversés ? La valeur probable est 86 402 km.
+- Corriger en 86 402 km
+- Autre valeur
+- Le compteur a été changé
+- Kilomètres par jour · 14 derniers jours
+- 6 déc.
+- hier
+- Relevés et signalements
+- 19 déc. 07:40
+- Kilométrage
+- Karim B.
+- 68 402 km
+- À vérifier
+- 18 déc. 18:12
+- Kilométrage
+- Karim B.
+- 86 420 km
+- +110 km
+- 18 déc. 12:30
+- Plein · 37,58 L
+- Total Énergies Pantin
+- 68,40 €
+- Facture à vérifier
+- 17 déc. 18:05
+- Kilométrage
+- Karim B.
+- 86 310 km
+- +92 km
+- 16 déc. 08:02
+- Anomalie · bruit au freinage
+- 1 photo
+- Réglée le 16 déc.
+- 2
+
+## S13. Fiche conducteur, onglet Activité (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase5-ordinateur-13.png`. Intention : *L'onglet « Activité » de la fiche validée : la régularité des saisies, puis tout ce que le conducteur a envoyé, avec son statut.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Équipe
+- Tous les conducteurs
+- 9
+- Actifs
+- 8
+- En congé
+- 1
+- Sans véhicule
+- 1
+- Permis
+- Permis B
+- 9
+- Permis C
+- 3
+- Permis CE
+- 1
+- À surveiller
+- Amendes à désigner
+- 2
+- Permis sous 90 j
+- 2
+- Sinistres cette année
+- 1
+- Tous les conducteurs
+- ＋ Conducteur
+- Nom, véhicule, permis…
+- SM
+- Sara M.
+- Ford Transit · B, C
+- Visite médicale 18 j
+- KB
+- Karim B.
+- Renault Master · B, C
+- Amende à désigner
+- ID
+- Inès D.
+- Peugeot Partner · Permis B
+- À jour
+- JP
+- Julien P.
+- Citroën Jumpy · Permis B
+- À jour
+- YK
+- Yanis K.
+- Renault Trafic · Permis B
+- À jour
+- LT
+- Léa T.
+- Renault Clio · Permis B
+- Permis expire en mars
+- NB
+- Nora B.
+- Peugeot 208 · Permis B
+- À jour
+- MA
+- Marc A.
+- Toyota Proace · Permis B
+- En congé
+- Modifier
+- Envoyer un message
+- Affecter un véhicule
+- SM
+- Sara Martin
+- 06 12 34 56 78
+- sara.martin@transports-martin.fr
+- Visite médicale du permis C dans 18 jours
+- Active depuis 2022
+- Application installée
+- Aperçu
+- Permis et qualifications
+- Véhicules
+- Amendes et sinistres
+- Activité
+- Régularité
+- 6 jours sur 7
+- kilométrage saisi chaque soir
+- Ce mois
+- 22 relevés
+- 1 840 km · 6 pleins
+- Envois
+- 4 factures
+- 1 anomalie en cours
+- Ce que Sara a envoyé
+- Auj. 19:05
+- Kilométrage
+- Ford Transit
+- 65 012 km
+- +107 km
+- Auj. 13:20
+- Anomalie · voyant pression des pneus
+- 2 photos
+- Prise en charge
+- Auj. 07:58
+- Plein · 52,30 L
+- Total Énergies Bobigny
+- 94,92 €
+- Facture à vérifier
+- Hier 18:42
+- Kilométrage
+- Ford Transit
+- 64 905 km
+- +96 km
+- Hier 12:10
+- Facture · Total Énergies
+- lue automatiquement
+- 68,40 €
+- Validée
+- 16 déc. 12:40
+- Facture · Restaurant Le Relais
+- 16,50 €
+- Refusée
+- 16 déc. 08:05
+- Anomalie · rétroviseur fissuré
+- 1 photo
+- Réglée
+- 2
+
+## S14. Réglages, Application conducteur (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase5-ordinateur-14.png`. Intention : *La section déjà présente dans les Réglages validés : le lien et le QR code d'installation, ce que les conducteurs peuvent faire, les règles du kilométrage, qui l'a installée.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Rechercher
+- TM
+- Transports Martin
+- Hamdi · gestionnaire
+- Entreprise
+- Utilisateurs
+- Rappels et notifications
+- Types d'échéances
+- Catégories de dépenses
+- Lecture des factures
+- Application conducteur
+- Abonnement
+- Sécurité
+- ‹
+- Application conducteur
+- Lien d'installation
+- Le conducteur ouvre ce lien sur son téléphone, se connecte, puis ajoute Prime Fleet à son écran d'accueil. Aucune application à télécharger.
+- Copier le lien
+- Installée par 6 conducteurs sur 9
+- Sara M., Karim B., Inès D. et 3 autres · envoyer le lien aux 3 autres par e-mail
+- Envoyer
+- Ce que les conducteurs peuvent faire
+- Saisir le kilométrage
+- Ajouter un plein
+- Envoyer une facture
+- Toujours vérifiée par un gestionnaire avant de compter dans les coûts
+- Signaler une anomalie
+- Kilométrage
+- Rappeler au conducteur de saisir son kilométrage
+- Par e-mail, après 3 jours sans saisie
+- Relevé à vérifier au-delà de
+- Un relevé inférieur au précédent est toujours à vérifier
+- 1 500 km d'un coup ⌄
+- 2
+
+## S15. E-mail « ne doit pas rouler » (vu dans Mail)
+
+Capture : `docs/maquettes/ecrans/phase5-ordinateur-15.png`. Intention : *Envoyé aux gestionnaires dès qu'un conducteur répond « Non ». Même gabarit que les e-mails validés de la phase 3 ; le bouton ouvre l'anomalie.*
+
+### Textes dans l'ordre
+- Mail
+- Fichier
+- Édition
+- Présentation
+- Boîte aux lettres
+- Message
+- Fenêtre
+- Aide
+- Sam. 19 déc. 13:40
+- Boîte de réception
+- 4 messages
+- Prime Fleet
+- 12:48
+- Le Renault Master ne doit pas rouler
+- Karim B. a signalé une anomalie et indique ne pas pouvoir rouler…
+- Prime Fleet
+- 14 déc.
+- Contrôle technique du Renault Master dans 3 jours
+- Bonjour Hamdi, le contrôle technique du Renault Master est à faire…
+- Prime Fleet
+- 8 déc.
+- Assurance du Peugeot Partner dans 15 jours
+- Bonjour Hamdi, le contrat AXA Pro du Peugeot Partner arrive…
+- Prime Fleet
+- 2 déc.
+- Contrôle technique du Renault Master dans 15 jours
+- Bonjour Hamdi, le contrôle technique du Renault Master est à faire…
+- Prime Fleet
+- 19 déc. 2026 à 12:48
+- À : Hamdi
+- Le Renault Master ne doit pas rouler
+- Prime Fleet
+- Le Renault Master ne doit pas rouler
+- Karim B. vient de signaler une anomalie et a répondu « Non » à « Pouvez-vous rouler ? ».
+- Véhicule
+- Renault Master · GE-482-KL
+- Signalée par
+- Karim B. · 12:48
+- Anomalie
+- Mécanique · fumée blanche au démarrage
+- Photos
+- 2
+- Voir l'anomalie
+- Cet e-mail part tout de suite pour les véhicules qui ne peuvent pas rouler. Les autres anomalies arrivent dans l'application et dans le résumé.
+- Transports Martin · Vous recevez cet e-mail parce que vous êtes gestionnaire dans Prime Fleet.
+- Régler les notifications
+
+## Mobile (410×864)
+
+## SM1. Installer l'application (iPhone) (mobile)
+
+Capture : `docs/maquettes/ecrans/phase5-mobile-01.png`. Intention : *À la première connexion dans Safari. Sur Android, un seul bouton « Installer ».*
+
+### Textes dans l'ordre
+- 13:40
+- Bienvenue Sara
+- Transports Martin
+- Installez Prime Fleet
+- Elle s'ouvrira comme une application, en plein écran, depuis votre écran d'accueil.
+- 1
+- Touchez
+- en bas de l'écran
+- 2
+- Choisissez « Sur l'écran d'accueil »
+- 3
+- Touchez « Ajouter »
+- Plus tard
+- Vous pourrez l'installer depuis les Réglages.
+- Prime Fleet
+
+## SM2. L'icône sur l'écran d'accueil (mobile)
+
+Capture : `docs/maquettes/ecrans/phase5-mobile-02.png`. Intention : *Le lien web installable : l'icône « le compteur », comme une vraie application.*
+
+### Textes dans l'ordre
+- 13:40
+- Prime Fleet
+- Ajoutée à l'écran d'accueil
+- Un appui ouvre Prime Fleet en plein écran, sans la barre de Safari. Sara reste connectée.
+
+## SM3. Kilométrage à vérifier (mobile)
+
+Capture : `docs/maquettes/ecrans/phase5-mobile-03.png`. Intention : *Un chiffre plus petit que la dernière saisie est signalé avant l'envoi.*
+
+### Textes dans l'ordre
+- 13:40
+- Bonjour Sara
+- Samedi 19 décembre
+- Ford Transit
+- F
+- EK-115-QP
+- 64 905 km · saisi hier à 18:42
+- Annuler
+- Kilométrage
+- 56 012
+- km
+- 8 893 km de moins qu'hier
+- Dernière saisie : 64 905 km. Vérifiez le compteur.
+- Envoyer quand même
+- Corriger
+- 1
+- 2
+- 3
+- 4
+- 5
+- 6
+- 7
+- 8
+- 9
+- 0
+- ⌫
+
+## SM4. Saisie enregistrée (mobile)
+
+Capture : `docs/maquettes/ecrans/phase5-mobile-04.png`. Intention : *Une confirmation en haut, puis le chiffre à jour sur la carte du véhicule.*
+
+### Textes dans l'ordre
+- 13:40
+- Bonjour Sara
+- Samedi 19 décembre
+- Ford Transit
+- F
+- EK-115-QP
+- 65 012 km · saisi à l'instant
+- Kilométrage
+- Ce soir
+- Plein
+- Litres et montant
+- Facture
+- Photo ou PDF
+- Anomalie
+- Avec photos
+- À faire
+- Visite médicale du permis C
+- Avant le 6 janvier
+- Pneus hiver
+- Mardi 22 déc. à 9 h · Norauto
+- Kilométrage enregistré
+- 65 012 km · +107 km depuis hier
+- 1
+
+## SM5. Hors ligne (mobile)
+
+Capture : `docs/maquettes/ecrans/phase5-mobile-05.png`. Intention : *Au dépôt ou en sous-sol : on saisit quand même, l'envoi se fait tout seul.*
+
+### Textes dans l'ordre
+- 13:40
+- Bonjour Sara
+- Samedi 19 décembre
+- Pas de réseau
+- Vos saisies restent sur le téléphone et partent dès le retour du réseau.
+- Ford Transit
+- F
+- EK-115-QP
+- 64 905 km · saisi hier à 18:42
+- Kilométrage
+- Ce soir
+- Plein
+- Litres et montant
+- Facture
+- Photo ou PDF
+- Anomalie
+- Avec photos
+- En attente d'envoi
+- Plein · 52,30 L · 94,92 €
+- Enregistré à 07:58
+- 1 en attente
+- 1
+
+## SM6. Facture, lecture en cours (mobile)
+
+Capture : `docs/maquettes/ecrans/phase5-mobile-06.png`. Intention : *Avant l'écran validé « Facture lue ». On peut aussi envoyer sans attendre.*
+
+### Textes dans l'ordre
+- 13:40
+- Annuler
+- Facture
+- Photo prise à l'instant
+- TOTAL ÉNERGIES
+- Relais Bobigny
+- 19/12/2026 07:58
+- GAZOLE 52,30 L
+- 1,815 €/L
+- TOTAL 94,92 €
+- TVA 20 % 15,82 €
+- CB **** 2207
+- Lecture de la facture…
+- De quelques secondes à une minute.
+- Envoyer sans attendre
+- Claire vérifiera la lecture. En attendant, vous pourrez vérifier vous-même.
+
+## SM7. Facture illisible (mobile)
+
+Capture : `docs/maquettes/ecrans/phase5-mobile-07.png`. Intention : *Reprendre la photo, ou l'envoyer telle quelle au gestionnaire.*
+
+### Textes dans l'ordre
+- 13:40
+- Annuler
+- Facture
+- Photo prise à l'instant
+- TOTAL ÉNERGIES
+- Relais Bobigny
+- 19/12/2026 07:58
+- GAZOLE 52,30 L
+- 1,815 €/L
+- TOTAL 94,92 €
+- TVA 20 % 15,82 €
+- CB **** 2207
+- Facture illisible
+- La photo est floue : le montant n'a pas pu être lu.
+- Reprendre la photo
+- Envoyer quand même
+- Claire saisira la dépense à partir de la photo.
+
+## SM8. Anomalie envoyée (mobile)
+
+Capture : `docs/maquettes/ecrans/phase5-mobile-08.png`. Intention : *Ici Karim a répondu « Non » : le conseil de ne pas rouler s'ajoute.*
+
+### Textes dans l'ordre
+- 13:40
+- Claire est prévenue
+- Votre signalement et ses 2 photos sont arrivés. Sa réponse s'affichera dans « Mon historique ».
+- Vous ne pouvez pas rouler
+- Laissez le véhicule à l'arrêt. Claire a aussi reçu un e-mail.
+- Anomalie
+- Mécanique · fumée blanche
+- Véhicule
+- Renault Master
+- Compteur
+- 86 420 km
+- Revenir à l'accueil
+- 1
+
+## SM9. Mon historique (mobile)
+
+Capture : `docs/maquettes/ecrans/phase5-mobile-09.png`. Intention : *Tout ce qui a été envoyé, par jour, avec le statut donné par le gestionnaire.*
+
+### Textes dans l'ordre
+- 13:40
+- Accueil
+- Mon historique
+- Ford Transit · EK-115-QP
+- Tout
+- Kilométrage
+- Pleins
+- Factures
+- Anomalies
+- Aujourd'hui
+- 65 012 km
+- 19:05 · +107 km
+- Voyant pneus
+- 13:20 · 2 photos
+- Prise en charge
+- Plein · 94,92 €
+- 07:58 · facture lue
+- À vérifier
+- Hier
+- 64 905 km
+- 18:42 · +96 km
+- Total Énergies · 68,40 €
+- 12:10
+- Validée
+- Mercredi 16 décembre
+- Le Relais · 16,50 €
+- 12:40
+- Refusée
+- 1
+
+## SM10. Suivi d'une anomalie (mobile)
+
+Capture : `docs/maquettes/ecrans/phase5-mobile-10.png`. Intention : *Envoyée, prise en charge, réglée, avec la réponse du gestionnaire.*
+
+### Textes dans l'ordre
+- 13:40
+- Historique
+- Voyant pneus
+- Signalée aujourd'hui à 13:20
+- Envoyée à Claire
+- 13:20
+- Prise en charge
+- 13:42
+- Claire
+- Merci Sara. RDV mardi 9 h chez Norauto avec les pneus hiver, ils contrôleront la valve.
+- Réglée
+- après le passage au garage
+- Peut rouler ?
+- Oui
+- Compteur
+- 65 012 km
+- 1
+
+## SM11. Mes factures (mobile)
+
+Capture : `docs/maquettes/ecrans/phase5-mobile-11.png`. Intention : *L'icône jaune du dock : chaque facture et sa réponse.*
+
+### Textes dans l'ordre
+- 13:40
+- Mes factures
+- Décembre 2026
+- ＋
+- Total Énergies · 94,92 €
+- Aujourd'hui · lue automatiquement
+- À vérifier
+- Total Énergies · 68,40 €
+- 18 déc. · par Claire
+- Validée
+- Norauto · 214,90 €
+- 17 déc. · par Claire
+- Validée
+- Le Relais · 16,50 €
+- 16 déc. · par Claire
+- Refusée
+- Lavage Eurowash · 18 €
+- 15 déc. · par Claire
+- Validée
+- Le bouton ＋ ouvre l'appareil photo validé « Photographier une facture ».
+- 1
+
+## SM12. Facture refusée (mobile)
+
+Capture : `docs/maquettes/ecrans/phase5-mobile-12.png`. Intention : *Le motif choisi par le gestionnaire, tel qu'il l'a choisi.*
+
+### Textes dans l'ordre
+- 13:40
+- Mes factures
+- 16,50 €
+- Restaurant Le Relais · 16 déc.
+- Refusée par Claire
+- Pas une dépense de la flotte
+- LE RELAIS
+- Restaurant · Meaux
+- 16/12/2026 12:31
+- MENU DU JOUR
+- CAFÉ
+- TOTAL 16,50 €
+- TVA 10 % 1,50 €
+- Envoyée
+- 16 déc. à 12:40
+- Type
+- Autre
+- Elle ne compte dans aucun coût.
+- 1
+
+## SM13. Réglages du conducteur (mobile)
+
+Capture : `docs/maquettes/ecrans/phase5-mobile-13.png`. Intention : *L'icône grise du dock : son gestionnaire, ses e-mails, son mot de passe.*
+
+### Textes dans l'ordre
+- 13:40
+- Réglages
+- SM
+- Sara Martin
+- sara.martin@transports-martin.fr
+- Mon gestionnaire
+- Claire
+- Transports Martin
+- Appeler
+- E-mails
+- Rappel du kilométrage
+- Après 3 jours sans saisie
+- Réponses à mes signalements
+- Mes échéances
+- Permis, visite médicale
+- Application
+- Installée sur cet iPhone
+- Mot de passe
+- Se déconnecter
+- 1
+
+## SM14. Activité des conducteurs (mobile)
+
+Capture : `docs/maquettes/ecrans/phase5-mobile-14.png`. Intention : *« Activité des conducteurs » de l'accueil validé, en entier : à traiter d'abord.*
+
+### Textes dans l'ordre
+- 13:40
+- Aujourd'hui
+- Activité
+- Samedi 19 décembre
+- Tout
+- À traiter · 4
+- Kilométrage
+- Anomalies
+- À traiter
+- Renault Master
+- Fumée blanche · Karim B.
+- Ne roule pas
+- Citroën Jumpy
+- Voyant pneus · Julien P.
+- À voir vite
+- 68 402 km · Master
+- 18 018 km de moins
+- À vérifier
+- Aujourd'hui
+- Inès D. · 41 288 km
+- Peugeot Partner · 08:12
+- Sara M. · plein 94,92 €
+- Ford Transit · 07:58
+- Yanis K.
+- Pas de saisie depuis 3 jours
+- Relancer
+- 2
+
+## SM15. Anomalie reçue (mobile)
+
+Capture : `docs/maquettes/ecrans/phase5-mobile-15.png`. Intention : *Les photos, la phrase du conducteur, et les trois gestes.*
+
+### Textes dans l'ordre
+- 13:40
+- Activité
+- Voyant pneus
+- Citroën Jumpy · Julien P. · 12:10
+- Voyant pression des pneus allumé depuis ce matin, le pneu arrière droit paraît dégonflé.
+- Peut rouler ?
+- À voir vite
+- Compteur
+- 29 640 km
+- Plaque
+- HB-730-TZ
+- Prendre en charge
+- Prendre RDV
+- Marquer réglée
+- 2
+
+## SM16. Marquer réglée (mobile)
+
+Capture : `docs/maquettes/ecrans/phase5-mobile-16.png`. Intention : *Ce qui a été fait, le coût si on le connaît, et le conducteur prévenu.*
+
+### Textes dans l'ordre
+- 13:40
+- Activité
+- Voyant pneus
+- Citroën Jumpy · Julien P.
+- Annuler
+- Anomalie réglée
+- OK
+- Date
+- 19 déc. 2026
+- Ce qui a été fait
+- Valve changée, pressions refaites
+- Coût TTC
+- 24,90 €
+- Fournisseur
+- Speedy
+- ＋
+- Joindre la facture
+- facultatif
+- Prévenir Julien
+- Marquer réglée
+
+## SM17. Fiche véhicule, activité (mobile)
+
+Capture : `docs/maquettes/ecrans/phase5-mobile-17.png`. Intention : *Le relevé douteux en tête, les kilomètres par jour, puis les relevés.*
+
+### Textes dans l'ordre
+- 13:40
+- Véhicules
+- Renault Master
+- GE-482-KL · Karim B. · 86 420 km
+- Aperçu
+- Coûts
+- Activité
+- 68 402 km à vérifier
+- 18 018 km de moins que la veille. Probable : 86 402 km.
+- Corriger
+- Autre valeur
+- Kilomètres par jour
+- 6 déc.
+- hier
+- Relevés
+- 86 420 km
+- Hier 18:12 · Karim B.
+- +110 km
+- Plein · 68,40 €
+- 18 déc. · 37,58 L
+- À vérifier
+- 2
+
+## SM18. Réglages, Application conducteur (mobile)
+
+Capture : `docs/maquettes/ecrans/phase5-mobile-18.png`. Intention : *Le lien et le QR code, les droits, les règles du kilométrage.*
+
+### Textes dans l'ordre
+- 13:40
+- Réglages
+- Application conducteur
+- Lien d'installation
+- À ouvrir sur le téléphone du conducteur.
+- Partager le lien
+- Les conducteurs peuvent
+- Saisir le kilométrage
+- Ajouter un plein
+- Envoyer une facture
+- Signaler une anomalie
+- Kilométrage
+- Rappel par e-mail
+- Après 3 jours sans saisie
+- À vérifier au-delà de
+- 1 500 km
+- Installée par 6 conducteurs sur 9.
+- 2
