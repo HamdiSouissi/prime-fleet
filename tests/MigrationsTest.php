@@ -34,17 +34,48 @@ try {
     // 1. 1re exécution sur base neuve.
     $r1 = runMigrate($migrDb);
     check('1re migration sur base neuve réussit (exit 0)', $r1['code'] === 0, $r1['err']);
-    check('001_socle et 002_sessions_persistante appliquées', str_contains($r1['out'], '001_socle') && str_contains($r1['out'], '002_sessions_persistante'), $r1['out']);
+    check(
+        '001_socle, 002_sessions_persistante, 003_vehicules_conducteurs et 004_vehicule_numero_serie appliquées',
+        str_contains($r1['out'], '001_socle')
+            && str_contains($r1['out'], '002_sessions_persistante')
+            && str_contains($r1['out'], '003_vehicules_conducteurs')
+            && str_contains($r1['out'], '004_vehicule_numero_serie'),
+        $r1['out']
+    );
 
     // Vérification schéma créé.
     $pdoServer->exec("USE `{$migrDb}`");
     $tables = $pdoServer->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
-    foreach (['entreprises', 'utilisateurs', 'sessions', 'tentatives_connexion', 'journal_audit', 'schema_migrations'] as $t) {
+    foreach (['entreprises', 'utilisateurs', 'sessions', 'tentatives_connexion', 'journal_audit', 'vehicules', 'affectations', 'qualifications', 'documents', 'schema_migrations'] as $t) {
         check("Table {$t} présente dans {$migrDb}", in_array($t, $tables, true));
     }
 
-    $cols = $pdoServer->query('SHOW COLUMNS FROM sessions')->fetchAll(PDO::FETCH_COLUMN);
-    check('Colonne sessions.persistante présente', in_array('persistante', $cols, true));
+    $colsSessions = $pdoServer->query('SHOW COLUMNS FROM sessions')->fetchAll(PDO::FETCH_COLUMN);
+    check('Colonne sessions.persistante présente', in_array('persistante', $colsSessions, true));
+
+    $colsUsers = $pdoServer->query('SHOW COLUMNS FROM utilisateurs')->fetchAll(PDO::FETCH_COLUMN);
+    check('Colonne utilisateurs.disponibilite présente', in_array('disponibilite', $colsUsers, true));
+
+    $colsVeh = $pdoServer->query('SHOW COLUMNS FROM vehicules')->fetchAll(PDO::FETCH_COLUMN);
+    check('Colonne vehicules.numero_serie présente', in_array('numero_serie', $colsVeh, true));
+
+    // Contraintes d'unicité et clés étrangères vers entreprises.
+    $idxVeh = $pdoServer->query("SHOW INDEX FROM vehicules WHERE Key_name = 'uq_vehicule_entreprise_plaque'")->fetchAll(PDO::FETCH_ASSOC);
+    check('Index unique uq_vehicule_entreprise_plaque présent', count($idxVeh) === 2);
+
+    $idxQual = $pdoServer->query("SHOW INDEX FROM qualifications WHERE Key_name = 'uq_qualification_conducteur_type'")->fetchAll(PDO::FETCH_ASSOC);
+    check('Index unique uq_qualification_conducteur_type présent', count($idxQual) === 3);
+
+    $fkStmt = $pdoServer->prepare("
+        SELECT TABLE_NAME
+        FROM information_schema.KEY_COLUMN_USAGE
+        WHERE TABLE_SCHEMA = ? AND REFERENCED_TABLE_NAME = 'entreprises'
+    ");
+    $fkStmt->execute([$migrDb]);
+    $fkTables = $fkStmt->fetchAll(PDO::FETCH_COLUMN);
+    foreach (['vehicules', 'affectations', 'qualifications', 'documents'] as $t) {
+        check("Clé étrangère entreprise_id -> entreprises présente sur {$t}", in_array($t, $fkTables, true));
+    }
 
     // 2. 2e exécution : idempotente (« déjà à jour »).
     $r2 = runMigrate($migrDb);
