@@ -16,7 +16,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request(action, body = null, { write = false, method = 'POST' } = {}) {
+async function request(action, body = null, { write = false, method = 'POST', query = null } = {}) {
   const headers = {
     'X-Requested-With': 'PrimeFleet',
   };
@@ -28,7 +28,16 @@ async function request(action, body = null, { write = false, method = 'POST' } =
     headers['X-CSRF-Token'] = csrfToken;
   }
 
-  const response = await fetch(`/api/index.php?action=${encodeURIComponent(action)}`, {
+  const params = new URLSearchParams({ action });
+  if (query && typeof query === 'object') {
+    for (const [key, value] of Object.entries(query)) {
+      if (value !== undefined && value !== null && value !== '') {
+        params.set(key, String(value));
+      }
+    }
+  }
+
+  const response = await fetch(`/api/index.php?${params.toString()}`, {
     method,
     credentials: 'same-origin',
     headers,
@@ -51,8 +60,8 @@ async function request(action, body = null, { write = false, method = 'POST' } =
   return payload.data;
 }
 
-export function apiGet(action) {
-  return request(action, null, { method: 'GET' });
+export function apiGet(action, query = null) {
+  return request(action, null, { method: 'GET', query });
 }
 
 export function apiPost(action, body = {}, { write = false } = {}) {
@@ -90,6 +99,10 @@ export function createMembre(payload) {
   return apiPost('equipe.create', payload, { write: true });
 }
 
+export function updateMembre(payload) {
+  return apiPost('equipe.update', payload, { write: true });
+}
+
 export function resetMembrePassword(id) {
   return apiPost('equipe.reset_password', { id }, { write: true });
 }
@@ -108,4 +121,52 @@ export function getEntreprise() {
 
 export function updateEntreprise(nom) {
   return apiPost('entreprise.update', { nom }, { write: true });
+}
+
+export function listVehicules(query = {}) {
+  return apiGet('vehicules.list', query);
+}
+
+export function getVehicule(id) {
+  return apiGet('vehicules.get', { id });
+}
+
+export function createVehicule(payload) {
+  return apiPost('vehicules.create', payload, { write: true });
+}
+
+export function updateVehicule(payload) {
+  return apiPost('vehicules.update', payload, { write: true });
+}
+
+export function archiveVehicule(id) {
+  return apiPost('vehicules.archive', { id }, { write: true });
+}
+
+export function getMonVehicule() {
+  return apiGet('vehicules.mine');
+}
+
+export function listQualifications(conducteurId) {
+  return apiGet('qualifications.list', { conducteur_id: conducteurId });
+}
+
+export function saveQualification(payload) {
+  return apiPost('qualifications.save', payload, { write: true });
+}
+
+export function deleteQualification(id) {
+  return apiPost('qualifications.delete', { id }, { write: true });
+}
+
+export function assignAffectation(payload) {
+  return apiPost('affectations.assign', payload, { write: true });
+}
+
+export function endAffectation(id, fin) {
+  return apiPost('affectations.end', { id, fin }, { write: true });
+}
+
+export function historyAffectations(query) {
+  return apiGet('affectations.history', query);
 }

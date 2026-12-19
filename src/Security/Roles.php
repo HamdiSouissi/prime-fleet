@@ -36,6 +36,7 @@ final class Roles
         'auth.password' => self::TOUS,
         'equipe.list' => self::GESTION,
         'equipe.create' => self::GESTION,
+        'equipe.update' => self::GESTION,
         'equipe.disable' => self::GESTION,
         'equipe.enable' => self::GESTION,
         'equipe.reset_password' => self::GESTION,
@@ -47,12 +48,19 @@ final class Roles
         'vehicules.update' => self::GESTION,
         'vehicules.archive' => self::GESTION,
         'vehicules.mine' => [self::CONDUCTEUR],
+        'qualifications.list' => self::GESTION,
+        'qualifications.save' => self::GESTION,
+        'qualifications.delete' => self::GESTION,
+        'affectations.assign' => self::GESTION,
+        'affectations.end' => self::GESTION,
+        'affectations.history' => self::GESTION,
     ];
 
     /** @var list<string> Actions modifiant l'état serveur (exigent X-CSRF-Token si authentifiées). */
     private const ECRITURE = [
         'auth.password',
         'equipe.create',
+        'equipe.update',
         'equipe.disable',
         'equipe.enable',
         'equipe.reset_password',
@@ -60,6 +68,10 @@ final class Roles
         'vehicules.create',
         'vehicules.update',
         'vehicules.archive',
+        'qualifications.save',
+        'qualifications.delete',
+        'affectations.assign',
+        'affectations.end',
     ];
 
     public static function estPublique(string $action): bool

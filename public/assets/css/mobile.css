@@ -529,7 +529,8 @@
     gap: 10px;
   }
 
-  .pf-mfr input {
+  .pf-mfr input,
+  .pf-mfr select {
     flex: 1;
     border: 0;
     background: none;

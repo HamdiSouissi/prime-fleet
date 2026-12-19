@@ -4,10 +4,13 @@ declare(strict_types=1);
 use PrimeFleet\Config;
 use PrimeFleet\Http\Request;
 use PrimeFleet\Http\Response;
+use PrimeFleet\Repositories\AffectationsRepository;
 use PrimeFleet\Repositories\JournalAuditRepository;
+use PrimeFleet\Repositories\QualificationsRepository;
 use PrimeFleet\Repositories\Repository;
 use PrimeFleet\Repositories\SessionsRepository;
 use PrimeFleet\Repositories\UtilisateursRepository;
+use PrimeFleet\Repositories\VehiculesRepository;
 use PrimeFleet\Security\Roles;
 use PrimeFleet\Security\Validator;
 use PrimeFleet\Services\AuthService;
@@ -22,20 +25,52 @@ $router->register('equipe.list', static function () use (&$sessionCourante): voi
     $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
     $pdo = Database::get(Config::all());
     $repo = new UtilisateursRepository($pdo, $entrepriseId);
+    $affectationsRepo = new AffectationsRepository($pdo, $entrepriseId);
+    $qualificationsRepo = new QualificationsRepository($pdo, $entrepriseId);
+
+    $openByConducteur = $affectationsRepo->mapOpenByConducteur();
+    $qualsByConducteur = $qualificationsRepo->listForEntreprise();
 
     $utilisateurs = array_map(
-        static fn (array $row): array => [
-            'id' => (string) $row['id'],
-            'role' => (string) $row['role'],
-            'prenom' => (string) $row['prenom'],
-            'nom' => (string) $row['nom'],
-            'email' => (string) $row['email'],
-            'telephone' => $row['telephone'] ?? null,
-            'doitChangerMdp' => (int) $row['doit_changer_mdp'] === 1,
-            'actif' => (int) $row['actif'] === 1,
-            'derniereConnexion' => $row['derniere_connexion'] ?? null,
-            'creeLe' => (string) $row['cree_le'],
-        ],
+        static function (array $row) use ($openByConducteur, $qualsByConducteur): array {
+            $id = (string) $row['id'];
+            $open = $openByConducteur[$id] ?? null;
+            $quals = array_map(
+                static fn (array $q): array => [
+                    'id' => (string) $q['id'],
+                    'type' => (string) $q['type'],
+                    'dateObtention' => $q['date_obtention'] !== null ? (string) $q['date_obtention'] : null,
+                    'dateExpiration' => $q['date_expiration'] !== null ? (string) $q['date_expiration'] : null,
+                ],
+                $qualsByConducteur[$id] ?? []
+            );
+
+            return [
+                'id' => $id,
+                'role' => (string) $row['role'],
+                'prenom' => (string) $row['prenom'],
+                'nom' => (string) $row['nom'],
+                'email' => (string) $row['email'],
+                'telephone' => $row['telephone'] ?? null,
+                'doitChangerMdp' => (int) $row['doit_changer_mdp'] === 1,
+                'actif' => (int) $row['actif'] === 1,
+                'disponibilite' => (string) ($row['disponibilite'] ?? 'active'),
+                'vehiculeActuel' => $open !== null ? [
+                    'id' => (string) $open['vehicule_id'],
+                    'affectationId' => (string) $open['affectation_id'],
+                    'marque' => (string) $open['marque'],
+                    'modele' => (string) $open['modele'],
+                    'version' => $open['version'] !== null ? (string) $open['version'] : null,
+                    'plaque' => (string) $open['plaque'],
+                    'paysPlaque' => (string) $open['pays_plaque'],
+                    'statut' => (string) $open['statut'],
+                    'depuis' => (string) $open['debut'],
+                ] : null,
+                'qualifications' => $quals,
+                'derniereConnexion' => $row['derniere_connexion'] ?? null,
+                'creeLe' => (string) $row['cree_le'],
+            ];
+        },
         $repo->listAll()
     );
 
@@ -53,6 +88,15 @@ $router->register('equipe.create', static function (Request $request) use (&$ses
     $role = Validator::role($payload['role'] ?? Roles::CONDUCTEUR);
     $telephone = Validator::optionalText($payload['telephone'] ?? null, 'Le téléphone', 30);
 
+    $rawVehiculeId = $payload['vehicule_id'] ?? null;
+    $vehiculeId = null;
+    if ($rawVehiculeId !== null && $rawVehiculeId !== '') {
+        if ($role !== Roles::CONDUCTEUR) {
+            throw new \InvalidArgumentException('Seul un conducteur peut recevoir un véhicule affecté.');
+        }
+        $vehiculeId = Validator::uuid($rawVehiculeId, 'L’identifiant du véhicule');
+    }
+
     $pdo = Database::get(Config::all());
     if (UtilisateursRepository::emailExiste($pdo, $email)) {
         Response::error('EMAIL_TAKEN', 'Cette adresse e-mail est déjà utilisée.', 409);
@@ -62,7 +106,7 @@ $router->register('equipe.create', static function (Request $request) use (&$ses
     $passwordHash = password_hash($motDePasseTemporaire, PASSWORD_DEFAULT);
 
     try {
-        $user = Repository::enTransaction($pdo, static function () use (
+        $result = Repository::enTransaction($pdo, static function () use (
             $pdo,
             $entrepriseId,
             $acteurId,
@@ -72,6 +116,7 @@ $router->register('equipe.create', static function (Request $request) use (&$ses
             $email,
             $passwordHash,
             $telephone,
+            $vehiculeId,
             $request
         ): array {
             $repo = new UtilisateursRepository($pdo, $entrepriseId);
@@ -80,7 +125,43 @@ $router->register('equipe.create', static function (Request $request) use (&$ses
             $audit = new JournalAuditRepository($pdo, $entrepriseId);
             $audit->enregistrer($acteurId, 'compte_creation', 'utilisateur', (string) $created['id'], $request->ip());
 
-            return $created;
+            $vehiculeActuel = null;
+            if ($vehiculeId !== null) {
+                $vehiculesRepo = new VehiculesRepository($pdo, $entrepriseId);
+                $vehicule = $vehiculesRepo->findByIdForUpdate($vehiculeId);
+                if ($vehicule === null || $vehicule['archive_le'] !== null) {
+                    throw new \DomainException('Véhicule introuvable ou archivé.');
+                }
+
+                $affectationsRepo = new AffectationsRepository($pdo, $entrepriseId);
+                if ($affectationsRepo->findOpenForVehicule($vehiculeId) !== null) {
+                    throw new \DomainException('Ce véhicule est déjà affecté à un autre conducteur.');
+                }
+
+                $debut = date('Y-m-d');
+                $assign = $affectationsRepo->assign($vehiculeId, (string) $created['id'], $debut, $acteurId);
+                $audit->enregistrer(
+                    $acteurId,
+                    'affectation_creation',
+                    'affectation',
+                    (string) $assign['affectation']['id'],
+                    $request->ip()
+                );
+
+                $vehiculeActuel = [
+                    'id' => (string) $vehicule['id'],
+                    'affectationId' => (string) $assign['affectation']['id'],
+                    'marque' => (string) $vehicule['marque'],
+                    'modele' => (string) $vehicule['modele'],
+                    'version' => $vehicule['version'] !== null ? (string) $vehicule['version'] : null,
+                    'plaque' => (string) $vehicule['plaque'],
+                    'paysPlaque' => (string) $vehicule['pays_plaque'],
+                    'statut' => (string) $vehicule['statut'],
+                    'depuis' => $debut,
+                ];
+            }
+
+            return ['user' => $created, 'vehiculeActuel' => $vehiculeActuel];
         });
     } catch (\PDOException $error) {
         if ($error->getCode() === '23000') {
@@ -88,6 +169,8 @@ $router->register('equipe.create', static function (Request $request) use (&$ses
         }
         throw $error;
     }
+
+    $user = $result['user'];
 
     Response::success([
         'utilisateur' => [
@@ -99,11 +182,76 @@ $router->register('equipe.create', static function (Request $request) use (&$ses
             'telephone' => $user['telephone'] ?? null,
             'doitChangerMdp' => true,
             'actif' => true,
+            'disponibilite' => 'active',
+            'vehiculeActuel' => $result['vehiculeActuel'],
+            'qualifications' => [],
             'derniereConnexion' => null,
         ],
         // Affiché une seule fois au gestionnaire tant que les e-mails ne sont pas en place (phase 3).
         'mot_de_passe_temporaire' => $motDePasseTemporaire,
     ], 201);
+});
+
+$router->register('equipe.update', static function (Request $request) use (&$sessionCourante): void {
+    $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $acteurId = (string) $sessionCourante['utilisateur']['id'];
+    $payload = $request->json();
+    $targetId = Validator::uuid($payload['id'] ?? null, 'L’identifiant du compte');
+
+    $pdo = Database::get(Config::all());
+    $users = new UtilisateursRepository($pdo, $entrepriseId);
+    $existing = $users->findById($targetId);
+    if ($existing === null) {
+        Response::error('NOT_FOUND', 'Compte introuvable.', 404);
+    }
+
+    $prenom = array_key_exists('prenom', $payload)
+        ? Validator::text($payload['prenom'], 'Le prénom', 80, 1)
+        : (string) $existing['prenom'];
+    $nom = array_key_exists('nom', $payload)
+        ? Validator::text($payload['nom'], 'Le nom', 80, 1)
+        : (string) $existing['nom'];
+    $telephone = array_key_exists('telephone', $payload)
+        ? Validator::optionalText($payload['telephone'], 'Le téléphone', 30)
+        : ($existing['telephone'] !== null ? (string) $existing['telephone'] : null);
+    $disponibilite = array_key_exists('disponibilite', $payload)
+        ? Validator::enum($payload['disponibilite'], ['active', 'conge'], 'La disponibilité')
+        : (string) ($existing['disponibilite'] ?? 'active');
+
+    $updated = Repository::enTransaction($pdo, static function () use (
+        $pdo,
+        $entrepriseId,
+        $acteurId,
+        $targetId,
+        $prenom,
+        $nom,
+        $telephone,
+        $disponibilite,
+        $request
+    ): array {
+        $repo = new UtilisateursRepository($pdo, $entrepriseId);
+        $repo->updateProfile($targetId, $prenom, $nom, $telephone, $disponibilite);
+
+        $audit = new JournalAuditRepository($pdo, $entrepriseId);
+        $audit->enregistrer($acteurId, 'compte_modification', 'utilisateur', $targetId, $request->ip());
+
+        return $repo->findById($targetId) ?? [];
+    });
+
+    Response::success([
+        'utilisateur' => [
+            'id' => (string) $updated['id'],
+            'role' => (string) $updated['role'],
+            'prenom' => (string) $updated['prenom'],
+            'nom' => (string) $updated['nom'],
+            'email' => (string) $updated['email'],
+            'telephone' => $updated['telephone'] ?? null,
+            'doitChangerMdp' => (int) $updated['doit_changer_mdp'] === 1,
+            'actif' => (int) $updated['actif'] === 1,
+            'disponibilite' => (string) ($updated['disponibilite'] ?? 'active'),
+            'derniereConnexion' => $updated['derniere_connexion'] ?? null,
+        ],
+    ]);
 });
 
 $router->register('equipe.disable', static function (Request $request) use (&$sessionCourante): void {
@@ -138,7 +286,13 @@ $router->register('equipe.disable', static function (Request $request) use (&$se
         $sessions = new SessionsRepository($pdo, $entrepriseId);
         $sessions->deleteAllForUser($targetId);
 
+        $affectations = new AffectationsRepository($pdo, $entrepriseId);
+        $closed = $affectations->closeOpenForConducteur($targetId, date('Y-m-d'));
+
         $audit = new JournalAuditRepository($pdo, $entrepriseId);
+        if ($closed !== null) {
+            $audit->enregistrer($acteurId, 'affectation_cloture', 'affectation', (string) $closed['id'], $request->ip());
+        }
         $audit->enregistrer($acteurId, 'compte_desactivation', 'utilisateur', $targetId, $request->ip());
 
         return 'ok';
