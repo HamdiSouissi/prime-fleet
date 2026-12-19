@@ -23,19 +23,33 @@ spl_autoload_register(static function (string $class) use ($projectRoot): void {
     }
 });
 
+$logger = new Logger($projectRoot . '/storage/logs');
+
 $configFile = $projectRoot . '/config/config.php';
 // Configuration dédiée injectable par variable d'environnement sans écraser config/config.php.
 $configOverride = getenv('PRIME_FLEET_CONFIG');
 if (is_string($configOverride) && $configOverride !== '' && is_file($configOverride)) {
     $configFile = $configOverride;
 } elseif (!is_file($configFile)) {
-    $configFile = $projectRoot . '/config/config.example.php';
+    if (PHP_SAPI === 'cli') {
+        $configFile = $projectRoot . '/config/config.example.php';
+    } else {
+        $logger->log('error', 'Configuration locale absente (config/config.php).', [
+            'uri' => (string) ($_SERVER['REQUEST_URI'] ?? ''),
+        ]);
+        $isApi = str_contains((string) ($_SERVER['SCRIPT_NAME'] ?? ''), '/api/');
+        if ($isApi) {
+            \PrimeFleet\Http\Response::error('SERVICE_UNAVAILABLE', 'Service temporairement indisponible.', 503);
+        }
+        http_response_code(503);
+        header('Content-Type: text/plain; charset=utf-8');
+        exit('Service temporairement indisponible.');
+    }
 }
 Config::load($configFile);
 
 date_default_timezone_set((string) Config::get('app.timezone', 'Europe/Paris'));
 
-$logger = new Logger($projectRoot . '/storage/logs');
 (new ErrorHandler($logger))->register();
 
 return Config::all();
