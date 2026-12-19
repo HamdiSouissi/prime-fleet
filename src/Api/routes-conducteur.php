@@ -1,0 +1,911 @@
+<?php
+declare(strict_types=1);
+
+use PrimeFleet\Config;
+use PrimeFleet\Http\Request;
+use PrimeFleet\Http\Response;
+use PrimeFleet\Repositories\AnomaliesRepository;
+use PrimeFleet\Repositories\ApplicationConducteurRepository;
+use PrimeFleet\Repositories\DepensesRepository;
+use PrimeFleet\Repositories\FacturesRepository;
+use PrimeFleet\Repositories\JournalAuditRepository;
+use PrimeFleet\Repositories\PleinsRepository;
+use PrimeFleet\Repositories\RelevesKmRepository;
+use PrimeFleet\Repositories\Repository;
+use PrimeFleet\Repositories\VehiculesRepository;
+use PrimeFleet\Security\Roles;
+use PrimeFleet\Security\Validator;
+use PrimeFleet\Services\DocumentStorageService;
+use PrimeFleet\Support\Database;
+
+/**
+ * Routes API : espace conducteur (relevés km, pleins, anomalies, historique, factures, réglages).
+ * Inclus par public/api/index.php.
+ */
+
+$buildStorageConducteur = static function (): DocumentStorageService {
+    $configured = Config::get('uploads.dir');
+    $dir = is_string($configured) && $configured !== ''
+        ? $configured
+        : dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'uploads';
+    $maxBytes = (int) Config::get('uploads.max_bytes', 10485760);
+
+    return new DocumentStorageService($dir, $maxBytes > 0 ? $maxBytes : 10485760);
+};
+
+$validerDateHeure = static function (mixed $raw, string $champ): string {
+    if ($raw === null || $raw === '') {
+        return date('Y-m-d H:i:s');
+    }
+    if (!is_string($raw)) {
+        throw new InvalidArgumentException($champ . ' est invalide.');
+    }
+    $s = trim($raw);
+    $formats = ['Y-m-d H:i:s', 'Y-m-d H:i', 'Y-m-d\TH:i:s', 'Y-m-d\TH:i', 'Y-m-d'];
+    $dt = null;
+    foreach ($formats as $fmt) {
+        $parsed = DateTimeImmutable::createFromFormat('!' . $fmt, $s);
+        if ($parsed !== false && $parsed->format($fmt) === $s) {
+            $dt = $fmt === 'Y-m-d' ? $parsed->setTime((int) date('H'), (int) date('i'), 0) : $parsed;
+            break;
+        }
+    }
+    if ($dt === null) {
+        throw new InvalidArgumentException($champ . ' est invalide.');
+    }
+    if ($dt->getTimestamp() > time() + 900) {
+        throw new InvalidArgumentException($champ . ' ne peut pas être dans le futur.');
+    }
+
+    return $dt->format('Y-m-d H:i:s');
+};
+
+$vehiculeActuelConducteur = static function (\PDO $pdo, string $entrepriseId, string $conducteurId): array {
+    $v = (new VehiculesRepository($pdo, $entrepriseId))->findActiveForConducteur($conducteurId);
+    if ($v === null) {
+        Response::error('NO_ASSIGNED_VEHICLE', 'Aucun véhicule ne vous est affecté aujourd’hui.', 409);
+    }
+
+    return $v;
+};
+
+$gestionnairePrincipal = static function (\PDO $pdo, string $entrepriseId): ?array {
+    $st = $pdo->prepare(
+        "SELECT u.id, u.prenom, u.nom, u.email, u.telephone, e.nom AS entreprise_nom
+         FROM utilisateurs u
+         INNER JOIN entreprises e ON e.id = u.entreprise_id
+         WHERE u.entreprise_id = ? AND u.role = 'gestionnaire' AND u.actif = 1
+         ORDER BY u.cree_le ASC
+         LIMIT 1"
+    );
+    $st->execute([$entrepriseId]);
+    $row = $st->fetch(\PDO::FETCH_ASSOC);
+    if (!is_array($row)) {
+        return null;
+    }
+
+    return [
+        'id' => (string) $row['id'],
+        'prenom' => (string) $row['prenom'],
+        'nom' => (string) $row['nom'],
+        'email' => (string) $row['email'],
+        'telephone' => $row['telephone'] !== null ? (string) $row['telephone'] : null,
+        'entrepriseNom' => (string) $row['entreprise_nom'],
+    ];
+};
+
+$formatReleve = static function (array $r): array {
+    $valeurEffective = $r['valeur_corrigee'] !== null ? (int) $r['valeur_corrigee'] : (int) $r['valeur'];
+    $prec = $r['valeur_precedente'] !== null ? (int) $r['valeur_precedente'] : null;
+
+    return [
+        'id' => (string) $r['id'],
+        'vehiculeId' => (string) $r['vehicule_id'],
+        'vehicule' => isset($r['v_marque']) ? [
+            'marque' => (string) $r['v_marque'],
+            'modele' => (string) $r['v_modele'],
+            'plaque' => (string) $r['v_plaque'],
+        ] : null,
+        'conducteurId' => $r['conducteur_id'] !== null ? (string) $r['conducteur_id'] : null,
+        'conducteur' => isset($r['c_prenom']) && $r['c_prenom'] !== null ? [
+            'prenom' => (string) $r['c_prenom'],
+            'nom' => (string) ($r['c_nom'] ?? ''),
+        ] : null,
+        'valeur' => (int) $r['valeur'],
+        'valeurCorrigee' => $r['valeur_corrigee'] !== null ? (int) $r['valeur_corrigee'] : null,
+        'valeurEffective' => $valeurEffective,
+        'valeurPrecedente' => $prec,
+        'ecart' => $prec !== null ? $valeurEffective - $prec : null,
+        'releveLe' => (string) $r['releve_le'],
+        'source' => (string) $r['source'],
+        'statut' => (string) $r['statut'],
+        'aPhoto' => $r['photo_chemin'] !== null,
+        'creeLe' => (string) $r['cree_le'],
+    ];
+};
+
+$formatPlein = static function (array $p): array {
+    return [
+        'id' => (string) $p['id'],
+        'vehiculeId' => (string) $p['vehicule_id'],
+        'vehicule' => isset($p['v_marque']) ? [
+            'marque' => (string) $p['v_marque'],
+            'modele' => (string) $p['v_modele'],
+            'plaque' => (string) $p['v_plaque'],
+        ] : null,
+        'conducteurId' => $p['conducteur_id'] !== null ? (string) $p['conducteur_id'] : null,
+        'conducteur' => isset($p['c_prenom']) && $p['c_prenom'] !== null ? [
+            'prenom' => (string) $p['c_prenom'],
+            'nom' => (string) ($p['c_nom'] ?? ''),
+        ] : null,
+        'carburant' => (string) $p['carburant'],
+        'litres' => (float) $p['litres'],
+        'montantCentimes' => (int) $p['montant_centimes'],
+        'compteur' => $p['compteur'] !== null ? (int) $p['compteur'] : null,
+        'consoL100' => $p['conso_l_100'] !== null ? (float) $p['conso_l_100'] : null,
+        'station' => $p['station'] !== null ? (string) $p['station'] : null,
+        'pleinLe' => (string) $p['plein_le'],
+        'factureId' => $p['facture_id'] !== null ? (string) $p['facture_id'] : null,
+        'factureStatut' => isset($p['facture_statut']) && $p['facture_statut'] !== null ? (string) $p['facture_statut'] : null,
+        'depenseId' => $p['depense_id'] !== null ? (string) $p['depense_id'] : null,
+        'creeLe' => (string) $p['cree_le'],
+    ];
+};
+
+$formatAnomalie = static function (array $a, ?array $photos = null, ?array $messages = null): array {
+    $res = [
+        'id' => (string) $a['id'],
+        'vehiculeId' => (string) $a['vehicule_id'],
+        'vehicule' => isset($a['v_marque']) ? [
+            'marque' => (string) $a['v_marque'],
+            'modele' => (string) $a['v_modele'],
+            'plaque' => (string) $a['v_plaque'],
+        ] : null,
+        'conducteurId' => (string) $a['conducteur_id'],
+        'conducteur' => isset($a['c_prenom']) ? [
+            'prenom' => (string) $a['c_prenom'],
+            'nom' => (string) ($a['c_nom'] ?? ''),
+        ] : null,
+        'categorie' => (string) $a['categorie'],
+        'description' => (string) $a['description'],
+        'gravite' => (string) $a['gravite'],
+        'compteur' => $a['compteur'] !== null ? (int) $a['compteur'] : null,
+        'statut' => (string) $a['statut'],
+        'nbPhotos' => isset($a['nb_photos']) ? (int) $a['nb_photos'] : ($photos !== null ? count($photos) : 0),
+        'prisEnChargePar' => isset($a['pec_prenom']) && $a['pec_prenom'] !== null ? (string) $a['pec_prenom'] : null,
+        'prisEnChargeLe' => $a['pris_en_charge_le'] !== null ? (string) $a['pris_en_charge_le'] : null,
+        'regleePar' => isset($a['reglee_prenom']) && $a['reglee_prenom'] !== null ? (string) $a['reglee_prenom'] : null,
+        'regleeLe' => $a['reglee_le'] !== null ? (string) $a['reglee_le'] : null,
+        'dateReglement' => $a['date_reglement'] !== null ? (string) $a['date_reglement'] : null,
+        'kmReglement' => $a['km_reglement'] !== null ? (int) $a['km_reglement'] : null,
+        'noteReglement' => $a['note_reglement'] !== null ? (string) $a['note_reglement'] : null,
+        'depenseId' => $a['depense_id'] !== null ? (string) $a['depense_id'] : null,
+        'creeLe' => (string) $a['cree_le'],
+    ];
+
+    if ($photos !== null) {
+        $res['photos'] = array_map(
+            static fn (array $ph): array => [
+                'id' => (string) $ph['id'],
+                'nomAffiche' => (string) $ph['nom_affiche'],
+                'mime' => (string) $ph['mime'],
+                'aMiniature' => $ph['chemin_miniature'] !== null,
+                'ordre' => (int) $ph['ordre'],
+            ],
+            $photos
+        );
+    }
+
+    if ($messages !== null) {
+        $res['messages'] = array_map(
+            static fn (array $m): array => [
+                'id' => (string) $m['id'],
+                'auteurPrenom' => isset($m['auteur_prenom']) && $m['auteur_prenom'] !== null ? (string) $m['auteur_prenom'] : null,
+                'message' => (string) $m['message'],
+                'creeLe' => (string) $m['cree_le'],
+            ],
+            $messages
+        );
+    }
+
+    return $res;
+};
+
+/** Normalise $_FILES pour 0 à 5 photos d'anomalie (photos[], photos ou photo_1..photo_5). */
+$extraireFichiersPhotos = static function (): array {
+    $fichiers = [];
+    if (isset($_FILES['photos']) && is_array($_FILES['photos'])) {
+        $p = $_FILES['photos'];
+        if (is_array($p['name'] ?? null)) {
+            $n = count($p['name']);
+            for ($i = 0; $i < $n; $i++) {
+                if ((int) ($p['error'][$i] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+                    continue;
+                }
+                $fichiers[] = [
+                    'name' => $p['name'][$i] ?? 'photo.jpg',
+                    'type' => $p['type'][$i] ?? '',
+                    'tmp_name' => $p['tmp_name'][$i] ?? '',
+                    'error' => $p['error'][$i] ?? UPLOAD_ERR_NO_FILE,
+                    'size' => $p['size'][$i] ?? 0,
+                ];
+            }
+        } elseif ((int) ($p['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+            $fichiers[] = $p;
+        }
+    }
+    for ($i = 1; $i <= 5; $i++) {
+        $k = 'photo_' . $i;
+        if (isset($_FILES[$k]) && is_array($_FILES[$k]) && (int) ($_FILES[$k]['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+            $fichiers[] = $_FILES[$k];
+        }
+    }
+    if (count($fichiers) > 5) {
+        throw new InvalidArgumentException('Vous pouvez joindre jusqu’à 5 photos maximum.');
+    }
+
+    return $fichiers;
+};
+
+// ------------------------------------------------------ releves.create
+
+$router->register('releves.create', static function (Request $request) use (
+    &$sessionCourante,
+    $buildStorageConducteur,
+    $validerDateHeure,
+    $vehiculeActuelConducteur,
+    $formatReleve
+): void {
+    $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $conducteurId = (string) $sessionCourante['utilisateur']['id'];
+    $pdo = Database::get(Config::all());
+
+    $reglages = (new ApplicationConducteurRepository($pdo, $entrepriseId))->getReglages();
+    if (!$reglages['autoriserKm']) {
+        Response::error('FEATURE_DISABLED', 'La saisie du kilométrage n’est pas activée pour les conducteurs.', 403);
+    }
+
+    $contentType = strtolower((string) $request->header('Content-Type'));
+    $estMultipart = str_starts_with($contentType, 'multipart/form-data');
+    $p = $estMultipart ? $_POST : $request->json();
+
+    $clientId = isset($p['client_id']) && is_string($p['client_id']) && $p['client_id'] !== ''
+        ? Validator::uuid($p['client_id'], 'L’identifiant client')
+        : null;
+
+    $repo = new RelevesKmRepository($pdo, $entrepriseId);
+    if ($clientId !== null) {
+        $existant = $repo->findByClientId($clientId);
+        if ($existant !== null && (string) ($existant['conducteur_id'] ?? '') === $conducteurId) {
+            $complet = $repo->findById((string) $existant['id']) ?? $existant;
+            Response::success(['releve' => $formatReleve($complet), 'dejaEnregistre' => true], 200);
+        }
+    }
+
+    $vehicule = $vehiculeActuelConducteur($pdo, $entrepriseId, $conducteurId);
+    $vehiculeId = (string) $vehicule['id'];
+    $dernierKm = (int) $vehicule['kilometrage'];
+
+    $valeur = Validator::nonNegativeInt($p['valeur'] ?? null, 'Le kilométrage', 5000000);
+    $releveLe = $validerDateHeure($p['releve_le'] ?? null, 'La date du relevé');
+    $forcer = !empty($p['forcer']) || !empty($p['envoyer_quand_meme'])
+        || ($p['forcer'] ?? '') === '1' || ($p['envoyer_quand_meme'] ?? '') === '1';
+
+    $ecart = $valeur - $dernierKm;
+    $aVerifier = $valeur < $dernierKm || $ecart > $reglages['seuilEcartKm'];
+
+    if ($aVerifier && !$forcer) {
+        Response::error(
+            'KM_A_VERIFIER',
+            $valeur < $dernierKm
+                ? 'Ce kilométrage est inférieur à la dernière saisie.'
+                : 'L’écart avec la dernière saisie dépasse le seuil habituel.',
+            409,
+            [
+                'valeur' => $valeur,
+                'dernierKm' => $dernierKm,
+                'ecart' => $ecart,
+                'seuilEcartKm' => $reglages['seuilEcartKm'],
+            ]
+        );
+    }
+
+    $storage = $buildStorageConducteur();
+    $photo = null;
+    if ($estMultipart && isset($_FILES['photo']) && is_array($_FILES['photo']) && (int) ($_FILES['photo']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+        $photo = $storage->storeUploadedFile($entrepriseId, $_FILES['photo']);
+        if (!str_starts_with($photo['mime'], 'image/')) {
+            $storage->deleteStoredFiles($entrepriseId, $photo['chemin_stockage'], $photo['chemin_miniature']);
+            throw new InvalidArgumentException('La photo du compteur doit être une image (JPEG, PNG ou HEIC).');
+        }
+    }
+
+    try {
+        $releve = Repository::enTransaction($pdo, static function () use (
+            $pdo,
+            $entrepriseId,
+            $vehiculeId,
+            $conducteurId,
+            $valeur,
+            $dernierKm,
+            $releveLe,
+            $aVerifier,
+            $photo,
+            $clientId,
+            $request
+        ): array {
+            $repo = new RelevesKmRepository($pdo, $entrepriseId);
+            $statut = $aVerifier ? 'a_verifier' : 'ok';
+            $cree = $repo->create([
+                'vehicule_id' => $vehiculeId,
+                'conducteur_id' => $conducteurId,
+                'valeur' => $valeur,
+                'valeur_precedente' => $dernierKm,
+                'releve_le' => $releveLe,
+                'source' => 'conducteur',
+                'statut' => $statut,
+                'photo_chemin' => $photo['chemin_stockage'] ?? null,
+                'photo_miniature' => $photo['chemin_miniature'] ?? null,
+                'photo_mime' => $photo['mime'] ?? null,
+                'photo_taille' => $photo['taille'] ?? null,
+                'photo_sha256' => $photo['sha256'] ?? null,
+                'client_id' => $clientId,
+                'cree_par' => $conducteurId,
+            ]);
+
+            // Le kilométrage du véhicule n'avance qu'avec un relevé valide.
+            if (!$aVerifier && $valeur >= $dernierKm) {
+                $st = $pdo->prepare(
+                    'UPDATE vehicules SET kilometrage = ?, date_releve_km = ? WHERE entreprise_id = ? AND id = ?'
+                );
+                $st->execute([$valeur, substr($releveLe, 0, 10), $entrepriseId, $vehiculeId]);
+            }
+
+            (new JournalAuditRepository($pdo, $entrepriseId))
+                ->enregistrer($conducteurId, 'releve_km_creation', 'releve_km', (string) $cree['id'], $request->ip());
+
+            return $cree;
+        });
+    } catch (\Throwable $e) {
+        if ($photo !== null) {
+            $storage->deleteStoredFiles($entrepriseId, $photo['chemin_stockage'], $photo['chemin_miniature']);
+        }
+        throw $e;
+    }
+
+    Response::success(['releve' => $formatReleve($releve)], 201);
+});
+
+// ------------------------------------------------------- pleins.create
+
+$router->register('pleins.create', static function (Request $request) use (
+    &$sessionCourante,
+    $validerDateHeure,
+    $vehiculeActuelConducteur,
+    $formatPlein
+): void {
+    $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $conducteurId = (string) $sessionCourante['utilisateur']['id'];
+    $pdo = Database::get(Config::all());
+
+    $reglages = (new ApplicationConducteurRepository($pdo, $entrepriseId))->getReglages();
+    if (!$reglages['autoriserPlein']) {
+        Response::error('FEATURE_DISABLED', 'La saisie des pleins n’est pas activée pour les conducteurs.', 403);
+    }
+
+    $p = $request->json();
+    $clientId = isset($p['client_id']) && is_string($p['client_id']) && $p['client_id'] !== ''
+        ? Validator::uuid($p['client_id'], 'L’identifiant client')
+        : null;
+
+    $pleinsRepo = new PleinsRepository($pdo, $entrepriseId);
+    if ($clientId !== null) {
+        $existant = $pleinsRepo->findByClientId($clientId);
+        if ($existant !== null && (string) ($existant['conducteur_id'] ?? '') === $conducteurId) {
+            $complet = $pleinsRepo->findById((string) $existant['id']) ?? $existant;
+            Response::success(['plein' => $formatPlein($complet), 'dejaEnregistre' => true], 200);
+        }
+    }
+
+    $vehicule = $vehiculeActuelConducteur($pdo, $entrepriseId, $conducteurId);
+    $vehiculeId = (string) $vehicule['id'];
+    $dernierKm = (int) $vehicule['kilometrage'];
+
+    $carburant = Validator::enum($p['carburant'] ?? 'gazole', PleinsRepository::CARBURANTS, 'Le carburant');
+    $litresRaw = $p['litres'] ?? null;
+    if (is_string($litresRaw)) {
+        $litresRaw = str_replace(',', '.', trim($litresRaw));
+    }
+    if (!is_numeric($litresRaw) || (float) $litresRaw <= 0 || (float) $litresRaw > 2000) {
+        throw new InvalidArgumentException('La quantité (litres ou kWh) doit être comprise entre 0,01 et 2 000.');
+    }
+    $litres = number_format((float) $litresRaw, 2, '.', '');
+
+    $montantCentimes = Validator::nonNegativeInt($p['montant_centimes'] ?? null, 'Le montant TTC', 50000000);
+    if ($montantCentimes <= 0) {
+        throw new InvalidArgumentException('Le montant TTC doit être supérieur à 0 €.');
+    }
+
+    $compteur = isset($p['compteur']) && $p['compteur'] !== '' && $p['compteur'] !== null
+        ? Validator::nonNegativeInt($p['compteur'], 'Le compteur', 5000000)
+        : null;
+    $station = Validator::optionalText($p['station'] ?? null, 'La station', 120);
+    $pleinLe = $validerDateHeure($p['plein_le'] ?? null, 'La date du plein');
+
+    $factureId = null;
+    if (isset($p['facture_id']) && is_string($p['facture_id']) && $p['facture_id'] !== '') {
+        $factureId = Validator::uuid($p['facture_id'], 'La facture');
+        $facture = (new FacturesRepository($pdo, $entrepriseId))->find($factureId);
+        if ($facture === null || (string) ($facture['cree_par'] ?? '') !== $conducteurId) {
+            Response::error('NOT_FOUND', 'Facture introuvable.', 404);
+        }
+    }
+
+    // Consommation calculée (L/100 km) d'après le dernier plein avec compteur (ou le dernier compteur véhicule).
+    $conso = null;
+    if ($compteur !== null) {
+        $precPlein = $pleinsRepo->dernierAvecCompteur($vehiculeId, $pleinLe);
+        $baseKm = $precPlein !== null ? (int) $precPlein['compteur'] : ($dernierKm > 0 ? $dernierKm : null);
+        if ($baseKm !== null && $compteur > $baseKm) {
+            $delta = $compteur - $baseKm;
+            $calc = ((float) $litres / $delta) * 100.0;
+            if ($calc > 0 && $calc < 100) {
+                $conso = number_format($calc, 2, '.', '');
+            }
+        }
+    }
+
+    $plein = Repository::enTransaction($pdo, static function () use (
+        $pdo,
+        $entrepriseId,
+        $vehiculeId,
+        $conducteurId,
+        $dernierKm,
+        $reglages,
+        $carburant,
+        $litres,
+        $montantCentimes,
+        $compteur,
+        $conso,
+        $station,
+        $pleinLe,
+        $factureId,
+        $clientId,
+        $request
+    ): array {
+        $depensesRepo = new DepensesRepository($pdo, $entrepriseId);
+        $depenseId = $depensesRepo->creer([
+            'vehicule_id' => $vehiculeId,
+            'conducteur_id' => $conducteurId,
+            'categorie' => 'carburant',
+            'categorie_perso_id' => null,
+            'libelle' => null,
+            'date_depense' => substr($pleinLe, 0, 10),
+            'montant_centimes' => $montantCentimes,
+            'tva_centimes' => null,
+            'fournisseur' => $station,
+            'note' => null,
+            'km' => $compteur,
+            'litres' => $litres,
+            'facture_id' => $factureId,
+            'cree_par' => $conducteurId,
+        ]);
+
+        $releveKmId = null;
+        if ($compteur !== null) {
+            $ecart = $compteur - $dernierKm;
+            $aVerifier = $compteur < $dernierKm || $ecart > $reglages['seuilEcartKm'];
+            $relevesRepo = new RelevesKmRepository($pdo, $entrepriseId);
+            $rel = $relevesRepo->create([
+                'vehicule_id' => $vehiculeId,
+                'conducteur_id' => $conducteurId,
+                'valeur' => $compteur,
+                'valeur_precedente' => $dernierKm,
+                'releve_le' => $pleinLe,
+                'source' => 'plein',
+                'statut' => $aVerifier ? 'a_verifier' : 'ok',
+                'cree_par' => $conducteurId,
+            ]);
+            $releveKmId = (string) $rel['id'];
+
+            if (!$aVerifier && $compteur >= $dernierKm) {
+                $st = $pdo->prepare(
+                    'UPDATE vehicules SET kilometrage = ?, date_releve_km = ? WHERE entreprise_id = ? AND id = ?'
+                );
+                $st->execute([$compteur, substr($pleinLe, 0, 10), $entrepriseId, $vehiculeId]);
+            }
+        }
+
+        $cree = (new PleinsRepository($pdo, $entrepriseId))->create([
+            'vehicule_id' => $vehiculeId,
+            'conducteur_id' => $conducteurId,
+            'carburant' => $carburant,
+            'litres' => $litres,
+            'montant_centimes' => $montantCentimes,
+            'compteur' => $compteur,
+            'conso_l_100' => $conso,
+            'station' => $station,
+            'plein_le' => $pleinLe,
+            'facture_id' => $factureId,
+            'depense_id' => $depenseId,
+            'releve_km_id' => $releveKmId,
+            'client_id' => $clientId,
+            'cree_par' => $conducteurId,
+        ]);
+
+        (new JournalAuditRepository($pdo, $entrepriseId))
+            ->enregistrer($conducteurId, 'plein_creation', 'plein', (string) $cree['id'], $request->ip());
+
+        return $cree;
+    });
+
+    Response::success(['plein' => $formatPlein($plein)], 201);
+});
+
+// ---------------------------------------------------- anomalies.create
+
+$router->register('anomalies.create', static function (Request $request) use (
+    &$sessionCourante,
+    $buildStorageConducteur,
+    $vehiculeActuelConducteur,
+    $extraireFichiersPhotos,
+    $formatAnomalie
+): void {
+    $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $conducteurId = (string) $sessionCourante['utilisateur']['id'];
+    $pdo = Database::get(Config::all());
+
+    $reglages = (new ApplicationConducteurRepository($pdo, $entrepriseId))->getReglages();
+    if (!$reglages['autoriserAnomalie']) {
+        Response::error('FEATURE_DISABLED', 'Le signalement d’anomalies n’est pas activé pour les conducteurs.', 403);
+    }
+
+    $p = $_POST;
+    $clientId = isset($p['client_id']) && is_string($p['client_id']) && $p['client_id'] !== ''
+        ? Validator::uuid($p['client_id'], 'L’identifiant client')
+        : null;
+
+    $anomaliesRepo = new AnomaliesRepository($pdo, $entrepriseId);
+    if ($clientId !== null) {
+        $existante = $anomaliesRepo->findByClientId($clientId);
+        if ($existante !== null && (string) $existante['conducteur_id'] === $conducteurId) {
+            $photos = $anomaliesRepo->listPhotos((string) $existante['id']);
+            $messages = $anomaliesRepo->listMessages((string) $existante['id']);
+            Response::success(['anomalie' => $formatAnomalie($existante, $photos, $messages), 'dejaEnregistre' => true], 200);
+        }
+    }
+
+    $vehicule = $vehiculeActuelConducteur($pdo, $entrepriseId, $conducteurId);
+    $vehiculeId = (string) $vehicule['id'];
+
+    $categorie = Validator::enum($p['categorie'] ?? null, AnomaliesRepository::CATEGORIES, 'La catégorie');
+    $description = Validator::text($p['description'] ?? null, 'La description', 500, 3);
+    $gravite = Validator::enum($p['gravite'] ?? 'oui', AnomaliesRepository::GRAVITES, 'La gravité');
+    $compteur = isset($p['compteur']) && $p['compteur'] !== ''
+        ? Validator::nonNegativeInt($p['compteur'], 'Le compteur', 5000000)
+        : (int) $vehicule['kilometrage'];
+
+    $fichiers = $extraireFichiersPhotos();
+    $storage = $buildStorageConducteur();
+    $stockees = [];
+    try {
+        foreach ($fichiers as $idx => $f) {
+            $st = $storage->storeUploadedFile($entrepriseId, $f);
+            if (!str_starts_with($st['mime'], 'image/')) {
+                $storage->deleteStoredFiles($entrepriseId, $st['chemin_stockage'], $st['chemin_miniature']);
+                throw new InvalidArgumentException('Les photos d’anomalie doivent être des images (JPEG, PNG ou HEIC).');
+            }
+            $nom = mb_substr(trim(pathinfo(basename((string) ($f['name'] ?? 'Photo')), PATHINFO_FILENAME)), 0, 120, 'UTF-8');
+            $stockees[] = $st + ['nom_affiche' => $nom !== '' ? $nom : ('Photo ' . ($idx + 1)), 'ordre' => $idx + 1];
+        }
+
+        $resultat = Repository::enTransaction($pdo, static function () use (
+            $pdo,
+            $entrepriseId,
+            $vehiculeId,
+            $conducteurId,
+            $categorie,
+            $description,
+            $gravite,
+            $compteur,
+            $clientId,
+            $stockees,
+            $request
+        ): array {
+            $repo = new AnomaliesRepository($pdo, $entrepriseId);
+            $anomalie = $repo->create([
+                'vehicule_id' => $vehiculeId,
+                'conducteur_id' => $conducteurId,
+                'categorie' => $categorie,
+                'description' => $description,
+                'gravite' => $gravite,
+                'compteur' => $compteur,
+                'client_id' => $clientId,
+            ]);
+            $anomalieId = (string) $anomalie['id'];
+            foreach ($stockees as $ph) {
+                $repo->addPhoto([
+                    'anomalie_id' => $anomalieId,
+                    'nom_affiche' => $ph['nom_affiche'],
+                    'chemin_stockage' => $ph['chemin_stockage'],
+                    'chemin_miniature' => $ph['chemin_miniature'],
+                    'mime' => $ph['mime'],
+                    'taille' => $ph['taille'],
+                    'sha256' => $ph['sha256'],
+                    'ordre' => $ph['ordre'],
+                ]);
+            }
+            (new JournalAuditRepository($pdo, $entrepriseId))
+                ->enregistrer($conducteurId, 'anomalie_creation', 'anomalie', $anomalieId, $request->ip());
+
+            return [
+                'anomalie' => $repo->findById($anomalieId) ?? $anomalie,
+                'photos' => $repo->listPhotos($anomalieId),
+            ];
+        });
+    } catch (\Throwable $e) {
+        foreach ($stockees as $ph) {
+            $storage->deleteStoredFiles($entrepriseId, $ph['chemin_stockage'], $ph['chemin_miniature']);
+        }
+        throw $e;
+    }
+
+    Response::success([
+        'anomalie' => $formatAnomalie($resultat['anomalie'], $resultat['photos'], []),
+    ], 201);
+});
+
+// ----------------------------------------- anomalies.get & photo
+
+$router->register('anomalies.get', static function (Request $request) use (&$sessionCourante, $formatAnomalie): void {
+    $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $acteurId = (string) $sessionCourante['utilisateur']['id'];
+    $role = (string) $sessionCourante['utilisateur']['role'];
+    $id = Validator::uuid($request->query('id'), 'L’identifiant de l’anomalie');
+
+    $pdo = Database::get(Config::all());
+    $repo = new AnomaliesRepository($pdo, $entrepriseId);
+    $a = $repo->findById($id);
+    if ($a === null) {
+        Response::error('NOT_FOUND', 'Anomalie introuvable.', 404);
+    }
+    if ($role === Roles::CONDUCTEUR && (string) $a['conducteur_id'] !== $acteurId) {
+        Response::error('FORBIDDEN', 'Accès refusé à cette anomalie.', 403);
+    }
+
+    Response::success([
+        'anomalie' => $formatAnomalie($a, $repo->listPhotos($id), $repo->listMessages($id)),
+    ]);
+}, ['GET']);
+
+$router->register('anomalies.photo', static function (Request $request) use (&$sessionCourante, $buildStorageConducteur): void {
+    $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $acteurId = (string) $sessionCourante['utilisateur']['id'];
+    $role = (string) $sessionCourante['utilisateur']['role'];
+    $id = Validator::uuid($request->query('id'), 'L’identifiant de la photo');
+    $miniature = $request->query('miniature') === '1';
+    $telecharger = $request->query('telecharger') === '1';
+
+    $pdo = Database::get(Config::all());
+    $photo = (new AnomaliesRepository($pdo, $entrepriseId))->findPhoto($id);
+    if ($photo === null) {
+        Response::error('NOT_FOUND', 'Photo introuvable.', 404);
+    }
+    if ($role === Roles::CONDUCTEUR && (string) $photo['conducteur_id'] !== $acteurId) {
+        Response::error('FORBIDDEN', 'Accès refusé à cette photo.', 403);
+    }
+
+    $relatif = $miniature && $photo['chemin_miniature'] !== null
+        ? (string) $photo['chemin_miniature']
+        : (string) $photo['chemin_stockage'];
+    $chemin = $buildStorageConducteur()->resolvePath($entrepriseId, $relatif);
+    $taille = $chemin !== null ? filesize($chemin) : false;
+    if ($chemin === null || $taille === false) {
+        Response::error('NOT_FOUND', 'Fichier introuvable.', 404);
+    }
+
+    $mime = $miniature && $photo['chemin_miniature'] !== null ? 'image/jpeg' : (string) $photo['mime'];
+    $ext = match ($mime) {
+        'image/jpeg' => 'jpg', 'image/png' => 'png', 'image/heic' => 'heic', 'image/heif' => 'heif', default => 'bin',
+    };
+    $nom = preg_replace('/[^A-Za-z0-9._-]+/', '_', (string) $photo['nom_affiche']) ?: 'photo';
+    if (!str_ends_with(strtolower($nom), '.' . $ext)) {
+        $nom .= '.' . $ext;
+    }
+    $disposition = ($telecharger || $mime === 'image/heic' || $mime === 'image/heif') ? 'attachment' : 'inline';
+
+    http_response_code(200);
+    header('Content-Type: ' . $mime);
+    header('Content-Disposition: ' . $disposition . '; filename="' . $nom . '"');
+    header('X-Content-Type-Options: nosniff');
+    header('Cache-Control: private, no-store');
+    header('Content-Length: ' . (string) $taille);
+    readfile($chemin);
+    exit;
+}, ['GET']);
+
+// ------------------------------------ historique.mine & factures.mine
+
+$router->register('historique.mine', static function (Request $request) use (
+    &$sessionCourante,
+    $formatReleve,
+    $formatPlein,
+    $formatAnomalie,
+    $gestionnairePrincipal
+): void {
+    $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $conducteurId = (string) $sessionCourante['utilisateur']['id'];
+    $rawFiltre = $request->query('filtre');
+    $filtre = is_string($rawFiltre) && $rawFiltre !== ''
+        ? Validator::enum($rawFiltre, ['tout', 'kilometrage', 'pleins', 'factures', 'anomalies'], 'Le filtre')
+        : 'tout';
+
+    $pdo = Database::get(Config::all());
+    $relevesRepo = new RelevesKmRepository($pdo, $entrepriseId);
+    $pleinsRepo = new PleinsRepository($pdo, $entrepriseId);
+    $anomaliesRepo = new AnomaliesRepository($pdo, $entrepriseId);
+    $facturesRepo = new FacturesRepository($pdo, $entrepriseId);
+    $appRepo = new ApplicationConducteurRepository($pdo, $entrepriseId);
+
+    $entrees = [];
+
+    if ($filtre === 'tout' || $filtre === 'kilometrage') {
+        foreach ($relevesRepo->listPourConducteur($conducteurId, 100) as $r) {
+            if ((string) $r['source'] === 'plein' && $filtre === 'tout') {
+                continue;
+            }
+            $entrees[] = [
+                'type' => 'kilometrage',
+                'date' => (string) $r['releve_le'],
+                'donnees' => $formatReleve($r),
+            ];
+        }
+    }
+
+    if ($filtre === 'tout' || $filtre === 'pleins') {
+        foreach ($pleinsRepo->listPourConducteur($conducteurId, 100) as $p) {
+            $entrees[] = [
+                'type' => 'plein',
+                'date' => (string) $p['plein_le'],
+                'donnees' => $formatPlein($p),
+            ];
+        }
+    }
+
+    if ($filtre === 'tout' || $filtre === 'factures') {
+        foreach ($facturesRepo->listPourConducteur($conducteurId, 100) as $f) {
+            $entrees[] = [
+                'type' => 'facture',
+                'date' => (string) $f['cree_le'],
+                'donnees' => [
+                    'id' => (string) $f['id'],
+                    'statut' => (string) $f['statut'],
+                    'fournisseur' => $f['fournisseur'] !== null ? (string) $f['fournisseur'] : null,
+                    'dateFacture' => $f['date_facture'] !== null ? (string) $f['date_facture'] : null,
+                    'categorie' => $f['categorie'] !== null ? (string) $f['categorie'] : null,
+                    'montantCentimes' => $f['montant_centimes'] !== null ? (int) $f['montant_centimes'] : null,
+                    'litres' => $f['litres'] !== null ? (float) $f['litres'] : null,
+                    'motifRefus' => $f['motif_refus'] !== null ? (string) $f['motif_refus'] : null,
+                    'precisionRefus' => $f['precision_refus'] !== null ? (string) $f['precision_refus'] : null,
+                    'validePar' => $f['valide_par_prenom'] !== null ? (string) $f['valide_par_prenom'] : null,
+                    'vehicule' => $f['v_marque'] !== null ? [
+                        'marque' => (string) $f['v_marque'],
+                        'modele' => (string) $f['v_modele'],
+                        'plaque' => (string) $f['v_plaque'],
+                    ] : null,
+                    'aMiniature' => $f['chemin_miniature'] !== null,
+                    'creeLe' => (string) $f['cree_le'],
+                    'misAJourLe' => (string) $f['mis_a_jour_le'],
+                ],
+            ];
+        }
+    }
+
+    if ($filtre === 'tout' || $filtre === 'anomalies') {
+        foreach ($anomaliesRepo->list(null, null, $conducteurId, 100) as $a) {
+            $entrees[] = [
+                'type' => 'anomalie',
+                'date' => (string) $a['cree_le'],
+                'donnees' => $formatAnomalie($a),
+            ];
+        }
+    }
+
+    usort($entrees, static fn (array $a, array $b): int => strcmp($b['date'], $a['date']));
+
+    $mois = date('Y-m');
+    $statsKm = $relevesRepo->statsMoisConducteur($conducteurId, $mois);
+    $dernier = $relevesRepo->dernierPourConducteur($conducteurId);
+
+    Response::success([
+        'entrees' => $entrees,
+        'ceMois' => [
+            'km' => $statsKm['km'],
+            'nbReleves' => $statsKm['nbReleves'],
+            'nbPleins' => $pleinsRepo->countMoisConducteur($conducteurId, $mois),
+            'nbFactures' => $facturesRepo->countMoisConducteur($conducteurId, $mois),
+        ],
+        'dernierReleve' => $dernier !== null ? [
+            'valeur' => (int) ($dernier['valeur_corrigee'] ?? $dernier['valeur']),
+            'releveLe' => (string) $dernier['releve_le'],
+            'statut' => (string) $dernier['statut'],
+        ] : null,
+        'anomaliesOuvertes' => array_map($formatAnomalie, $anomaliesRepo->list('ouvertes', null, $conducteurId, 10)),
+        'gestionnaire' => $gestionnairePrincipal($pdo, $entrepriseId),
+        'reglages' => $appRepo->getReglages(),
+    ]);
+}, ['GET']);
+
+$router->register('factures.mine', static function () use (&$sessionCourante, $gestionnairePrincipal): void {
+    $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $conducteurId = (string) $sessionCourante['utilisateur']['id'];
+    $pdo = Database::get(Config::all());
+
+    $rows = (new FacturesRepository($pdo, $entrepriseId))->listPourConducteur($conducteurId, 100);
+    $factures = array_map(
+        static fn (array $f): array => [
+            'id' => (string) $f['id'],
+            'statut' => (string) $f['statut'],
+            'nomAffiche' => (string) $f['nom_affiche'],
+            'mime' => (string) $f['mime'],
+            'aMiniature' => $f['chemin_miniature'] !== null,
+            'fournisseur' => $f['fournisseur'] !== null ? (string) $f['fournisseur'] : null,
+            'dateFacture' => $f['date_facture'] !== null ? (string) $f['date_facture'] : null,
+            'categorie' => $f['categorie'] !== null ? (string) $f['categorie'] : null,
+            'montantCentimes' => $f['montant_centimes'] !== null ? (int) $f['montant_centimes'] : null,
+            'litres' => $f['litres'] !== null ? (float) $f['litres'] : null,
+            'motifRefus' => $f['motif_refus'] !== null ? (string) $f['motif_refus'] : null,
+            'precisionRefus' => $f['precision_refus'] !== null ? (string) $f['precision_refus'] : null,
+            'validePar' => $f['valide_par_prenom'] !== null ? (string) $f['valide_par_prenom'] : null,
+            'vehicule' => $f['v_marque'] !== null ? [
+                'marque' => (string) $f['v_marque'],
+                'modele' => (string) $f['v_modele'],
+                'plaque' => (string) $f['v_plaque'],
+            ] : null,
+            'creeLe' => (string) $f['cree_le'],
+            'misAJourLe' => (string) $f['mis_a_jour_le'],
+        ],
+        $rows
+    );
+
+    Response::success([
+        'factures' => $factures,
+        'gestionnaire' => $gestionnairePrincipal($pdo, $entrepriseId),
+    ]);
+}, ['GET']);
+
+// ------------------------------ conducteur.reglages.get & save
+
+$router->register('conducteur.reglages.get', static function () use (&$sessionCourante, $gestionnairePrincipal): void {
+    $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $conducteurId = (string) $sessionCourante['utilisateur']['id'];
+    $pdo = Database::get(Config::all());
+    $repo = new ApplicationConducteurRepository($pdo, $entrepriseId);
+
+    Response::success([
+        'preferences' => $repo->getPreferencesConducteur($conducteurId),
+        'reglagesEntreprise' => $repo->getReglages(),
+        'gestionnaire' => $gestionnairePrincipal($pdo, $entrepriseId),
+    ]);
+}, ['GET']);
+
+$router->register('conducteur.reglages.save', static function (Request $request) use (&$sessionCourante): void {
+    $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $conducteurId = (string) $sessionCourante['utilisateur']['id'];
+    $p = $request->json();
+    $pdo = Database::get(Config::all());
+    $repo = new ApplicationConducteurRepository($pdo, $entrepriseId);
+
+    if (!empty($p['pwaInstallee'])) {
+        $repo->marquerPwaInstallee($conducteurId);
+    }
+
+    $actuelles = $repo->getPreferencesConducteur($conducteurId);
+    $prefs = $repo->savePreferencesConducteur($conducteurId, [
+        'emailRappelKm' => array_key_exists('emailRappelKm', $p) ? !empty($p['emailRappelKm']) : $actuelles['emailRappelKm'],
+        'emailReponsesAnomalies' => array_key_exists('emailReponsesAnomalies', $p) ? !empty($p['emailReponsesAnomalies']) : $actuelles['emailReponsesAnomalies'],
+        'emailEcheances' => array_key_exists('emailEcheances', $p) ? !empty($p['emailEcheances']) : $actuelles['emailEcheances'],
+    ]);
+
+    Response::success(['preferences' => $prefs]);
+});

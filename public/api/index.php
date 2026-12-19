@@ -40,6 +40,7 @@ require __DIR__ . '/../../src/Api/routes-affectations.php';
 require __DIR__ . '/../../src/Api/routes-documents.php';
 require __DIR__ . '/../../src/Api/routes-echeances.php';
 require __DIR__ . '/../../src/Api/routes-couts.php';
+require __DIR__ . '/../../src/Api/routes-conducteur.php';
 
 $action = $request->query('action');
 $action = is_string($action) ? $action : '';
@@ -51,7 +52,9 @@ $allowedOrigins = Config::get('app.allowed_origins', []);
 $originGuard = new OriginGuard(is_array($allowedOrigins) ? $allowedOrigins : []);
 $originOk = Roles::estMultipart($action)
     ? $originGuard->passesMultipart($request)
-    : $originGuard->passes($request);
+    : (Roles::estMultipartOptionnel($action)
+        ? $originGuard->passesJsonOrMultipart($request)
+        : $originGuard->passes($request));
 if (!$originOk) {
     Response::error('ORIGIN_REFUSED', 'Requête refusée : origine ou en-têtes non autorisés.', 403);
 }
