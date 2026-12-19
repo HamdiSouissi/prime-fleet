@@ -183,7 +183,11 @@ function mountShell() {
         wm.close(id);
       }
     }
-    wm.open(id);
+    try {
+      wm.open(id);
+    } finally {
+      ctx.openNewDriver = false;
+    }
   }
 
   for (const def of appDefs) {
@@ -332,9 +336,6 @@ function mountShell() {
   }, { once: true });
 
   function navigateMobile(tabId, opts = {}) {
-    if (opts.openNewDriver) {
-      ctx.openNewDriver = true;
-    }
     mobileController?.abort();
     mobileController = new AbortController();
     const def = appDefs.find((d) => d.id === tabId) ?? appDefs[0];
@@ -344,7 +345,11 @@ function mountShell() {
     }
     const screenEl = el('div', { className: 'pf-mobile-screen' });
     mobileContent.replaceChildren(screenEl);
-    def.renderMobile(screenEl, { navigate: navigateMobile, signal: mobileController.signal });
+    def.renderMobile(screenEl, {
+      navigate: navigateMobile,
+      signal: mobileController.signal,
+      openNewDriver: Boolean(opts.openNewDriver),
+    });
   }
 
   for (const def of appDefs) {
