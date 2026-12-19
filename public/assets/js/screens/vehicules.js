@@ -58,6 +58,13 @@ const ENERGIES = [
   { value: 'hybride', label: 'Hybride' },
 ];
 
+const ENERGIES_MOBILE = [
+  { value: 'diesel', label: 'Diesel' },
+  { value: 'essence', label: 'Essence' },
+  { value: 'electrique', label: 'Élec.' },
+  { value: 'hybride', label: 'Hybride' },
+];
+
 const STATUTS = [
   { value: 'en_service', label: 'En service' },
   { value: 'en_atelier', label: 'En atelier' },
@@ -269,6 +276,7 @@ export function renderVehiculesDesktop(container, ctx) {
     const plaqueErrEl = el('div', { className: 'pf-field-err', role: 'alert', hidden: true });
     const marqueInput = el('input', { id: 'pf-nv-marque', type: 'text', className: 'pf-inp is-lg', maxLength: '60', required: true, placeholder: 'Toyota' });
     const modeleInput = el('input', { id: 'pf-nv-modele', type: 'text', className: 'pf-inp is-lg', maxLength: '80', required: true, placeholder: 'Proace' });
+    const versionInput = el('input', { id: 'pf-nv-version', type: 'text', className: 'pf-inp is-lg', maxLength: '80', placeholder: 'Long 2.0 D-4D 120 ch' });
     const anneeInput = el('input', { id: 'pf-nv-annee', type: 'number', className: 'pf-inp is-lg', min: '1950', max: String(new Date().getFullYear() + 1), placeholder: '2022' });
     const kmInput = el('input', { id: 'pf-nv-km', type: 'number', className: 'pf-inp is-lg', min: '0', max: '5000000', value: '0' });
     const vinInput = el('input', { id: 'pf-nv-vin', type: 'text', className: 'pf-inp is-lg', maxLength: '40', placeholder: 'Facultatif' });
@@ -302,6 +310,7 @@ export function renderVehiculesDesktop(container, ctx) {
             plaque: plaqueInput.value.trim(),
             marque: marqueInput.value.trim(),
             modele: modeleInput.value.trim(),
+            version: versionInput.value.trim() || null,
             categorie,
             energie,
             annee: anneeInput.value.trim() === '' ? null : Number(anneeInput.value.trim()),
@@ -336,16 +345,19 @@ export function renderVehiculesDesktop(container, ctx) {
         el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-nv-marque', textContent: 'Marque' }), marqueInput]),
         el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-nv-modele', textContent: 'Modèle' }), modeleInput]),
       ]),
+      el('div', { className: 'pf-f3' }, [
+        el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-nv-version', textContent: 'Version (facultatif)' }), versionInput]),
+        el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-nv-annee', textContent: 'Année' }), anneeInput]),
+        el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-nv-km', textContent: 'Kilométrage actuel' }), kmInput]),
+      ]),
       el('div', { className: 'pf-f2' }, [
         el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Type' }), buildSegmented(CATEGORIES, categorie, (v) => { categorie = v; })]),
         el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Carburant' }), buildSegmented(ENERGIES, energie, (v) => { energie = v; })]),
       ]),
-      el('div', { className: 'pf-f3' }, [
-        el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-nv-annee', textContent: 'Année' }), anneeInput]),
-        el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-nv-km', textContent: 'Kilométrage actuel' }), kmInput]),
+      el('div', { className: 'pf-f2' }, [
         el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-nv-vin', textContent: 'Numéro de série (facultatif)' }), vinInput]),
+        el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-nv-driver', textContent: 'Conducteur (facultatif)' }), driverSelect]),
       ]),
-      el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-nv-driver', textContent: 'Conducteur (facultatif)' }), driverSelect]),
       el('p', { className: 'pf-hlp', textContent: 'Vous pourrez changer le conducteur plus tard : l’historique des affectations est conservé.' }),
       errEl,
       el('div', { className: 'pf-shf' }, [
@@ -379,6 +391,28 @@ export function renderVehiculesDesktop(container, ctx) {
     const anneeInput = el('input', { id: 'pf-ev-annee', type: 'number', className: 'pf-inp is-lg', min: '1950', max: String(new Date().getFullYear() + 1), value: vehicule.annee ?? '' });
     const kmInput = el('input', { id: 'pf-ev-km', type: 'number', className: 'pf-inp is-lg', min: '0', max: '5000000', value: vehicule.kilometrage ?? 0 });
     const vinInput = el('input', { id: 'pf-ev-vin', type: 'text', className: 'pf-inp is-lg', maxLength: '40', value: vehicule.numeroSerie || '' });
+    const currentDriverId = vehicule.conducteur?.id || '';
+    const driverSelect = el('select', { id: 'pf-ev-driver', className: 'pf-inp is-lg' }, [
+      el('option', { value: '', textContent: 'Aucun pour l’instant' }),
+    ]);
+
+    listEquipe().then((data) => {
+      if (signal?.aborted || !driverSelect.isConnected) {
+        return;
+      }
+      const drivers = (Array.isArray(data?.utilisateurs) ? data.utilisateurs : [])
+        .filter((u) => u.actif && u.role === 'conducteur');
+      for (const d of drivers) {
+        const isCurrent = d.id === currentDriverId;
+        const suffix = !isCurrent && d.vehiculeActuel ? ` (actuellement sur ${d.vehiculeActuel.marque} ${d.vehiculeActuel.modele})` : '';
+        driverSelect.appendChild(el('option', {
+          value: d.id,
+          textContent: `${shortDriverName(d.prenom, d.nom)}${suffix}`,
+          selected: isCurrent,
+        }));
+      }
+      driverSelect.value = currentDriverId;
+    }).catch(() => {});
 
     const errEl = el('div', { className: 'pf-auth-error', role: 'alert', hidden: true });
     const submitBtn = el('button', { type: 'submit', className: 'pf-btn', textContent: 'Enregistrer' });
@@ -404,6 +438,14 @@ export function renderVehiculesDesktop(container, ctx) {
             numero_serie: vinInput.value.trim() || null,
             confirmer_baisse_km: confirmKmDecrease,
           });
+          const nextDriverId = driverSelect.value;
+          if (nextDriverId !== currentDriverId) {
+            if (nextDriverId !== '') {
+              await assignAffectation({ vehicule_id: vehicule.id, conducteur_id: nextDriverId, debut: todayIso() });
+            } else if (vehicule.conducteur?.affectationId) {
+              await endAffectation(vehicule.conducteur.affectationId, todayIso());
+            }
+          }
           closeSheet();
           emitVehiculesChanged();
           await load();
@@ -430,18 +472,22 @@ export function renderVehiculesDesktop(container, ctx) {
         el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-ev-marque', textContent: 'Marque' }), marqueInput]),
         el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-ev-modele', textContent: 'Modèle' }), modeleInput]),
       ]),
+      el('div', { className: 'pf-f3' }, [
+        el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-ev-version', textContent: 'Version (facultatif)' }), versionInput]),
+        el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-ev-annee', textContent: 'Année' }), anneeInput]),
+        el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-ev-km', textContent: 'Kilométrage actuel' }), kmInput]),
+      ]),
       el('div', { className: 'pf-f2' }, [
         el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Type' }), buildSegmented(CATEGORIES, categorie, (v) => { categorie = v; })]),
         el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Carburant' }), buildSegmented(ENERGIES, energie, (v) => { energie = v; })]),
       ]),
-      el('div', { className: 'pf-f3' }, [
-        el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-ev-annee', textContent: 'Année' }), anneeInput]),
-        el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-ev-km', textContent: 'Kilométrage actuel' }), kmInput]),
-        el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-ev-vin', textContent: 'Numéro de série (facultatif)' }), vinInput]),
+      el('div', { className: 'pf-f2' }, [
+        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Statut' }), buildSegmented(STATUTS, statut, (v) => { statut = v; })]),
+        el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-ev-driver', textContent: 'Conducteur (facultatif)' }), driverSelect]),
       ]),
       el('div', { className: 'pf-f2' }, [
-        el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-ev-version', textContent: 'Version (facultatif)' }), versionInput]),
-        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Statut' }), buildSegmented(STATUTS, statut, (v) => { statut = v; })]),
+        el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-ev-vin', textContent: 'Numéro de série (facultatif)' }), vinInput]),
+        el('div', { className: 'pf-fld' }),
       ]),
       errEl,
       el('div', { className: 'pf-shf' }, [
@@ -1054,9 +1100,22 @@ export function renderVehiculesMobile(container, ctx) {
     const plaqueErrEl = el('div', { className: 'pf-field-err', role: 'alert', hidden: true });
     const marqueInput = el('input', { id: 'pf-nvm-marque', type: 'text', maxLength: '60', required: true, placeholder: 'Toyota' });
     const modeleInput = el('input', { id: 'pf-nvm-modele', type: 'text', maxLength: '80', required: true, placeholder: 'Proace' });
-    const anneeInput = el('input', { id: 'pf-nvm-annee', type: 'number', min: '1950', max: String(new Date().getFullYear() + 1) });
+    const versionInput = el('input', { id: 'pf-nvm-version', type: 'text', maxLength: '80', placeholder: 'Long 2.0 D-4D 120 ch' });
+    const anneeInput = el('input', { id: 'pf-nvm-annee', type: 'number', min: '1950', max: String(new Date().getFullYear() + 1), placeholder: '2022' });
     const kmInput = el('input', { id: 'pf-nvm-km', type: 'number', min: '0', max: '5000000', value: '0' });
-    const vinInput = el('input', { id: 'pf-nvm-vin', type: 'text', maxLength: '40', placeholder: 'Facultatif' });
+    const driverSelect = el('select', { id: 'pf-nvm-driver' }, [
+      el('option', { value: '', textContent: 'Aucun pour l’instant' }),
+    ]);
+    listEquipe().then((data) => {
+      if (!driverSelect.isConnected) return;
+      const drivers = (Array.isArray(data?.utilisateurs) ? data.utilisateurs : [])
+        .filter((u) => u.actif && u.role === 'conducteur');
+      for (const d of drivers) {
+        const suffix = d.vehiculeActuel ? ` (${d.vehiculeActuel.marque} ${d.vehiculeActuel.modele})` : '';
+        driverSelect.appendChild(el('option', { value: d.id, textContent: `${shortDriverName(d.prenom, d.nom)}${suffix}` }));
+      }
+    }).catch(() => {});
+
     const errEl = el('div', { className: 'pf-auth-error', role: 'alert', hidden: true });
     const submitBtn = el('button', { type: 'submit', className: 'pf-mcta', textContent: 'Ajouter le véhicule' });
     const wrap = (id, label, input, extra = null) => el('div', { className: 'pf-mfi' }, [
@@ -1073,16 +1132,20 @@ export function renderVehiculesMobile(container, ctx) {
           plaqueErrEl.hidden = true;
           submitBtn.disabled = true;
           try {
-            const data = await createVehicule({
+            const payload = {
               plaque: plaqueInput.value.trim(),
               marque: marqueInput.value.trim(),
               modele: modeleInput.value.trim(),
+              version: versionInput.value.trim() || null,
               categorie,
               energie,
               annee: anneeInput.value.trim() === '' ? null : Number(anneeInput.value.trim()),
               kilometrage: kmInput.value.trim() === '' ? 0 : Number(kmInput.value.trim()),
-              numero_serie: vinInput.value.trim() || null,
-            });
+            };
+            if (driverSelect.value !== '') {
+              payload.conducteur_id = driverSelect.value;
+            }
+            const data = await createVehicule(payload);
             closeSheet();
             selectedId = data?.vehicule?.id ?? null;
             emitVehiculesChanged();
@@ -1103,13 +1166,13 @@ export function renderVehiculesMobile(container, ctx) {
           }
         },
       }, [
-        wrap('pf-nvm-plaque', 'Plaque', plaqueInput, plaqueErrEl),
-        wrap('pf-nvm-marque', 'Marque', marqueInput),
-        wrap('pf-nvm-modele', 'Modèle', modeleInput),
-        el('div', { className: 'pf-mfi' }, [el('label', { textContent: 'Type' }), buildSegmented(CATEGORIES, categorie, (v) => { categorie = v; }, 'pf-mseg')]),
-        el('div', { className: 'pf-mfi' }, [el('label', { textContent: 'Carburant' }), buildSegmented(ENERGIES, energie, (v) => { energie = v; }, 'pf-mseg')]),
+        wrap('pf-nvm-plaque', 'Plaque d’immatriculation', plaqueInput, plaqueErrEl),
+        el('div', { className: 'pf-f2' }, [wrap('pf-nvm-marque', 'Marque', marqueInput), wrap('pf-nvm-modele', 'Modèle', modeleInput)]),
+        wrap('pf-nvm-version', 'Version (facultatif)', versionInput),
+        buildSegmented(CATEGORIES, categorie, (v) => { categorie = v; }, 'pf-mseg'),
+        buildSegmented(ENERGIES_MOBILE, energie, (v) => { energie = v; }, 'pf-mseg'),
         el('div', { className: 'pf-f2' }, [wrap('pf-nvm-annee', 'Année', anneeInput), wrap('pf-nvm-km', 'Kilométrage', kmInput)]),
-        wrap('pf-nvm-vin', 'Numéro de série (facultatif)', vinInput),
+        wrap('pf-nvm-driver', 'Conducteur (facultatif)', driverSelect),
         errEl,
         submitBtn,
       ]),
@@ -1121,17 +1184,39 @@ export function renderVehiculesMobile(container, ctx) {
     let energie = vehicule.energie || 'diesel';
     let statut = vehicule.statut || 'en_service';
     let confirmKm = false;
+    const currentDriverId = vehicule.conducteur?.id || '';
     const plaqueInput = el('input', { id: 'pf-evm-plaque', type: 'text', maxLength: '15', required: true, value: vehicule.plaque });
+    const plaqueErrEl = el('div', { className: 'pf-field-err', role: 'alert', hidden: true });
     const marqueInput = el('input', { id: 'pf-evm-marque', type: 'text', maxLength: '60', required: true, value: vehicule.marque });
     const modeleInput = el('input', { id: 'pf-evm-modele', type: 'text', maxLength: '80', required: true, value: vehicule.modele });
+    const versionInput = el('input', { id: 'pf-evm-version', type: 'text', maxLength: '80', value: vehicule.version || '', placeholder: 'L2H2 135 ch' });
     const anneeInput = el('input', { id: 'pf-evm-annee', type: 'number', min: '1950', max: String(new Date().getFullYear() + 1), value: vehicule.annee ?? '' });
     const kmInput = el('input', { id: 'pf-evm-km', type: 'number', min: '0', max: '5000000', value: vehicule.kilometrage ?? 0 });
-    const vinInput = el('input', { id: 'pf-evm-vin', type: 'text', maxLength: '40', value: vehicule.numeroSerie || '' });
+    const driverSelect = el('select', { id: 'pf-evm-driver' }, [
+      el('option', { value: '', textContent: 'Aucun pour l’instant' }),
+    ]);
+    listEquipe().then((data) => {
+      if (!driverSelect.isConnected) return;
+      const drivers = (Array.isArray(data?.utilisateurs) ? data.utilisateurs : [])
+        .filter((u) => u.actif && u.role === 'conducteur');
+      for (const d of drivers) {
+        const isCurrent = d.id === currentDriverId;
+        const suffix = !isCurrent && d.vehiculeActuel ? ` (${d.vehiculeActuel.marque} ${d.vehiculeActuel.modele})` : '';
+        driverSelect.appendChild(el('option', {
+          value: d.id,
+          textContent: `${shortDriverName(d.prenom, d.nom)}${suffix}`,
+          selected: isCurrent,
+        }));
+      }
+      driverSelect.value = currentDriverId;
+    }).catch(() => {});
+
     const errEl = el('div', { className: 'pf-auth-error', role: 'alert', hidden: true });
     const submitBtn = el('button', { type: 'submit', className: 'pf-mcta', textContent: 'Enregistrer' });
-    const wrap = (id, label, input) => el('div', { className: 'pf-mfi' }, [
+    const wrap = (id, label, input, extra = null) => el('div', { className: 'pf-mfi' }, [
       el('label', { for: id, textContent: label }),
       el('div', { className: 'pf-mfr' }, [input]),
+      extra,
     ]);
 
     showSheet('Modifier le véhicule', [
@@ -1139,6 +1224,7 @@ export function renderVehiculesMobile(container, ctx) {
         onSubmit: async (event) => {
           event.preventDefault();
           errEl.hidden = true;
+          plaqueErrEl.hidden = true;
           submitBtn.disabled = true;
           try {
             await updateVehicule({
@@ -1146,38 +1232,51 @@ export function renderVehiculesMobile(container, ctx) {
               plaque: plaqueInput.value.trim(),
               marque: marqueInput.value.trim(),
               modele: modeleInput.value.trim(),
+              version: versionInput.value.trim() || null,
               categorie,
               energie,
               statut,
               annee: anneeInput.value.trim() === '' ? null : Number(anneeInput.value.trim()),
               kilometrage: kmInput.value.trim() === '' ? 0 : Number(kmInput.value.trim()),
-              numero_serie: vinInput.value.trim() || null,
+              numero_serie: vehicule.numeroSerie || null,
               confirmer_baisse_km: confirmKm,
             });
+            const nextDriverId = driverSelect.value;
+            if (nextDriverId !== currentDriverId) {
+              if (nextDriverId !== '') {
+                await assignAffectation({ vehicule_id: vehicule.id, conducteur_id: nextDriverId, debut: todayIso() });
+              } else if (vehicule.conducteur?.affectationId) {
+                await endAffectation(vehicule.conducteur.affectationId, todayIso());
+              }
+            }
             closeSheet();
             emitVehiculesChanged();
             await loadDetail(vehicule.id);
           } catch (err) {
-            if (err.code === 'KM_DECREASE_CONFIRMATION_REQUIRED') {
+            if (err.code === 'PLAQUE_ARCHIVED' || err.code === 'PLAQUE_TAKEN') {
+              plaqueErrEl.textContent = err.message;
+              plaqueErrEl.hidden = false;
+            } else if (err.code === 'KM_DECREASE_CONFIRMATION_REQUIRED') {
               confirmKm = true;
               errEl.textContent = `${err.message} Appuyez à nouveau sur « Enregistrer ».`;
+              errEl.hidden = false;
             } else {
               errEl.textContent = err.message || 'Impossible de modifier ce véhicule.';
+              errEl.hidden = false;
             }
-            errEl.hidden = false;
           } finally {
             submitBtn.disabled = false;
           }
         },
       }, [
-        wrap('pf-evm-plaque', 'Plaque', plaqueInput),
-        wrap('pf-evm-marque', 'Marque', marqueInput),
-        wrap('pf-evm-modele', 'Modèle', modeleInput),
+        wrap('pf-evm-plaque', 'Plaque d’immatriculation', plaqueInput, plaqueErrEl),
+        el('div', { className: 'pf-f2' }, [wrap('pf-evm-marque', 'Marque', marqueInput), wrap('pf-evm-modele', 'Modèle', modeleInput)]),
+        wrap('pf-evm-version', 'Version (facultatif)', versionInput),
+        buildSegmented(CATEGORIES, categorie, (v) => { categorie = v; }, 'pf-mseg'),
+        buildSegmented(ENERGIES_MOBILE, energie, (v) => { energie = v; }, 'pf-mseg'),
         el('div', { className: 'pf-mfi' }, [el('label', { textContent: 'Statut' }), buildSegmented(STATUTS, statut, (v) => { statut = v; }, 'pf-mseg')]),
-        el('div', { className: 'pf-mfi' }, [el('label', { textContent: 'Type' }), buildSegmented(CATEGORIES, categorie, (v) => { categorie = v; }, 'pf-mseg')]),
-        el('div', { className: 'pf-mfi' }, [el('label', { textContent: 'Carburant' }), buildSegmented(ENERGIES, energie, (v) => { energie = v; }, 'pf-mseg')]),
         el('div', { className: 'pf-f2' }, [wrap('pf-evm-annee', 'Année', anneeInput), wrap('pf-evm-km', 'Kilométrage', kmInput)]),
-        wrap('pf-evm-vin', 'Numéro de série', vinInput),
+        wrap('pf-evm-driver', 'Conducteur', driverSelect),
         errEl,
         submitBtn,
         el('button', {
