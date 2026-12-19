@@ -432,6 +432,20 @@ export function renderAccueilConducteurMobile(container, ctx) {
 
       const gestionnaire = histData?.gestionnaire || null;
       const reglages = histData?.reglages || { autoriserKm: true, autoriserPlein: true, autoriserFacture: true, autoriserAnomalie: true, seuilEcartKm: 1500 };
+      const dernier = histData?.dernierReleve;
+      const formatSaisieMobile = (iso) => {
+        if (!iso) return '';
+        const datePart = String(iso).slice(0, 10);
+        const h = String(iso).slice(11, 16);
+        const today = new Date().toISOString().slice(0, 10);
+        const hier = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+        if (datePart === today) return `saisi aujourd’hui à ${h}`;
+        if (datePart === hier) return `saisi hier à ${h}`;
+        return `saisi le ${formatDayMonth(datePart)} à ${h}`;
+      };
+      const kmSubMobile = dernier?.releveLe
+        ? `${formatNumber(v.kilometrage)} km · ${formatSaisieMobile(dernier.releveLe)}`
+        : `${formatNumber(v.kilometrage)} km${v.dateReleveKm ? ` · saisi le ${formatDayMonth(v.dateReleveKm)}` : ''}`;
 
       const tile = (cls, ic, titre, sous, actif, onClick) => el('button', {
         type: 'button',
@@ -473,7 +487,7 @@ export function renderAccueilConducteurMobile(container, ctx) {
           el('div', {}, [
             el('b', { textContent: `${v.marque} ${v.modele}` }),
             buildPlaque(v.plaque, v.paysPlaque),
-            el('small', { textContent: `${formatNumber(v.kilometrage)} km` }),
+            el('small', { textContent: kmSubMobile }),
           ]),
         ]),
         el('div', { className: 'pf-c4' }, [
@@ -499,15 +513,6 @@ export function renderAccueilConducteurMobile(container, ctx) {
           el('span', { className: 'pf-c5-pill is-a', textContent: `${attente.length} en attente` }),
         ]))) : null,
         ...groupeAFaireMobile(aFaireListe),
-        el('button', {
-          type: 'button',
-          className: 'pf-btn is-quiet',
-          textContent: 'Mon historique',
-          onClick: () => renderHistoriqueConducteurMobile(container, {
-            ...ctx,
-            onBack: () => renderAccueilConducteurMobile(container, ctx),
-          }),
-        }),
       ]);
 
       container.replaceChildren(root);
