@@ -22,7 +22,7 @@ final class LoginThrottle
     {
     }
 
-    /** Lève DomainException si l'un des seuils de tentatives est atteint. */
+    /** Lève TooManyAttemptsException si l'un des seuils de tentatives est atteint. */
     public function verifier(?string $email, string $ip): void
     {
         $compte = $this->compter($email, $ip);
@@ -30,7 +30,10 @@ final class LoginThrottle
             || $compte['ip'] >= self::MAX_ECHECS_IP
             || $compte['email'] >= self::MAX_ECHECS_EMAIL
         ) {
-            throw new \DomainException('Trop de tentatives. Réessayez dans 15 minutes.');
+            throw new TooManyAttemptsException(
+                'Trop de tentatives. Réessayez dans 15 minutes.',
+                self::FENETRE_MINUTES * 60
+            );
         }
     }
 
@@ -55,7 +58,7 @@ final class LoginThrottle
                 COALESCE(SUM(? IS NOT NULL AND email = ?), 0) AS par_email
              FROM tentatives_connexion
              WHERE reussie = 0
-               AND cree_le > DATE_SUB(NOW(), INTERVAL ' . self::FENETRE_MINUTES . ' MINUTE)
+               AND cree_le > DATE_SUB(NOW(), INTERVAL ? MINUTE)
                AND (ip = ? OR (? IS NOT NULL AND email = ?))'
         );
         $statement->execute([
@@ -64,6 +67,7 @@ final class LoginThrottle
             $ip,
             $normalizedEmail,
             $normalizedEmail,
+            self::FENETRE_MINUTES,
             $ip,
             $normalizedEmail,
             $normalizedEmail,
