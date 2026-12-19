@@ -73,7 +73,7 @@ $formatDocumentPublic = static function (array $row): array {
 $categoriesVehicule = ['utilitaire', 'voiture', 'poids_lourd'];
 $energiesVehicule = ['diesel', 'essence', 'electrique', 'hybride', 'gpl', 'gnv'];
 $statutsVehicule = ['en_service', 'en_atelier'];
-$filtresVehicule = ['tous', 'en_service', 'en_atelier', 'sans_conducteur', 'archives'];
+$filtresVehicule = ['tous', 'en_service', 'en_atelier', 'sans_conducteur', 'archives', 'anomalies_ouvertes', 'km_a_verifier', 'sans_saisie'];
 
 /**
  * Refuse une plaque appartenant à un véhicule archivé tant que le gestionnaire n'a pas confirmé

@@ -100,6 +100,18 @@ final class Roles
         'historique.mine' => [self::CONDUCTEUR],
         'conducteur.reglages.get' => [self::CONDUCTEUR],
         'conducteur.reglages.save' => [self::CONDUCTEUR],
+        'activite.list' => self::GESTION,
+        'activite.vehicule' => self::GESTION,
+        'activite.conducteur' => self::GESTION,
+        'activite.relancer_km' => self::GESTION,
+        'anomalies.list' => self::GESTION,
+        'anomalies.prendre_en_charge' => self::GESTION,
+        'anomalies.repondre' => self::GESTION,
+        'anomalies.regler' => self::GESTION,
+        'releves.corriger' => self::GESTION,
+        'application_conducteur.get' => self::GESTION,
+        'application_conducteur.save' => self::GESTION,
+        'application_conducteur.envoyer_lien' => self::GESTION,
     ];
 
     /** @var list<string> Actions modifiant l'état serveur (exigent X-CSRF-Token si authentifiées). */
@@ -142,6 +154,13 @@ final class Roles
         'pleins.create',
         'anomalies.create',
         'conducteur.reglages.save',
+        'activite.relancer_km',
+        'anomalies.prendre_en_charge',
+        'anomalies.repondre',
+        'anomalies.regler',
+        'releves.corriger',
+        'application_conducteur.save',
+        'application_conducteur.envoyer_lien',
     ];
 
     /** @var list<string> Actions exigeant multipart/form-data. */
