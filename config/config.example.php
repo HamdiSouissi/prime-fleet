@@ -37,9 +37,11 @@ return [
     'rate_limit' => [
         'default_read' => 240,
         'default_write' => 60,
-        'auth.login' => 120,
-        'auth.login_compte' => 20,
-        'auth.signup' => 10,
-        'auth.logout' => 30,
+        'auth' => [
+            'login' => 120,
+            'login_compte' => 20,
+            'signup' => 10,
+            'logout' => 30,
+        ],
     ],
 ];
