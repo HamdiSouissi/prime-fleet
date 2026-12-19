@@ -6,6 +6,7 @@ use PrimeFleet\Http\Request;
 use PrimeFleet\Http\Response;
 use PrimeFleet\Repositories\AffectationsRepository;
 use PrimeFleet\Repositories\DocumentsRepository;
+use PrimeFleet\Repositories\EcheancesRepository;
 use PrimeFleet\Repositories\JournalAuditRepository;
 use PrimeFleet\Repositories\QualificationsRepository;
 use PrimeFleet\Repositories\Repository;
@@ -124,6 +125,34 @@ $router->register('vehicules.list', static function (Request $request) use (
     $vehicules = array_map($formatVehicule, $repo->listFiltered($filtre, $categorie, $recherche));
     $compteurs = $repo->counts();
 
+    // Prochaine échéance de chaque véhicule : la plus urgente (en retard d'abord, puis la plus proche).
+    if ($filtre !== 'archives') {
+        $aujourdhui = new DateTimeImmutable('today');
+        $parVehicule = [];
+        foreach ((new EcheancesRepository($pdo, $entrepriseId))->liste() as $e) {
+            if ($e['vehicule_id'] === null || !in_array((string) $e['statut'], ['a_faire', 'rdv_pris'], true)) {
+                continue;
+            }
+            $calcul = EcheancesRepository::calculer($e, $aujourdhui);
+            $rang = $calcul['urgence'] === 'retard' ? 0 : 1;
+            $cle = $e['mode'] === 'km' ? ($calcul['kmRestants'] ?? 0) / 40 : ($calcul['jours'] ?? 0);
+            $vid = (string) $e['vehicule_id'];
+            if (!isset($parVehicule[$vid]) || [$rang, $cle] < $parVehicule[$vid]['tri']) {
+                $parVehicule[$vid] = ['tri' => [$rang, $cle], 'valeur' => [
+                    'type' => (string) $e['type_nom'],
+                    'categorie' => (string) $e['type_categorie'],
+                    'mode' => (string) $e['mode'],
+                    'urgence' => $calcul['urgence'],
+                    'jours' => $calcul['jours'],
+                    'kmRestants' => $calcul['kmRestants'],
+                ]];
+            }
+        }
+        foreach ($vehicules as $i => $v) {
+            $vehicules[$i]['prochaineEcheance'] = $parVehicule[$v['id']]['valeur'] ?? null;
+        }
+    }
+
     Response::success([
         'vehicules' => $vehicules,
         'compteurs' => $compteurs,
@@ -159,6 +188,15 @@ $router->register('vehicules.get', static function (Request $request) use (
         'affectationId' => (string) $open['id'],
         'depuis' => (string) $open['debut'],
     ] : null;
+
+    if ($row['archive_le'] !== null) {
+        $requete = $pdo->prepare(
+            "SELECT u.prenom FROM journal_audit j INNER JOIN utilisateurs u ON u.id = j.utilisateur_id
+             WHERE j.entreprise_id = ? AND j.action = 'vehicule_archivage' AND j.cible_id = ? ORDER BY j.id DESC LIMIT 1"
+        );
+        $requete->execute([$entrepriseId, $id]);
+        $vehicule['archivePar'] = ($prenom = $requete->fetchColumn()) !== false ? (string) $prenom : null;
+    }
 
     $documents = array_map($formatDocumentPublic, $documentsRepo->listForCible('vehicule', $id));
     $historique = array_map(

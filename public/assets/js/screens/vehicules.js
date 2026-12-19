@@ -9,11 +9,14 @@ import {
   assignAffectation,
   createVehicule,
   endAffectation,
+  getEcheancesCible,
   getVehicule,
   listEquipe,
   listVehicules,
+  restoreVehicule,
   updateVehicule,
 } from '../api.js';
+import { chipEl, frequenceLibelle, heureCourte, jourMoisAnnee, jourMoisCourt, statutChip, titreEcheance } from '../echeances-ui.js';
 import { openAddDocumentSheet, openDocumentPreviewSheet } from '../documents-ui.js';
 import {
   buildPlaque,
@@ -69,6 +72,38 @@ const STATUTS = [
   { value: 'en_service', label: 'En service' },
   { value: 'en_atelier', label: 'En atelier' },
 ];
+
+function dateLongueSansJour(iso) {
+  const d = new Date(String(iso).replace(' ', 'T'));
+  return new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(d);
+}
+
+function formatArchiveLe(iso) {
+  if (!iso) {
+    return '';
+  }
+  const d = new Date(String(iso).replace(' ', 'T'));
+  const jours = (Date.now() - d.getTime()) / 86400000;
+  if (jours <= 120) {
+    return `le ${formatDayMonth(iso)}`;
+  }
+  return `en ${new Intl.DateTimeFormat('fr-FR', { month: 'long' }).format(d)}`;
+}
+
+/** Texte coloré « prochaine échéance » de la liste des véhicules. */
+function prochaineLabel(pe) {
+  if (!pe) {
+    return null;
+  }
+  const nom = pe.categorie === 'controle_technique' ? 'CT' : pe.type;
+  if (pe.urgence === 'retard') {
+    return { text: `${nom} dépassé`, tone: 'red' };
+  }
+  if (pe.urgence === 'bientot') {
+    return { text: pe.mode === 'km' ? `${nom} dans ${formatNumber(pe.kmRestants)} km` : `${nom} dans ${pe.jours} j`, tone: 'amber' };
+  }
+  return { text: 'À jour', tone: 'grey' };
+}
 
 function formatKmInputValue(raw) {
   const digits = String(raw ?? '').replace(/[^\d]/g, '');
@@ -128,7 +163,8 @@ function buildSegmented(options, current, onSelect, className = 'pf-seg') {
 export function renderVehiculesDesktop(container, ctx) {
   const { signal } = ctx;
   let allVehicules = [];
-  let compteurs = { tous: 0, en_service: 0, en_atelier: 0, sans_conducteur: 0, utilitaire: 0, voiture: 0, poids_lourd: 0 };
+  let compteurs = { tous: 0, en_service: 0, en_atelier: 0, sans_conducteur: 0, archives: 0, utilitaire: 0, voiture: 0, poids_lourd: 0 };
+  let echData = null;
   let filtre = 'tous';
   let recherche = '';
   let selectedId = null;
@@ -194,6 +230,7 @@ export function renderVehiculesDesktop(container, ctx) {
         return;
       }
       detailData = data;
+      echData = null;
       renderDetail();
     } catch {
       if (signal?.aborted) {
@@ -215,7 +252,7 @@ export function renderVehiculesDesktop(container, ctx) {
 
       if (selectedId !== null && !allVehicules.some((v) => v.id === selectedId)) {
         selectedId = allVehicules[0]?.id ?? null;
-      } else if (selectedId === null && allVehicules.length > 0 && filtre === 'tous' && recherche.trim() === '') {
+      } else if (selectedId === null && allVehicules.length > 0 && (filtre === 'tous' || filtre === 'archives') && recherche.trim() === '') {
         selectedId = allVehicules[0].id;
       }
 
@@ -240,6 +277,61 @@ export function renderVehiculesDesktop(container, ctx) {
       renderList();
       renderDetail();
     }
+  }
+
+  function openRestoreAlert(vehicule) {
+    const errEl = el('div', { className: 'pf-auth-error', role: 'alert', hidden: true });
+    const confirmBtn = el('button', {
+      type: 'button',
+      className: 'pf-btn',
+      textContent: 'Restaurer',
+      onClick: async () => {
+        confirmBtn.disabled = true;
+        try {
+          await restoreVehicule(vehicule.id);
+          closeSheet();
+          filtre = 'tous';
+          selectedId = vehicule.id;
+          activeTab = 'apercu';
+          emitVehiculesChanged();
+          await load();
+        } catch (err) {
+          closeSheet({ restoreFocus: false });
+          if (err.code === 'PLAQUE_REUSED') {
+            openRestoreImpossible(vehicule);
+            return;
+          }
+          errEl.textContent = err.message || 'Impossible de restaurer ce véhicule.';
+          errEl.hidden = false;
+          confirmBtn.disabled = false;
+        }
+      },
+    });
+    mountSheet(el('div', { className: 'pf-sheet-backdrop', role: 'alertdialog', 'aria-modal': 'true', 'aria-label': `Restaurer ${vehicule.marque} ${vehicule.modele}` }, [
+      el('div', { className: 'pf-alr' }, [
+        el('div', { className: 'pf-alic' }, [iconArchive()]),
+        el('h4', { textContent: `Restaurer la ${vehicule.marque} ${vehicule.modele} ?` }),
+        el('p', { textContent: 'Le véhicule revient dans la liste « En service », sans conducteur. Ses échéances reprennent et les rappels repartent.' }),
+        errEl,
+        el('div', { className: 'pf-alb' }, [
+          el('button', { type: 'button', className: 'pf-btn is-secondary', textContent: 'Annuler', onClick: () => closeSheet() }),
+          confirmBtn,
+        ]),
+      ]),
+    ]), { preserveOpener: true });
+  }
+
+  function openRestoreImpossible(vehicule) {
+    mountSheet(el('div', { className: 'pf-sheet-backdrop', role: 'alertdialog', 'aria-modal': 'true', 'aria-label': 'Restauration impossible' }, [
+      el('div', { className: 'pf-alr' }, [
+        el('div', { className: 'pf-alic is-danger' }, [iconArchive()]),
+        el('h4', { textContent: `Impossible de restaurer la ${vehicule.marque} ${vehicule.modele}` }),
+        el('p', { textContent: `La plaque ${vehicule.plaque} est déjà utilisée par un autre véhicule de votre flotte. Changez la plaque de ce véhicule ou archivez-le d’abord.` }),
+        el('div', { className: 'pf-alb' }, [
+          el('button', { type: 'button', className: 'pf-btn', textContent: 'Fermer', onClick: () => closeSheet() }),
+        ]),
+      ]),
+    ]), { preserveOpener: true });
   }
 
   function openArchiveAlert(vehicule) {
@@ -324,6 +416,39 @@ export function renderVehiculesDesktop(container, ctx) {
 
     const errEl = el('div', { className: 'pf-auth-error', role: 'alert', hidden: true });
     const submitBtn = el('button', { type: 'submit', className: 'pf-btn', textContent: 'Ajouter le véhicule' });
+    let plaqueArchivee = null;
+    const archiveBox = el('div', { className: 'pf-ec-plate-warn', hidden: true });
+    const normaliser = (t) => t.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    let verifTimer = null;
+    plaqueInput.addEventListener('input', () => {
+      window.clearTimeout(verifTimer);
+      verifTimer = window.setTimeout(async () => {
+        const saisie = normaliser(plaqueInput.value);
+        plaqueArchivee = null;
+        archiveBox.hidden = true;
+        if (saisie.length < 5) {
+          return;
+        }
+        try {
+          const data = await listVehicules({ filtre: 'archives', q: plaqueInput.value.trim() });
+          const trouve = (data?.vehicules ?? []).find((x) => normaliser(x.plaque) === saisie);
+          if (!trouve || signal?.aborted || !archiveBox.isConnected) {
+            return;
+          }
+          plaqueArchivee = trouve;
+          archiveBox.replaceChildren(
+            el('div', {}, [
+              el('b', { textContent: `Cette plaque est celle de la ${trouve.marque} ${trouve.modele}, archivée le ${dateLongueSansJour(trouve.archiveLe)}.` }),
+              el('span', { textContent: 'S’il s’agit du même véhicule, restaurez-le : vous retrouverez son historique et ses documents. Sinon, continuez pour créer un nouveau véhicule avec cette plaque.' }),
+            ]),
+            el('button', { type: 'button', className: 'pf-btn is-small', textContent: `Restaurer la ${trouve.modele}`, onClick: () => { closeSheet({ restoreFocus: false }); openRestoreAlert(trouve); } }),
+          );
+          archiveBox.hidden = false;
+        } catch {
+          // La vérification est facultative : l'API refuse de toute façon une plaque archivée non confirmée.
+        }
+      }, 350);
+    });
 
     const form = el('form', {
       onSubmit: async (event) => {
@@ -343,6 +468,9 @@ export function renderVehiculesDesktop(container, ctx) {
             kilometrage: parseKmInputValue(kmInput.value),
             numero_serie: vinInput.value.trim() || null,
           };
+          if (plaqueArchivee) {
+            payload.plaque_archivee_acceptee = true;
+          }
           if (driverSelect.value !== '') {
             payload.conducteur_id = driverSelect.value;
           }
@@ -371,6 +499,7 @@ export function renderVehiculesDesktop(container, ctx) {
         el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-nv-marque', textContent: 'Marque' }), marqueInput]),
         el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-nv-modele', textContent: 'Modèle' }), modeleInput]),
       ]),
+      archiveBox,
       el('div', { className: 'pf-f3' }, [
         el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-nv-version', textContent: 'Version (facultatif)' }), versionInput]),
         el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-nv-annee', textContent: 'Année' }), anneeInput]),
@@ -686,6 +815,21 @@ export function renderVehiculesDesktop(container, ctx) {
         el('b', { textContent: String(item.count) }),
       ]));
     }
+
+    sideEl.appendChild(el('div', { className: 'pf-sg', textContent: 'Archive' }));
+    sideEl.appendChild(el('button', {
+      type: 'button',
+      className: `pf-si${filtre === 'archives' ? ' is-active' : ''}`,
+      onClick: () => {
+        filtre = 'archives';
+        selectedId = null;
+        activeTab = 'apercu';
+        load();
+      },
+    }, [
+      el('span', { className: 'pf-si-label', textContent: 'Archivés' }),
+      el('b', { textContent: String(compteurs.archives ?? 0) }),
+    ]));
   }
 
   function renderList() {
@@ -695,6 +839,7 @@ export function renderVehiculesDesktop(container, ctx) {
       en_service: 'En service',
       en_atelier: 'En atelier',
       sans_conducteur: 'Sans conducteur',
+      archives: 'Archivés',
     };
 
     const searchInput = el('input', {
@@ -710,7 +855,7 @@ export function renderVehiculesDesktop(container, ctx) {
 
     midEl.appendChild(el('div', { className: 'pf-mt' }, [
       el('h3', { textContent: titleMap[filtre] || 'Tous les véhicules' }),
-      el('button', {
+      filtre === 'archives' ? null : el('button', {
         type: 'button',
         className: 'pf-btn is-small',
         textContent: '＋ Véhicule',
@@ -722,13 +867,13 @@ export function renderVehiculesDesktop(container, ctx) {
     if (allVehicules.length === 0) {
       midEl.appendChild(el('div', { className: 'pf-emp' }, [
         el('div', { className: 'pf-eic' }, [iconVehicleEmpty()]),
-        el('h4', { textContent: recherche.trim() !== '' ? 'Aucun résultat' : 'Aucun véhicule' }),
+        el('h4', { textContent: recherche.trim() !== '' ? 'Aucun résultat' : (filtre === 'archives' ? 'Aucun véhicule archivé' : 'Aucun véhicule') }),
         el('p', {
           textContent: recherche.trim() !== ''
             ? 'Essayez une autre plaque, marque ou nom de conducteur.'
             : 'Ajoutez votre premier véhicule : plaque, modèle, kilométrage. Vous pourrez ensuite l’affecter à un conducteur et y joindre ses documents.',
         }),
-        recherche.trim() !== '' ? null : el('button', {
+        recherche.trim() !== '' || filtre === 'archives' ? null : el('button', {
           type: 'button',
           className: 'pf-btn',
           textContent: '＋ Ajouter un véhicule',
@@ -740,9 +885,10 @@ export function renderVehiculesDesktop(container, ctx) {
 
     const listEl = el('div', { className: 'pf-list' });
     for (const v of allVehicules) {
-      const driverSub = v.conducteur
-        ? shortDriverName(v.conducteur.prenom, v.conducteur.nom)
-        : 'Sans conducteur';
+      const driverSub = filtre === 'archives'
+        ? `archivé ${formatArchiveLe(v.archiveLe)}`
+        : (v.conducteur ? shortDriverName(v.conducteur.prenom, v.conducteur.nom) : 'Sans conducteur');
+      const next = prochaineLabel(v.prochaineEcheance);
       listEl.appendChild(el('button', {
         type: 'button',
         className: `pf-crow${selectedId === v.id ? ' is-active' : ''}`,
@@ -758,9 +904,55 @@ export function renderVehiculesDesktop(container, ctx) {
           el('b', { textContent: `${v.marque} ${v.modele}` }),
           el('small', { textContent: `${v.plaque} · ${driverSub}` }),
         ]),
+        next ? el('span', { className: `pf-ec-vnext is-${next.tone}`, textContent: next.text }) : null,
       ]));
     }
     midEl.appendChild(listEl);
+  }
+
+  function renderEcheancesTab(body, v, archive) {
+    if (!echData || echData.id !== v.id) {
+      body.appendChild(el('p', { className: 'pf-mut2', textContent: 'Chargement…' }));
+      getEcheancesCible('vehicule', v.id).then((d) => {
+        if (signal?.aborted || selectedId !== v.id) {
+          return;
+        }
+        echData = { id: v.id, ...d };
+        renderDetail();
+      }).catch(() => {});
+      return;
+    }
+    body.appendChild(el('div', { className: 'pf-dhh' }, [
+      el('h4', { textContent: 'Échéances du véhicule' }),
+      archive ? null : el('button', {
+        type: 'button',
+        className: 'pf-btn is-small',
+        textContent: '＋ Échéance',
+        onClick: () => ctx.openApp?.('echeances', { openNewEcheance: true, preCible: { type: 'vehicule', id: v.id } }),
+      }),
+    ]));
+    const ouvertes = echData.echeances.filter((e) => e.statut !== 'fait');
+    body.appendChild(el('div', { className: 'pf-card' }, ouvertes.length > 0
+      ? ouvertes.map((e) => el('div', { className: 'pf-ln pf-ec-vrow' }, [
+        el('span', { className: 'pf-ec-vmain' }, [
+          el('b', { textContent: titreEcheance(e) }),
+          el('small', { textContent: [frequenceLibelle(e), e.statut === 'rdv_pris' && e.rdv ? `RDV le ${jourMoisCourt(String(e.rdv.le).slice(0, 10))} à ${heureCourte(e.rdv.le)}` : null].filter(Boolean).join(' · ') }),
+        ]),
+        el('span', { className: 'pf-ec-vdate', textContent: e.mode === 'km' ? `à ${formatNumber(e.kmEcheance)} km` : jourMoisAnnee(e.dateEcheance) }),
+        chipEl(statutChip(e)),
+      ]))
+      : [el('p', { className: 'pf-mut2', textContent: 'Aucune échéance pour ce véhicule.' })]));
+    if (echData.historique.length > 0) {
+      const libelle = { fait: 'vérifié', report: 'reportée', annulation: 'annulée' };
+      body.appendChild(el('h4', { className: 'pf-sec-title', textContent: 'Historique' }));
+      body.appendChild(el('div', { className: 'pf-card' }, echData.historique
+        .filter((h) => libelle[h.type])
+        .slice(0, 6)
+        .map((h) => el('div', { className: 'pf-ln' }, [
+          el('span', { textContent: `${h.titre} · ${libelle[h.type]}${h.motif ? ` · ${h.motif}` : ''}` }),
+          el('span', { className: 'pf-mut2', textContent: jourMoisAnnee(String(h.creeLe).slice(0, 10)) }),
+        ]))));
+    }
   }
 
   function renderDetail() {
@@ -784,16 +976,22 @@ export function renderVehiculesDesktop(container, ctx) {
       metaParts.push(`${v.puissanceCh} ch`);
     }
 
-    const toolbar = el('div', { className: 'pf-dt' }, [
-      el('span', { className: 'pf-spacer' }),
-      el('button', { type: 'button', className: 'pf-btn is-secondary is-small', textContent: 'Modifier', onClick: () => openEditVehicleSheet(v) }),
-      el('button', {
-        type: 'button',
-        className: 'pf-btn is-secondary is-small',
-        textContent: v.conducteur ? 'Changer de conducteur' : 'Affecter un conducteur',
-        onClick: () => openAssignDriverSheet(v, affs),
-      }),
-    ]);
+    const archive = Boolean(v.archiveLe);
+    const toolbar = el('div', { className: 'pf-dt' }, archive
+      ? [
+        el('span', { className: 'pf-spacer' }),
+        el('button', { type: 'button', className: 'pf-btn is-small', textContent: 'Restaurer', onClick: () => openRestoreAlert(v) }),
+      ]
+      : [
+        el('span', { className: 'pf-spacer' }),
+        el('button', { type: 'button', className: 'pf-btn is-secondary is-small', textContent: 'Modifier', onClick: () => openEditVehicleSheet(v) }),
+        el('button', {
+          type: 'button',
+          className: 'pf-btn is-secondary is-small',
+          textContent: v.conducteur ? 'Changer de conducteur' : 'Affecter un conducteur',
+          onClick: () => openAssignDriverSheet(v, affs),
+        }),
+      ]);
 
     const head = el('div', { className: 'pf-dh' }, [
       el('div', { className: 'pf-pic' }, [iconVanIllustration()]),
@@ -804,7 +1002,7 @@ export function renderVehiculesDesktop(container, ctx) {
           el('span', { textContent: metaParts.join(' · ') }),
         ]),
         el('div', { className: 'pf-dh-chips' }, [
-          el('span', { className: 'pf-chip', textContent: statutVehiculeLabel(v.statut) }),
+          el('span', { className: 'pf-chip', textContent: archive ? 'Archivé' : statutVehiculeLabel(v.statut) }),
         ]),
       ]),
     ]);
@@ -812,6 +1010,7 @@ export function renderVehiculesDesktop(container, ctx) {
     const tabs = el('div', { className: 'pf-tabs' }, [
       { id: 'apercu', label: 'Aperçu' },
       { id: 'documents', label: 'Documents' },
+      { id: 'echeances', label: 'Échéances' },
       { id: 'affectations', label: 'Affectations' },
     ].map((t) => el('button', {
       type: 'button',
@@ -823,11 +1022,15 @@ export function renderVehiculesDesktop(container, ctx) {
       },
     })));
 
+    const banner = archive
+      ? el('p', { className: 'pf-ec-banner', textContent: `Archivé le ${dateLongueSansJour(v.archiveLe)}${v.archivePar ? ` par ${v.archivePar}` : ''}. Son historique, ses documents et ses échéances sont conservés ; les rappels sont arrêtés.` })
+      : null;
+
     const body = el('div', { className: 'pf-det-pad' });
 
     if (activeTab === 'apercu') {
-      const lastDocText = docs.length > 0 ? `dernier ajout le ${formatDayMonth(docs[0].creeLe)}` : 'aucun document';
-      const kmSub = v.dateReleveKm ? `Mis à jour par le gestionnaire le ${formatDayMonth(v.dateReleveKm)}` : '—';
+      const lastDocText = archive ? 'conservés' : (docs.length > 0 ? `dernier ajout le ${formatDayMonth(docs[0].creeLe)}` : 'aucun document');
+      const kmSub = archive ? 'au moment de l’archivage' : (v.dateReleveKm ? `Mis à jour par le gestionnaire le ${formatDayMonth(v.dateReleveKm)}` : '—');
 
       body.appendChild(el('div', { className: 'pf-kgrid' }, [
         el('div', { className: 'pf-kcard' }, [
@@ -837,7 +1040,12 @@ export function renderVehiculesDesktop(container, ctx) {
         ]),
         el('div', { className: 'pf-kcard' }, [
           el('div', { className: 'pf-klbl', textContent: 'Conducteur' }),
-          v.conducteur
+          archive
+            ? el('div', {}, [
+              el('b', { textContent: 'Aucun' }),
+              el('div', { className: 'pf-ksub', textContent: affs[0] ? `dernier : ${shortDriverName(affs[0].prenom, affs[0].nom)}${affs[0].fin ? `, jusqu’au ${formatDayMonth(affs[0].fin)}` : ''}` : 'Non affecté' }),
+            ])
+            : v.conducteur
             ? el('div', { className: 'pf-kdriver' }, [
               el('span', { className: 'pf-av pf-av-0', textContent: initiales(v.conducteur.prenom, v.conducteur.nom) }),
               el('div', {}, [
@@ -891,7 +1099,7 @@ export function renderVehiculesDesktop(container, ctx) {
             el('span', { textContent: d.nomAffiche }),
           ]);
         }),
-        el('button', {
+        archive ? null : el('button', {
           type: 'button',
           className: 'pf-btn is-secondary is-small',
           textContent: '＋ Ajouter',
@@ -905,7 +1113,7 @@ export function renderVehiculesDesktop(container, ctx) {
     } else if (activeTab === 'documents') {
       body.appendChild(el('div', { className: 'pf-dhh' }, [
         el('h4', { textContent: 'Documents du véhicule' }),
-        el('button', {
+        archive ? null : el('button', {
           type: 'button',
           className: 'pf-btn is-small',
           textContent: '＋ Ajouter un document',
@@ -941,10 +1149,12 @@ export function renderVehiculesDesktop(container, ctx) {
         className: 'pf-hlp pf-mt-10',
         textContent: 'PDF, JPG ou PNG, 10 Mo maximum par fichier. Les photos sont nettoyées de leur localisation avant d’être conservées.',
       }));
+    } else if (activeTab === 'echeances') {
+      renderEcheancesTab(body, v, archive);
     } else {
       body.appendChild(el('div', { className: 'pf-dhh' }, [
         el('h4', { textContent: 'Historique des affectations' }),
-        el('button', {
+        archive ? null : el('button', {
           type: 'button',
           className: 'pf-btn is-secondary is-small',
           textContent: v.conducteur ? 'Changer de conducteur' : 'Affecter un conducteur',
@@ -964,6 +1174,9 @@ export function renderVehiculesDesktop(container, ctx) {
 
     detEl.appendChild(toolbar);
     detEl.appendChild(head);
+    if (banner) {
+      detEl.appendChild(banner);
+    }
     detEl.appendChild(tabs);
     detEl.appendChild(body);
   }
@@ -983,7 +1196,8 @@ export function renderVehiculesDesktop(container, ctx) {
 export function renderVehiculesMobile(container, ctx) {
   const { signal } = ctx;
   let allVehicules = [];
-  let compteurs = { tous: 0, en_service: 0, en_atelier: 0, sans_conducteur: 0 };
+  let compteurs = { tous: 0, en_service: 0, en_atelier: 0, sans_conducteur: 0, archives: 0 };
+  let echMobile = null;
   let filtre = 'tous';
   let recherche = '';
   let selectedId = null;
@@ -1050,6 +1264,7 @@ export function renderVehiculesMobile(container, ctx) {
         return;
       }
       detailData = data;
+      echMobile = null;
       render();
     } catch {
       if (signal?.aborted) {
@@ -1119,6 +1334,47 @@ export function renderVehiculesMobile(container, ctx) {
     document.body.appendChild(alertEl);
   }
 
+  function openRestoreAlertMobile(vehicule) {
+    alertEl?.remove();
+    alertEl = el('div', { className: 'pf-ioscrim', role: 'alertdialog', 'aria-modal': 'true' }, [
+      el('div', { className: 'pf-ioal' }, [
+        el('b', { textContent: `Restaurer la ${vehicule.marque} ${vehicule.modele} ?` }),
+        el('p', { textContent: 'Le véhicule revient dans la liste, sans conducteur. Ses échéances reprennent et les rappels repartent.' }),
+        el('div', { className: 'pf-iob' }, [
+          el('button', { type: 'button', textContent: 'Annuler', onClick: () => { alertEl?.remove(); alertEl = null; } }),
+          el('button', {
+            type: 'button',
+            textContent: 'Restaurer',
+            onClick: async () => {
+              try {
+                await restoreVehicule(vehicule.id);
+                closeSheet();
+                filtre = 'tous';
+                selectedId = vehicule.id;
+                emitVehiculesChanged();
+                await load();
+                await loadDetail(vehicule.id);
+              } catch (err) {
+                alertEl?.remove();
+                alertEl = el('div', { className: 'pf-ioscrim', role: 'alertdialog', 'aria-modal': 'true' }, [
+                  el('div', { className: 'pf-ioal' }, [
+                    el('b', { textContent: `Impossible de restaurer la ${vehicule.marque} ${vehicule.modele}` }),
+                    el('p', { textContent: err.code === 'PLAQUE_REUSED'
+                      ? `La plaque ${vehicule.plaque} est déjà utilisée par un autre véhicule de votre flotte. Changez la plaque de ce véhicule ou archivez-le d’abord.`
+                      : (err.message || 'Réessayez dans un instant.') }),
+                    el('div', { className: 'pf-iob' }, [el('button', { type: 'button', textContent: 'Fermer', onClick: () => { alertEl?.remove(); alertEl = null; } })]),
+                  ]),
+                ]);
+                document.body.appendChild(alertEl);
+              }
+            },
+          }),
+        ]),
+      ]),
+    ]);
+    document.body.appendChild(alertEl);
+  }
+
   function openNewVehicleSheet() {
     let categorie = 'utilitaire';
     let energie = 'diesel';
@@ -1144,6 +1400,39 @@ export function renderVehiculesMobile(container, ctx) {
 
     const errEl = el('div', { className: 'pf-auth-error', role: 'alert', hidden: true });
     const submitBtn = el('button', { type: 'submit', className: 'pf-mcta', textContent: 'Ajouter le véhicule' });
+    let plaqueArchivee = null;
+    const archiveBox = el('div', { className: 'pf-ec-plate-warn is-mobile', hidden: true });
+    const normaliser = (t) => t.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    let verifTimer = null;
+    plaqueInput.addEventListener('input', () => {
+      window.clearTimeout(verifTimer);
+      verifTimer = window.setTimeout(async () => {
+        const saisie = normaliser(plaqueInput.value);
+        plaqueArchivee = null;
+        archiveBox.hidden = true;
+        if (saisie.length < 5) {
+          return;
+        }
+        try {
+          const data = await listVehicules({ filtre: 'archives', q: plaqueInput.value.trim() });
+          const trouve = (data?.vehicules ?? []).find((x) => normaliser(x.plaque) === saisie);
+          if (!trouve || !archiveBox.isConnected) {
+            return;
+          }
+          plaqueArchivee = trouve;
+          archiveBox.replaceChildren(
+            el('div', {}, [
+              el('b', { textContent: `Plaque de la ${trouve.marque} ${trouve.modele}, archivée le ${dateLongueSansJour(trouve.archiveLe).replace(/ \d{4}$/, '')}.` }),
+              el('span', { textContent: 'Même véhicule ? Restaurez-le pour retrouver son historique. Sinon, continuez.' }),
+            ]),
+            el('button', { type: 'button', className: 'pf-ec-plate-btn', textContent: `Restaurer la ${trouve.modele}`, onClick: () => { closeSheet({ restoreFocus: false }); openRestoreAlertMobile(trouve); } }),
+          );
+          archiveBox.hidden = false;
+        } catch {
+          // Vérification facultative : l'API refuse de toute façon une plaque archivée non confirmée.
+        }
+      }, 350);
+    });
     const wrap = (id, label, input, extra = null) => el('div', { className: 'pf-mfi' }, [
       el('label', { for: id, textContent: label }),
       el('div', { className: 'pf-mfr' }, [input]),
@@ -1168,6 +1457,9 @@ export function renderVehiculesMobile(container, ctx) {
               annee: anneeInput.value.trim() === '' ? null : Number(anneeInput.value.trim()),
               kilometrage: parseKmInputValue(kmInput.value),
             };
+            if (plaqueArchivee) {
+              payload.plaque_archivee_acceptee = true;
+            }
             if (driverSelect.value !== '') {
               payload.conducteur_id = driverSelect.value;
             }
@@ -1193,6 +1485,7 @@ export function renderVehiculesMobile(container, ctx) {
         },
       }, [
         wrap('pf-nvm-plaque', 'Plaque d’immatriculation', plaqueInput, plaqueErrEl),
+        archiveBox,
         el('div', { className: 'pf-f2' }, [wrap('pf-nvm-marque', 'Marque', marqueInput), wrap('pf-nvm-modele', 'Modèle', modeleInput)]),
         wrap('pf-nvm-version', 'Version (facultatif)', versionInput),
         buildSegmented(CATEGORIES, categorie, (v) => { categorie = v; }, 'pf-mseg'),
@@ -1369,6 +1662,41 @@ export function renderVehiculesMobile(container, ctx) {
     ]);
   }
 
+  function echeancesGroupMobile(v) {
+    const groupe = el('div', { className: 'pf-mgrp' });
+    const remplir = (d) => {
+      groupe.textContent = '';
+      const ouvertes = (d?.echeances ?? []).filter((e) => e.statut !== 'fait').slice(0, 4);
+      for (const e of ouvertes) {
+        const chip = statutChip(e);
+        groupe.appendChild(el('div', { className: 'pf-mrow' }, [
+          el('span', { className: 'pf-mrow-body' }, [el('b', { textContent: titreEcheance(e) })]),
+          el('span', { className: `pf-ec-vnext is-${chip.tone === 'red' ? 'red' : (chip.tone === 'amber' ? 'amber' : 'grey')}`, textContent: e.urgence === 'retard' && e.mode === 'date' ? `+${-e.jours} j` : chip.text }),
+        ]));
+      }
+      if (ouvertes.length === 0) {
+        groupe.appendChild(el('div', { className: 'pf-mrow' }, [el('span', { className: 'pf-mrow-sub', textContent: 'Aucune échéance pour ce véhicule.' })]));
+      }
+      groupe.appendChild(el('div', { className: 'pf-mrow' }, [
+        el('button', { type: 'button', className: 'pf-mrow-btn', onClick: () => ctx.navigate?.('echeances') }, [
+          el('span', { className: 'pf-mrow-k', textContent: 'Toutes les échéances et l’historique' }),
+          el('span', { className: 'pf-chev' }, [iconChevronRight()]),
+        ]),
+      ]));
+    };
+    if (echMobile && echMobile.id === v.id) {
+      remplir(echMobile);
+    } else {
+      getEcheancesCible('vehicule', v.id).then((d) => {
+        echMobile = { id: v.id, ...d };
+        if (groupe.isConnected) {
+          remplir(echMobile);
+        }
+      }).catch(() => {});
+    }
+    return groupe;
+  }
+
   function render() {
     container.textContent = '';
 
@@ -1388,7 +1716,7 @@ export function renderVehiculesMobile(container, ctx) {
                 render();
               },
             }, [iconChevronLeft(), `${v.marque} ${v.modele}`]),
-            el('button', {
+            v.archiveLe ? null : el('button', {
               type: 'button',
               className: 'pf-mnav-right',
               'aria-label': 'Ajouter un document',
@@ -1432,7 +1760,7 @@ export function renderVehiculesMobile(container, ctx) {
               load();
             },
           }, [iconChevronLeft(), 'Véhicules']),
-          el('button', {
+          v.archiveLe ? null : el('button', {
             type: 'button',
             className: 'pf-mnav-right',
             'aria-label': 'Modifier le véhicule',
@@ -1445,12 +1773,16 @@ export function renderVehiculesMobile(container, ctx) {
           buildPlaque(v.plaque, v.paysPlaque),
           el('span', { textContent: `${energieLabel(v.energie)}${v.annee ? ` · ${v.annee}` : ''}` }),
         ]),
+        v.archiveLe ? el('p', { className: 'pf-ec-banner is-mobile', textContent: `Archivé le ${dateLongueSansJour(v.archiveLe)}${v.archivePar ? ` par ${v.archivePar}` : ''}. Historique, documents et échéances conservés ; rappels arrêtés.` }) : null,
+        v.archiveLe ? el('button', { type: 'button', className: 'pf-mcta', textContent: 'Restaurer', onClick: () => openRestoreAlertMobile(v) }) : null,
         el('div', { className: 'pf-k2' }, [
           el('div', {}, [el('small', { textContent: 'Kilométrage' }), el('b', { textContent: `${formatNumber(v.kilometrage)} km` })]),
           el('div', {}, [el('small', { textContent: 'Documents' }), el('b', { textContent: String(docs.length) })]),
         ]),
-        el('div', { className: 'pf-mgt', textContent: 'Conducteur' }),
-        el('div', { className: 'pf-mgrp' }, [
+        v.archiveLe ? null : el('div', { className: 'pf-mgt', textContent: 'Échéances' }),
+        v.archiveLe ? null : echeancesGroupMobile(v),
+        v.archiveLe ? null : el('div', { className: 'pf-mgt', textContent: 'Conducteur' }),
+        v.archiveLe ? null : el('div', { className: 'pf-mgrp' }, [
           el('div', { className: 'pf-mrow' }, [
             el('button', {
               type: 'button',
@@ -1479,13 +1811,13 @@ export function renderVehiculesMobile(container, ctx) {
                 render();
               },
             }, [
-              el('span', { className: 'pf-mrow-k', textContent: docs.length === 1 ? 'Voir le document' : (docs.length > 1 ? `Voir les ${docs.length} documents` : 'Ajouter un document') }),
+              el('span', { className: 'pf-mrow-k', textContent: docs.length === 1 ? 'Voir le document' : (docs.length > 1 ? `Voir les ${docs.length} documents` : (v.archiveLe ? 'Aucun document' : 'Ajouter un document')) }),
               el('span', { className: 'pf-chev' }, [iconChevronRight()]),
             ]),
           ]),
         ]),
-        el('div', { className: 'pf-mgt', textContent: 'Caractéristiques' }),
-        el('div', { className: 'pf-mgrp' }, [
+        v.archiveLe ? null : el('div', { className: 'pf-mgt', textContent: 'Caractéristiques' }),
+        v.archiveLe ? null : el('div', { className: 'pf-mgrp' }, [
           el('div', { className: 'pf-mrow' }, [el('span', { className: 'pf-mrow-k', textContent: 'Type' }), el('span', { className: 'pf-mrow-v', textContent: categorieLabel(v.categorie) })]),
           el('div', { className: 'pf-mrow' }, [el('span', { className: 'pf-mrow-k', textContent: 'Numéro de série' }), el('span', { className: 'pf-mrow-v', textContent: v.numeroSerie || '—' })]),
         ]),
@@ -1507,14 +1839,14 @@ export function renderVehiculesMobile(container, ctx) {
     container.appendChild(el('header', { className: 'pf-mh' }, [
       el('div', {}, [
         el('h2', { textContent: 'Véhicules' }),
-        el('span', { textContent: compteurs.tous === 0 ? 'Aucun véhicule' : `${compteurs.tous} ${compteurs.tous > 1 ? 'véhicules' : 'véhicule'}` }),
+        el('span', { textContent: filtre === 'archives' ? `${compteurs.archives} ${compteurs.archives > 1 ? 'véhicules archivés' : 'véhicule archivé'}` : (compteurs.tous === 0 ? 'Aucun véhicule' : `${compteurs.tous} ${compteurs.tous > 1 ? 'véhicules' : 'véhicule'}`) }),
       ]),
-      el('button', { type: 'button', className: 'pf-rb is-dark', 'aria-label': 'Ajouter un véhicule', onClick: openNewVehicleSheet }, [iconPlus()]),
+      filtre === 'archives' ? null : el('button', { type: 'button', className: 'pf-rb is-dark', 'aria-label': 'Ajouter un véhicule', onClick: openNewVehicleSheet }, [iconPlus()]),
     ]));
 
     container.appendChild(el('div', { className: 'pf-msrch' }, [iconSearch(), searchInput]));
 
-    if (compteurs.tous === 0 && recherche.trim() === '') {
+    if (compteurs.tous === 0 && recherche.trim() === '' && filtre !== 'archives' && (compteurs.archives ?? 0) === 0) {
       container.appendChild(el('div', { className: 'pf-memp' }, [
         el('div', { className: 'pf-eic' }, [iconVehicleEmpty()]),
         el('h3', { textContent: 'Aucun véhicule' }),
@@ -1527,6 +1859,7 @@ export function renderVehiculesMobile(container, ctx) {
       { id: 'tous', label: `Tous ${compteurs.tous}` },
       { id: 'en_service', label: `En service ${compteurs.en_service}` },
       { id: 'en_atelier', label: `À l’atelier ${compteurs.en_atelier}` },
+      { id: 'archives', label: `Archivés ${compteurs.archives ?? 0}` },
     ].map((c) => el('button', {
       type: 'button',
       className: `pf-mchip${filtre === c.id ? ' is-active' : ''}`,
@@ -1539,7 +1872,7 @@ export function renderVehiculesMobile(container, ctx) {
 
     container.appendChild(el('div', { className: 'pf-mgrp' }, allVehicules.length > 0
       ? allVehicules.map((v) => {
-        const sub = v.conducteur ? shortDriverName(v.conducteur.prenom, v.conducteur.nom) : 'Sans conducteur';
+        const sub = filtre === 'archives' ? `archivé ${formatArchiveLe(v.archiveLe)}` : (v.conducteur ? shortDriverName(v.conducteur.prenom, v.conducteur.nom) : 'Sans conducteur');
         return el('div', { className: 'pf-mrow' }, [
           el('button', {
             type: 'button',

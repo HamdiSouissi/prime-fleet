@@ -226,3 +226,65 @@ export function documentDownloadUrl(id, { miniature = false, telecharger = false
 
   return `/api/index.php?${params.toString()}`;
 }
+
+// ---- Échéances et rappels (phase 3) ----
+
+export function restoreVehicule(id) {
+  return apiPost('vehicules.restore', { id }, { write: true });
+}
+
+export function listEcheances(query = {}) {
+  return apiGet('echeances.list', query);
+}
+
+export function getEcheance(id) {
+  return apiGet('echeances.get', { id });
+}
+
+export function getEcheancesCible(cibleType, id) {
+  return apiGet('echeances.cible', { cible_type: cibleType, id });
+}
+
+export function listMesEcheances() {
+  return apiGet('echeances.mine');
+}
+
+export function createEcheance(payload) {
+  return apiPost('echeances.create', payload, { write: true });
+}
+
+export function planifierRdv(payload) {
+  return apiPost('echeances.rdv', payload, { write: true });
+}
+
+export function marquerEcheanceFaite(payload) {
+  return apiPost('echeances.done', payload, { write: true });
+}
+
+export function reporterEcheance(payload) {
+  return apiPost('echeances.postpone', payload, { write: true });
+}
+
+export function annulerEcheance(id) {
+  return apiPost('echeances.cancel', { id }, { write: true });
+}
+
+export function listTypesEcheance() {
+  return apiGet('echeances.types');
+}
+
+export function saveTypeEcheance(payload) {
+  return apiPost('echeances.type_save', payload, { write: true });
+}
+
+export function getRappels() {
+  return apiGet('rappels.get');
+}
+
+export function saveRappels(payload) {
+  return apiPost('rappels.save', payload, { write: true });
+}
+
+export function testRappel() {
+  return apiPost('rappels.test', {}, { write: true });
+}

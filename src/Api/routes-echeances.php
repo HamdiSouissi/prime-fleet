@@ -261,6 +261,7 @@ $router->register('echeances.get', static function (Request $request) use (
         'type' => (string) $d['type'],
         'nomAffiche' => (string) $d['nom_affiche'],
         'mime' => (string) $d['mime'],
+        'taille' => (int) $d['taille'],
         'aMiniature' => !empty($d['a_miniature']),
         'creeLe' => (string) $d['cree_le'],
     ], array_slice($documents->listForCible($cibleType, $cibleId), 0, 6));

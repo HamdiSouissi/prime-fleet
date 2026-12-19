@@ -2,12 +2,13 @@
 
 import { getEntreprise, listEquipe, logout, updateEntreprise } from '../api.js';
 import { el, initiales, initialesEntreprise, roleLabel } from '../format.js';
-import { iconBuilding, iconChevronLeft, iconChevronRight, iconLock, iconTeam } from '../icons.js';
+import { iconBuilding, iconCalendar, iconChevronLeft, iconChevronRight, iconLock, iconTeam } from '../icons.js';
+import { renderSectionRappels, renderSectionTypes } from './reglages-echeances.js';
 
 export function renderReglagesDesktop(container, ctx) {
   const { user, entreprise, onEntrepriseUpdated, onLogout, signal } = ctx;
   const isManager = user.role === 'gestionnaire';
-  let activeSection = isManager ? 'entreprise' : 'securite';
+  let activeSection = isManager ? (ctx.section || 'entreprise') : 'securite';
 
   const sideEl = el('aside', { className: 'pf-sts' });
   const contentEl = el('div', { className: 'pf-stc' });
@@ -20,6 +21,8 @@ export function renderReglagesDesktop(container, ctx) {
     ...(isManager ? [
       { id: 'entreprise', label: 'Entreprise', sic: 'pf-sic-grey', icon: iconBuilding },
       { id: 'utilisateurs', label: 'Utilisateurs', sic: 'pf-sic-blue', icon: iconTeam },
+      { id: 'rappels', label: 'Rappels et notifications', sic: 'pf-sic-red', icon: iconCalendar },
+      { id: 'types', label: 'Types d’échéances', sic: 'pf-sic-indigo', icon: iconCalendar },
     ] : []),
     { id: 'securite', label: 'Sécurité', sic: 'pf-sic-dark', icon: iconLock },
   ];
@@ -59,10 +62,17 @@ export function renderReglagesDesktop(container, ctx) {
 
   function renderContent() {
     contentEl.textContent = '';
-    const titleMap = { entreprise: 'Entreprise', utilisateurs: 'Utilisateurs', securite: 'Sécurité' };
+    const titleMap = { entreprise: 'Entreprise', utilisateurs: 'Utilisateurs', rappels: 'Rappels et notifications', types: 'Types d’échéances', securite: 'Sécurité' };
     contentEl.appendChild(el('div', { className: 'pf-sth' }, [
       el('h4', { textContent: titleMap[activeSection] || 'Réglages' }),
     ]));
+
+    if ((activeSection === 'rappels' || activeSection === 'types') && isManager) {
+      const host = el('div', { className: 'pf-rg' });
+      contentEl.appendChild(host);
+      (activeSection === 'rappels' ? renderSectionRappels : renderSectionTypes)(host, { signal });
+      return;
+    }
 
     if (activeSection === 'utilisateurs' && isManager) {
       const listBox = el('div', { className: 'pf-grp2' });
@@ -295,6 +305,19 @@ export function renderReglagesMobile(container, ctx) {
       return;
     }
 
+    if ((activeSection === 'rappels' || activeSection === 'types') && isManager) {
+      const host = el('div', { className: 'pf-rg is-mobile' });
+      container.appendChild(el('div', {}, [
+        el('div', { className: 'pf-mnav' }, [
+          el('button', { type: 'button', className: 'pf-back', onClick: () => { activeSection = null; render(); } }, [iconChevronLeft(), 'Réglages']),
+        ]),
+        el('header', { className: 'pf-mh' }, [el('h2', { textContent: activeSection === 'rappels' ? 'Rappels et notifications' : 'Types d’échéances' })]),
+        host,
+      ]));
+      (activeSection === 'rappels' ? renderSectionRappels : renderSectionTypes)(host, { signal, mobile: true });
+      return;
+    }
+
     if (activeSection === 'securite') {
       container.appendChild(el('div', {}, [
         el('div', { className: 'pf-mnav' }, [
@@ -361,6 +384,20 @@ export function renderReglagesMobile(container, ctx) {
           }, [
             el('span', { className: 'pf-mic pf-sic-blue' }, [iconTeam()]),
             el('span', { className: 'pf-mrow-body' }, [el('b', { textContent: 'Utilisateurs' })]),
+            el('span', {}, [iconChevronRight()]),
+          ])
+          : null,
+        isManager
+          ? el('button', { type: 'button', className: 'pf-mrow', onClick: () => { activeSection = 'rappels'; render(); } }, [
+            el('span', { className: 'pf-mic pf-sic-red' }, [iconCalendar()]),
+            el('span', { className: 'pf-mrow-body' }, [el('b', { textContent: 'Rappels et notifications' })]),
+            el('span', {}, [iconChevronRight()]),
+          ])
+          : null,
+        isManager
+          ? el('button', { type: 'button', className: 'pf-mrow', onClick: () => { activeSection = 'types'; render(); } }, [
+            el('span', { className: 'pf-mic pf-sic-indigo' }, [iconCalendar()]),
+            el('span', { className: 'pf-mrow-body' }, [el('b', { textContent: 'Types d’échéances' })]),
             el('span', {}, [iconChevronRight()]),
           ])
           : null,

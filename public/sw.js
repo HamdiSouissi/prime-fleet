@@ -1,5 +1,5 @@
 /* Prime Fleet — Service worker (coquille versionnée, API jamais mise en cache). */
-const ASSET_VERSION = '7';
+const ASSET_VERSION = '8';
 const CACHE_NAME = `pf-shell-v${ASSET_VERSION}`;
 
 const SHELL_ASSETS = [
@@ -9,12 +9,14 @@ const SHELL_ASSETS = [
   `/assets/css/tokens.css?v=${ASSET_VERSION}`,
   `/assets/css/desktop.css?v=${ASSET_VERSION}`,
   `/assets/css/mobile.css?v=${ASSET_VERSION}`,
+  `/assets/css/echeances.css?v=${ASSET_VERSION}`,
   '/assets/fonts/inter-latin-wght-normal.woff2',
   '/assets/fonts/inter-latin-ext-wght-normal.woff2',
   `/assets/js/app.js?v=${ASSET_VERSION}`,
   `/assets/js/api.js`,
   `/assets/js/breakpoints.js`,
   `/assets/js/documents-ui.js`,
+  `/assets/js/echeances-ui.js`,
   `/assets/js/format.js`,
   `/assets/js/icons.js`,
   `/assets/js/pwa.js`,
@@ -26,6 +28,8 @@ const SHELL_ASSETS = [
   `/assets/js/screens/conducteurs.js`,
   `/assets/js/screens/vehicules.js`,
   `/assets/js/screens/reglages.js`,
+  `/assets/js/screens/reglages-echeances.js`,
+  `/assets/js/screens/echeances.js`,
   `/assets/brand/compteur-icone.svg?v=${ASSET_VERSION}`,
   `/assets/icons/compteur-apple-touch-180.png?v=${ASSET_VERSION}`,
   '/assets/icons/compteur-icone-192.png',
