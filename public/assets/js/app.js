@@ -18,6 +18,11 @@ import { renderCoutsDesktop } from './screens/couts.js';
 import { renderCoutsMobile } from './screens/couts-mobile.js';
 import { listEcheances } from './api.js';
 import { createWindowManager } from './window-manager.js';
+import { renderAuthScreen, renderPasswordRequiredScreen } from './screens/auth.js';
+import { renderAccueilGestionnaireDesktop, renderAccueilGestionnaireMobile } from './screens/accueil-gestionnaire.js';
+import { renderConducteursDesktop, renderConducteursMobile } from './screens/conducteurs.js';
+import { renderVehiculesDesktop, renderVehiculesMobile } from './screens/vehicules.js';
+import { renderReglagesDesktop, renderReglagesMobile } from './screens/reglages.js';
 import {
   renderAccueilConducteurDesktop,
   renderAccueilConducteurMobile,
