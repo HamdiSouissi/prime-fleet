@@ -305,3 +305,7 @@
 /* Crochets de structure (sans effet visuel) */
 .pf-ec-vues { flex: none; }
 .pf-ec-dbody { min-width: 0; }
+
+/* Mot de passe temporaire : groupes de 4 caractères séparés par une marge (sélection sans espaces) */
+.pf-pw-g { font-weight: inherit; margin-right: .5em; }
+.pf-pw-g:last-child { margin-right: 0; }

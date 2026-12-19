@@ -32,6 +32,10 @@ try {
     $s1 = testLogin($baseUrl, 'nina@mdp.test', $tempPw);
     $s2 = testLogin($baseUrl, 'nina@mdp.test', $tempPw);
     check('Connexion avec mot de passe temporaire OK (2 sessions)', $s1['response']['status'] === 200 && $s2['response']['status'] === 200);
+    // Le mot de passe temporaire est affiché par groupes de 4 : le saisir avec les espaces doit fonctionner.
+    $avecEspaces = trim((string) preg_replace('/(.{4})(?=.)/', '$1 ', $tempPw));
+    $s3 = testLogin($baseUrl, 'nina@mdp.test', $avecEspaces);
+    check('Connexion avec le mot de passe temporaire saisi par groupes de 4 (avec espaces)', $s3['response']['status'] === 200, 'HTTP ' . $s3['response']['status']);
     check('auth.me accessible avec mdp temporaire', testApi($baseUrl, 'auth.me', [], ['cookie' => $s1['cookie']])['status'] === 200);
 
     // Toutes les autres actions refusées (403 PASSWORD_CHANGE_REQUIRED).
