@@ -35,7 +35,9 @@ final class EcheancesRepository extends Repository
         v.marque AS v_marque, v.modele AS v_modele, v.plaque AS v_plaque, v.kilometrage AS v_km,
         v.km_initial AS v_km_initial, v.date_km_initial AS v_date_km_initial, v.date_releve_km AS v_date_releve_km,
         v.archive_le AS v_archive_le,
-        c.id AS c_id, c.prenom AS c_prenom, c.nom AS c_nom, c.email AS c_email, c.actif AS c_actif';
+        c.id AS c_id, c.prenom AS c_prenom, c.nom AS c_nom, c.email AS c_email, c.actif AS c_actif,
+        (SELECT MAX(r.envoye_le) FROM rappels_envoyes r WHERE r.entreprise_id = e.entreprise_id
+            AND r.echeance_id = e.id AND r.statut = \'envoye\') AS dernier_rappel';
 
     /**
      * Jointure : le conducteur concerné est le titulaire pour une échéance conducteur, ou le conducteur

@@ -181,6 +181,14 @@ try {
     check('Lundi 08:30 : pas de relance le jour du premier e-mail', mailsContenant($mailDir, 'Renault Trafic') === $apres1);
     $lancer('2026-12-28', '07:30');
     check('Lundi suivant : la relance part', mailsContenant($mailDir, 'Renault Trafic') > $apres1);
+    $liste = testApiGet($baseUrl, 'echeances.list', [], $auth);
+    $dernier = null;
+    foreach ($liste['json']['data']['echeances'] ?? [] as $ligne) {
+        if (($ligne['id'] ?? '') === ($retardCree['json']['data']['echeance']['id'] ?? '#')) {
+            $dernier = $ligne['dernierRappel'] ?? null;
+        }
+    }
+    check('echeances.list expose dernierRappel (phrase « a reçu un rappel le… »)', is_string($dernier) && str_starts_with($dernier, '2026-12-28'), json_encode($dernier));
 
     // Cloisonnement : un autre gestionnaire ne voit rien.
     $autre = testSignup($baseUrl, 'Autre Flotte', 'Eve', 'Autre', 'ech.autre@pftest.local', 'PasswordAutre2026');

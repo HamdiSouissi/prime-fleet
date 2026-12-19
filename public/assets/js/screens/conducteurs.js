@@ -124,6 +124,11 @@ function nbJours(e) {
   return j < 0 ? `dépassée de ${-j} jour${-j > 1 ? 's' : ''}` : `dans ${j} jour${j > 1 ? 's' : ''}`;
 }
 
+function phraseAlerteConducteur(e, prenom) {
+  const base = `À faire avant le ${jourLong(e.dateEcheance)}.`;
+  return e.dernierRappel ? `${base} ${prenom} a reçu un rappel le ${formatDayMonth(e.dernierRappel)}.` : base;
+}
+
 function emitEquipeChanged() {
   window.dispatchEvent(new CustomEvent('pf:equipe-changed'));
 }
@@ -884,7 +889,7 @@ export function renderConducteursDesktop(container, ctx) {
         body.appendChild(el('div', { className: `pf-ec-alert has-action ${alerteEcheance.urgence === 'retard' ? 'is-red' : 'is-amber'}` }, [
           el('div', {}, [
             el('b', { textContent: `${alerteEcheance.titre ?? alerteEcheance.type.nom} ${nbJours(alerteEcheance)}` }),
-            el('span', { textContent: `À faire avant le ${jourLong(alerteEcheance.dateEcheance)}.` }),
+            el('span', { textContent: phraseAlerteConducteur(alerteEcheance, user.prenom) }),
           ]),
           el('button', {
             type: 'button',
@@ -1097,10 +1102,16 @@ export function renderConducteursMobile(container, ctx) {
     }
   }
 
+  let echeancesMobile = [];
+
   async function load() {
     try {
-      const data = await listEquipe();
+      const [data, ecData] = await Promise.all([
+        listEquipe(),
+        listEcheances().catch(() => ({ echeances: [] })),
+      ]);
       if (signal?.aborted || !container.isConnected) return;
+      echeancesMobile = Array.isArray(ecData?.echeances) ? ecData.echeances : [];
       allUsers = (Array.isArray(data?.utilisateurs) ? data.utilisateurs : [])
         .filter((u) => u.role === 'conducteur');
       render();
@@ -1472,6 +1483,15 @@ export function renderConducteursMobile(container, ctx) {
         }
 
         const isSelf = user.id === currentUserId;
+        const alerteMobile = (u) => {
+          const e = echeancesOuvertes(echeancesMobile, u.id).find(urgente);
+          return e
+            ? el('div', { className: `pf-ec-alert ${e.urgence === 'retard' ? 'is-red' : 'is-amber'}` }, [
+              el('b', { textContent: `${e.titre ?? e.type.nom} ${nbJours(e)}` }),
+              el('span', { textContent: phraseAlerteConducteur(e, u.prenom) }),
+            ])
+            : null;
+        };
         const subText = [
           user.vehiculeActuel ? `${user.vehiculeActuel.marque} ${user.vehiculeActuel.modele}` : 'Sans véhicule',
           !user.actif ? 'désactivé' : (user.disponibilite === 'conge' ? 'en congé' : `actif depuis ${formatYear(user.creeLe)}`),
@@ -1487,6 +1507,7 @@ export function renderConducteursMobile(container, ctx) {
             el('h2', { textContent: `${user.prenom} ${user.nom}` }),
             el('span', { textContent: subText }),
           ]),
+          alerteMobile(user),
           el('div', { className: 'pf-mactions-row' }, [
             user.telephone
               ? el('a', { className: 'pf-maction-circle', href: `tel:${user.telephone}` }, [el('span', {}, [iconPhone()]), 'Appeler'])

@@ -90,6 +90,7 @@ $formatEcheance = static function (array $row, DateTimeImmutable $aujourdhui): a
         'faitKm' => $row['fait_km'] !== null ? (int) $row['fait_km'] : null,
         'faitLieu' => $row['fait_lieu'] !== null ? (string) $row['fait_lieu'] : null,
         'resultat' => $row['resultat'] !== null ? (string) $row['resultat'] : null,
+        'dernierRappel' => ($row['dernier_rappel'] ?? null) !== null ? (string) $row['dernier_rappel'] : null,
     ];
 };
 

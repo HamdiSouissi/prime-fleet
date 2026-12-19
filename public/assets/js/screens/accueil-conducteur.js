@@ -109,7 +109,8 @@ function detailAFaire(e) {
     return '';
   }
   const d = parseIso(e.dateEcheance);
-  return `Avant le ${d.getDate() === 1 ? '1er' : d.getDate()} ${moisNom(d.getMonth())}`;
+  const avant = `Avant le ${d.getDate() === 1 ? '1er' : d.getDate()} ${moisNom(d.getMonth())}`;
+  return e.dernierRappel ? `${avant} · un rappel vous a été envoyé` : avant;
 }
 
 export function renderAFaireDesktop(container, ctx) {
