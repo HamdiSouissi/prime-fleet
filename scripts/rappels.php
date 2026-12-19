@@ -2,11 +2,13 @@
 declare(strict_types=1);
 
 /**
- * Envoi des rappels d'échéances par e-mail. À planifier une fois par jour (ou toutes les heures :
+ * Envoi des rappels d'échéances par e-mail. À planifier une fois par jour (ou toutes les 15 minutes :
  * chaque entreprise n'est traitée qu'après l'heure d'envoi qu'elle a choisie, et jamais deux fois).
  *
  * Usage : php scripts/rappels.php [--date=AAAA-MM-JJ] [--heure=HH:MM] [--entreprise=ID]
- * Cron  : 15 * * * * php /chemin/prime-fleet/scripts/rappels.php
+ * Cron  : 0,15,30,45 * * * * php /chemin/prime-fleet/scripts/rappels.php
+ *         (toutes les 15 minutes : l'envoi part dans le quart d'heure qui suit l'heure choisie, jamais deux fois).
+ * --date et --heure sont lus comme l'heure locale de chaque entreprise (fuseau de l'entreprise).
  */
 
 use PrimeFleet\Config;
@@ -30,6 +32,6 @@ if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) !== 1 || preg_match('/^\d{2}:\d{2
 $entreprise = isset($options['entreprise']) && is_string($options['entreprise']) ? $options['entreprise'] : null;
 
 $service = new RappelsService(Database::get(Config::all()), MailerService::depuisConfig());
-$stats = $service->envoyerTout(new DateTimeImmutable($date . ' ' . $heure . ':00'), $entreprise);
+$stats = $service->envoyerTout(new DateTimeImmutable($date . ' ' . $heure . ':00'), $entreprise, isset($options['date']) || isset($options['heure']));
 echo sprintf("Rappels : %d envoyé(s), %d échec(s).\n", $stats['envoyes'], $stats['echecs']);
 exit($stats['echecs'] > 0 ? 1 : 0);

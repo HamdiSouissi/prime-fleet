@@ -17,6 +17,25 @@ function mailsCount(string $dir): int
     return count(glob($dir . '/*.eml') ?: []);
 }
 
+function mailsContenant(string $dir, string $texte): int
+{
+    $n = 0;
+    foreach (glob($dir . '/*.eml') ?: [] as $f) {
+        $contenu = (string) file_get_contents($f);
+        $decode = $contenu;
+        if (preg_match_all('/Content-Transfer-Encoding: base64\r?\n\r?\n([A-Za-z0-9+\/=\r\n]+)/', $contenu, $m)) {
+            foreach ($m[1] as $bloc) {
+                $decode .= "\n" . base64_decode($bloc);
+            }
+        }
+        if (str_contains($decode, $texte)) {
+            $n++;
+        }
+    }
+
+    return $n;
+}
+
 try {
     $mgr = testSignup($baseUrl, 'Flotte Echeances', 'Hamdi', 'Test', 'ech.mgr@pftest.local', 'PasswordEch2026');
     $auth = ['cookie' => $mgr['cookie'], 'csrf' => $mgr['csrf']];
@@ -133,6 +152,27 @@ try {
     check('Création confirmée sur plaque archivée → 201', $reuse2['status'] === 201, json_encode($reuse2['json']));
     $restore2 = testApi($baseUrl, 'vehicules.restore', ['id' => $vehId], $auth);
     check('Restauration impossible si la plaque est reprise → 409 PLAQUE_REUSED', $restore2['status'] === 409 && testErrorCode($restore2) === 'PLAQUE_REUSED', json_encode($restore2['json']));
+
+    // Retard : le lundi du premier e-mail de retard, pas de relance le même jour (revue phase 3).
+    testApi($baseUrl, 'rappels.save', ['paliers' => [30, 15, 3], 'heure_envoi' => '07:30', 'relance_lundi' => true], $auth);
+    $trafic = testApi($baseUrl, 'vehicules.create', ['marque' => 'Renault', 'modele' => 'Trafic', 'plaque' => 'ZZ-111-ZZ', 'kilometrage' => 1000], $auth);
+    $traficId = (string) ($trafic['json']['data']['vehicule']['id'] ?? '');
+    $retardCree = testApi($baseUrl, 'echeances.create', ['cible_type' => 'vehicule', 'vehicule_id' => $traficId, 'type_id' => $typeId, 'date_echeance' => '2026-12-17'], $auth);
+    check('Échéance dépassée créée', $retardCree['status'] === 201, json_encode($retardCree['json']));
+    foreach (glob($mailDir . '/*.eml') ?: [] as $f) {
+        unlink($f);
+    }
+    $lancer = static function (string $date, string $heure) use ($entId): string {
+        return (string) shell_exec('PRIME_FLEET_CONFIG=' . escapeshellarg(testConfigPath()) . ' php ' . escapeshellarg(testProjectRoot() . '/scripts/rappels.php')
+            . ' --entreprise=' . escapeshellarg($entId) . ' --date=' . $date . ' --heure=' . $heure . ' 2>&1');
+    };
+    $lancer('2026-12-21', '07:30');
+    $apres1 = mailsContenant($mailDir, 'Renault Trafic');
+    check('Lundi 07:30 : e-mail de retard envoyé', $apres1 >= 1, (string) $apres1);
+    $lancer('2026-12-21', '08:30');
+    check('Lundi 08:30 : pas de relance le jour du premier e-mail', mailsContenant($mailDir, 'Renault Trafic') === $apres1);
+    $lancer('2026-12-28', '07:30');
+    check('Lundi suivant : la relance part', mailsContenant($mailDir, 'Renault Trafic') > $apres1);
 
     // Cloisonnement : un autre gestionnaire ne voit rien.
     $autre = testSignup($baseUrl, 'Autre Flotte', 'Eve', 'Autre', 'ech.autre@pftest.local', 'PasswordAutre2026');
