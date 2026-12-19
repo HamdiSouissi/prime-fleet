@@ -110,12 +110,15 @@ export function initPwa() {
     }
   }
 
+  let updateRequested = false;
+
   navigator.serviceWorker.register('/sw.js').then((registration) => {
     const promptUpdate = (worker) => {
       showBanner(
         'Une nouvelle version de Prime Fleet est disponible.',
         'Recharger',
         () => {
+          updateRequested = true;
           worker.postMessage({ type: 'SKIP_WAITING' });
         }
       );
@@ -140,7 +143,8 @@ export function initPwa() {
 
   let refreshing = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (refreshing) return;
+    // Ne recharge pas lors de la première activation du service worker (évite le double auth.me).
+    if (!updateRequested || refreshing) return;
     refreshing = true;
     window.location.reload();
   });
