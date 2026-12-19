@@ -466,6 +466,9 @@ final class EcheancesRepository extends Repository
             'destGestionnaires' => $row === null ? true : (int) $row['dest_gestionnaires'] === 1,
             'destConducteur' => $row === null ? true : (int) $row['dest_conducteur'] === 1,
             'adresseSupplementaire' => $row !== null && $row['adresse_supplementaire'] !== null ? (string) $row['adresse_supplementaire'] : null,
+            'notifFactureConducteur' => $row === null || !array_key_exists('notif_facture_conducteur', $row) ? true : (int) $row['notif_facture_conducteur'] === 1,
+            'notifAnomalie' => $row === null || !array_key_exists('notif_anomalie', $row) ? true : (int) $row['notif_anomalie'] === 1,
+            'notifKmAbsent' => $row === null || !array_key_exists('notif_km_absent', $row) ? true : (int) $row['notif_km_absent'] === 1,
         ];
     }
 
@@ -474,16 +477,23 @@ final class EcheancesRepository extends Repository
     {
         $this->run(
             'INSERT INTO rappels_reglages
-               (entreprise_id, actif, paliers, heure_envoi, relance_lundi, veille_rdv, dest_gestionnaires, dest_conducteur, adresse_supplementaire)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+               (entreprise_id, actif, paliers, heure_envoi, relance_lundi, veille_rdv, dest_gestionnaires, dest_conducteur, adresse_supplementaire,
+                notif_facture_conducteur, notif_anomalie, notif_km_absent)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
              ON DUPLICATE KEY UPDATE actif = VALUES(actif), paliers = VALUES(paliers), heure_envoi = VALUES(heure_envoi),
                relance_lundi = VALUES(relance_lundi), veille_rdv = VALUES(veille_rdv),
                dest_gestionnaires = VALUES(dest_gestionnaires), dest_conducteur = VALUES(dest_conducteur),
-               adresse_supplementaire = VALUES(adresse_supplementaire)',
+               adresse_supplementaire = VALUES(adresse_supplementaire),
+               notif_facture_conducteur = VALUES(notif_facture_conducteur),
+               notif_anomalie = VALUES(notif_anomalie),
+               notif_km_absent = VALUES(notif_km_absent)',
             [
                 $this->entreprise(), $r['actif'] ? 1 : 0, implode(',', $r['paliers']), $r['heure_envoi'] . ':00',
                 $r['relance_lundi'] ? 1 : 0, $r['veille_rdv'] ? 1 : 0, $r['dest_gestionnaires'] ? 1 : 0,
                 $r['dest_conducteur'] ? 1 : 0, $r['adresse_supplementaire'],
+                ($r['notif_facture_conducteur'] ?? true) ? 1 : 0,
+                ($r['notif_anomalie'] ?? true) ? 1 : 0,
+                ($r['notif_km_absent'] ?? true) ? 1 : 0,
             ]
         );
     }

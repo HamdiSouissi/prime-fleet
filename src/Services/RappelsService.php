@@ -43,6 +43,15 @@ final class RappelsService
             );
             $stats['envoyes'] += $r['envoyes'];
             $stats['echecs'] += $r['echecs'];
+
+            // Rappels kilométrage aux conducteurs (au plus un par jour par conducteur).
+            $rKm = (new NotificationsConducteurService($this->pdo, $this->mailer))
+                ->envoyerRappelsKmEntreprise(
+                    (string) $entreprise['id'],
+                    $this->heureEntreprise($maintenant, (string) ($entreprise['fuseau'] ?? ''), $heureLocale)
+                );
+            $stats['envoyes'] += $rKm['envoyes'];
+            $stats['echecs'] += $rKm['echecs'];
         }
 
         return $stats;

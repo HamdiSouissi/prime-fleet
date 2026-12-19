@@ -754,6 +754,9 @@ $router->register('rappels.save', static function (Request $request) use (&$sess
         'dest_gestionnaires' => $bool('dest_gestionnaires', $actuels['destGestionnaires']),
         'dest_conducteur' => $bool('dest_conducteur', $actuels['destConducteur']),
         'adresse_supplementaire' => $adresse,
+        'notif_facture_conducteur' => $bool('notif_facture_conducteur', $actuels['notifFactureConducteur']),
+        'notif_anomalie' => $bool('notif_anomalie', $actuels['notifAnomalie']),
+        'notif_km_absent' => $bool('notif_km_absent', $actuels['notifKmAbsent']),
     ]);
     (new JournalAuditRepository($pdo, $entrepriseId))->enregistrer($acteurId, 'rappels_reglages', 'entreprise', $entrepriseId, $request->ip());
 
