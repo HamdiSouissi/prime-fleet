@@ -253,12 +253,17 @@ final class AuthService
             return null;
         }
 
+        $persistante = (int) ($row['persistante'] ?? 1) === 1;
         $refreshCookie = false;
         $lastActivity = strtotime((string) $row['derniere_activite']);
         if ($lastActivity === false || (time() - $lastActivity) >= 3600) {
             $sessions = new SessionsRepository($this->pdo, (string) $row['entreprise_id']);
-            $sessions->touch((string) $row['session_id'], self::dureeJours());
-            $refreshCookie = true;
+            if ($persistante) {
+                $sessions->touch((string) $row['session_id'], self::dureeJours());
+                $refreshCookie = true;
+            } else {
+                $sessions->touchHeures((string) $row['session_id'], self::dureeCourteHeures());
+            }
         }
 
         return [
@@ -266,6 +271,7 @@ final class AuthService
             'token' => $token,
             'tokenHash' => $tokenHash,
             'csrf' => (string) $row['csrf_token'],
+            'persistante' => $persistante,
             'refreshCookie' => $refreshCookie,
             'utilisateur' => [
                 'id' => (string) $row['user_id'],
@@ -294,12 +300,13 @@ final class AuthService
      * Change le mot de passe, révoque toutes les autres sessions et fait tourner le jeton courant.
      *
      * @param array<string, mixed> $session
-     * @return array{token: string, csrf: string}
+     * @return array{token: string, csrf: string, persistante: bool}
      */
     public function changerMotDePasse(array $session, string $ancienMdp, string $nouveauMdp, string $ip): array
     {
         $entrepriseId = (string) $session['utilisateur']['entrepriseId'];
         $userId = (string) $session['utilisateur']['id'];
+        $persistante = !empty($session['persistante']);
 
         $statement = $this->pdo->prepare(
             'SELECT password_hash FROM utilisateurs WHERE entreprise_id = ? AND id = ? LIMIT 1'
@@ -330,6 +337,7 @@ final class AuthService
             $session,
             $newToken,
             $newCsrf,
+            $persistante,
             $ip
         ): void {
             $users = new UtilisateursRepository($this->pdo, $entrepriseId);
@@ -341,7 +349,9 @@ final class AuthService
                 (string) $session['id'],
                 self::hashToken($newToken),
                 $newCsrf,
-                self::dureeJours()
+                $persistante,
+                self::dureeJours(),
+                self::dureeCourteHeures()
             );
 
             $audit = new JournalAuditRepository($this->pdo, $entrepriseId);
@@ -351,6 +361,7 @@ final class AuthService
         return [
             'token' => $newToken,
             'csrf' => $newCsrf,
+            'persistante' => $persistante,
         ];
     }
 

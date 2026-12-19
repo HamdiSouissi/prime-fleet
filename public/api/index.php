@@ -65,7 +65,7 @@ if (!Roles::estPublique($action)) {
     $sessionCourante = $session;
 
     if (!empty($session['refreshCookie'])) {
-        AuthService::poserCookie((string) $session['token'], true);
+        AuthService::poserCookie((string) $session['token'], !empty($session['persistante']));
     }
 
     // Mot de passe temporaire bloquant tant qu'il n'est pas remplacé.
