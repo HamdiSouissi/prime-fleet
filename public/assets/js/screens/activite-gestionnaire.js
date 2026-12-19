@@ -562,7 +562,7 @@ export function renderVueActiviteDesktop(host, { data, onRefresh, onOpenCouts, o
   });
 
   host.replaceChildren(
-    el('div', { className: 'pf-hero' }, [el('div', {}, [heroBig, heroSub])]),
+    el('div', { className: 'pf-home-hero' }, [heroBig, heroSub]),
     kpis,
     list,
     el('div', { className: 'pf-wfoot' }, [
