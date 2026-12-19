@@ -52,4 +52,54 @@ final class PurgeService
 
         return $deleted;
     }
+
+    /**
+     * Signale les fichiers présents dans storage/uploads/ qui ne sont plus référencés
+     * dans la table documents (aucune suppression automatique).
+     *
+     * @return list<string>
+     */
+    public static function listerOrphelinsUploads(string $uploadsDir, \PDO $pdo): array
+    {
+        if (!is_dir($uploadsDir)) {
+            return [];
+        }
+
+        $connus = array_fill_keys(
+            array_map(
+                static fn (string $p): string => strtolower(str_replace('\\', '/', $p)),
+                \PrimeFleet\Repositories\DocumentsRepository::listAllChemins($pdo)
+            ),
+            true
+        );
+
+        $baseReal = realpath($uploadsDir);
+        if ($baseReal === false) {
+            return [];
+        }
+        $prefixLen = strlen($baseReal) + 1;
+        $orphelins = [];
+
+        $iterator = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($baseReal, \FilesystemIterator::SKIP_DOTS)
+        );
+
+        foreach ($iterator as $fileInfo) {
+            if (!$fileInfo->isFile()) {
+                continue;
+            }
+            $name = $fileInfo->getFilename();
+            if ($name === '.gitkeep' || $name === '.htaccess') {
+                continue;
+            }
+            $relative = str_replace('\\', '/', substr($fileInfo->getPathname(), $prefixLen));
+            if (!isset($connus[strtolower($relative)])) {
+                $orphelins[] = $relative;
+            }
+        }
+
+        sort($orphelins);
+
+        return $orphelins;
+    }
 }
