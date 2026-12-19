@@ -1,8 +1,8 @@
 // Écrans 7 (desktop Réglages Système) et M10 (mobile) : Réglages.
 
-import { getEntreprise, logout, updateEntreprise } from '../api.js';
-import { el, initialesEntreprise, roleLabel } from '../format.js';
-import { iconBuilding, iconChevronLeft, iconChevronRight, iconLock } from '../icons.js';
+import { getEntreprise, listEquipe, logout, updateEntreprise } from '../api.js';
+import { el, initiales, initialesEntreprise, roleLabel } from '../format.js';
+import { iconBuilding, iconChevronLeft, iconChevronRight, iconLock, iconTeam } from '../icons.js';
 
 export function renderReglagesDesktop(container, ctx) {
   const { user, entreprise, onEntrepriseUpdated, onLogout } = ctx;
@@ -17,12 +17,22 @@ export function renderReglagesDesktop(container, ctx) {
   container.appendChild(layout);
 
   const sections = [
-    ...(isManager ? [{ id: 'entreprise', label: 'Entreprise', sic: 'pf-sic-grey', icon: iconBuilding }] : []),
+    ...(isManager ? [
+      { id: 'entreprise', label: 'Entreprise', sic: 'pf-sic-grey', icon: iconBuilding },
+      { id: 'utilisateurs', label: 'Utilisateurs', sic: 'pf-sic-blue', icon: iconTeam },
+    ] : []),
     { id: 'securite', label: 'Sécurité', sic: 'pf-sic-dark', icon: iconLock },
   ];
 
   function renderSidebar() {
     sideEl.textContent = '';
+    if (ctx.windowControls) {
+      const dragBar = el('div', { className: 'pf-side-dots' }, [ctx.windowControls]);
+      sideEl.appendChild(dragBar);
+      if (typeof ctx.attachDragHandle === 'function') {
+        ctx.attachDragHandle(dragBar);
+      }
+    }
     sideEl.appendChild(el('div', { className: 'pf-acc' }, [
       el('div', { className: 'pf-accl', textContent: initialesEntreprise(entreprise.nom) }),
       el('div', {}, [
@@ -49,10 +59,33 @@ export function renderReglagesDesktop(container, ctx) {
 
   function renderContent() {
     contentEl.textContent = '';
-    const title = activeSection === 'entreprise' ? 'Entreprise' : 'Sécurité';
+    const titleMap = { entreprise: 'Entreprise', utilisateurs: 'Utilisateurs', securite: 'Sécurité' };
     contentEl.appendChild(el('div', { className: 'pf-sth' }, [
-      el('h4', { textContent: title }),
+      el('h4', { textContent: titleMap[activeSection] || 'Réglages' }),
     ]));
+
+    if (activeSection === 'utilisateurs' && isManager) {
+      const listBox = el('div', { className: 'pf-grp2' });
+      contentEl.appendChild(listBox);
+      listEquipe().then((data) => {
+        const users = (Array.isArray(data?.utilisateurs) ? data.utilisateurs : [])
+          .filter((u) => u.role === 'gestionnaire');
+        listBox.textContent = '';
+        users.forEach((m, idx) => {
+          listBox.appendChild(el('div', { className: 'pf-gr' }, [
+            el('div', { className: 'pf-si-label' }, [
+              el('span', { className: `pf-av pf-av-${idx % 7}`, textContent: initiales(m.prenom, m.nom) }),
+              el('div', {}, [
+                el('b', { textContent: `${m.prenom} ${m.nom}` }),
+                el('span', { textContent: m.email }),
+              ]),
+            ]),
+            el('span', { className: `pf-chip ${m.actif ? 'is-green' : 'is-red'}`, textContent: m.actif ? 'Actif' : 'Désactivé' }),
+          ]));
+        });
+      }).catch(() => {});
+      return;
+    }
 
     if (activeSection === 'entreprise' && isManager) {
       const nomInput = el('input', {
@@ -210,6 +243,37 @@ export function renderReglagesMobile(container, ctx) {
       return;
     }
 
+    if (activeSection === 'utilisateurs' && isManager) {
+      const listGroup = el('div', { className: 'pf-mgrp' });
+      container.appendChild(el('div', {}, [
+        el('div', { className: 'pf-mnav' }, [
+          el('button', {
+            type: 'button',
+            className: 'pf-back',
+            onClick: () => { activeSection = null; render(); },
+          }, [iconChevronLeft(), 'Réglages']),
+        ]),
+        el('header', { className: 'pf-mh' }, [el('h2', { textContent: 'Utilisateurs' })]),
+        listGroup,
+      ]));
+      listEquipe().then((data) => {
+        const users = (Array.isArray(data?.utilisateurs) ? data.utilisateurs : [])
+          .filter((u) => u.role === 'gestionnaire');
+        listGroup.textContent = '';
+        users.forEach((m, idx) => {
+          listGroup.appendChild(el('div', { className: 'pf-mrow' }, [
+            el('span', { className: `pf-mav2 pf-av-${idx % 7}`, textContent: initiales(m.prenom, m.nom) }),
+            el('span', { className: 'pf-mrow-body' }, [
+              el('b', { textContent: `${m.prenom} ${m.nom}` }),
+              el('span', { className: 'pf-mrow-sub', textContent: m.email }),
+            ]),
+            el('span', { className: `pf-mst ${m.actif ? 'is-green' : 'is-grey'}`, textContent: m.actif ? 'Actif' : 'Désactivé' }),
+          ]));
+        });
+      }).catch(() => {});
+      return;
+    }
+
     if (activeSection === 'securite') {
       container.appendChild(el('div', {}, [
         el('div', { className: 'pf-mnav' }, [
@@ -265,6 +329,17 @@ export function renderReglagesMobile(container, ctx) {
           }, [
             el('span', { className: 'pf-mic pf-sic-grey' }, [iconBuilding()]),
             el('span', { className: 'pf-mrow-body' }, [el('b', { textContent: 'Entreprise' })]),
+            el('span', {}, [iconChevronRight()]),
+          ])
+          : null,
+        isManager
+          ? el('button', {
+            type: 'button',
+            className: 'pf-mrow',
+            onClick: () => { activeSection = 'utilisateurs'; render(); },
+          }, [
+            el('span', { className: 'pf-mic pf-sic-blue' }, [iconTeam()]),
+            el('span', { className: 'pf-mrow-body' }, [el('b', { textContent: 'Utilisateurs' })]),
             el('span', {}, [iconChevronRight()]),
           ])
           : null,
