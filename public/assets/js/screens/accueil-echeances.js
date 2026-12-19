@@ -1,6 +1,7 @@
 // Écrans D1 (bureau) et M1 (mobile) de la phase 3 : accueil du gestionnaire avec les échéances.
 // Affiché dès qu'au moins un véhicule, un conducteur et une échéance existent ; sinon l'accueil de démarrage reste.
 
+import { completerAccueilCouts } from './accueil-couts.js';
 import { getRappels } from '../api.js';
 import {
   categorieInfo, jourCourt, heureCourte, nomCible, paliersTexte, statutChip, titreEcheance,
@@ -225,6 +226,7 @@ export function renderHomeEcheancesDesktop(container, ctx, donnees, reponse) {
       }
     }).observe(scene, { childList: true, subtree: true });
   }
+  completerAccueilCouts(container, scene, ctx);
 }
 
 // ================================================================= MOBILE

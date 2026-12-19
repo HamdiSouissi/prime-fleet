@@ -9,7 +9,7 @@ for (let h = 6; h <= 10; h += 1) {
   HEURES.push(`${String(h).padStart(2, '0')}:00`, `${String(h).padStart(2, '0')}:30`);
 }
 
-function interrupteur(checked, onChange, label) {
+export function interrupteur(checked, onChange, label) {
   const b = el('button', {
     type: 'button',
     role: 'switch',

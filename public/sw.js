@@ -34,6 +34,8 @@ const SHELL_ASSETS = [
   `/assets/js/screens/reglages-echeances.js`,
   `/assets/js/screens/echeances.js`,
   `/assets/js/screens/couts.js`,
+  `/assets/js/screens/accueil-couts.js`,
+  `/assets/js/screens/reglages-couts.js`,
   `/assets/js/screens/couts-mobile.js`,
   `/assets/js/screens/accueil-echeances.js`,
   `/assets/brand/compteur-icone.svg?v=${ASSET_VERSION}`,

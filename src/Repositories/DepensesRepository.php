@@ -168,12 +168,15 @@ final class DepensesRepository extends Repository
             [$this->entreprise()]
         );
         $couts = [];
+        $parCat = [];
         foreach ($this->fetchAll(
-            'SELECT vehicule_id, SUM(montant_centimes) AS total FROM depenses
-             WHERE entreprise_id = ? AND date_depense BETWEEN ? AND ? GROUP BY vehicule_id',
+            'SELECT vehicule_id, categorie, SUM(montant_centimes) AS total FROM depenses
+             WHERE entreprise_id = ? AND date_depense BETWEEN ? AND ? GROUP BY vehicule_id, categorie',
             [$this->entreprise(), $du, $au]
         ) as $r) {
-            $couts[(string) ($r['vehicule_id'] ?? '')] = (int) $r['total'];
+            $cle = (string) ($r['vehicule_id'] ?? '');
+            $couts[$cle] = ($couts[$cle] ?? 0) + (int) $r['total'];
+            $parCat[$cle][(string) $r['categorie']] = (int) $r['total'];
         }
         $flotte = $couts[''] ?? 0;
         $actifs = array_values(array_filter($vehicules, static fn (array $v): bool => $v['archive_le'] === null));
@@ -191,8 +194,16 @@ final class DepensesRepository extends Repository
                 continue;
             }
             $km = $kmParVeh[$id] ?? null;
+            $cats = array_fill_keys(self::CATEGORIES, 0);
+            foreach ($parCat[$id] ?? [] as $c => $m) {
+                $cats[$c] = $m;
+            }
+            if ($v['archive_le'] === null && $part > 0) {
+                $cats['assurance'] += $part; // la part de l'assurance de flotte est une assurance
+            }
             $liste[] = [
                 'vehiculeId' => $id,
+                'parCategorie' => $cats,
                 'marque' => (string) $v['marque'],
                 'modele' => (string) $v['modele'],
                 'plaque' => (string) $v['plaque'],

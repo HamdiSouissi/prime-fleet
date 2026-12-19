@@ -18,6 +18,7 @@ import {
 } from '../api.js';
 import { chipEl, frequenceLibelle, heureCourte, jourMoisAnnee, jourMoisCourt, statutChip, titreEcheance } from '../echeances-ui.js';
 import { openAddDocumentSheet, openDocumentPreviewSheet } from '../documents-ui.js';
+import { renderOngletCoutsVehicule } from './couts.js';
 import {
   buildPlaque,
   categorieLabel,
@@ -1011,6 +1012,7 @@ export function renderVehiculesDesktop(container, ctx) {
       { id: 'apercu', label: 'Aperçu' },
       { id: 'documents', label: 'Documents' },
       { id: 'echeances', label: 'Échéances' },
+      { id: 'couts', label: 'Coûts' },
       { id: 'affectations', label: 'Affectations' },
     ].map((t) => el('button', {
       type: 'button',
@@ -1151,6 +1153,8 @@ export function renderVehiculesDesktop(container, ctx) {
       }));
     } else if (activeTab === 'echeances') {
       renderEcheancesTab(body, v, archive);
+    } else if (activeTab === 'couts') {
+      renderOngletCoutsVehicule(body, v, { archive, signal, container, apresChangement: () => { renderDetail(); } });
     } else {
       body.appendChild(el('div', { className: 'pf-dhh' }, [
         el('h4', { textContent: 'Historique des affectations' }),

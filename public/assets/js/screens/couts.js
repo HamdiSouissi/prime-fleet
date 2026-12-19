@@ -2,7 +2,7 @@
 // colonne de gauche (période, catégories, factures), colonne centrale (coût réel, graphique, classement
 // ou « Toutes les factures »), colonne de droite (factures à vérifier ou détail d'une facture).
 
-import { getCouts, getFacture, listCategoriesDepense, listFactures, listVehicules, refuserFacture, uploadFacture, validerFacture } from '../api.js';
+import { getCouts, getFacture, listDepenses, listCategoriesDepense, listFactures, listVehicules, refuserFacture, uploadFacture, validerFacture } from '../api.js';
 import {
   ouvrirDetailDepense,
   ouvrirExport,
@@ -671,4 +671,121 @@ export function renderCoutsDesktop(container, ctx) {
 
   charger();
   return { rafraichir: charger, ouvrirNouvelle: nouvelleDepense };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Onglet « Coûts » de la fiche véhicule (maquette 11) : total, coût au km, mois, dépenses.
+
+/** Titre d'une dépense dans une liste : libellé, sinon catégorie (et litres pour le carburant). */
+export function titreDepense(d) {
+  if (d.libelle) {
+    return d.libelle;
+  }
+  if (d.note) {
+    return d.note;
+  }
+  const nom = d.categoriePerso?.nom ?? categorieInfo(d.categorie).nom;
+  return d.categorie === 'carburant' && d.litres ? `${nom} · ${String(d.litres).replace('.', ',')} L` : nom;
+}
+
+export function sousTitreDepense(d) {
+  const morceaux = [d.fournisseur];
+  if (d.factureStatut === 'a_verifier') {
+    morceaux.push('à vérifier');
+  } else if (d.km) {
+    morceaux.push(`${nombre(d.km)} km`);
+  }
+  return morceaux.filter(Boolean).join(' · ');
+}
+
+export function badgeJustificatif(mime) {
+  if (!mime) {
+    return el('span', { className: 'pf-ct-j is-n', textContent: '—' });
+  }
+  return el('span', { className: `pf-ct-j${mime === 'application/pdf' ? ' is-pdf' : ''}`, textContent: mime === 'application/pdf' ? 'PDF' : 'JPG' });
+}
+
+export async function renderOngletCoutsVehicule(body, v, { archive = false, signal, container, apresChangement }) {
+  const hote = creerHoteFeuilles(container);
+  const annee = aujourdhui.getFullYear();
+  let resume;
+  let depenses;
+  try {
+    [resume, { depenses }] = await Promise.all([
+      getCouts({ periode: 'annee', annee }),
+      listDepenses({ vehicule_id: v.id, du: `${annee}-01-01`, au: `${annee}-12-31`, limite: 100 }),
+    ]);
+  } catch {
+    body.appendChild(el('p', { className: 'pf-mut2', role: 'alert', textContent: 'Impossible de charger les coûts de ce véhicule.' }));
+    return;
+  }
+  if (signal?.aborted) {
+    return;
+  }
+  const ligne = resume.vehicules.find((x) => x.vehiculeId === v.id);
+  const total = ligne?.coutCentimes ?? 0;
+  const moisCourant = `${annee}-${String(aujourdhui.getMonth() + 1).padStart(2, '0')}`;
+  const parMois = new Map();
+  for (const d of depenses) {
+    parMois.set(d.date.slice(0, 7), (parMois.get(d.date.slice(0, 7)) ?? 0) + d.montantCentimes);
+  }
+  const maxMois = Math.max(1, ...parMois.values());
+  const refresh = async () => {
+    await apresChangement?.();
+  };
+
+  body.appendChild(el('div', { className: 'pf-kgrid' }, [
+    el('div', { className: 'pf-kcard' }, [
+      el('div', { className: 'pf-klbl', textContent: `Coût en ${annee}` }),
+      el('div', { className: 'pf-kval pf-tabular', textContent: euros(total) }),
+      el('div', { className: 'pf-ksub', textContent: `dont ${euros(parMois.get(moisCourant) ?? 0)} en ${moisLong(aujourdhui.getMonth())}` }),
+    ]),
+    el('div', { className: 'pf-kcard' }, [
+      el('div', { className: 'pf-klbl', textContent: 'Coût au km' }),
+      el('div', { className: 'pf-kval pf-tabular', textContent: ligne?.coutKmCentimes != null ? eurosKm(ligne.coutKmCentimes) : '—' }),
+      el('div', { className: 'pf-ksub', textContent: resume.coutKmMoyenCentimes !== null ? `moyenne flotte ${eurosKm(resume.coutKmMoyenCentimes)}` : 'pas encore assez de relevés' }),
+    ]),
+    el('div', { className: 'pf-kcard' }, [
+      el('div', { className: 'pf-klbl', textContent: `Kilomètres en ${annee}` }),
+      el('div', { className: 'pf-kval pf-tabular', textContent: ligne?.km != null ? `${nombre(ligne.km)} km` : '—' }),
+      el('div', { className: 'pf-ksub', textContent: `compteur ${nombre(v.kilometrage)} km` }),
+    ]),
+  ]));
+
+  const mois = [];
+  for (let m = 1; m <= 12; m += 1) {
+    const cle = `${annee}-${String(m).padStart(2, '0')}`;
+    const colonne = el('div', { className: cle === moisCourant ? 'is-cur' : '' }, [el('i'), el('span', { textContent: moisCourt(cle) })]);
+    colonne.querySelector('i').style.height = `${Math.max(2, Math.round(((parMois.get(cle) ?? 0) / maxMois) * 60))}px`;
+    mois.push(colonne);
+  }
+  body.appendChild(el('div', { className: 'pf-ct-box' }, [el('h4', { textContent: 'Par mois' }), el('div', { className: 'pf-ct-mb' }, mois)]));
+
+  const lignes = depenses.map((d) => {
+    const barre = el('i', { className: `c-${categorieInfo(d.categorie).css}` });
+    return el('button', {
+      type: 'button',
+      className: 'pf-ct-dep',
+      onClick: () => ouvrirDetailDepense(hote, d.id, { onChange: refresh, peutModifier: !archive }),
+    }, [
+      el('span', { className: 'pf-ct-m', textContent: dateCourte(d.date) }),
+      barre,
+      el('span', {}, [el('b', { textContent: titreDepense(d) }), el('span', { className: 'pf-ct-m', textContent: sousTitreDepense(d) })]),
+      badgeJustificatif(d.factureMime),
+      el('span', { className: 'pf-ct-v', textContent: eurosCent(d.montantCentimes) }),
+    ]);
+  });
+  body.appendChild(el('div', { className: 'pf-ct-box' }, [
+    el('div', { className: 'pf-ct-boxh' }, [
+      el('h4', { textContent: 'Dépenses' }),
+      el('span', { className: 'pf-spacer' }),
+      archive ? null : el('button', {
+        type: 'button',
+        className: 'pf-btn is-secondary is-small',
+        textContent: '＋ Dépense',
+        onClick: () => ouvrirNouvelleDepense(hote, { vehiculeId: v.id, onChange: refresh, onFactureEnvoyee: () => {} }),
+      }),
+    ]),
+    ...(lignes.length > 0 ? lignes : [el('p', { className: 'pf-mut2', textContent: `Aucune dépense en ${annee} pour ce véhicule.` })]),
+  ]));
 }
