@@ -173,6 +173,25 @@
   box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.22);
 }
 
+.pf-sheet-m .pf-btn {
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 0;
+  background: var(--pf-ink);
+  color: #fff;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.pf-sheet-m .pf-btn.is-quiet {
+  background: var(--pf-fill);
+  color: var(--pf-text);
+}
+
 .pf-mback {
   border: 0;
   background: transparent;
