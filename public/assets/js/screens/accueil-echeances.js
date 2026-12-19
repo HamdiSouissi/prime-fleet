@@ -201,8 +201,9 @@ function widgets(donnees) {
   return rdv ? [flotte, rdv] : [flotte];
 }
 
-export function renderHomeEcheancesDesktop(container, ctx, donnees, reponse) {
+export function renderHomeEcheancesDesktop(container, ctx, donnees, reponse, options = {}) {
   const { openApp } = ctx;
+  const { actData: actDataInitiale = null, vueInitiale = 'echeances' } = options;
   const aAgir = (e, action) => openApp('echeances', { selectEcheance: { id: e.id, action } });
   const n = donnees.urgentes.length;
   const compteurs = reponse?.compteurs ?? {};
@@ -237,7 +238,10 @@ export function renderHomeEcheancesDesktop(container, ctx, donnees, reponse) {
       rappelsEl,
       el('span', { className: 'pf-spacer' }),
       el('button', {
-        type: 'button', className: 'pf-btn is-secondary', textContent: `Voir les ${donnees.ouvertes.length} échéances`, onClick: () => openApp('echeances'),
+        type: 'button',
+        className: 'pf-btn is-secondary',
+        textContent: donnees.ouvertes.length > 0 ? `Voir les ${donnees.ouvertes.length} échéances` : 'Voir les échéances',
+        onClick: () => openApp('echeances'),
       }),
     ]),
   ]);
@@ -249,36 +253,45 @@ export function renderHomeEcheancesDesktop(container, ctx, donnees, reponse) {
     }
   }).catch(() => {});
 
-  const monterActivite = () => {
+  const monterActivite = (donneesPrechargees = null) => {
     const hostAct = el('div', { className: 'pf-ah' }, [el('p', { className: 'pf-mut2', textContent: 'Chargement de l’activité…' })]);
     container.replaceChildren(hostAct);
     ajusterBarreAccueil(container, { avecEcheances: true, openApp, vueActive: 'activite', onSwitchVue: basculerVue });
-    listActivite().then((actData) => {
+    const afficher = (actData) => {
       if (ctx.signal?.aborted || !hostAct.isConnected) return;
       renderVueActiviteDesktop(hostAct, {
         data: actData,
-        onRefresh: monterActivite,
+        onRefresh: () => monterActivite(null),
         onOpenCouts: () => openApp('couts'),
         onOpenVehicule: () => openApp('vehicules'),
         onOpenEcheance: () => openApp('echeances', { openNewEcheance: true }),
       });
-    }).catch(() => {
+    };
+    if (donneesPrechargees) {
+      afficher(donneesPrechargees);
+      return;
+    }
+    listActivite().then(afficher).catch(() => {
       hostAct.replaceChildren(el('p', { className: 'pf-mut2', textContent: 'Impossible de charger l’activité.' }));
     });
   };
 
   const basculerVue = (vue) => {
     if (vue === 'activite') {
-      monterActivite();
+      monterActivite(null);
     } else {
       container.replaceChildren(fenetre);
       ajusterBarreAccueil(container, { avecEcheances: true, openApp, vueActive: 'echeances', onSwitchVue: basculerVue });
     }
   };
 
-  container.textContent = '';
-  container.appendChild(fenetre);
-  ajusterBarreAccueil(container, { avecEcheances: true, openApp, vueActive: 'echeances', onSwitchVue: basculerVue });
+  if (vueInitiale === 'activite') {
+    monterActivite(actDataInitiale);
+  } else {
+    container.textContent = '';
+    container.appendChild(fenetre);
+    ajusterBarreAccueil(container, { avecEcheances: true, openApp, vueActive: 'echeances', onSwitchVue: basculerVue });
+  }
 
   // Widgets posés sur le bureau, à droite de la fenêtre (retirés avec elle).
   const scene = container.closest('.pf-stage');
@@ -290,15 +303,20 @@ export function renderHomeEcheancesDesktop(container, ctx, donnees, reponse) {
     lot.push(widgetKm, notifsWrap);
     scene.append(...lot);
 
-    listActivite().then((actData) => {
-      if (ctx.signal?.aborted || !widgetKm.isConnected) return;
+    const appliquerActWidgets = (actData) => {
+      if (!actData || ctx.signal?.aborted || !widgetKm.isConnected) return;
       renderWidgetKmMois(widgetKm, actData.ceMoisKm);
       renderNotificationsPanel(notifsWrap, actData.notifications, {
         onOpenAnomalie: (id) => openAnomalieGestionnaireSheet(id, { onChanged: () => basculerVue('activite') }),
         onOpenCouts: () => openApp('couts'),
         onOpenVehicule: () => openApp('vehicules'),
       });
-    }).catch(() => {});
+    };
+    if (actDataInitiale) {
+      appliquerActWidgets(actDataInitiale);
+    } else {
+      listActivite().then(appliquerActWidgets).catch(() => {});
+    }
 
     const nettoyer = () => lot.forEach((w) => w.remove());
     ctx.signal?.addEventListener('abort', nettoyer, { once: true });
@@ -334,8 +352,9 @@ function ligneMobile(e, onAction) {
   ]);
 }
 
-export function renderHomeEcheancesMobile(container, ctx, donnees, reponse) {
+export function renderHomeEcheancesMobile(container, ctx, donnees, reponse, options = {}) {
   const { user, entreprise, navigate } = ctx;
+  const { actData: actDataInitiale = null } = options;
   const aAgir = (e, action) => navigate('echeances', { selectEcheance: { id: e.id, action } });
   const n = donnees.urgentes.length;
   const compteurs = reponse?.compteurs ?? {};
@@ -383,10 +402,14 @@ export function renderHomeEcheancesMobile(container, ctx, donnees, reponse) {
 
   // Carte « Activité des conducteurs » sur l'accueil mobile (M1 -> SM14).
   const carteAct = el('div', { className: 'pf-mgrp' });
-  listActivite().then((actData) => {
-    if (ctx.signal?.aborted || !root.isConnected) return;
+  const afficherCarteAct = (actData) => {
+    if (!actData || ctx.signal?.aborted || !root.isConnected) return;
     const c = actData.compteurs;
     const totalTraiter = (c.anomaliesOuvertes || 0) + (c.aVerifier || 0);
+    const anomalieCritique = (actData.aTraiter?.anomalies || []).find((a) => a.gravite === 'non');
+    const badge = anomalieCritique
+      ? el('span', { className: 'pf-c5-pill is-r', textContent: 'Ne roule pas' })
+      : (totalTraiter > 0 ? el('span', { className: 'pf-c5-pill is-a', textContent: `${totalTraiter} à traiter` }) : null);
     carteAct.replaceChildren(el('button', {
       type: 'button',
       className: 'pf-mrow pf-mrow-btn',
@@ -398,10 +421,25 @@ export function renderHomeEcheancesMobile(container, ctx, donnees, reponse) {
     }, [
       el('div', { className: 'pf-mrow-txt' }, [
         el('b', { textContent: 'Activité des conducteurs' }),
-        el('span', { textContent: `${c.kmSaisisAujourdhui}/${c.conducteursActifs} km aujourd’hui · ${c.anomaliesOuvertes} anomalie${c.anomaliesOuvertes > 1 ? 's' : ''}` }),
+        el('span', {
+          textContent: anomalieCritique
+            ? `${anomalieCritique.vehicule?.modele || 'Véhicule'} · ${anomalieCritique.description}`
+            : `${c.kmSaisisAujourdhui}/${c.conducteursActifs} km aujourd’hui · ${c.anomaliesOuvertes} anomalie${c.anomaliesOuvertes > 1 ? 's' : ''}`,
+        }),
       ]),
-      totalTraiter > 0 ? el('span', { className: 'pf-c5-pill is-a', textContent: `${totalTraiter} à traiter` }) : null,
+      badge,
     ]));
-    root.append(el('div', { className: 'pf-mgt', textContent: 'Activité des conducteurs' }), carteAct);
-  }).catch(() => {});
+    const titreSection = el('div', { className: 'pf-mgt', textContent: 'Activité des conducteurs' });
+    const kpiBar = root.querySelector('.pf-mk3');
+    if ((anomalieCritique || donnees.ouvertes.length === 0) && kpiBar) {
+      kpiBar.after(titreSection, carteAct);
+    } else {
+      root.append(titreSection, carteAct);
+    }
+  };
+  if (actDataInitiale) {
+    afficherCarteAct(actDataInitiale);
+  } else {
+    listActivite().then(afficherCarteAct).catch(() => {});
+  }
 }
