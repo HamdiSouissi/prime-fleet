@@ -125,6 +125,29 @@ export function createWindowManager(stageEl, { onStateChange } = {}) {
     return { left, top, width, height };
   }
 
+  function makeWindowDots(appDef) {
+    return el('div', { className: 'pf-dots' }, [
+      el('button', {
+        type: 'button',
+        className: 'pf-dot-btn',
+        'aria-label': `Fermer ${appDef.title}`,
+        onClick: () => close(appDef.id),
+      }),
+      el('button', {
+        type: 'button',
+        className: 'pf-dot-btn is-min',
+        'aria-label': `Réduire ${appDef.title}`,
+        onClick: () => minimize(appDef.id),
+      }),
+      el('button', {
+        type: 'button',
+        className: 'pf-dot-btn is-max',
+        'aria-label': `Agrandir ${appDef.title}`,
+        onClick: () => toggleMaximize(appDef.id),
+      }),
+    ]);
+  }
+
   function open(id) {
     if (instances.has(id)) {
       focus(id);
@@ -135,34 +158,18 @@ export function createWindowManager(stageEl, { onStateChange } = {}) {
       return;
     }
 
+    const dotsEl = makeWindowDots(appDef);
     const bodyEl = el('div', { className: 'pf-wbody' });
-    const barEl = el('header', { className: 'pf-wbar' }, [
-      el('div', { className: 'pf-dots' }, [
-        el('button', {
-          type: 'button',
-          className: 'pf-dot-btn',
-          'aria-label': `Fermer ${appDef.title}`,
-          onClick: () => close(id),
-        }),
-        el('button', {
-          type: 'button',
-          className: 'pf-dot-btn is-min',
-          'aria-label': `Réduire ${appDef.title}`,
-          onClick: () => minimize(id),
-        }),
-        el('button', {
-          type: 'button',
-          className: 'pf-dot-btn is-max',
-          'aria-label': `Agrandir ${appDef.title}`,
-          onClick: () => toggleMaximize(id),
-        }),
-      ]),
-      el('h3', { textContent: appDef.title }),
-      el('div', { className: 'pf-wbar-spacer' }),
-    ]);
+    const barEl = appDef.frameless
+      ? null
+      : el('header', { className: 'pf-wbar' }, [
+        dotsEl,
+        el('h3', { textContent: appDef.title }),
+        el('div', { className: 'pf-wbar-spacer' }),
+      ]);
 
     const winEl = el('section', {
-      className: 'pf-window',
+      className: `pf-window${appDef.frameless ? ' is-frameless' : ''}`,
       role: 'dialog',
       'aria-label': appDef.title,
       tabIndex: '-1',
@@ -171,7 +178,7 @@ export function createWindowManager(stageEl, { onStateChange } = {}) {
           focus(id);
         }
       },
-    }, [barEl, bodyEl]);
+    }, barEl ? [barEl, bodyEl] : [bodyEl]);
 
     const bounds = clampBounds(appDef.defaultBounds ?? {});
     winEl.style.left = `${bounds.left}px`;
@@ -181,10 +188,21 @@ export function createWindowManager(stageEl, { onStateChange } = {}) {
 
     const inst = { id, el: winEl, minimized: false, maximized: false };
     instances.set(id, inst);
-    attachDrag(winEl, barEl, inst);
+    if (barEl) {
+      attachDrag(winEl, barEl, inst);
+    }
     stageEl.appendChild(winEl);
 
-    appDef.render(bodyEl, { close: () => close(id), openApp: (targetId) => open(targetId) });
+    appDef.render(bodyEl, {
+      close: () => close(id),
+      openApp: (targetId) => open(targetId),
+      windowControls: appDef.frameless ? dotsEl : null,
+      attachDragHandle: (handleEl) => {
+        if (handleEl) {
+          attachDrag(winEl, handleEl, inst);
+        }
+      },
+    });
     focus(id);
   }
 

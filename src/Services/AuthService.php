@@ -14,6 +14,7 @@ use PrimeFleet\Repositories\UtilisateursRepository;
 use PrimeFleet\Security\LoginThrottle;
 use PrimeFleet\Security\Roles;
 use PrimeFleet\Security\Validator;
+use PrimeFleet\Support\PurgeService;
 
 /**
  * Authentification, inscription libre, sessions glissantes et jeton CSRF.
@@ -84,50 +85,57 @@ final class AuthService
 
         $passwordHash = password_hash($password, PASSWORD_DEFAULT);
 
-        return Repository::enTransaction($this->pdo, function () use (
-            $nomEntreprise,
-            $prenom,
-            $nom,
-            $normalizedEmail,
-            $passwordHash,
-            $ip
-        ): array {
-            $entreprise = EntreprisesRepository::creer($this->pdo, $nomEntreprise);
-            $entrepriseId = (string) $entreprise['id'];
-
-            $users = new UtilisateursRepository($this->pdo, $entrepriseId);
-            $user = $users->create(
-                Roles::GESTIONNAIRE,
+        try {
+            return Repository::enTransaction($this->pdo, function () use (
+                $nomEntreprise,
                 $prenom,
                 $nom,
                 $normalizedEmail,
                 $passwordHash,
-                false,
-                null
-            );
+                $ip
+            ): array {
+                $entreprise = EntreprisesRepository::creer($this->pdo, $nomEntreprise);
+                $entrepriseId = (string) $entreprise['id'];
 
-            $token = bin2hex(random_bytes(32));
-            $csrf = bin2hex(random_bytes(32));
+                $users = new UtilisateursRepository($this->pdo, $entrepriseId);
+                $user = $users->create(
+                    Roles::GESTIONNAIRE,
+                    $prenom,
+                    $nom,
+                    $normalizedEmail,
+                    $passwordHash,
+                    false,
+                    null
+                );
 
-            $sessions = new SessionsRepository($this->pdo, $entrepriseId);
-            $sessions->create(
-                self::hashToken($token),
-                (string) $user['id'],
-                $csrf,
-                self::dureeJours(),
-                $this->userAgent
-            );
+                $token = bin2hex(random_bytes(32));
+                $csrf = bin2hex(random_bytes(32));
 
-            $audit = new JournalAuditRepository($this->pdo, $entrepriseId);
-            $audit->enregistrer((string) $user['id'], 'inscription', 'entreprise', $entrepriseId, $ip);
+                $sessions = new SessionsRepository($this->pdo, $entrepriseId);
+                $sessions->create(
+                    self::hashToken($token),
+                    (string) $user['id'],
+                    $csrf,
+                    self::dureeJours(),
+                    $this->userAgent
+                );
 
-            return [
-                'token' => $token,
-                'csrf' => $csrf,
-                'utilisateur' => self::formaterUtilisateur($user),
-                'entreprise' => self::formaterEntreprise($entreprise),
-            ];
-        });
+                $audit = new JournalAuditRepository($this->pdo, $entrepriseId);
+                $audit->enregistrer((string) $user['id'], 'inscription', 'entreprise', $entrepriseId, $ip);
+
+                return [
+                    'token' => $token,
+                    'csrf' => $csrf,
+                    'utilisateur' => self::formaterUtilisateur($user),
+                    'entreprise' => self::formaterEntreprise($entreprise),
+                ];
+            });
+        } catch (\PDOException $error) {
+            if ($error->getCode() === '23000') {
+                throw new DomainException('Impossible de finaliser l’inscription avec ces informations.');
+            }
+            throw $error;
+        }
     }
 
     /**
@@ -220,6 +228,16 @@ final class AuthService
         $audit = new JournalAuditRepository($this->pdo, $entrepriseId);
         $audit->enregistrer($userId, 'connexion', 'utilisateur', $userId, $ip);
 
+        // Nettoyage occasionnel des données techniques expirées (1 connexion sur 50).
+        if (random_int(1, 50) === 1) {
+            try {
+                PurgeService::purgerBase($this->pdo, 24);
+                PurgeService::purgerRateLimit(dirname(__DIR__, 2) . '/storage/cache/rate-limit', 3600);
+            } catch (\Throwable) {
+                // La purge ne doit jamais bloquer une connexion.
+            }
+        }
+
         return [
             'token' => $token,
             'csrf' => $csrf,
@@ -253,12 +271,17 @@ final class AuthService
             return null;
         }
 
+        $persistante = (int) ($row['persistante'] ?? 1) === 1;
         $refreshCookie = false;
         $lastActivity = strtotime((string) $row['derniere_activite']);
         if ($lastActivity === false || (time() - $lastActivity) >= 3600) {
             $sessions = new SessionsRepository($this->pdo, (string) $row['entreprise_id']);
-            $sessions->touch((string) $row['session_id'], self::dureeJours());
-            $refreshCookie = true;
+            if ($persistante) {
+                $sessions->touch((string) $row['session_id'], self::dureeJours());
+                $refreshCookie = true;
+            } else {
+                $sessions->touchHeures((string) $row['session_id'], self::dureeCourteHeures());
+            }
         }
 
         return [
@@ -266,6 +289,7 @@ final class AuthService
             'token' => $token,
             'tokenHash' => $tokenHash,
             'csrf' => (string) $row['csrf_token'],
+            'persistante' => $persistante,
             'refreshCookie' => $refreshCookie,
             'utilisateur' => [
                 'id' => (string) $row['user_id'],
@@ -294,12 +318,13 @@ final class AuthService
      * Change le mot de passe, révoque toutes les autres sessions et fait tourner le jeton courant.
      *
      * @param array<string, mixed> $session
-     * @return array{token: string, csrf: string}
+     * @return array{token: string, csrf: string, persistante: bool}
      */
     public function changerMotDePasse(array $session, string $ancienMdp, string $nouveauMdp, string $ip): array
     {
         $entrepriseId = (string) $session['utilisateur']['entrepriseId'];
         $userId = (string) $session['utilisateur']['id'];
+        $persistante = !empty($session['persistante']);
 
         $statement = $this->pdo->prepare(
             'SELECT password_hash FROM utilisateurs WHERE entreprise_id = ? AND id = ? LIMIT 1'
@@ -330,6 +355,7 @@ final class AuthService
             $session,
             $newToken,
             $newCsrf,
+            $persistante,
             $ip
         ): void {
             $users = new UtilisateursRepository($this->pdo, $entrepriseId);
@@ -341,7 +367,9 @@ final class AuthService
                 (string) $session['id'],
                 self::hashToken($newToken),
                 $newCsrf,
-                self::dureeJours()
+                $persistante,
+                self::dureeJours(),
+                self::dureeCourteHeures()
             );
 
             $audit = new JournalAuditRepository($this->pdo, $entrepriseId);
@@ -351,6 +379,7 @@ final class AuthService
         return [
             'token' => $newToken,
             'csrf' => $newCsrf,
+            'persistante' => $persistante,
         ];
     }
 

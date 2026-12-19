@@ -67,8 +67,8 @@ export function renderConducteursDesktop(container, ctx) {
 
   const searchInput = el('input', {
     type: 'search',
-    placeholder: 'Nom, véhicule, permis',
-    'aria-label': 'Rechercher un compte',
+    placeholder: 'Nom, prénom, e-mail',
+    'aria-label': 'Rechercher un conducteur',
     onInput: (event) => {
       recherche = event.target.value;
       renderList();
@@ -170,6 +170,7 @@ export function renderConducteursDesktop(container, ctx) {
           });
           selectedId = data?.utilisateur?.id ?? null;
           await load();
+          window.dispatchEvent(new CustomEvent('pf:equipe-changed'));
           openTempPasswordSheet({
             isReset: false,
             prenom: data.utilisateur.prenom,
@@ -214,6 +215,13 @@ export function renderConducteursDesktop(container, ctx) {
 
   function renderSidebar() {
     sideEl.textContent = '';
+    if (ctx.windowControls) {
+      const dragBar = el('div', { className: 'pf-side-dots' }, [ctx.windowControls]);
+      sideEl.appendChild(dragBar);
+      if (typeof ctx.attachDragHandle === 'function') {
+        ctx.attachDragHandle(dragBar);
+      }
+    }
     const countTous = allUsers.length;
     const countActifs = allUsers.filter((u) => u.actif).length;
     const countOff = allUsers.filter((u) => !u.actif).length;
@@ -318,6 +326,7 @@ export function renderConducteursDesktop(container, ctx) {
       }
       feedbackType = 'is-ok';
       await load();
+      window.dispatchEvent(new CustomEvent('pf:equipe-changed'));
     } catch (err) {
       feedbackMsg = err.message || 'Impossible de modifier ce compte.';
       feedbackType = 'is-err';
@@ -419,7 +428,9 @@ export function renderConducteursDesktop(container, ctx) {
   async function load() {
     try {
       const data = await listEquipe();
-      allUsers = Array.isArray(data?.utilisateurs) ? data.utilisateurs : [];
+      const users = Array.isArray(data?.utilisateurs) ? data.utilisateurs : [];
+      // « Tous les conducteurs » ne liste que les comptes avec le rôle conducteur.
+      allUsers = users.filter((u) => u.role === 'conducteur');
       renderSidebar();
       renderList();
       if (ctx.openNewDriver) {
@@ -537,6 +548,7 @@ export function renderConducteursMobile(container, ctx) {
           });
           selectedId = data?.utilisateur?.id ?? null;
           await load();
+          window.dispatchEvent(new CustomEvent('pf:equipe-changed'));
           openTempPasswordSheet({
             isReset: false,
             prenom: data.utilisateur.prenom,
@@ -596,8 +608,8 @@ export function renderConducteursMobile(container, ctx) {
     const searchInput = el('input', {
       type: 'search',
       value: recherche,
-      placeholder: 'Nom, véhicule, permis',
-      'aria-label': 'Rechercher un compte',
+      placeholder: 'Nom, prénom, e-mail',
+      'aria-label': 'Rechercher un conducteur',
       onInput: (event) => {
         recherche = event.target.value;
         const caret = event.target.selectionStart;
@@ -610,7 +622,9 @@ export function renderConducteursMobile(container, ctx) {
     const listGroup = el('div', { className: 'pf-mgrp' });
     renderListRows(listGroup);
 
-    const headerSub = allUsers.length === 0 ? 'Aucun conducteur' : `${allUsers.length} comptes`;
+    const headerSub = allUsers.length === 0
+      ? 'Aucun conducteur'
+      : (allUsers.length === 1 ? '1 conducteur' : `${allUsers.length} conducteurs`);
 
     container.appendChild(el('div', {}, [
       el('header', { className: 'pf-mh' }, [
@@ -698,6 +712,7 @@ export function renderConducteursMobile(container, ctx) {
       }
       feedbackType = 'is-ok';
       await load();
+      window.dispatchEvent(new CustomEvent('pf:equipe-changed'));
     } catch (err) {
       feedbackMsg = err.message || 'Impossible de modifier ce compte.';
       feedbackType = 'is-err';
@@ -784,7 +799,8 @@ export function renderConducteursMobile(container, ctx) {
   async function load() {
     try {
       const data = await listEquipe();
-      allUsers = Array.isArray(data?.utilisateurs) ? data.utilisateurs : [];
+      const users = Array.isArray(data?.utilisateurs) ? data.utilisateurs : [];
+      allUsers = users.filter((u) => u.role === 'conducteur');
       render();
       if (ctx.openNewDriver) {
         ctx.openNewDriver = false;

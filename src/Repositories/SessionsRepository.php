@@ -18,8 +18,8 @@ final class SessionsRepository extends Repository
     ): string {
         $id = Repository::uuid();
         $this->run(
-            'INSERT INTO sessions (id, token_hash, utilisateur_id, entreprise_id, csrf_token, user_agent, expire_le)
-             VALUES (?, ?, ?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL ? DAY))',
+            'INSERT INTO sessions (id, token_hash, utilisateur_id, entreprise_id, csrf_token, persistante, user_agent, expire_le)
+             VALUES (?, ?, ?, ?, ?, 1, ?, DATE_ADD(NOW(), INTERVAL ? DAY))',
             [
                 $id,
                 $tokenHash,
@@ -43,8 +43,8 @@ final class SessionsRepository extends Repository
     ): string {
         $id = Repository::uuid();
         $this->run(
-            'INSERT INTO sessions (id, token_hash, utilisateur_id, entreprise_id, csrf_token, user_agent, expire_le)
-             VALUES (?, ?, ?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL ? HOUR))',
+            'INSERT INTO sessions (id, token_hash, utilisateur_id, entreprise_id, csrf_token, persistante, user_agent, expire_le)
+             VALUES (?, ?, ?, ?, ?, 0, ?, DATE_ADD(NOW(), INTERVAL ? HOUR))',
             [
                 $id,
                 $tokenHash,
@@ -85,13 +85,39 @@ final class SessionsRepository extends Repository
         );
     }
 
-    public function rotateToken(string $sessionId, string $newTokenHash, string $newCsrfToken, int $dureeJours): void
+    public function touchHeures(string $sessionId, int $dureeHeures): void
     {
         $this->run(
             'UPDATE sessions
-             SET token_hash = ?, csrf_token = ?, derniere_activite = NOW(), expire_le = DATE_ADD(NOW(), INTERVAL ? DAY)
+             SET derniere_activite = NOW(), expire_le = DATE_ADD(NOW(), INTERVAL ? HOUR)
              WHERE entreprise_id = ? AND id = ?',
-            [$newTokenHash, $newCsrfToken, $dureeJours, $this->entreprise(), $sessionId]
+            [$dureeHeures, $this->entreprise(), $sessionId]
+        );
+    }
+
+    public function rotateToken(
+        string $sessionId,
+        string $newTokenHash,
+        string $newCsrfToken,
+        bool $persistante,
+        int $dureeJours,
+        int $dureeHeures
+    ): void {
+        if ($persistante) {
+            $this->run(
+                'UPDATE sessions
+                 SET token_hash = ?, csrf_token = ?, derniere_activite = NOW(), expire_le = DATE_ADD(NOW(), INTERVAL ? DAY)
+                 WHERE entreprise_id = ? AND id = ?',
+                [$newTokenHash, $newCsrfToken, $dureeJours, $this->entreprise(), $sessionId]
+            );
+            return;
+        }
+
+        $this->run(
+            'UPDATE sessions
+             SET token_hash = ?, csrf_token = ?, derniere_activite = NOW(), expire_le = DATE_ADD(NOW(), INTERVAL ? HOUR)
+             WHERE entreprise_id = ? AND id = ?',
+            [$newTokenHash, $newCsrfToken, $dureeHeures, $this->entreprise(), $sessionId]
         );
     }
 
@@ -114,6 +140,7 @@ final class SessionsRepository extends Repository
                 s.id AS session_id,
                 s.token_hash,
                 s.csrf_token,
+                s.persistante,
                 s.expire_le,
                 s.derniere_activite,
                 u.id AS user_id,

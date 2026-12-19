@@ -27,14 +27,17 @@ DirectoryIndex index.php
     # API : jamais mise en cache.
     RewriteRule ^api/(.*)$ - [E=API_REQUEST:1]
 
-    # Assets versionnés (?v=...) : cache long.
+    # Assets versionnés (?v=...) : cache long ; CSS/JS non versionnés : revalidation systématique.
     RewriteCond %{QUERY_STRING} (?:^|&)v=
     RewriteRule \.(?:css|js|woff2|png|svg|ico)$ - [E=VERSIONED_ASSET:1]
+    RewriteCond %{QUERY_STRING} !(?:^|&)v=
+    RewriteRule \.(?:css|js)$ - [E=UNVERSIONED_ASSET:1]
 </IfModule>
 
 <IfModule mod_headers.c>
     Header set Cache-Control "no-store" env=API_REQUEST
     Header set Cache-Control "public, max-age=31536000, immutable" env=VERSIONED_ASSET
+    Header set Cache-Control "no-cache" env=UNVERSIONED_ASSET
 </IfModule>
 
 <IfModule mod_expires.c>

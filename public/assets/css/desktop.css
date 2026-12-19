@@ -1003,9 +1003,43 @@
     position: fixed;
     inset: 30px 0 0 0;
     display: grid;
-    place-items: center;
-    padding: 20px;
+    justify-items: center;
+    align-items: start;
+    padding: 80px 20px 30px;
     overflow: auto;
+  }
+
+  .pf-auth-stage.is-login {
+    padding-top: 120px;
+  }
+
+  .pf-auth-stage.is-signup {
+    padding-top: 32px;
+  }
+
+  .pf-auth-stage.is-password {
+    padding-top: 80px;
+  }
+
+  .pf-side-dots {
+    display: flex;
+    align-items: center;
+    height: 38px;
+    padding: 6px 6px 0;
+    cursor: grab;
+  }
+
+  .pf-side-dots:active {
+    cursor: grabbing;
+  }
+
+  .pf-mb-item:disabled {
+    opacity: .55;
+    cursor: default;
+  }
+
+  .pf-mb-item:disabled:hover {
+    background: none;
   }
 
   .pf-auth {
@@ -1309,6 +1343,16 @@
   .pf-sn.is-on {
     background: var(--pf-ink);
     color: #fff;
+  }
+
+  .pf-sn.is-done {
+    background: var(--pf-green);
+    color: #fff;
+  }
+
+  .pf-sn.is-done svg {
+    width: 16px;
+    height: 16px;
   }
 
   /* P5 : Conducteurs vide */

@@ -3,7 +3,7 @@
 
 import { changePassword, login, logout, signup } from '../api.js';
 import { el, formatMenuClock } from '../format.js';
-import { iconCheck, iconChevronLeft, iconLock, iconLogo, iconMiniLogo } from '../icons.js';
+import { iconCheck, iconChevronLeft, iconLock, iconLogo, iconMiniLogo, iconSearch } from '../icons.js';
 
 function passwordRuleState(pw, oldPw = null) {
   const hasLen = pw.length >= 12;
@@ -31,6 +31,7 @@ function makeMinimalMenuBar(rightName = null) {
     el('span', { className: 'pf-mb-brand' }, [iconMiniLogo(), el('b', { textContent: 'Prime Fleet' })]),
     el('span', { className: 'pf-mb-spacer' }),
     rightName ? el('span', { className: 'pf-mb-meta', textContent: rightName }) : null,
+    el('span', { className: 'pf-mb-meta', 'aria-hidden': 'true' }, [iconSearch()]),
     clockEl,
   ]);
 
@@ -49,7 +50,6 @@ function makePasswordField({ id, label, placeholder = '', autocomplete = 'curren
   const input = el('input', {
     id,
     type: 'password',
-    className: 'pf-inp',
     placeholder,
     autocomplete,
     required: true,
@@ -172,7 +172,7 @@ export function renderAuthScreen(root, { onAuthenticated, initialMode = 'login' 
 
       const desktop = el('div', { className: 'pf-desktop' }, [
         bar,
-        el('main', { className: 'pf-auth-stage' }, [
+        el('main', { className: 'pf-auth-stage is-login' }, [
           el('section', { className: 'pf-auth', 'aria-label': 'Connexion' }, [
             el('header', { className: 'pf-wbar' }, [makeDecorativeDots(), el('h3', { textContent: 'Connexion' })]),
             el('div', { className: 'pf-abody' }, [
@@ -389,7 +389,7 @@ export function renderAuthScreen(root, { onAuthenticated, initialMode = 'login' 
 
     const desktopSignup = el('div', { className: 'pf-desktop' }, [
       bar,
-      el('main', { className: 'pf-auth-stage' }, [
+      el('main', { className: 'pf-auth-stage is-signup' }, [
         el('section', { className: 'pf-auth is-signup', 'aria-label': 'Créer mon espace' }, [
           el('header', { className: 'pf-wbar' }, [makeDecorativeDots(), el('h3', { textContent: 'Créer mon espace' })]),
           el('div', { className: 'pf-abody is-left' }, [
@@ -530,7 +530,7 @@ export function renderPasswordRequiredScreen(root, { user, onPasswordChanged, on
 
   const desktop = el('div', { className: 'pf-desktop' }, [
     bar,
-    el('main', { className: 'pf-auth-stage' }, [
+    el('main', { className: 'pf-auth-stage is-password' }, [
       el('section', { className: 'pf-auth is-password', 'aria-label': 'Mot de passe' }, [
         el('header', { className: 'pf-wbar' }, [makeDecorativeDots(), el('h3', { textContent: 'Mot de passe' })]),
         el('div', { className: 'pf-abody' }, [

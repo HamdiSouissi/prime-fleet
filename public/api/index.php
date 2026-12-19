@@ -8,6 +8,7 @@ use PrimeFleet\Http\Router;
 use PrimeFleet\Security\OriginGuard;
 use PrimeFleet\Security\RateLimiter;
 use PrimeFleet\Security\Roles;
+use PrimeFleet\Security\TooManyAttemptsException;
 use PrimeFleet\Services\AuthService;
 use PrimeFleet\Support\Database;
 
@@ -65,7 +66,7 @@ if (!Roles::estPublique($action)) {
     $sessionCourante = $session;
 
     if (!empty($session['refreshCookie'])) {
-        AuthService::poserCookie((string) $session['token'], true);
+        AuthService::poserCookie((string) $session['token'], !empty($session['persistante']));
     }
 
     // Mot de passe temporaire bloquant tant qu'il n'est pas remplacé.
@@ -138,6 +139,9 @@ try {
     $router->dispatch();
 } catch (\InvalidArgumentException $error) {
     Response::error('INVALID_INPUT', $error->getMessage(), 400);
+} catch (TooManyAttemptsException $error) {
+    header('Retry-After: ' . $error->retryAfterSeconds());
+    Response::error('RATE_LIMITED', $error->getMessage(), 429);
 } catch (\DomainException $error) {
     $status = $action === 'auth.login' ? 401 : 400;
     $code = $action === 'auth.login' ? 'LOGIN_REFUSED' : 'DOMAIN_ERROR';

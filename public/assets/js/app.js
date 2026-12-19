@@ -2,7 +2,7 @@
 
 import { fetchMe, logout, setCsrf } from './api.js';
 import { el, formatMenuClock, setLocale } from './format.js';
-import { iconLogo, iconMiniLogo, iconSettings, iconUsers } from './icons.js';
+import { iconLogo, iconMiniLogo, iconSearch, iconSettings, iconUsers } from './icons.js';
 import { createWindowManager } from './window-manager.js';
 import { initPwa } from './pwa.js';
 import { renderAuthScreen, renderPasswordRequiredScreen } from './screens/auth.js';
@@ -81,6 +81,7 @@ function buildAppDefs(isManager, ctx) {
         title: 'Conducteurs',
         dockClass: 'pf-icon-grad-drivers',
         icon: iconUsers,
+        frameless: true,
         defaultBounds: { left: 40, top: 20, width: 1220, height: 680 },
         renderDesktop: (body, winCtx) => renderConducteursDesktop(body, { ...ctx, ...winCtx }),
         renderMobile: (body, navCtx) => renderConducteursMobile(body, { ...ctx, ...navCtx }),
@@ -90,6 +91,7 @@ function buildAppDefs(isManager, ctx) {
         title: 'Réglages',
         dockClass: 'pf-icon-grad-settings',
         icon: iconSettings,
+        frameless: true,
         defaultBounds: { left: 200, top: 26, width: 920, height: 560 },
         renderDesktop: (body, winCtx) => renderReglagesDesktop(body, { ...ctx, ...winCtx }),
         renderMobile: (body, navCtx) => renderReglagesMobile(body, { ...ctx, ...navCtx }),
@@ -112,6 +114,7 @@ function buildAppDefs(isManager, ctx) {
       title: 'Réglages',
       dockClass: 'pf-icon-grad-settings',
       icon: iconSettings,
+      frameless: true,
       defaultBounds: { left: 200, top: 40, width: 820, height: 420 },
       renderDesktop: (body, winCtx) => renderReglagesDesktop(body, { ...ctx, ...winCtx }),
       renderMobile: (body, navCtx) => renderReglagesMobile(body, { ...ctx, ...navCtx }),
@@ -174,6 +177,7 @@ function mountShell() {
     wm.register({
       id: def.id,
       title: def.title,
+      frameless: Boolean(def.frameless),
       defaultBounds: def.defaultBounds,
       render: (body, winCtx) => def.renderDesktop(body, { ...winCtx, openApp: openAppWithOpts }),
     });
@@ -246,40 +250,59 @@ function mountShell() {
 
   document.addEventListener('click', closeMenus);
 
+  const doLogout = async () => {
+    try {
+      await logout();
+    } finally {
+      handleLogout();
+    }
+  };
+
+  const menuBarItems = isManager
+    ? [
+      makeMenu('Fichier', [
+        { label: 'Accueil', action: () => wm.open('accueil') },
+        { label: 'Réglages', action: () => wm.open('reglages') },
+        'sep',
+        { label: 'Déconnexion', action: doLogout },
+      ]),
+      el('button', { type: 'button', className: 'pf-mb-item', disabled: true, textContent: 'Véhicules' }),
+      el('button', { type: 'button', className: 'pf-mb-item', textContent: 'Conducteurs', onClick: () => wm.open('conducteurs') }),
+      el('button', { type: 'button', className: 'pf-mb-item', disabled: true, textContent: 'Échéances' }),
+      el('button', { type: 'button', className: 'pf-mb-item', disabled: true, textContent: 'Coûts' }),
+      makeMenu('Aide', [
+        { label: 'Prime Fleet', action: () => wm.open('accueil') },
+      ]),
+      el('span', { className: 'pf-mb-spacer' }),
+      entrepriseNameEl,
+      el('span', { className: 'pf-mb-meta', 'aria-hidden': 'true' }, [iconSearch()]),
+      clockEl,
+    ]
+    : [
+      makeMenu('Fichier', [
+        { label: 'Accueil', action: () => wm.open('accueil') },
+        { label: 'Réglages', action: () => wm.open('reglages') },
+        'sep',
+        { label: 'Déconnexion', action: doLogout },
+      ]),
+      el('button', { type: 'button', className: 'pf-mb-item', disabled: true, textContent: 'Mon véhicule' }),
+      el('button', { type: 'button', className: 'pf-mb-item', disabled: true, textContent: 'Saisir' }),
+      makeMenu('Aide', [
+        { label: 'Prime Fleet', action: () => wm.open('accueil') },
+      ]),
+      el('span', { className: 'pf-mb-spacer' }),
+      el('span', { className: 'pf-mb-meta', textContent: `${state.user.prenom} ${state.user.nom}` }),
+      el('span', { className: 'pf-mb-meta', 'aria-hidden': 'true' }, [iconSearch()]),
+      clockEl,
+    ];
+
   const menuBar = el('header', { className: 'pf-menubar' }, [
     el('button', {
       type: 'button',
       className: 'pf-mb-brand',
       onClick: () => wm.open('accueil'),
     }, [iconMiniLogo(), el('b', { textContent: 'Prime Fleet' })]),
-    makeMenu('Fichier', [
-      { label: 'Accueil', action: () => wm.open('accueil') },
-      ...(isManager ? [{ label: 'Conducteurs', action: () => wm.open('conducteurs') }] : []),
-      { label: 'Réglages', action: () => wm.open('reglages') },
-    ]),
-    makeMenu('Fenêtre', [
-      { label: 'Fermer la fenêtre active', action: () => wm.closeActive() },
-    ]),
-    makeMenu('Aide', [
-      { label: 'Prime Fleet · Phase 1', action: () => wm.open('accueil') },
-    ]),
-    el('span', { className: 'pf-mb-spacer' }),
-    entrepriseNameEl,
-    makeMenu(`${state.user.prenom} ${state.user.nom}`, [
-      { label: 'Réglages', action: () => wm.open('reglages') },
-      'sep',
-      {
-        label: 'Déconnexion',
-        action: async () => {
-          try {
-            await logout();
-          } finally {
-            handleLogout();
-          }
-        },
-      },
-    ], true),
-    clockEl,
+    ...menuBarItems,
   ]);
 
   const desktopRoot = el('div', { className: 'pf-desktop' }, [menuBar, stageEl, dockEl]);

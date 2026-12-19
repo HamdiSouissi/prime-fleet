@@ -124,7 +124,7 @@ $router->register('auth.password', static function (Request $request) use ($buil
     }
 
     $rotation = $buildAuth()->changerMotDePasse($sessionCourante, $ancienMdp, $nouveauMdp, $request->ip());
-    AuthService::poserCookie($rotation['token'], true);
+    AuthService::poserCookie($rotation['token'], !empty($rotation['persistante']));
 
     Response::success([
         'updated' => true,
