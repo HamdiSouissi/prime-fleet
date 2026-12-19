@@ -31,6 +31,7 @@ import {
   formatYear,
   initiales,
   permisShortLabel,
+  previousDayIso,
   qualificationLabel,
   roleLabel,
   shortDriverName,
@@ -192,7 +193,8 @@ export function renderConducteursDesktop(container, ctx) {
       if (signal?.aborted || !container.isConnected) {
         return;
       }
-      allUsers = Array.isArray(data?.utilisateurs) ? data.utilisateurs : [];
+      allUsers = (Array.isArray(data?.utilisateurs) ? data.utilisateurs : [])
+        .filter((u) => u.role === 'conducteur');
       const visible = filtrer(allUsers, filtre, recherche);
       if (selectedId !== null && !visible.some((u) => u.id === selectedId)) {
         selectedId = visible[0]?.id ?? null;
@@ -1041,7 +1043,8 @@ export function renderConducteursMobile(container, ctx) {
     try {
       const data = await listEquipe();
       if (signal?.aborted || !container.isConnected) return;
-      allUsers = Array.isArray(data?.utilisateurs) ? data.utilisateurs : [];
+      allUsers = (Array.isArray(data?.utilisateurs) ? data.utilisateurs : [])
+        .filter((u) => u.role === 'conducteur');
       render();
       if (pendingOpenNew) {
         pendingOpenNew = false;
@@ -1194,7 +1197,7 @@ export function renderConducteursMobile(container, ctx) {
       }
       for (const q of others) {
         qualsBox.appendChild(el('div', { className: 'pf-mrow' }, [
-          el('span', { className: 'pf-mrow-k', textContent: qualificationLabel(q.type) }),
+          el('span', { className: 'pf-mrow-k', textContent: q.type === 'fco' ? 'FCO' : qualificationLabel(q.type) }),
           el('span', { className: 'pf-mrow-v', textContent: q.dateExpiration ? formatMonthYear(q.dateExpiration) : '—' }),
           el('span', { className: 'pf-chev' }, [iconChevronRight()]),
         ]));
@@ -1263,8 +1266,24 @@ export function renderConducteursMobile(container, ctx) {
   function openAssignVehicleMobile(user) {
     const vehSelect = el('select', { id: 'pf-avm-veh' });
     const dateInput = el('input', { id: 'pf-avm-date', type: 'date', value: todayIso(), max: todayIso(), required: true });
+    const hintEl = el('p', { className: 'pf-mfeedback' });
+    const histBox = el('div', { className: 'pf-mgrp' }, [
+      el('div', { className: 'pf-mrow' }, [el('span', { className: 'pf-mrow-sub', textContent: 'Chargement…' })]),
+    ]);
     const errEl = el('div', { className: 'pf-auth-error', role: 'alert', hidden: true });
-    const submitBtn = el('button', { type: 'submit', className: 'pf-mcta', textContent: 'Affecter' });
+    const submitBtn = el('button', { type: 'submit', className: 'pf-mcta', textContent: 'Affecter le véhicule' });
+
+    const updateHint = () => {
+      if (user.vehiculeActuel && dateInput.value) {
+        const prev = formatDayMonth(previousDayIso(dateInput.value)).replace(/\.$/, '');
+        hintEl.textContent = `L’affectation à la ${user.vehiculeActuel.marque} ${user.vehiculeActuel.modele} se terminera le ${prev}.`;
+      } else {
+        hintEl.textContent = 'Cette affectation apparaîtra dans l’historique du conducteur.';
+      }
+    };
+    updateHint();
+    dateInput.addEventListener('change', updateHint);
+    dateInput.addEventListener('input', updateHint);
 
     listVehicules().then((data) => {
       if (!vehSelect.isConnected) return;
@@ -1275,10 +1294,41 @@ export function renderConducteursMobile(container, ctx) {
       }
     }).catch(() => {});
 
+    historyAffectations({ conducteur_id: user.id }).then((data) => {
+      if (!histBox.isConnected) return;
+      const items = Array.isArray(data?.affectations) ? data.affectations : [];
+      histBox.textContent = '';
+      if (items.length === 0) {
+        histBox.appendChild(el('div', { className: 'pf-mrow' }, [
+          el('span', { className: 'pf-mrow-sub', textContent: 'Aucune affectation enregistrée.' }),
+        ]));
+        return;
+      }
+      for (const h of items) {
+        const isCurrent = !h.fin;
+        const vLabel = h.marque ? `${h.marque} ${h.modele || ''}`.trim() : 'Véhicule';
+        histBox.appendChild(el('div', { className: 'pf-mrow' }, [
+          el('span', { className: `pf-aff-dot${isCurrent ? ' is-on' : ''}` }),
+          el('span', { className: 'pf-mrow-k', textContent: vLabel }),
+          el('span', { className: 'pf-mrow-v', textContent: formatAffectationRange(h.debut, h.fin) }),
+        ]));
+      }
+    }).catch(() => {
+      if (!histBox.isConnected) return;
+      histBox.textContent = '';
+      histBox.appendChild(el('div', { className: 'pf-mrow' }, [
+        el('span', { className: 'pf-mrow-sub', textContent: 'Historique indisponible.' }),
+      ]));
+    });
+
     const wrap = (id, label, input) => el('div', { className: 'pf-mfi' }, [
       el('label', { for: id, textContent: label }),
       el('div', { className: 'pf-mfr' }, [input]),
     ]);
+
+    const currentVehSub = user.vehiculeActuel
+      ? `Véhicule actuel : ${user.vehiculeActuel.marque} ${user.vehiculeActuel.modele}`
+      : 'Véhicule actuel : Aucun';
 
     showSheet('Affecter un véhicule', [
       el('form', {
@@ -1301,9 +1351,20 @@ export function renderConducteursMobile(container, ctx) {
           }
         },
       }, [
-        wrap('pf-avm-veh', 'Véhicule', vehSelect),
+        el('div', { className: 'pf-mgrp' }, [
+          el('div', { className: 'pf-mrow' }, [
+            el('span', { className: 'pf-av-m pf-av-0', textContent: initiales(user.prenom, user.nom) }),
+            el('span', { className: 'pf-mrow-body' }, [
+              el('b', { textContent: `${user.prenom} ${user.nom}` }),
+              el('span', { className: 'pf-mrow-sub', textContent: currentVehSub }),
+            ]),
+          ]),
+        ]),
+        wrap('pf-avm-veh', 'Nouveau véhicule', vehSelect),
         wrap('pf-avm-date', 'À partir du', dateInput),
-        el('p', { className: 'pf-mfeedback', textContent: 'L’affectation précédente sera clôturée la veille.' }),
+        hintEl,
+        el('div', { className: 'pf-mgt', textContent: 'Historique des affectations' }),
+        histBox,
         errEl,
         submitBtn,
       ]),
@@ -1371,14 +1432,16 @@ export function renderConducteursMobile(container, ctx) {
           el('div', { className: 'pf-mactions-row' }, [
             user.telephone
               ? el('a', { className: 'pf-maction-circle', href: `tel:${user.telephone}` }, [el('span', {}, [iconPhone()]), 'Appeler'])
-              : el('button', { type: 'button', className: 'pf-maction-circle', onClick: () => openEditDriverMobile(user) }, [el('span', {}, [iconUsers()]), 'Profil']),
-            el('button', { type: 'button', className: 'pf-maction-circle', onClick: () => { subView = 'documents'; loadDriverDocs(user.id); } }, [el('span', {}, [iconDocument()]), 'Documents']),
+              : el('button', { type: 'button', className: 'pf-maction-circle is-off', disabled: true }, [el('span', {}, [iconPhone()]), 'Appeler']),
+            user.telephone
+              ? el('a', { className: 'pf-maction-circle', href: `sms:${user.telephone}` }, [el('span', {}, [iconDocument()]), 'Message'])
+              : el('button', { type: 'button', className: 'pf-maction-circle is-off', disabled: true }, [el('span', {}, [iconDocument()]), 'Message']),
             el('button', { type: 'button', className: 'pf-maction-circle', onClick: () => openAssignVehicleMobile(user) }, [el('span', {}, [iconVehicle()]), 'Véhicule']),
           ]),
           el('div', { className: 'pf-mgt', textContent: 'Permis et qualifications' }),
           el('div', { className: 'pf-mgrp' }, quals.length > 0
             ? quals.map((q) => el('div', { className: 'pf-mrow' }, [
-              el('span', { className: 'pf-mrow-k', textContent: qualificationLabel(q.type) }),
+              el('span', { className: 'pf-mrow-k', textContent: q.type === 'fco' ? 'FCO' : qualificationLabel(q.type) }),
               el('span', { className: 'pf-mrow-v', textContent: q.dateExpiration ? (q.type.startsWith('permis_') ? formatYear(q.dateExpiration) : formatMonthYear(q.dateExpiration)) : 'Valide' }),
             ]))
             : [el('div', { className: 'pf-mrow' }, [el('span', { className: 'pf-mrow-sub', textContent: 'Aucun permis renseigné.' })])]),
@@ -1510,7 +1573,7 @@ export function renderConducteursMobile(container, ctx) {
         el('h2', { textContent: 'Conducteurs' }),
         el('span', { textContent: subtitleText() }),
       ]),
-      el('button', { type: 'button', className: 'pf-rb', 'aria-label': 'Ajouter un conducteur', onClick: openNewDriverSheet }, [iconPlus()]),
+      el('button', { type: 'button', className: 'pf-rb is-dark', 'aria-label': 'Ajouter un conducteur', onClick: openNewDriverSheet }, [iconPlus()]),
     ]));
 
     if (allUsers.length === 0) {

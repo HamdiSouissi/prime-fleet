@@ -1673,4 +1673,39 @@
     justify-content: center;
     text-align: center;
   }
+
+  .pf-mobile-content {
+    width: 100%;
+    min-height: 100%;
+  }
+
+  .pf-mobile-screen {
+    width: 100%;
+  }
+
+  .pf-rb.is-dark {
+    background: var(--pf-ink);
+    color: #fff;
+  }
+
+  .pf-rb.is-dark svg {
+    stroke: #fff;
+  }
+
+  .pf-mcta.is-compact {
+    width: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 24px;
+    height: 46px;
+    font-size: 15px;
+    margin: 0 auto;
+  }
+
+  .pf-maction-circle.is-off,
+  .pf-maction-circle:disabled {
+    opacity: .42;
+    cursor: default;
+  }
 }
