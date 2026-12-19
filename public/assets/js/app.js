@@ -263,6 +263,12 @@ function mountShell() {
       saveConducteurReglages({ pwaInstallee: true }).catch(() => {});
     }
     const syncQueue = () => synchroniserFileAttente({
+      preparer: async () => {
+        const me = await fetchMe();
+        if (me?.csrf) {
+          setCsrf(me.csrf);
+        }
+      },
       kilometrage: (it) => createReleveKm(it.payload, it.fichiers?.[0] || null),
       plein: (it) => createPlein(it.payload),
       anomalie: (it) => createAnomalie(it.payload, it.fichiers || []),

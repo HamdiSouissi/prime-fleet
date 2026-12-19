@@ -108,15 +108,32 @@ let syncEnCours = false;
 
 /**
  * Envoie les saisies en attente dès que le réseau est disponible.
- * `envoyeurs` : { kilometrage(item), plein(item), anomalie(item) }.
+ * `envoyeurs` : { preparer(), kilometrage(item), plein(item), anomalie(item) }.
+ * - Ne supprime JAMAIS un élément sur 401/403/419 (session expirée ou CSRF à rafraîchir).
+ * - Sur erreur métier (400/409), conserve l'élément avec son motif d'erreur visible au conducteur.
  */
 export async function synchroniserFileAttente(envoyeurs) {
   if (syncEnCours || !navigator.onLine) {
     return { envoyes: 0, restants: (await listerEnAttente()).length };
   }
+  const initItems = await listerEnAttente();
+  if (initItems.length === 0) {
+    return { envoyes: 0, restants: 0 };
+  }
   syncEnCours = true;
   let envoyes = 0;
   try {
+    if (typeof envoyeurs?.preparer === 'function') {
+      try {
+        await envoyeurs.preparer();
+      } catch (err) {
+        if (err && (err.status === 401 || err.status === 403 || err.status === 419)) {
+          window.dispatchEvent(new CustomEvent('pf:offline-auth-required', { detail: { message: err.message } }));
+        }
+        return { envoyes: 0, restants: initItems.length };
+      }
+    }
+
     const items = await listerEnAttente();
     for (const item of items) {
       if (!navigator.onLine) {
@@ -131,11 +148,21 @@ export async function synchroniserFileAttente(envoyeurs) {
         await supprimerEnAttente(item.clientId);
         envoyes++;
       } catch (err) {
-        // Erreur métier définitive (400/403/404/409 hors réseau) : on ne boucle pas à l'infini,
-        // sauf si c'est une coupure réseau (status === undefined ou >= 500).
-        if (err && typeof err.status === 'number' && err.status >= 400 && err.status < 500 && err.status !== 408 && err.status !== 429) {
-          await supprimerEnAttente(item.clientId);
+        const status = err && typeof err.status === 'number' ? err.status : 0;
+        if (status === 401 || status === 403 || status === 419) {
+          // Session expirée ou jeton CSRF refusé : on garde la saisie et on demande reconnexion.
+          window.dispatchEvent(new CustomEvent('pf:offline-auth-required', { detail: { message: err.message } }));
+          break;
+        }
+        if (status >= 400 && status < 500 && status !== 408 && status !== 429) {
+          // Refus métier (400, 409) : garder visible au conducteur avec la raison du refus.
+          await withStore(STORE_QUEUE, 'readwrite', (s) => s.put({
+            ...item,
+            erreur: err.message || 'Envoi refusé par le serveur.',
+          }));
+          window.dispatchEvent(new CustomEvent('pf:offline-queue', { detail: { action: 'error', clientId: item.clientId } }));
         } else {
+          // Coupure réseau ou erreur serveur 5xx : on réessaiera plus tard.
           break;
         }
       }
