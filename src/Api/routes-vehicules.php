@@ -24,6 +24,7 @@ $formatVehicule = static function (array $row): array {
         'marque' => (string) $row['marque'],
         'modele' => (string) $row['modele'],
         'version' => $row['version'] !== null ? (string) $row['version'] : null,
+        'numeroSerie' => ($row['numero_serie'] ?? null) !== null ? (string) $row['numero_serie'] : null,
         'plaque' => (string) $row['plaque'],
         'paysPlaque' => (string) $row['pays_plaque'],
         'categorie' => (string) $row['categorie'],
@@ -170,6 +171,7 @@ $router->register('vehicules.create', static function (Request $request) use (
         'marque' => Validator::text($payload['marque'] ?? null, 'La marque', 60, 1),
         'modele' => Validator::text($payload['modele'] ?? null, 'Le modèle', 80, 1),
         'version' => Validator::optionalText($payload['version'] ?? null, 'La version', 80),
+        'numero_serie' => Validator::optionalText($payload['numero_serie'] ?? null, 'Le numéro de série', 40),
         'plaque' => Validator::plaque($payload['plaque'] ?? null),
         'pays_plaque' => Validator::paysCode($payload['pays_plaque'] ?? 'FR'),
         'categorie' => Validator::enum($payload['categorie'] ?? 'utilitaire', $categoriesVehicule, 'La catégorie'),
@@ -182,6 +184,11 @@ $router->register('vehicules.create', static function (Request $request) use (
         'statut' => Validator::enum($payload['statut'] ?? 'en_service', $statutsVehicule, 'Le statut'),
     ];
 
+    $rawConducteurId = $payload['conducteur_id'] ?? null;
+    $conducteurId = ($rawConducteurId !== null && $rawConducteurId !== '')
+        ? Validator::uuid($rawConducteurId, 'L’identifiant du conducteur')
+        : null;
+
     $pdo = Database::get(Config::all());
 
     try {
@@ -190,6 +197,7 @@ $router->register('vehicules.create', static function (Request $request) use (
             $entrepriseId,
             $acteurId,
             $data,
+            $conducteurId,
             $request
         ): array {
             $repo = new VehiculesRepository($pdo, $entrepriseId);
@@ -197,6 +205,21 @@ $router->register('vehicules.create', static function (Request $request) use (
 
             $audit = new JournalAuditRepository($pdo, $entrepriseId);
             $audit->enregistrer($acteurId, 'vehicule_creation', 'vehicule', (string) $vehicule['id'], $request->ip());
+
+            if ($conducteurId !== null) {
+                $affectations = new AffectationsRepository($pdo, $entrepriseId);
+                $assign = $affectations->assign((string) $vehicule['id'], $conducteurId, date('Y-m-d'), $acteurId);
+                foreach ($assign['cloturees'] as $closedId) {
+                    $audit->enregistrer($acteurId, 'affectation_cloture', 'affectation', $closedId, $request->ip());
+                }
+                $audit->enregistrer(
+                    $acteurId,
+                    'affectation_creation',
+                    'affectation',
+                    (string) $assign['affectation']['id'],
+                    $request->ip()
+                );
+            }
 
             return $vehicule;
         });
@@ -260,6 +283,9 @@ $router->register('vehicules.update', static function (Request $request) use (
         'version' => array_key_exists('version', $payload)
             ? Validator::optionalText($payload['version'], 'La version', 80)
             : ($existing['version'] !== null ? (string) $existing['version'] : null),
+        'numero_serie' => array_key_exists('numero_serie', $payload)
+            ? Validator::optionalText($payload['numero_serie'], 'Le numéro de série', 40)
+            : (($existing['numero_serie'] ?? null) !== null ? (string) $existing['numero_serie'] : null),
         'plaque' => array_key_exists('plaque', $payload)
             ? Validator::plaque($payload['plaque'])
             : (string) $existing['plaque'],
@@ -373,6 +399,7 @@ $router->register('vehicules.mine', static function () use (&$sessionCourante, $
             'marque' => (string) $row['marque'],
             'modele' => (string) $row['modele'],
             'version' => $row['version'] !== null ? (string) $row['version'] : null,
+            'numeroSerie' => ($row['numero_serie'] ?? null) !== null ? (string) $row['numero_serie'] : null,
             'plaque' => (string) $row['plaque'],
             'paysPlaque' => (string) $row['pays_plaque'],
             'categorie' => (string) $row['categorie'],
