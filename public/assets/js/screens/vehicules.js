@@ -37,6 +37,7 @@ import {
   todayIso,
 } from '../format.js';
 import {
+  iconAlert,
   iconArchive,
   iconChevronLeft,
   iconChevronRight,
@@ -76,6 +77,20 @@ const STATUTS = [
 function dateLongueSansJour(iso) {
   const d = new Date(String(iso).replace(' ', 'T'));
   return new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(d);
+}
+
+/** « 10 décembre » (sans l'année) pour la phrase « ajouté le … ». */
+function jourMoisLong(iso) {
+  const d = new Date(String(iso).replace(' ', 'T'));
+  return new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long' }).format(d);
+}
+
+/** Phrase R20 : « La plaque X est déjà utilisée par le Renault Kangoo E-Tech ajouté le 10 décembre. … » */
+function phrasePlaqueReprise(vehicule, reprise) {
+  const par = reprise
+    ? `le ${reprise.marque} ${reprise.modele}${reprise.creeLe ? ` ajouté le ${jourMoisLong(reprise.creeLe)}` : ''}`
+    : 'un autre véhicule de votre flotte';
+  return `La plaque ${vehicule.plaque} est déjà utilisée par ${par}. Changez la plaque de ce véhicule ou archivez-le d’abord.`;
 }
 
 function formatArchiveLe(iso) {
@@ -280,6 +295,11 @@ export function renderVehiculesDesktop(container, ctx) {
   }
 
   function openRestoreAlert(vehicule) {
+    // La plaque est déjà reprise : on le dit tout de suite, sans demander de confirmer.
+    if (vehicule.plaqueReprise) {
+      openRestoreImpossible(vehicule, vehicule.plaqueReprise);
+      return;
+    }
     const errEl = el('div', { className: 'pf-auth-error', role: 'alert', hidden: true });
     const confirmBtn = el('button', {
       type: 'button',
@@ -298,7 +318,7 @@ export function renderVehiculesDesktop(container, ctx) {
         } catch (err) {
           closeSheet({ restoreFocus: false });
           if (err.code === 'PLAQUE_REUSED') {
-            openRestoreImpossible(vehicule);
+            openRestoreImpossible(vehicule, err.details);
             return;
           }
           errEl.textContent = err.message || 'Impossible de restaurer ce véhicule.';
@@ -321,12 +341,12 @@ export function renderVehiculesDesktop(container, ctx) {
     ]), { preserveOpener: true });
   }
 
-  function openRestoreImpossible(vehicule) {
+  function openRestoreImpossible(vehicule, reprise = null) {
     mountSheet(el('div', { className: 'pf-sheet-backdrop', role: 'alertdialog', 'aria-modal': 'true', 'aria-label': 'Restauration impossible' }, [
       el('div', { className: 'pf-alr' }, [
-        el('div', { className: 'pf-alic is-danger' }, [iconArchive()]),
+        el('div', { className: 'pf-alic' }, [iconAlert()]),
         el('h4', { textContent: `Impossible de restaurer la ${vehicule.marque} ${vehicule.modele}` }),
-        el('p', { textContent: `La plaque ${vehicule.plaque} est déjà utilisée par un autre véhicule de votre flotte. Changez la plaque de ce véhicule ou archivez-le d’abord.` }),
+        el('p', { textContent: phrasePlaqueReprise(vehicule, reprise) }),
         el('div', { className: 'pf-alb' }, [
           el('button', { type: 'button', className: 'pf-btn', textContent: 'Fermer', onClick: () => closeSheet() }),
         ]),
@@ -1334,7 +1354,23 @@ export function renderVehiculesMobile(container, ctx) {
     document.body.appendChild(alertEl);
   }
 
+  function alerteRestaurationImpossibleMobile(vehicule, reprise) {
+    alertEl?.remove();
+    alertEl = el('div', { className: 'pf-ioscrim', role: 'alertdialog', 'aria-modal': 'true' }, [
+      el('div', { className: 'pf-ioal' }, [
+        el('b', { textContent: `Impossible de restaurer la ${vehicule.marque} ${vehicule.modele}` }),
+        el('p', { textContent: phrasePlaqueReprise(vehicule, reprise) }),
+        el('div', { className: 'pf-iob' }, [el('button', { type: 'button', textContent: 'Fermer', onClick: () => { alertEl?.remove(); alertEl = null; } })]),
+      ]),
+    ]);
+    document.body.appendChild(alertEl);
+  }
+
   function openRestoreAlertMobile(vehicule) {
+    if (vehicule.plaqueReprise) {
+      alerteRestaurationImpossibleMobile(vehicule, vehicule.plaqueReprise);
+      return;
+    }
     alertEl?.remove();
     alertEl = el('div', { className: 'pf-ioscrim', role: 'alertdialog', 'aria-modal': 'true' }, [
       el('div', { className: 'pf-ioal' }, [
@@ -1355,13 +1391,15 @@ export function renderVehiculesMobile(container, ctx) {
                 await load();
                 await loadDetail(vehicule.id);
               } catch (err) {
+                if (err.code === 'PLAQUE_REUSED') {
+                  alerteRestaurationImpossibleMobile(vehicule, err.details);
+                  return;
+                }
                 alertEl?.remove();
                 alertEl = el('div', { className: 'pf-ioscrim', role: 'alertdialog', 'aria-modal': 'true' }, [
                   el('div', { className: 'pf-ioal' }, [
                     el('b', { textContent: `Impossible de restaurer la ${vehicule.marque} ${vehicule.modele}` }),
-                    el('p', { textContent: err.code === 'PLAQUE_REUSED'
-                      ? `La plaque ${vehicule.plaque} est déjà utilisée par un autre véhicule de votre flotte. Changez la plaque de ce véhicule ou archivez-le d’abord.`
-                      : (err.message || 'Réessayez dans un instant.') }),
+                    el('p', { textContent: err.message || 'Réessayez dans un instant.' }),
                     el('div', { className: 'pf-iob' }, [el('button', { type: 'button', textContent: 'Fermer', onClick: () => { alertEl?.remove(); alertEl = null; } })]),
                   ]),
                 ]);

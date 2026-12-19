@@ -90,6 +90,7 @@ $formatEcheance = static function (array $row, DateTimeImmutable $aujourdhui): a
         'faitKm' => $row['fait_km'] !== null ? (int) $row['fait_km'] : null,
         'faitLieu' => $row['fait_lieu'] !== null ? (string) $row['fait_lieu'] : null,
         'resultat' => $row['resultat'] !== null ? (string) $row['resultat'] : null,
+        'dernierRappel' => ($row['dernier_rappel'] ?? null) !== null ? (string) $row['dernier_rappel'] : null,
     ];
 };
 
@@ -287,6 +288,14 @@ $router->register('echeances.cible', static function (Request $request) use (&$s
     $repo = new EcheancesRepository($pdo, $entrepriseId);
     $aujourdhui = new DateTimeImmutable('today');
 
+    // Cible d'une autre entreprise (ou inexistante) : 404, comme les autres actions.
+    $cible = $cibleType === 'vehicule'
+        ? (new VehiculesRepository($pdo, $entrepriseId))->findById($id)
+        : (new UtilisateursRepository($pdo, $entrepriseId))->findById($id);
+    if ($cible === null || ($cibleType === 'conducteur' && (string) $cible['role'] !== Roles::CONDUCTEUR)) {
+        Response::error('NOT_FOUND', 'Véhicule ou conducteur introuvable.', 404);
+    }
+
     $filtre = $cibleType === 'vehicule' ? ['vehicule' => $id] : ['conducteur' => $id];
     $lignes = array_map(static fn (array $r): array => $formatEcheance($r, $aujourdhui), $repo->liste($filtre));
     if ($cibleType === 'conducteur') {
@@ -329,7 +338,10 @@ $router->register('echeances.create', static function (Request $request) use (
     $repo = new EcheancesRepository($pdo, $entrepriseId);
 
     $cibleType = Validator::enum($payload['cible_type'] ?? null, ['vehicule', 'conducteur'], 'La cible');
-    $type = $repo->findType(Validator::uuid($payload['type_id'] ?? null, 'Le type d’échéance'));
+    if (($payload['type_id'] ?? '') === '') {
+        throw new InvalidArgumentException('Choisissez un type d’échéance.');
+    }
+    $type = $repo->findType(Validator::uuid($payload['type_id'], 'Le type d’échéance'));
     if ($type === null || (int) $type['actif'] !== 1) {
         Response::error('NOT_FOUND', 'Type d’échéance introuvable ou désactivé.', 404);
     }

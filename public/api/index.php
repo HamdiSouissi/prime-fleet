@@ -153,4 +153,11 @@ try {
     $status = $action === 'auth.login' ? 401 : 400;
     $code = $action === 'auth.login' ? 'LOGIN_REFUSED' : 'DOMAIN_ERROR';
     Response::error($code, $error->getMessage(), $status);
+} catch (\PDOException $error) {
+    // Table ou colonne absente : la base n'a pas reçu toutes les migrations.
+    if (in_array((string) $error->getCode(), ['42S02', '42S22'], true)) {
+        error_log('Base de données non à jour : ' . $error->getMessage());
+        Response::error('MIGRATION_REQUIRED', 'La base de données n’est pas à jour. Lancez « php scripts/migrate.php » puis réessayez.', 503);
+    }
+    throw $error;
 }

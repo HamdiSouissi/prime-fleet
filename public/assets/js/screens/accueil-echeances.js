@@ -33,6 +33,24 @@ function iconeCategorie(code) {
   return svg;
 }
 
+/** Barre de titre de la fenêtre d'accueil : « Aujourd'hui » et bouton « + Échéance » (D1), ou « Prime Fleet » (accueil de démarrage). */
+export function ajusterBarreAccueil(container, { avecEcheances, openApp }) {
+  const barre = container.closest('.pf-window')?.querySelector('.pf-wbar');
+  if (!barre) {
+    return;
+  }
+  const titre = barre.querySelector('h3');
+  if (titre) {
+    titre.textContent = avecEcheances ? "Aujourd'hui" : 'Prime Fleet';
+  }
+  barre.querySelector('.pf-ah-new')?.remove();
+  if (avecEcheances) {
+    barre.appendChild(el('button', {
+      type: 'button', className: 'pf-ah-new', onClick: () => openApp('echeances', { openNewEcheance: true }),
+    }, [iconPlus(), ' Échéance']));
+  }
+}
+
 export function tuileCategorie(code) {
   const cat = categorieInfo(code);
   return el('span', { className: `pf-ah-ty pf-ec-bg-${cat.css}` }, [iconeCategorie(cat.code)]);
@@ -61,6 +79,7 @@ export function calculerAccueil(echeances, vehicules, users) {
     vehiculesSuivis: vehicules.filter((v) => !v.archiveLe).length,
     conducteursSuivis: users.filter((u) => u.role === 'conducteur' && u.actif !== false).length,
     enAtelier: vehicules.filter((v) => v.statut === 'en_atelier').length,
+    sansConducteur: vehicules.filter((v) => !v.archiveLe && !v.conducteur).length,
   };
 }
 
@@ -130,6 +149,7 @@ function ligneBureau(e, onAction) {
 function widgets(donnees) {
   const total = donnees.vehiculesSuivis;
   const enAtelier = donnees.enAtelier;
+  const libres = donnees.sansConducteur;
   const enService = Math.max(total - enAtelier, 0);
   const anneau = el('div', { className: 'pf-ah-ring', role: 'img', 'aria-label': `${total} véhicules` }, [
     el('b', { textContent: String(total) }),
@@ -139,7 +159,7 @@ function widgets(donnees) {
   const flotte = el('section', { className: 'pf-ah-widget pf-ah-wflotte', 'aria-label': 'Flotte' }, [
     el('h3', { textContent: 'Flotte' }),
     anneau,
-    el('p', { textContent: `${enService} en service · ${enAtelier} en atelier` }),
+    el('p', { textContent: `${enService} en service · ${enAtelier} en atelier · ${libres} libre${libres > 1 ? 's' : ''}` }),
   ]);
   const rdv = el('section', { className: 'pf-ah-widget pf-ah-wrdv', 'aria-label': 'Rendez-vous pris' }, [
     el('h3', { textContent: 'Rendez-vous pris' }),
@@ -172,11 +192,6 @@ export function renderHomeEcheancesDesktop(container, ctx, donnees, reponse) {
   const moisListe = donnees.moisCourant.slice(0, Math.max(6 - donnees.urgentes.slice(0, 3).length, 3));
 
   const fenetre = el('div', { className: 'pf-ah' }, [
-    el('div', { className: 'pf-ah-bar' }, [
-      el('button', {
-        type: 'button', className: 'pf-ah-new', onClick: () => openApp('echeances', { openNewEcheance: true }),
-      }, [iconPlus(), ' Échéance']),
-    ]),
     el('div', { className: 'pf-home-hero' }, [
       titre,
       el('div', { className: 'pf-sub', textContent: `${suivis} ${n === 0 ? 'Tout est à jour.' : 'Tout le reste est à jour.'}` }),
@@ -209,6 +224,7 @@ export function renderHomeEcheancesDesktop(container, ctx, donnees, reponse) {
 
   container.textContent = '';
   container.appendChild(fenetre);
+  ajusterBarreAccueil(container, { avecEcheances: true, openApp });
 
   // Widgets posés sur le bureau, à droite de la fenêtre (retirés avec elle).
   const scene = container.closest('.pf-stage');
