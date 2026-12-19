@@ -128,10 +128,41 @@ export function openReleveKmSheet({ vehicule, gestionnaire, mobile = false, seui
 
   const dateInput = el('input', {
     type: 'datetime-local',
-    className: 'pf-inp',
+    className: 'pf-inp pf-c5-date-native',
     value: nowLocalInput(),
+    hidden: true,
     'aria-label': 'Date et heure',
   });
+  const formatDateFr = (isoLocal) => {
+    if (!isoLocal) return 'Aujourd’hui';
+    const [dPart, tPart] = String(isoLocal).split('T');
+    const today = new Date().toISOString().slice(0, 10);
+    const hier = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    const h = (tPart || '').slice(0, 5);
+    if (dPart === today) return `Aujourd’hui, ${h}`;
+    if (dPart === hier) return `Hier, ${h}`;
+    const [y, m, d] = dPart.split('-');
+    return `${d}/${m}/${y}, ${h}`;
+  };
+  const dateText = el('span', { textContent: formatDateFr(dateInput.value) });
+  const dateBtn = el('button', {
+    type: 'button',
+    className: 'pf-c5-date-btn',
+    onClick: () => {
+      if (typeof dateInput.showPicker === 'function') {
+        dateInput.hidden = false;
+        try { dateInput.showPicker(); } catch { dateInput.focus(); }
+      } else {
+        dateInput.hidden = !dateInput.hidden;
+        if (!dateInput.hidden) dateInput.focus();
+      }
+    },
+  }, [dateText, el('span', { className: 'pf-c5-date-chev', textContent: '⌄' })]);
+  dateInput.addEventListener('change', () => {
+    dateText.textContent = formatDateFr(dateInput.value);
+    dateInput.hidden = true;
+  });
+  dateInput.addEventListener('blur', () => { dateInput.hidden = true; });
 
   const photoInput = el('input', { type: 'file', accept: 'image/jpeg,image/png,image/heic', hidden: true });
   const photoLabel = el('span', { textContent: 'Glissez une photo' });
@@ -153,6 +184,7 @@ export function openReleveKmSheet({ vehicule, gestionnaire, mobile = false, seui
     bigWrap.classList.remove('is-warn');
     warnBox.hidden = true;
     btnForcer.hidden = true;
+    piedNote.hidden = false;
     btnEnvoyer.textContent = 'Enregistrer';
 
     if (val === null) {
@@ -164,6 +196,7 @@ export function openReleveKmSheet({ vehicule, gestionnaire, mobile = false, seui
       enAlerte = true;
       bigWrap.classList.add('is-warn');
       diffPill.hidden = true;
+      piedNote.hidden = true;
       warnBox.hidden = false;
       warnBox.replaceChildren(
         iconAlert(),
@@ -178,6 +211,7 @@ export function openReleveKmSheet({ vehicule, gestionnaire, mobile = false, seui
       enAlerte = true;
       bigWrap.classList.add('is-warn');
       diffPill.hidden = true;
+      piedNote.hidden = true;
       warnBox.hidden = false;
       warnBox.replaceChildren(
         iconAlert(),
@@ -285,7 +319,7 @@ export function openReleveKmSheet({ vehicule, gestionnaire, mobile = false, seui
     el('p', { className: 'pf-hlp pf-c5-center', textContent: `Dernière saisie : ${formatNumber(dernierKm)} km` }),
     warnBox,
     !mobile ? el('div', { className: 'pf-f2' }, [
-      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Date et heure' }), dateInput]),
+      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Date et heure' }), dateBtn, dateInput]),
       el('div', { className: 'pf-fld' }, [
         el('label', { textContent: 'Photo du compteur (facultatif)' }),
         el('div', { className: 'pf-drop2' }, [
@@ -297,7 +331,13 @@ export function openReleveKmSheet({ vehicule, gestionnaire, mobile = false, seui
     ]) : null,
     keypad,
     feedback,
-    el('div', { className: 'pf-shf2' }, [piedNote, btnAnnuler, btnForcer, btnEnvoyer]),
+    el('div', { className: 'pf-shf2' }, [
+      piedNote,
+      el('span', { className: 'pf-sp' }),
+      btnAnnuler,
+      btnForcer,
+      btnEnvoyer,
+    ]),
   ]);
 
   const { fermer } = mountOverlay(sheet, { mobile });
