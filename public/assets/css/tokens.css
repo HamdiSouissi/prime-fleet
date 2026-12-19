@@ -243,6 +243,21 @@ textarea:focus-visible {
   color: var(--pf-grey);
 }
 
+.pf-offline-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  margin-top: 16px;
+  padding: 0 18px;
+  border-radius: 9px;
+  background: var(--pf-ink);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

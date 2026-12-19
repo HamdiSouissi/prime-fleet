@@ -4,6 +4,7 @@ import { fetchMe, logout, setCsrf } from './api.js';
 import { el, formatMenuClock, setLocale } from './format.js';
 import { iconLogo, iconMiniLogo, iconSettings, iconUsers } from './icons.js';
 import { createWindowManager } from './window-manager.js';
+import { initPwa } from './pwa.js';
 import { renderAuthScreen, renderPasswordRequiredScreen } from './screens/auth.js';
 import { renderAccueilGestionnaireDesktop, renderAccueilGestionnaireMobile } from './screens/accueil-gestionnaire.js';
 import { renderConducteursDesktop, renderConducteursMobile } from './screens/conducteurs.js';
@@ -329,4 +330,5 @@ async function boot() {
   }
 }
 
+initPwa();
 boot();
