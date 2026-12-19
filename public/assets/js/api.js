@@ -13,11 +13,12 @@ export function getCsrf() {
 }
 
 export class ApiError extends Error {
-  constructor(code, message, status) {
+  constructor(code, message, status, details = null) {
     super(message);
     this.name = 'ApiError';
     this.code = code;
     this.status = status;
+    this.details = details;
   }
 }
 
@@ -59,7 +60,7 @@ async function request(action, body = null, { write = false, method = 'POST', qu
   if (!response.ok || !payload || payload.ok !== true) {
     const code = payload?.error?.code ?? 'REQUEST_FAILED';
     const message = payload?.error?.message ?? 'Une erreur est survenue. Réessayez.';
-    throw new ApiError(code, message, response.status);
+    throw new ApiError(code, message, response.status, payload?.error?.details ?? null);
   }
 
   return payload.data;
@@ -205,7 +206,7 @@ export async function uploadDocument(formData) {
   if (!response.ok || !payload || payload.ok !== true) {
     const code = payload?.error?.code ?? 'REQUEST_FAILED';
     const message = payload?.error?.message ?? 'Impossible d’envoyer le document.';
-    throw new ApiError(code, message, response.status);
+    throw new ApiError(code, message, response.status, payload?.error?.details ?? null);
   }
 
   return payload.data;
