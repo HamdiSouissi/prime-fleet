@@ -156,7 +156,6 @@
   .pf-ec-sheet .pf-sheet-form, .pf-ec-sheet form { display: block; }
   /* Accueil gestionnaire avec échéances (D1) */
   .pf-ah { display: flex; flex-direction: column; min-height: 0; flex: 1; position: relative; }
-  .pf-ah-bar { position: absolute; top: -34px; right: 12px; }
   .pf-ah-new { height: 26px; padding: 0 12px; border: 0; border-radius: 13px; background: var(--pf-ink); color: #fff; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
   .pf-ah-new svg { width: 12px; height: 12px; }
   .pf-home-hero .pf-big em.is-ok { color: var(--pf-green-text); }
@@ -175,22 +174,23 @@
   .pf-ah-due.is-grey { color: var(--pf-grey); }
   .pf-ah-btn { height: 28px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--pf-fill); color: var(--pf-text); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
   .pf-ah-btn.is-primary { background: var(--pf-ink); color: #fff; }
-  .pf-ah-widget { position: absolute; right: 24px; width: 262px; padding: 12px 16px; border-radius: 20px; background: var(--pf-glass); backdrop-filter: var(--pf-blur); box-shadow: var(--pf-shadow-card); z-index: 0; }
+  .pf-ah-widget { position: absolute; left: 800px; width: 262px; padding: 12px 16px; border-radius: 20px; background: var(--pf-glass); backdrop-filter: var(--pf-blur); box-shadow: var(--pf-shadow-card); z-index: 0; }
   .pf-ah-widget h3 { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: var(--pf-grey); }
-  .pf-ah-wflotte { top: 24px; text-align: center; }
+  .pf-ah-wflotte { top: 20px; width: 200px; text-align: center; }
+  .pf-ah-wflotte h3 { text-align: left; }
   .pf-ah-wflotte p { margin: 8px 0 0; font-size: 11.5px; color: var(--pf-grey); }
   .pf-ah-ring { width: 84px; height: 84px; margin: 0 auto; border-radius: 50%; display: grid; place-content: center; background: conic-gradient(var(--pf-green) var(--pf-ah-service, 0%), var(--pf-amber) 0); position: relative; }
   .pf-ah-ring::before { content: ""; position: absolute; inset: 9px; border-radius: 50%; background: #fff; }
   .pf-ah-ring b, .pf-ah-ring span { position: relative; line-height: 1.1; }
   .pf-ah-ring b { font-size: 22px; }
   .pf-ah-ring span { font-size: 10px; color: var(--pf-grey); }
-  .pf-ah-wrdv { top: 190px; }
+  .pf-ah-wrdv { top: 214px; width: 400px; }
   .pf-ah-rdv { display: flex; gap: 10px; padding: 8px 0; align-items: flex-start; }
   .pf-ah-rdv + .pf-ah-rdv { border-top: 1px solid var(--pf-hair); }
   .pf-ah-rdv-dot { flex: none; width: 14px; height: 14px; margin-top: 2px; border-radius: 50%; border: 2px solid #0A84FF; }
   .pf-ah-rdv b { display: block; font-size: 13px; }
   .pf-ah-rdv span { font-size: 11.5px; color: var(--pf-grey); }
-  @media (max-width: 1500px) { .pf-ah-widget { display: none; } }
+  @media (max-width: 1100px) { .pf-ah-widget { display: none; } }
 }
 
 /* ============================ MOBILE ============================ */

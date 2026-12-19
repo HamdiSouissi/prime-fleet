@@ -5,7 +5,7 @@ import { listEcheances, listEquipe, listVehicules } from '../api.js';
 import { isMobileViewport } from '../breakpoints.js';
 import { el, formatLongDate, initiales, shortDriverName } from '../format.js';
 import { iconCheck } from '../icons.js';
-import { calculerAccueil, renderHomeEcheancesDesktop, renderHomeEcheancesMobile } from './accueil-echeances.js';
+import { ajusterBarreAccueil, calculerAccueil, renderHomeEcheancesDesktop, renderHomeEcheancesMobile } from './accueil-echeances.js';
 
 function byOldestCreated(a, b) {
   const ta = String(a?.creeLe || '');
@@ -123,6 +123,7 @@ function renderOnboardingDesktop(container, ctx, vehicules, users) {
 
   container.textContent = '';
   container.appendChild(root);
+  ajusterBarreAccueil(container, { avecEcheances: false, openApp });
 }
 
 export function renderAccueilGestionnaireDesktop(container, ctx) {

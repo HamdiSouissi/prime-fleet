@@ -90,7 +90,7 @@ function buildAppDefs(isManager, ctx) {
         title: 'Prime Fleet',
         dockClass: 'is-logo',
         icon: iconLogo,
-        defaultBounds: { left: 330, top: 62, width: 780, height: 620 },
+        defaultBounds: { left: 40, top: 20, width: 740, height: 640 },
         renderDesktop: (body, winCtx) => renderAccueilGestionnaireDesktop(body, { ...ctx, ...winCtx }),
         renderMobile: (body, navCtx) => renderAccueilGestionnaireMobile(body, { ...ctx, ...navCtx }),
       },
