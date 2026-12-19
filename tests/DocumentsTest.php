@@ -178,9 +178,16 @@ try {
 
     $delRes = testApi($baseUrl, 'documents.delete', ['id' => $jpgId], ['cookie' => $mgr['cookie'], 'csrf' => $mgr['csrf']]);
     check('documents.delete réussit (200)', $delRes['status'] === 200);
+    clearstatcache(true, $origFull);
+    clearstatcache(true, $thumbFull);
     $stCheck = $pdo->prepare('SELECT COUNT(*) FROM documents WHERE id = ?');
     $stCheck->execute([$jpgId]);
-    check('Ligne DB et fichiers disque (original + miniature) supprimés', (int) $stCheck->fetchColumn() === 0 && !is_file($origFull) && !is_file($thumbFull));
+    $dbCount = (int) $stCheck->fetchColumn();
+    check(
+        'Ligne DB et fichiers disque (original + miniature) supprimés',
+        $dbCount === 0 && !is_file($origFull) && !is_file($thumbFull),
+        "db={$dbCount} orig=" . (is_file($origFull) ? 'present' : 'absent') . ' thumb=' . (is_file($thumbFull) ? 'present' : 'absent')
+    );
 
     // 8. Limiteur dédié : le 21e envoi en 1 min -> 429 RATE_LIMITED.
     testClearRateLimits();

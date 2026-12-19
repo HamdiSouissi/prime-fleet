@@ -188,6 +188,7 @@ test('Recette visuelle phase 2 : Q1–Q15, QM1–QM14, CSS, clavier et reprises 
     await trackCss(page);
 
     // Q2 : Nouveau véhicule + clavier Échap / focus.
+    const winCountBeforeQ2 = await page.locator('.pf-window').count();
     const addVehBtn = page.locator('.pf-mt button:has-text("Véhicule")');
     await addVehBtn.focus();
     await addVehBtn.click();
@@ -201,7 +202,7 @@ test('Recette visuelle phase 2 : Q1–Q15, QM1–QM14, CSS, clavier et reprises 
     await page.keyboard.press('Escape');
     await page.waitForTimeout(150);
     assert.equal(await page.locator('.pf-sheet').count(), 0, 'Échap ferme Nouveau véhicule');
-    assert.equal(await page.locator('.pf-window').count(), 1, 'Échap ne ferme pas la fenêtre parente');
+    assert.equal(await page.locator('.pf-window').count(), winCountBeforeQ2, 'Échap ne ferme pas la fenêtre parente');
     const focusBackQ2 = await page.evaluate(() => document.activeElement?.textContent?.includes('Véhicule'));
     assert.ok(focusBackQ2, 'Échap rend le focus au bouton + Véhicule');
 
@@ -337,7 +338,8 @@ test('Recette visuelle phase 2 : Q1–Q15, QM1–QM14, CSS, clavier et reprises 
     await page.fill('#pf-nd-last', 'Retard');
     await page.fill('#pf-nd-email', `${prefix}jean@pftest.local`);
     await page.click('.pf-sheet button[type="submit"]');
-    // Fermer l'écran Conducteurs pendant que la requête est en vol.
+    // Fermer la feuille puis l'écran Conducteurs pendant que la requête est en vol.
+    await page.keyboard.press('Escape');
     await page.click('.pf-window:has-text("Tous les conducteurs") .pf-dot-btn');
     await page.waitForSelector('.pf-sheet-backdrop.is-global .pf-pbox-code', { timeout: 8000 });
     await page.locator('.pf-sheet-backdrop.is-global button:has-text("Terminé")').click();

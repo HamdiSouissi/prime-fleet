@@ -156,14 +156,73 @@ async function executerScenario(viewport) {
       );
     }
 
-    // Ouvrir un document via fetch(/api/index.php?action=documents.download...) ne doit rien mettre en cache.
-    await page.evaluate(async () => {
-      await fetch('/api/index.php?action=documents.download&id=00000000-0000-4000-8000-000000000000', {
-        method: 'GET',
-        headers: { 'X-Requested-With': 'PrimeFleet' },
-      }).catch(() => {});
-    });
-    const cachedAfterDoc = await page.evaluate(async () => {
+    // Créer un véhicule + un document réel puis l'ouvrir via documents.download (200) : rien ne doit entrer en cache SW.
+    const docCheck = await page.evaluate(async () => {
+      const me = await fetch('/api/index.php?action=auth.me', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'PrimeFleet' },
+        body: '{}',
+      }).then((r) => r.json());
+      const csrf = me?.data?.csrf ?? '';
+      const vRes = await fetch('/api/index.php?action=vehicules.create', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'PrimeFleet',
+          'X-CSRF-Token': csrf,
+        },
+        body: JSON.stringify({
+          marque: 'Renault',
+          modele: 'Kangoo',
+          plaque: 'PW-' + String(Math.floor(100 + Math.random() * 899)) + '-AA',
+          categorie: 'utilitaire',
+          energie: 'diesel',
+          annee: 2022,
+          kilometrage: 10000,
+        }),
+      }).then((r) => r.json());
+      const vehId = vRes?.data?.vehicule?.id;
+      const fd = new FormData();
+      fd.append('cible_type', 'vehicule');
+      fd.append('cible_id', vehId ?? '');
+      fd.append('type', 'autre');
+      fd.append('nom_affiche', 'Doc PWA');
+      fd.append('fichier', new Blob(['%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n'], { type: 'application/pdf' }), 'pwa.pdf');
+      const upRes = await fetch('/api/index.php?action=documents.upload', {
+        method: 'POST',
+        headers: { 'X-Requested-With': 'PrimeFleet', 'X-CSRF-Token': csrf },
+        body: fd,
+      }).then((r) => r.json());
+      const docId = upRes?.data?.document?.id;
+      const dlStatus = docId
+        ? await fetch(`/api/index.php?action=documents.download&id=${encodeURIComponent(docId)}`, {
+            method: 'GET',
+            headers: { 'X-Requested-With': 'PrimeFleet' },
+          }).then((r) => r.status)
+        : 0;
+      // Nettoyer le document et archiver le véhicule temporaire pour laisser l'accueil propre.
+      if (docId) {
+        await fetch('/api/index.php?action=documents.delete', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'PrimeFleet',
+            'X-CSRF-Token': csrf,
+          },
+          body: JSON.stringify({ id: docId }),
+        });
+      }
+      if (vehId) {
+        await fetch('/api/index.php?action=vehicules.archive', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'PrimeFleet',
+            'X-CSRF-Token': csrf,
+          },
+          body: JSON.stringify({ id: vehId }),
+        });
+      }
       const names = await caches.keys();
       const urls = [];
       for (const name of names) {
@@ -171,9 +230,18 @@ async function executerScenario(viewport) {
         const reqs = await cache.keys();
         for (const r of reqs) urls.push(r.url);
       }
-      return urls.filter((u) => u.includes('/api/'));
+      return {
+        vOk: Boolean(vRes?.ok && vehId),
+        upOk: Boolean(upRes?.ok && docId),
+        upError: upRes?.error?.message ?? null,
+        dlStatus,
+        apiUrls: urls.filter((u) => u.includes('/api/')),
+      };
     });
-    assert.equal(cachedAfterDoc.length, 0, `[${label}] aucune URL /api/ en cache après ouverture de document`);
+    assert.equal(docCheck.vOk, true, `[${label}] vehicules.create OK`);
+    assert.equal(docCheck.upOk, true, `[${label}] documents.upload OK (${docCheck.upError ?? ''})`);
+    assert.equal(docCheck.dlStatus, 200, `[${label}] documents.download renvoie 200`);
+    assert.equal(docCheck.apiUrls.length, 0, `[${label}] aucune URL /api/ en cache après ouverture de document`);
 
     // Vérifier création d'un conducteur + connexion conducteur (accueil sans véhicule).
     await page.locator(isMobile ? `${prefix} button:has-text("Ajouter un conducteur")` : `${prefix} button:has-text("＋ Ajouter un conducteur")`).click();
