@@ -84,6 +84,7 @@ function filtrer(users, filtre, recherche) {
     if (filtre === 'permis_B' && !hasQualType(u, 'permis_B')) return false;
     if (filtre === 'permis_C' && !hasQualType(u, 'permis_C')) return false;
     if (filtre === 'permis_CE' && !hasQualType(u, 'permis_CE')) return false;
+    if (filtre === 'permis_D' && !hasQualType(u, 'permis_D')) return false;
     if (q !== '') {
       const veh = u.vehiculeActuel ? `${u.vehiculeActuel.marque} ${u.vehiculeActuel.modele} ${u.vehiculeActuel.plaque}` : '';
       const permis = driverPermisCodes(u).join(' ');
@@ -547,9 +548,10 @@ export function renderConducteursDesktop(container, ctx) {
         el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-ed-phone', textContent: 'Téléphone' }), phoneInput]),
       ]),
       el('div', { className: 'pf-f2' }, [
-        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Permis' }), permisChipsBox]),
         el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Disponibilité' }), dispoSeg]),
+        el('div', { className: 'pf-fld' }),
       ]),
+      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Permis' }), permisChipsBox]),
       el('div', { className: 'pf-fld' }, [
         el('label', { textContent: 'Qualifications' }),
         qualsListBox,
@@ -634,57 +636,45 @@ export function renderConducteursDesktop(container, ctx) {
       }
     }
 
-    const items = [
+    const renderGroup = (title, groupItems) => {
+      sideEl.appendChild(el('div', { className: 'pf-sg', textContent: title }));
+      for (const item of groupItems) {
+        sideEl.appendChild(el('button', {
+          type: 'button',
+          className: `pf-si${filtre === item.id ? ' is-active' : ''}`,
+          onClick: () => {
+            filtre = item.id;
+            const visible = filtrer(allUsers, filtre, recherche);
+            selectedId = visible[0]?.id ?? null;
+            renderSidebar();
+            renderList();
+            loadDriverExtras(selectedId);
+          },
+        }, [
+          item.dot ? el('span', { className: `pf-si-dot ${item.dot}` }) : null,
+          el('span', { className: 'pf-si-label', textContent: item.label }),
+          el('b', { textContent: String(item.count) }),
+        ]));
+      }
+    };
+
+    renderGroup('Équipe', [
       { id: 'tous', label: 'Tous les conducteurs', count: allUsers.length, dot: null },
-      { id: 'actifs', label: 'Actifs', count: allUsers.filter((u) => u.actif && u.disponibilite !== 'conge').length, dot: 'is-green' },
+      { id: 'actifs', label: 'Actifs', count: allUsers.filter((u) => u.actif && u.disponibilite !== 'conge').length, dot: null },
       { id: 'conge', label: 'En congé', count: allUsers.filter((u) => u.actif && u.disponibilite === 'conge').length, dot: 'is-amber' },
       { id: 'sans_vehicule', label: 'Sans véhicule', count: allUsers.filter((u) => u.actif && !u.vehiculeActuel).length, dot: 'is-grey' },
-      { id: 'desactives', label: 'Désactivés', count: allUsers.filter((u) => !u.actif).length, dot: 'is-grey' },
-    ];
+    ]);
 
-    sideEl.appendChild(el('div', { className: 'pf-sg', textContent: 'Équipe' }));
-    for (const item of items) {
-      sideEl.appendChild(el('button', {
-        type: 'button',
-        className: `pf-si${filtre === item.id ? ' is-active' : ''}`,
-        onClick: () => {
-          filtre = item.id;
-          const visible = filtrer(allUsers, filtre, recherche);
-          selectedId = visible[0]?.id ?? null;
-          renderSidebar();
-          renderList();
-          loadDriverExtras(selectedId);
-        },
-      }, [
-        item.dot ? el('span', { className: `pf-si-dot ${item.dot}` }) : null,
-        el('span', { className: 'pf-si-label', textContent: item.label }),
-        el('b', { textContent: String(item.count) }),
-      ]));
-    }
+    renderGroup('Permis', [
+      { id: 'permis_B', label: 'Permis B', count: allUsers.filter((u) => hasQualType(u, 'permis_B')).length, dot: null },
+      { id: 'permis_C', label: 'Permis C', count: allUsers.filter((u) => hasQualType(u, 'permis_C')).length, dot: null },
+      { id: 'permis_CE', label: 'Permis CE', count: allUsers.filter((u) => hasQualType(u, 'permis_CE')).length, dot: null },
+      { id: 'permis_D', label: 'Permis D', count: allUsers.filter((u) => hasQualType(u, 'permis_D')).length, dot: null },
+    ]);
 
-    const permisItems = [
-      { id: 'permis_B', label: 'Permis B', count: allUsers.filter((u) => hasQualType(u, 'permis_B')).length },
-      { id: 'permis_C', label: 'Permis C', count: allUsers.filter((u) => hasQualType(u, 'permis_C')).length },
-      { id: 'permis_CE', label: 'Permis CE', count: allUsers.filter((u) => hasQualType(u, 'permis_CE')).length },
-    ];
-    sideEl.appendChild(el('div', { className: 'pf-sg', textContent: 'Permis' }));
-    for (const item of permisItems) {
-      sideEl.appendChild(el('button', {
-        type: 'button',
-        className: `pf-si${filtre === item.id ? ' is-active' : ''}`,
-        onClick: () => {
-          filtre = item.id;
-          const visible = filtrer(allUsers, filtre, recherche);
-          selectedId = visible[0]?.id ?? null;
-          renderSidebar();
-          renderList();
-          loadDriverExtras(selectedId);
-        },
-      }, [
-        el('span', { className: 'pf-si-label', textContent: item.label }),
-        el('b', { textContent: String(item.count) }),
-      ]));
-    }
+    renderGroup('Archive', [
+      { id: 'desactives', label: 'Désactivés', count: allUsers.filter((u) => !u.actif).length, dot: null },
+    ]);
   }
 
   function renderList() {
@@ -698,6 +688,7 @@ export function renderConducteursDesktop(container, ctx) {
       permis_B: 'Permis B',
       permis_C: 'Permis C',
       permis_CE: 'Permis CE',
+      permis_D: 'Permis D',
     };
 
     const searchInput = el('input', {
@@ -747,7 +738,8 @@ export function renderConducteursDesktop(container, ctx) {
       if (permisCodes.length > 0) {
         subParts.push(permisCodes.join(', '));
       }
-      const badge = !user.actif ? 'Désactivé' : (user.disponibilite === 'conge' ? 'En congé' : '');
+      const isConge = user.actif && user.disponibilite === 'conge';
+      const badge = !user.actif ? 'Désactivé' : (isConge ? 'En congé' : '');
 
       listEl.appendChild(el('button', {
         type: 'button',
@@ -765,7 +757,9 @@ export function renderConducteursDesktop(container, ctx) {
           el('b', { textContent: shortDriverName(user.prenom, user.nom) }),
           el('small', { textContent: subParts.join(' · ') }),
         ]),
-        badge ? el('span', { className: 'pf-badge is-grey', textContent: badge }) : null,
+        isConge
+          ? el('span', { className: 'pf-nx-a', textContent: 'En congé' })
+          : (badge ? el('span', { className: 'pf-badge is-grey', textContent: badge }) : null),
       ]));
     });
     midEl.appendChild(listEl);
@@ -808,7 +802,7 @@ export function renderConducteursDesktop(container, ctx) {
         el('div', { className: 'pf-dh-chips' }, [
           el('span', { className: 'pf-chip', textContent: roleLabel(user.role) }),
           el('span', {
-            className: `pf-chip${user.actif && user.disponibilite !== 'conge' ? ' is-green' : ''}`,
+            className: `pf-chip${!user.actif ? '' : (user.disponibilite === 'conge' ? ' is-amber' : ' is-green')}`,
             textContent: !user.actif ? 'Compte désactivé' : (user.disponibilite === 'conge' ? 'En congé' : `Actif depuis ${formatYear(user.creeLe)}`),
           }),
           user.doitChangerMdp ? el('span', { className: 'pf-chip is-amber', textContent: 'Mot de passe temporaire' }) : null,
@@ -1186,6 +1180,28 @@ export function renderConducteursMobile(container, ctx) {
     }
     renderPermis();
 
+    let emailInput;
+    emailInput = el('input', { id: 'pf-edm-email', type: 'email', value: user.email || '', disabled: true });
+    const qualsBox = el('div', { className: 'pf-mgrp' });
+    const renderMobileQuals = () => {
+      qualsBox.textContent = '';
+      const others = localQuals.filter((q) => !q.type.startsWith('permis_'));
+      if (others.length === 0) {
+        qualsBox.appendChild(el('div', { className: 'pf-mrow' }, [
+          el('span', { className: 'pf-mrow-sub', textContent: 'Aucune qualification.' }),
+        ]));
+        return;
+      }
+      for (const q of others) {
+        qualsBox.appendChild(el('div', { className: 'pf-mrow' }, [
+          el('span', { className: 'pf-mrow-k', textContent: qualificationLabel(q.type) }),
+          el('span', { className: 'pf-mrow-v', textContent: q.dateExpiration ? formatMonthYear(q.dateExpiration) : '—' }),
+          el('span', { className: 'pf-chev' }, [iconChevronRight()]),
+        ]));
+      }
+    };
+    renderMobileQuals();
+
     const wrap = (id, label, input) => el('div', { className: 'pf-mfi' }, [
       el('label', { for: id, textContent: label }),
       el('div', { className: 'pf-mfr' }, [input]),
@@ -1217,9 +1233,11 @@ export function renderConducteursMobile(container, ctx) {
         },
       }, [
         el('div', { className: 'pf-f2' }, [wrap('pf-edm-first', 'Prénom', firstInput), wrap('pf-edm-last', 'Nom', lastInput)]),
+        wrap('pf-edm-email', 'E-mail', emailInput),
         wrap('pf-edm-phone', 'Téléphone', phoneInput),
         el('div', { className: 'pf-mfi' }, [el('label', { textContent: 'Disponibilité' }), dispoSeg]),
         el('div', { className: 'pf-mfi' }, [el('label', { textContent: 'Permis' }), permisBox]),
+        el('div', { className: 'pf-mfi' }, [el('label', { textContent: 'Qualifications' }), qualsBox]),
         errEl,
         submitBtn,
         isSelf ? null : el('button', {
@@ -1412,10 +1430,85 @@ export function renderConducteursMobile(container, ctx) {
       onInput: (event) => { recherche = event.target.value; render(); },
     });
 
+    let permisSheetEl = null;
+    const closePermisSheet = () => {
+      document.removeEventListener('keydown', onPermisEsc, true);
+      permisSheetEl?.remove();
+      permisSheetEl = null;
+    };
+    const onPermisEsc = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        closePermisSheet();
+      }
+    };
+    const openPermisSheet = () => {
+      closePermisSheet();
+      const options = [
+        { id: 'tous', label: 'Tous les permis', count: null },
+        { id: 'permis_B', label: 'Permis B', count: allUsers.filter((u) => hasQualType(u, 'permis_B')).length },
+        { id: 'permis_C', label: 'Permis C', count: allUsers.filter((u) => hasQualType(u, 'permis_C')).length },
+        { id: 'permis_CE', label: 'Permis CE', count: allUsers.filter((u) => hasQualType(u, 'permis_CE')).length },
+        { id: 'permis_D', label: 'Permis D', count: allUsers.filter((u) => hasQualType(u, 'permis_D')).length },
+      ];
+      permisSheetEl = el('div', {
+        className: 'pf-ioscrim is-sheetbot',
+        role: 'dialog',
+        'aria-modal': 'true',
+        'aria-label': 'Filtrer par permis',
+        onClick: (event) => {
+          if (event.target === permisSheetEl) closePermisSheet();
+        },
+      }, [
+        el('div', { className: 'pf-ioas-wrap' }, [
+          el('div', { className: 'pf-ioas' }, [
+            el('div', { className: 'pf-ioh', textContent: 'Permis' }),
+            ...options.map((opt) => {
+              const isOn = opt.id === 'tous' ? !filtre.startsWith('permis_') : filtre === opt.id;
+              return el('button', {
+                type: 'button',
+                className: `pf-ior${isOn ? ' is-on' : ''}`,
+                onClick: () => {
+                  filtre = opt.id;
+                  closePermisSheet();
+                  render();
+                },
+              }, [
+                el('span', { className: 'pf-ior-lbl', textContent: opt.label }),
+                el('span', { textContent: opt.id === 'tous' ? (isOn ? '✓' : '') : String(opt.count) }),
+              ]);
+            }),
+          ]),
+          el('div', { className: 'pf-ioas' }, [
+            el('button', {
+              type: 'button',
+              className: 'pf-ior is-cancel',
+              textContent: 'Annuler',
+              onClick: closePermisSheet,
+            }),
+          ]),
+        ]),
+      ]);
+      document.body.appendChild(permisSheetEl);
+      document.addEventListener('keydown', onPermisEsc, true);
+    };
+
+    const subtitleText = () => {
+      if (allUsers.length === 0) return 'Aucun conducteur';
+      const n = visible.length;
+      if (filtre === 'conge') return `${n} ${n > 1 ? 'conducteurs en congé' : 'conducteur en congé'}`;
+      if (filtre === 'actifs') return `${n} ${n > 1 ? 'actifs' : 'actif'}`;
+      if (filtre === 'sans_vehicule') return `${n} sans véhicule`;
+      if (filtre === 'desactives') return `${n} ${n > 1 ? 'désactivés' : 'désactivé'}`;
+      if (filtre.startsWith('permis_')) return `${n} · ${filtre.replace('_', ' ').replace('permis', 'Permis')}`;
+      return `${allUsers.length} ${allUsers.length > 1 ? 'conducteurs' : 'conducteur'}`;
+    };
+
     container.appendChild(el('header', { className: 'pf-mh' }, [
       el('div', {}, [
         el('h2', { textContent: 'Conducteurs' }),
-        el('span', { textContent: allUsers.length === 0 ? 'Aucun conducteur' : `${allUsers.length} ${allUsers.length > 1 ? 'conducteurs' : 'conducteur'}` }),
+        el('span', { textContent: subtitleText() }),
       ]),
       el('button', { type: 'button', className: 'pf-rb', 'aria-label': 'Ajouter un conducteur', onClick: openNewDriverSheet }, [iconPlus()]),
     ]));
@@ -1430,22 +1523,36 @@ export function renderConducteursMobile(container, ctx) {
       return;
     }
 
+    const activePermisLabel = filtre.startsWith('permis_')
+      ? `${filtre.replace('_', ' ').replace('permis', 'Permis')} ⌄`
+      : 'Permis ⌄';
+
     container.appendChild(el('div', { className: 'pf-msrch' }, [iconSearch(), searchInput]));
-    container.appendChild(el('div', { className: 'pf-mchips' }, [
+    container.appendChild(el('div', { className: 'pf-mchips is-scroll' }, [
       { id: 'tous', label: `Tous ${allUsers.length}` },
+      { id: 'actifs', label: `Actifs ${allUsers.filter((u) => u.actif && u.disponibilite !== 'conge').length}` },
       { id: 'conge', label: `En congé ${allUsers.filter((u) => u.actif && u.disponibilite === 'conge').length}` },
       { id: 'sans_vehicule', label: `Sans véhicule ${allUsers.filter((u) => u.actif && !u.vehiculeActuel).length}` },
+      { id: 'permis_menu', label: activePermisLabel, isPermis: true },
+      { id: 'desactives', label: `Désactivés ${allUsers.filter((u) => !u.actif).length}` },
     ].map((c) => el('button', {
       type: 'button',
-      className: `pf-mchip${filtre === c.id ? ' is-active' : ''}`,
+      className: `pf-mchip${(c.isPermis ? filtre.startsWith('permis_') : filtre === c.id) ? ' is-active' : ''}`,
       textContent: c.label,
-      onClick: () => { filtre = c.id; render(); },
+      onClick: () => {
+        if (c.isPermis) {
+          openPermisSheet();
+        } else {
+          filtre = c.id;
+          render();
+        }
+      },
     }))));
 
     container.appendChild(el('div', { className: 'pf-mgrp' }, visible.map((user, idx) => {
       const veh = user.vehiculeActuel ? `${user.vehiculeActuel.marque} ${user.vehiculeActuel.modele}` : 'Sans véhicule';
       const permis = driverPermisCodes(user).join(', ');
-      const tag = !user.actif ? 'Désactivé' : (user.disponibilite === 'conge' ? 'En congé' : '');
+      const isConge = user.actif && user.disponibilite === 'conge';
       return el('div', { className: 'pf-mrow' }, [
         el('button', {
           type: 'button',
@@ -1457,7 +1564,10 @@ export function renderConducteursMobile(container, ctx) {
             el('b', { textContent: shortDriverName(user.prenom, user.nom) }),
             el('span', { className: 'pf-mrow-sub', textContent: permis ? `${veh} · ${permis}` : veh }),
           ]),
-          tag ? el('span', { className: 'pf-badge is-grey', textContent: tag }) : el('span', { className: 'pf-chev' }, [iconChevronRight()]),
+          isConge
+            ? el('span', { className: 'pf-mst-a', textContent: 'En congé' })
+            : (!user.actif ? el('span', { className: 'pf-badge is-grey', textContent: 'Désactivé' }) : null),
+          el('span', { className: 'pf-chev' }, [iconChevronRight()]),
         ]),
       ]);
     })));
