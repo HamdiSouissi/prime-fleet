@@ -170,6 +170,7 @@ export function renderConducteursDesktop(container, ctx) {
           });
           selectedId = data?.utilisateur?.id ?? null;
           await load();
+          window.dispatchEvent(new CustomEvent('pf:equipe-changed'));
           openTempPasswordSheet({
             isReset: false,
             prenom: data.utilisateur.prenom,
@@ -325,6 +326,7 @@ export function renderConducteursDesktop(container, ctx) {
       }
       feedbackType = 'is-ok';
       await load();
+      window.dispatchEvent(new CustomEvent('pf:equipe-changed'));
     } catch (err) {
       feedbackMsg = err.message || 'Impossible de modifier ce compte.';
       feedbackType = 'is-err';
@@ -546,6 +548,7 @@ export function renderConducteursMobile(container, ctx) {
           });
           selectedId = data?.utilisateur?.id ?? null;
           await load();
+          window.dispatchEvent(new CustomEvent('pf:equipe-changed'));
           openTempPasswordSheet({
             isReset: false,
             prenom: data.utilisateur.prenom,
@@ -619,7 +622,9 @@ export function renderConducteursMobile(container, ctx) {
     const listGroup = el('div', { className: 'pf-mgrp' });
     renderListRows(listGroup);
 
-    const headerSub = allUsers.length === 0 ? 'Aucun conducteur' : `${allUsers.length} comptes`;
+    const headerSub = allUsers.length === 0
+      ? 'Aucun conducteur'
+      : (allUsers.length === 1 ? '1 conducteur' : `${allUsers.length} conducteurs`);
 
     container.appendChild(el('div', {}, [
       el('header', { className: 'pf-mh' }, [
@@ -707,6 +712,7 @@ export function renderConducteursMobile(container, ctx) {
       }
       feedbackType = 'is-ok';
       await load();
+      window.dispatchEvent(new CustomEvent('pf:equipe-changed'));
     } catch (err) {
       feedbackMsg = err.message || 'Impossible de modifier ce compte.';
       feedbackType = 'is-err';

@@ -79,14 +79,25 @@ function renderOnboardingDesktop(container, ctx, conducteursCount) {
 }
 
 export function renderAccueilGestionnaireDesktop(container, ctx) {
-  renderOnboardingDesktop(container, ctx, 0);
-  listEquipe().then((data) => {
-    const users = Array.isArray(data?.utilisateurs) ? data.utilisateurs : [];
-    const conducteursCount = users.filter((u) => u.role === 'conducteur').length;
-    if (conducteursCount > 0) {
+  const refresh = () => {
+    listEquipe().then((data) => {
+      const users = Array.isArray(data?.utilisateurs) ? data.utilisateurs : [];
+      const conducteursCount = users.filter((u) => u.role === 'conducteur').length;
       renderOnboardingDesktop(container, ctx, conducteursCount);
+    }).catch(() => {});
+  };
+
+  renderOnboardingDesktop(container, ctx, 0);
+  refresh();
+
+  const onEquipeChanged = () => {
+    if (!container.isConnected) {
+      window.removeEventListener('pf:equipe-changed', onEquipeChanged);
+      return;
     }
-  }).catch(() => {});
+    refresh();
+  };
+  window.addEventListener('pf:equipe-changed', onEquipeChanged);
 }
 
 function renderOnboardingMobile(container, ctx, conducteursCount) {
@@ -156,12 +167,23 @@ function renderOnboardingMobile(container, ctx, conducteursCount) {
 }
 
 export function renderAccueilGestionnaireMobile(container, ctx) {
-  renderOnboardingMobile(container, ctx, 0);
-  listEquipe().then((data) => {
-    const users = Array.isArray(data?.utilisateurs) ? data.utilisateurs : [];
-    const conducteursCount = users.filter((u) => u.role === 'conducteur').length;
-    if (conducteursCount > 0) {
+  const refresh = () => {
+    listEquipe().then((data) => {
+      const users = Array.isArray(data?.utilisateurs) ? data.utilisateurs : [];
+      const conducteursCount = users.filter((u) => u.role === 'conducteur').length;
       renderOnboardingMobile(container, ctx, conducteursCount);
+    }).catch(() => {});
+  };
+
+  renderOnboardingMobile(container, ctx, 0);
+  refresh();
+
+  const onEquipeChanged = () => {
+    if (!container.isConnected) {
+      window.removeEventListener('pf:equipe-changed', onEquipeChanged);
+      return;
     }
-  }).catch(() => {});
+    refresh();
+  };
+  window.addEventListener('pf:equipe-changed', onEquipeChanged);
 }
