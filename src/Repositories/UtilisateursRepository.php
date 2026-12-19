@@ -13,7 +13,7 @@ final class UtilisateursRepository extends Repository
     public function listAll(): array
     {
         return $this->fetchAll(
-            'SELECT id, role, prenom, nom, email, telephone, doit_changer_mdp, actif, derniere_connexion, cree_le
+            'SELECT id, role, prenom, nom, email, telephone, doit_changer_mdp, actif, disponibilite, derniere_connexion, cree_le
              FROM utilisateurs
              WHERE entreprise_id = ?
              ORDER BY actif DESC, role ASC, nom ASC, prenom ASC',
@@ -25,7 +25,7 @@ final class UtilisateursRepository extends Repository
     public function findById(string $id): ?array
     {
         return $this->fetchOne(
-            'SELECT id, entreprise_id, role, prenom, nom, email, telephone, doit_changer_mdp, actif, derniere_connexion, cree_le
+            'SELECT id, entreprise_id, role, prenom, nom, email, telephone, doit_changer_mdp, actif, disponibilite, derniere_connexion, cree_le
              FROM utilisateurs
              WHERE entreprise_id = ? AND id = ?',
             [$this->entreprise(), $id]
@@ -46,8 +46,8 @@ final class UtilisateursRepository extends Repository
         $normalizedEmail = mb_strtolower(trim($email), 'UTF-8');
 
         $this->run(
-            'INSERT INTO utilisateurs (id, entreprise_id, role, prenom, nom, email, telephone, password_hash, doit_changer_mdp, actif)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)',
+            "INSERT INTO utilisateurs (id, entreprise_id, role, prenom, nom, email, telephone, password_hash, doit_changer_mdp, actif, disponibilite)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 'active')",
             [
                 $id,
                 $this->entreprise(),
@@ -70,8 +70,26 @@ final class UtilisateursRepository extends Repository
             'telephone' => $telephone,
             'doit_changer_mdp' => $doitChangerMdp,
             'actif' => true,
+            'disponibilite' => 'active',
             'derniere_connexion' => null,
         ];
+    }
+
+    public function updateProfile(
+        string $id,
+        string $prenom,
+        string $nom,
+        ?string $telephone,
+        string $disponibilite
+    ): int {
+        $statement = $this->run(
+            'UPDATE utilisateurs
+             SET prenom = ?, nom = ?, telephone = ?, disponibilite = ?
+             WHERE entreprise_id = ? AND id = ?',
+            [$prenom, $nom, $telephone, $disponibilite, $this->entreprise(), $id]
+        );
+
+        return $statement->rowCount();
     }
 
     public function setActif(string $id, bool $actif): int
