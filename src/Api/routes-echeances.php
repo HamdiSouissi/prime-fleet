@@ -287,6 +287,14 @@ $router->register('echeances.cible', static function (Request $request) use (&$s
     $repo = new EcheancesRepository($pdo, $entrepriseId);
     $aujourdhui = new DateTimeImmutable('today');
 
+    // Cible d'une autre entreprise (ou inexistante) : 404, comme les autres actions.
+    $cible = $cibleType === 'vehicule'
+        ? (new VehiculesRepository($pdo, $entrepriseId))->findById($id)
+        : (new UtilisateursRepository($pdo, $entrepriseId))->findById($id);
+    if ($cible === null || ($cibleType === 'conducteur' && (string) $cible['role'] !== Roles::CONDUCTEUR)) {
+        Response::error('NOT_FOUND', 'Véhicule ou conducteur introuvable.', 404);
+    }
+
     $filtre = $cibleType === 'vehicule' ? ['vehicule' => $id] : ['conducteur' => $id];
     $lignes = array_map(static fn (array $r): array => $formatEcheance($r, $aujourdhui), $repo->liste($filtre));
     if ($cibleType === 'conducteur') {

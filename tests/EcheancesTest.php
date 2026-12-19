@@ -181,6 +181,8 @@ try {
     check('Cloisonnement : échéance d’une autre entreprise → 404', $vu['status'] === 404);
     $actB = testApi($baseUrl, 'echeances.done', ['id' => $eId], $authB);
     check('Cloisonnement : action sur échéance d’une autre entreprise → 404', $actB['status'] === 404);
+    $cibleB = testApiGet($baseUrl, 'echeances.cible', ['cible_type' => 'vehicule', 'id' => $vehId], $authB);
+    check('Cloisonnement : echeances.cible sur un véhicule d’une autre entreprise → 404', $cibleB['status'] === 404);
     $listB = testApiGet($baseUrl, 'echeances.list', [], $authB);
     check('Cloisonnement : liste vide pour l’autre entreprise', ($listB['json']['data']['echeances'] ?? null) === []);
 } finally {
