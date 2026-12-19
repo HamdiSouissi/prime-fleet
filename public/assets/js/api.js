@@ -170,3 +170,54 @@ export function endAffectation(id, fin) {
 export function historyAffectations(query) {
   return apiGet('affectations.history', query);
 }
+
+export function listDocuments(cibleType, cibleId) {
+  return apiGet('documents.list', { cible_type: cibleType, cible_id: cibleId });
+}
+
+export async function uploadDocument(formData) {
+  const headers = {
+    'X-Requested-With': 'PrimeFleet',
+  };
+  if (csrfToken !== '') {
+    headers['X-CSRF-Token'] = csrfToken;
+  }
+
+  const response = await fetch('/api/index.php?action=documents.upload', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers,
+    body: formData,
+  });
+
+  let payload = null;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new ApiError('INVALID_RESPONSE', 'Réponse serveur invalide.', response.status);
+  }
+
+  if (!response.ok || !payload || payload.ok !== true) {
+    const code = payload?.error?.code ?? 'REQUEST_FAILED';
+    const message = payload?.error?.message ?? 'Impossible d’envoyer le document.';
+    throw new ApiError(code, message, response.status);
+  }
+
+  return payload.data;
+}
+
+export function deleteDocument(id) {
+  return apiPost('documents.delete', { id }, { write: true });
+}
+
+export function documentDownloadUrl(id, { miniature = false, telecharger = false } = {}) {
+  const params = new URLSearchParams({ action: 'documents.download', id });
+  if (miniature) {
+    params.set('miniature', '1');
+  }
+  if (telecharger) {
+    params.set('telecharger', '1');
+  }
+
+  return `/api/index.php?${params.toString()}`;
+}
