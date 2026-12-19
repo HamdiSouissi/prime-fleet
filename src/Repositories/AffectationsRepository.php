@@ -93,6 +93,10 @@ final class AffectationsRepository extends Repository
      */
     public function assign(string $vehiculeId, string $conducteurId, string $debut, string $creePar): array
     {
+        if ($debut > date('Y-m-d')) {
+            throw new DomainException('La date de début d’affectation ne peut pas être dans le futur.');
+        }
+
         return Repository::enTransaction($this->pdo, function () use ($vehiculeId, $conducteurId, $debut, $creePar): array {
             // Verrouillage des lignes parentes pour sérialiser les affectations concurrentes.
             $vehicule = $this->fetchOne(
@@ -104,10 +108,10 @@ final class AffectationsRepository extends Repository
             }
 
             $conducteur = $this->fetchOne(
-                'SELECT id, actif FROM utilisateurs WHERE entreprise_id = ? AND id = ? FOR UPDATE',
+                'SELECT id, role, actif FROM utilisateurs WHERE entreprise_id = ? AND id = ? FOR UPDATE',
                 [$this->entreprise(), $conducteurId]
             );
-            if ($conducteur === null || (int) $conducteur['actif'] !== 1) {
+            if ($conducteur === null || (string) $conducteur['role'] !== 'conducteur' || (int) $conducteur['actif'] !== 1) {
                 throw new DomainException('Conducteur introuvable ou désactivé.');
             }
 

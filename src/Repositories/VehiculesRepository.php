@@ -108,6 +108,19 @@ final class VehiculesRepository extends Repository
         );
     }
 
+    /** Recherche un véhicule par plaque normalisée, y compris archivé. */
+    /** @return array<string, mixed>|null */
+    public function findByPlaque(string $plaque): ?array
+    {
+        return $this->fetchOne(
+            'SELECT id, plaque, archive_le
+             FROM vehicules
+             WHERE entreprise_id = ? AND plaque = ?
+             LIMIT 1',
+            [$this->entreprise(), $plaque]
+        );
+    }
+
     /** Verrouille un véhicule dans la transaction courante. */
     /** @return array<string, mixed>|null */
     public function findByIdForUpdate(string $id): ?array
