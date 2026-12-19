@@ -117,6 +117,14 @@ final class DepensesRepository extends Repository
         $this->run('DELETE FROM depenses WHERE entreprise_id = ? AND id = ?', [$this->entreprise(), $id]);
     }
 
+    public function lierFacture(string $depenseId, string $factureId): void
+    {
+        $this->run(
+            'UPDATE depenses SET facture_id = ? WHERE entreprise_id = ? AND id = ?',
+            [$factureId, $this->entreprise(), $depenseId]
+        );
+    }
+
     /** Doublon éventuel : même fournisseur, même date, même montant (dépense existante). */
     public function doublonPossible(?string $fournisseur, ?string $date, ?int $montant): ?array
     {

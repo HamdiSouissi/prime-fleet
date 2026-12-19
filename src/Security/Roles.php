@@ -80,10 +80,11 @@ final class Roles
         'depenses.create' => self::GESTION,
         'depenses.update' => self::GESTION,
         'depenses.delete' => self::GESTION,
-        'factures.upload' => self::GESTION,
+        'factures.upload' => self::TOUS,
         'factures.list' => self::GESTION,
-        'factures.get' => self::GESTION,
-        'factures.fichier' => self::GESTION,
+        'factures.get' => self::TOUS,
+        'factures.fichier' => self::TOUS,
+        'factures.mine' => [self::CONDUCTEUR],
         'factures.valider' => self::GESTION,
         'factures.refuser' => self::GESTION,
         'factures.relancer' => self::GESTION,
@@ -91,6 +92,14 @@ final class Roles
         'categories.save' => self::GESTION,
         'lecture.get' => self::GESTION,
         'lecture.save' => self::GESTION,
+        'releves.create' => [self::CONDUCTEUR],
+        'pleins.create' => [self::CONDUCTEUR],
+        'anomalies.create' => [self::CONDUCTEUR],
+        'anomalies.get' => self::TOUS,
+        'anomalies.photo' => self::TOUS,
+        'historique.mine' => [self::CONDUCTEUR],
+        'conducteur.reglages.get' => [self::CONDUCTEUR],
+        'conducteur.reglages.save' => [self::CONDUCTEUR],
     ];
 
     /** @var list<string> Actions modifiant l'état serveur (exigent X-CSRF-Token si authentifiées). */
@@ -129,12 +138,22 @@ final class Roles
         'factures.relancer',
         'categories.save',
         'lecture.save',
+        'releves.create',
+        'pleins.create',
+        'anomalies.create',
+        'conducteur.reglages.save',
     ];
 
-    /** @var list<string> Actions acceptant multipart/form-data. */
+    /** @var list<string> Actions exigeant multipart/form-data. */
     private const MULTIPART = [
         'documents.upload',
         'factures.upload',
+        'anomalies.create',
+    ];
+
+    /** @var list<string> Actions POST acceptant JSON ou multipart/form-data. */
+    private const MULTIPART_OPTIONNEL = [
+        'releves.create',
     ];
 
     public static function estPublique(string $action): bool
@@ -162,5 +181,10 @@ final class Roles
     public static function estMultipart(string $action): bool
     {
         return in_array($action, self::MULTIPART, true);
+    }
+
+    public static function estMultipartOptionnel(string $action): bool
+    {
+        return in_array($action, self::MULTIPART_OPTIONNEL, true);
     }
 }

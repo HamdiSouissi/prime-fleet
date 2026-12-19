@@ -90,6 +90,44 @@ final class FacturesRepository extends Repository
         return ['aVerifier' => (int) ($r['av'] ?? 0), 'toutes' => (int) ($r['t'] ?? 0)];
     }
 
+    /** Factures envoyées par un conducteur donné. @return list<array<string, mixed>> */
+    public function listPourConducteur(string $conducteurId, int $limite = 100): array
+    {
+        return $this->fetchAll(
+            self::SELECT . " WHERE f.entreprise_id = ? AND f.cree_par = ? AND f.statut <> 'justificatif'
+             ORDER BY f.cree_le DESC LIMIT " . max(1, min($limite, 200)),
+            [$this->entreprise(), $conducteurId]
+        );
+    }
+
+    public function countMoisConducteur(string $conducteurId, string $moisYm): int
+    {
+        $debut = $moisYm . '-01 00:00:00';
+        $fin = (new \DateTimeImmutable($moisYm . '-01'))->modify('+1 month')->format('Y-m-d 00:00:00');
+        $r = $this->fetchOne(
+            "SELECT COUNT(*) AS n FROM factures
+             WHERE entreprise_id = ? AND cree_par = ? AND statut <> 'justificatif'
+               AND cree_le >= ? AND cree_le < ?",
+            [$this->entreprise(), $conducteurId, $debut, $fin]
+        );
+
+        return (int) ($r['n'] ?? 0);
+    }
+
+    public function countDepuisConducteurs(string $dateDebutYmd): int
+    {
+        $r = $this->fetchOne(
+            "SELECT COUNT(*) AS n
+             FROM factures f
+             INNER JOIN utilisateurs u ON u.id = f.cree_par AND u.entreprise_id = f.entreprise_id
+             WHERE f.entreprise_id = ? AND u.role = 'conducteur' AND f.statut <> 'justificatif'
+               AND f.cree_le >= ?",
+            [$this->entreprise(), $dateDebutYmd . ' 00:00:00']
+        );
+
+        return (int) ($r['n'] ?? 0);
+    }
+
     /** Réserve une facture pour la lecture (une seule lecture à la fois). */
     public function reserverLecture(string $id): bool
     {

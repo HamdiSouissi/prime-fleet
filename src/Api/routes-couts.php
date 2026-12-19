@@ -4,12 +4,15 @@ declare(strict_types=1);
 use PrimeFleet\Config;
 use PrimeFleet\Http\Request;
 use PrimeFleet\Http\Response;
+use PrimeFleet\Repositories\ApplicationConducteurRepository;
 use PrimeFleet\Repositories\DepensesRepository;
 use PrimeFleet\Repositories\FacturesRepository;
 use PrimeFleet\Repositories\JournalAuditRepository;
+use PrimeFleet\Repositories\PleinsRepository;
 use PrimeFleet\Repositories\Repository;
 use PrimeFleet\Repositories\UtilisateursRepository;
 use PrimeFleet\Repositories\VehiculesRepository;
+use PrimeFleet\Security\Roles;
 use PrimeFleet\Security\Validator;
 use PrimeFleet\Services\DocumentStorageService;
 use PrimeFleet\Services\Ia\ClientVisionIa;
@@ -428,13 +431,24 @@ $router->register('depenses.delete', static function (Request $request) use (&$s
 $router->register('factures.upload', static function (Request $request) use (&$sessionCourante, $buildStorageCouts, $formatFacture): void {
     $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
     $acteurId = (string) $sessionCourante['utilisateur']['id'];
+    $role = (string) $sessionCourante['utilisateur']['role'];
     $lire = ($_POST['lire'] ?? '1') !== '0';
     if (!isset($_FILES['fichier']) || !is_array($_FILES['fichier'])) {
         throw new InvalidArgumentException('Aucun fichier envoyé.');
     }
     $pdo = Database::get(Config::all());
     $vehiculeId = null;
-    if (isset($_POST['vehicule_id']) && is_string($_POST['vehicule_id']) && $_POST['vehicule_id'] !== '') {
+    if ($role === Roles::CONDUCTEUR) {
+        $reglagesCond = (new ApplicationConducteurRepository($pdo, $entrepriseId))->getReglages();
+        if (!$reglagesCond['autoriserFacture']) {
+            Response::error('FEATURE_DISABLED', 'L’envoi de factures n’est pas activé pour les conducteurs.', 403);
+        }
+        $vCond = (new VehiculesRepository($pdo, $entrepriseId))->findActiveForConducteur($acteurId);
+        if ($vCond === null) {
+            Response::error('NO_ASSIGNED_VEHICLE', 'Aucun véhicule ne vous est affecté aujourd’hui.', 409);
+        }
+        $vehiculeId = (string) $vCond['id'];
+    } elseif (isset($_POST['vehicule_id']) && is_string($_POST['vehicule_id']) && $_POST['vehicule_id'] !== '') {
         $vehiculeId = Validator::uuid($_POST['vehicule_id'], 'Le véhicule');
         if ((new VehiculesRepository($pdo, $entrepriseId))->findById($vehiculeId) === null) {
             Response::error('NOT_FOUND', 'Véhicule introuvable.', 404);
@@ -491,23 +505,36 @@ $router->register('factures.list', static function (Request $request) use (&$ses
 
 $router->register('factures.get', static function (Request $request) use (&$sessionCourante, $formatFacture, $decrireDoublon, $formatDepense): void {
     $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $acteurId = (string) $sessionCourante['utilisateur']['id'];
+    $role = (string) $sessionCourante['utilisateur']['role'];
     $pdo = Database::get(Config::all());
     $id = Validator::uuid($request->query('id'), 'L’identifiant de la facture');
     $f = (new FacturesRepository($pdo, $entrepriseId))->find($id);
     if ($f === null) {
         Response::error('NOT_FOUND', 'Facture introuvable.', 404);
     }
-    Response::success(['facture' => $formatFacture($f, $decrireDoublon($pdo, $entrepriseId, $f['doublon_de'] !== null ? (string) $f['doublon_de'] : null))]);
+    if ($role === Roles::CONDUCTEUR && (string) ($f['cree_par'] ?? '') !== $acteurId) {
+        Response::error('FORBIDDEN', 'Accès refusé à cette facture.', 403);
+    }
+    $doublon = $role === Roles::GESTIONNAIRE && $f['doublon_de'] !== null
+        ? $decrireDoublon($pdo, $entrepriseId, (string) $f['doublon_de'])
+        : null;
+    Response::success(['facture' => $formatFacture($f, $doublon)]);
 }, ['GET']);
 
 $router->register('factures.fichier', static function (Request $request) use (&$sessionCourante, $buildStorageCouts): void {
     $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $acteurId = (string) $sessionCourante['utilisateur']['id'];
+    $role = (string) $sessionCourante['utilisateur']['role'];
     $id = Validator::uuid($request->query('id'), 'L’identifiant de la facture');
     $miniature = $request->query('miniature') === '1';
     $pdo = Database::get(Config::all());
     $f = (new FacturesRepository($pdo, $entrepriseId))->find($id);
     if ($f === null) {
         Response::error('NOT_FOUND', 'Facture introuvable.', 404);
+    }
+    if ($role === Roles::CONDUCTEUR && (string) ($f['cree_par'] ?? '') !== $acteurId) {
+        Response::error('FORBIDDEN', 'Accès refusé à cette facture.', 403);
     }
     $relatif = $miniature && $f['chemin_miniature'] !== null ? (string) $f['chemin_miniature'] : (string) $f['chemin_stockage'];
     $chemin = $buildStorageCouts()->resolvePath($entrepriseId, $relatif);
@@ -557,7 +584,15 @@ $router->register('factures.valider', static function (Request $request) use (
         }
         $champs = $validerDepense($pdo, $entrepriseId, $p);
         $repo = new DepensesRepository($pdo, $entrepriseId);
-        $depenseId = $repo->creer($champs + ['facture_id' => $id, 'cree_par' => $acteurId]);
+        // Si un plein conducteur lié à cette facture a déjà créé une dépense Carburant, on la met à jour sans doublon.
+        $pleinLie = (new PleinsRepository($pdo, $entrepriseId))->findByFactureId($id);
+        if ($pleinLie !== null && $pleinLie['depense_id'] !== null && $repo->find((string) $pleinLie['depense_id']) !== null) {
+            $depenseId = (string) $pleinLie['depense_id'];
+            $repo->modifier($depenseId, $champs);
+            $repo->lierFacture($depenseId, $id);
+        } else {
+            $depenseId = $repo->creer($champs + ['facture_id' => $id, 'cree_par' => $acteurId]);
+        }
         $factures->marquerValidee($id, $depenseId, $acteurId, $champs['vehicule_id']);
         (new JournalAuditRepository($pdo, $entrepriseId))->enregistrer($acteurId, 'facture_validation', 'facture', $id, $request->ip());
 

@@ -47,6 +47,15 @@ return [
         'factures' => [
             'upload' => 20,
         ],
+        'releves' => [
+            'create' => 30,
+        ],
+        'pleins' => [
+            'create' => 20,
+        ],
+        'anomalies' => [
+            'create' => 10,
+        ],
         'auth' => [
             'login' => 120,
             'login_compte' => 20,
