@@ -708,18 +708,20 @@ export function renderReglagesConducteurMobile(container, ctx) {
           ]),
         ]),
       ]),
-      gestionnaire ? el('div', { className: 'pf-mgrp-title', textContent: 'Mon gestionnaire' }) : null,
-      gestionnaire ? el('div', { className: 'pf-mgrp' }, [
+      el('div', { className: 'pf-mgrp-title', textContent: 'Mon gestionnaire' }),
+      el('div', { className: 'pf-mgrp' }, [
         el('div', { className: 'pf-mrow' }, [
           el('div', { className: 'pf-mrow-txt' }, [
-            el('b', { textContent: gestionnaire.prenom }),
-            el('span', { textContent: gestionnaire.entrepriseNom || entreprise?.nom || '' }),
+            el('b', { textContent: gestionnaire?.prenom || 'Gestionnaire' }),
+            el('span', { textContent: gestionnaire?.entrepriseNom || entreprise?.nom || '' }),
           ]),
-          gestionnaire.telephone
-            ? el('a', { className: 'pf-mbtn', href: `tel:${gestionnaire.telephone}`, textContent: 'Appeler' })
-            : null,
+          el('a', {
+            className: 'pf-mbtn',
+            href: gestionnaire?.telephone ? `tel:${gestionnaire.telephone}` : (gestionnaire?.email ? `mailto:${gestionnaire.email}` : '#'),
+            textContent: 'Appeler',
+          }),
         ]),
-      ]) : null,
+      ]),
       el('div', { className: 'pf-mgrp-title', textContent: 'E-mails' }),
       el('div', { className: 'pf-mgrp' }, [
         el('div', { className: 'pf-mrow' }, [
@@ -744,13 +746,17 @@ export function renderReglagesConducteurMobile(container, ctx) {
       el('div', { className: 'pf-mgrp-title', textContent: 'Application' }),
       el('div', { className: 'pf-mgrp' }, [
         el('div', { className: 'pf-mrow' }, [
-          el('span', { textContent: installee ? 'Installée sur cet appareil' : 'Installer sur l’écran d’accueil' }),
+          el('span', { textContent: installee ? 'Installée sur cet iPhone' : 'Installer sur l’écran d’accueil' }),
           !installee ? el('button', {
             type: 'button',
             className: 'pf-mbtn',
             textContent: 'Installer',
             onClick: () => renderGuideInstallationMobile(container, { user, entreprise, onDone: () => renderReglagesConducteurMobile(container, ctx) }),
           }) : null,
+        ]),
+        el('div', { className: 'pf-mrow' }, [
+          el('span', { textContent: 'Mot de passe' }),
+          el('span', { className: 'pf-mut2', textContent: '••••••••' }),
         ]),
         el('button', {
           type: 'button',

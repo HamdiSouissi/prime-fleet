@@ -944,7 +944,8 @@ export function renderVehiculesDesktop(container, ctx) {
         className: `pf-crow${selectedId === v.id ? ' is-active' : ''}`,
         onClick: () => {
           selectedId = v.id;
-          activeTab = 'apercu';
+          const estSurveiller = filtre === 'anomalies_ouvertes' || filtre === 'km_a_verifier' || filtre === 'sans_saisie';
+          activeTab = estSurveiller ? 'activite' : 'apercu';
           renderList();
           loadDetail(v.id);
         },

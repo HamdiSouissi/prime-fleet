@@ -763,16 +763,33 @@
     gap: 10px;
   }
 
-  .pf-c4 > div {
+  .pf-c4 > div,
+  .pf-c4 > button {
     display: grid;
     grid-template-columns: 44px 1fr;
     column-gap: 10px;
     align-items: center;
-    background: rgba(255, 255, 255, .88);
+    background: rgba(255, 255, 255, .92);
+    border: 0;
     border-radius: 20px;
     padding: 14px 12px;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, .05);
+    box-shadow: 0 0 0 .5px rgba(0, 0, 0, .08), 0 4px 14px rgba(0, 0, 0, .05);
+    text-align: left;
+    font: inherit;
+    color: var(--pf-text);
+  }
+
+  .pf-c4 > div,
+  .pf-c4 > button.is-disabled {
     opacity: .45;
+  }
+
+  .pf-c4 > button {
+    cursor: pointer;
+  }
+
+  .pf-c4 > button:active {
+    transform: scale(.98);
   }
 
   .pf-c4 span {

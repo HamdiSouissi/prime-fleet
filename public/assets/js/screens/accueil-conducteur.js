@@ -22,6 +22,7 @@ import {
   lireEtatLocal,
   listerEnAttente,
   sauverEtatLocal,
+  supprimerEnAttente,
 } from '../offline-conducteur.js';
 import { isInstallGuideDismissed, isIosSafari, isStandalone } from '../pwa.js';
 import { renderGuideInstallationMobile, renderHistoriqueConducteurMobile } from './conducteur-vues.js';
@@ -291,8 +292,10 @@ export function renderAccueilConducteurDesktop(container, ctx) {
         attente.length > 0 ? el('div', { className: 'pf-box' }, [
           el('h4', { textContent: `En attente d’envoi (${attente.length})` }),
           ...attente.map((it) => el('div', { className: 'pf-ln' }, [
-            el('span', { textContent: it.resume }),
-            el('span', { className: 'pf-mut2', textContent: String(it.creeLe).slice(11, 16) }),
+            el('span', { textContent: it.erreur ? `${it.resume} — Refusé : ${it.erreur}` : it.resume }),
+            it.erreur
+              ? el('button', { type: 'button', className: 'pf-btn is-quiet is-small', textContent: 'Retirer', onClick: async () => { await supprimerEnAttente(it.clientId); charger(); } })
+              : el('span', { className: 'pf-mut2', textContent: String(it.creeLe).slice(11, 16) }),
           ])),
         ]) : null,
       ]);
@@ -312,6 +315,7 @@ export function renderAccueilConducteurDesktop(container, ctx) {
 
   charger();
   window.addEventListener('pf:offline-sync', charger, signal ? { signal } : undefined);
+  window.addEventListener('pf:offline-queue', charger, signal ? { signal } : undefined);
   window.addEventListener('online', charger, signal ? { signal } : undefined);
   window.addEventListener('offline', charger, signal ? { signal } : undefined);
 }
@@ -432,6 +436,20 @@ export function renderAccueilConducteurMobile(container, ctx) {
 
       const gestionnaire = histData?.gestionnaire || null;
       const reglages = histData?.reglages || { autoriserKm: true, autoriserPlein: true, autoriserFacture: true, autoriserAnomalie: true, seuilEcartKm: 1500 };
+      const dernier = histData?.dernierReleve;
+      const formatSaisieMobile = (iso) => {
+        if (!iso) return '';
+        const datePart = String(iso).slice(0, 10);
+        const h = String(iso).slice(11, 16);
+        const today = new Date().toISOString().slice(0, 10);
+        const hier = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+        if (datePart === today) return `saisi aujourd’hui à ${h}`;
+        if (datePart === hier) return `saisi hier à ${h}`;
+        return `saisi le ${formatDayMonth(datePart)} à ${h}`;
+      };
+      const kmSubMobile = dernier?.releveLe
+        ? `${formatNumber(v.kilometrage)} km · ${formatSaisieMobile(dernier.releveLe)}`
+        : `${formatNumber(v.kilometrage)} km${v.dateReleveKm ? ` · saisi le ${formatDayMonth(v.dateReleveKm)}` : ''}`;
 
       const tile = (cls, ic, titre, sous, actif, onClick) => el('button', {
         type: 'button',
@@ -473,7 +491,7 @@ export function renderAccueilConducteurMobile(container, ctx) {
           el('div', {}, [
             el('b', { textContent: `${v.marque} ${v.modele}` }),
             buildPlaque(v.plaque, v.paysPlaque),
-            el('small', { textContent: `${formatNumber(v.kilometrage)} km` }),
+            el('small', { textContent: kmSubMobile }),
           ]),
         ]),
         el('div', { className: 'pf-c4' }, [
@@ -494,20 +512,13 @@ export function renderAccueilConducteurMobile(container, ctx) {
         attente.length > 0 ? el('div', { className: 'pf-mgrp' }, attente.map((it) => el('div', { className: 'pf-mrow' }, [
           el('div', { className: 'pf-mrow-txt' }, [
             el('b', { textContent: it.resume }),
-            el('span', { textContent: `Enregistré à ${String(it.creeLe).slice(11, 16)}` }),
+            el('span', { textContent: it.erreur ? `Refusé : ${it.erreur}` : `Enregistré à ${String(it.creeLe).slice(11, 16)}` }),
           ]),
-          el('span', { className: 'pf-c5-pill is-a', textContent: `${attente.length} en attente` }),
+          it.erreur
+            ? el('button', { type: 'button', className: 'pf-mbtn', textContent: 'Retirer', onClick: async () => { await supprimerEnAttente(it.clientId); charger(); } })
+            : el('span', { className: 'pf-c5-pill is-a', textContent: `${attente.length} en attente` }),
         ]))) : null,
         ...groupeAFaireMobile(aFaireListe),
-        el('button', {
-          type: 'button',
-          className: 'pf-btn is-quiet',
-          textContent: 'Mon historique',
-          onClick: () => renderHistoriqueConducteurMobile(container, {
-            ...ctx,
-            onBack: () => renderAccueilConducteurMobile(container, ctx),
-          }),
-        }),
       ]);
 
       container.replaceChildren(root);
@@ -516,6 +527,7 @@ export function renderAccueilConducteurMobile(container, ctx) {
 
   charger();
   window.addEventListener('pf:offline-sync', charger, signal ? { signal } : undefined);
+  window.addEventListener('pf:offline-queue', charger, signal ? { signal } : undefined);
   window.addEventListener('online', charger, signal ? { signal } : undefined);
   window.addEventListener('offline', charger, signal ? { signal } : undefined);
 }

@@ -128,10 +128,41 @@ export function openReleveKmSheet({ vehicule, gestionnaire, mobile = false, seui
 
   const dateInput = el('input', {
     type: 'datetime-local',
-    className: 'pf-inp',
+    className: 'pf-inp pf-c5-date-native',
     value: nowLocalInput(),
+    hidden: true,
     'aria-label': 'Date et heure',
   });
+  const formatDateFr = (isoLocal) => {
+    if (!isoLocal) return 'Aujourd’hui';
+    const [dPart, tPart] = String(isoLocal).split('T');
+    const today = new Date().toISOString().slice(0, 10);
+    const hier = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    const h = (tPart || '').slice(0, 5);
+    if (dPart === today) return `Aujourd’hui, ${h}`;
+    if (dPart === hier) return `Hier, ${h}`;
+    const [y, m, d] = dPart.split('-');
+    return `${d}/${m}/${y}, ${h}`;
+  };
+  const dateText = el('span', { textContent: formatDateFr(dateInput.value) });
+  const dateBtn = el('button', {
+    type: 'button',
+    className: 'pf-c5-date-btn',
+    onClick: () => {
+      if (typeof dateInput.showPicker === 'function') {
+        dateInput.hidden = false;
+        try { dateInput.showPicker(); } catch { dateInput.focus(); }
+      } else {
+        dateInput.hidden = !dateInput.hidden;
+        if (!dateInput.hidden) dateInput.focus();
+      }
+    },
+  }, [dateText, el('span', { className: 'pf-c5-date-chev', textContent: '⌄' })]);
+  dateInput.addEventListener('change', () => {
+    dateText.textContent = formatDateFr(dateInput.value);
+    dateInput.hidden = true;
+  });
+  dateInput.addEventListener('blur', () => { dateInput.hidden = true; });
 
   const photoInput = el('input', { type: 'file', accept: 'image/jpeg,image/png,image/heic', hidden: true });
   const photoLabel = el('span', { textContent: 'Glissez une photo' });
@@ -153,6 +184,7 @@ export function openReleveKmSheet({ vehicule, gestionnaire, mobile = false, seui
     bigWrap.classList.remove('is-warn');
     warnBox.hidden = true;
     btnForcer.hidden = true;
+    piedNote.hidden = false;
     btnEnvoyer.textContent = 'Enregistrer';
 
     if (val === null) {
@@ -164,6 +196,7 @@ export function openReleveKmSheet({ vehicule, gestionnaire, mobile = false, seui
       enAlerte = true;
       bigWrap.classList.add('is-warn');
       diffPill.hidden = true;
+      piedNote.hidden = true;
       warnBox.hidden = false;
       warnBox.replaceChildren(
         iconAlert(),
@@ -178,6 +211,7 @@ export function openReleveKmSheet({ vehicule, gestionnaire, mobile = false, seui
       enAlerte = true;
       bigWrap.classList.add('is-warn');
       diffPill.hidden = true;
+      piedNote.hidden = true;
       warnBox.hidden = false;
       warnBox.replaceChildren(
         iconAlert(),
@@ -272,20 +306,26 @@ export function openReleveKmSheet({ vehicule, gestionnaire, mobile = false, seui
     }),
   ]) : null;
 
-  const sheet = el('div', { className: mobile ? 'pf-sheet-m' : 'pf-sheet pf-glass' }, [
-    el('div', { className: 'pf-shh' }, [
-      el('h3', { textContent: mobile ? 'Kilométrage' : 'Saisir le kilométrage' }),
-      el('span', { className: 'pf-mut2', textContent: `${vehicule.marque} ${vehicule.modele} · ${vehicule.plaque}` }),
-    ]),
+  const sheet = el('div', { className: mobile ? 'pf-sheet-m is-fullscreen' : 'pf-sheet pf-glass' }, [
+    mobile
+      ? el('div', { className: 'pf-sheh' }, [
+        btnAnnuler,
+        el('b', { textContent: 'Kilométrage' }),
+        el('span', { textContent: '' }),
+      ])
+      : el('div', { className: 'pf-shh' }, [
+        el('h3', { textContent: 'Saisir le kilométrage' }),
+        el('span', { className: 'pf-mut2', textContent: `${vehicule.marque} ${vehicule.modele} · ${vehicule.plaque}` }),
+      ]),
     el('div', { className: 'pf-fld' }, [
-      el('label', { textContent: 'Compteur du véhicule' }),
+      !mobile ? el('label', { textContent: 'Compteur du véhicule' }) : null,
       bigWrap,
     ]),
     el('div', { className: 'pf-c5-center' }, [diffPill]),
     el('p', { className: 'pf-hlp pf-c5-center', textContent: `Dernière saisie : ${formatNumber(dernierKm)} km` }),
     warnBox,
     !mobile ? el('div', { className: 'pf-f2' }, [
-      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Date et heure' }), dateInput]),
+      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Date et heure' }), dateBtn, dateInput]),
       el('div', { className: 'pf-fld' }, [
         el('label', { textContent: 'Photo du compteur (facultatif)' }),
         el('div', { className: 'pf-drop2' }, [
@@ -295,9 +335,16 @@ export function openReleveKmSheet({ vehicule, gestionnaire, mobile = false, seui
         ]),
       ]),
     ]) : null,
+    mobile ? el('div', { className: 'pf-shf2' }, [btnForcer, btnEnvoyer]) : null,
     keypad,
     feedback,
-    el('div', { className: 'pf-shf2' }, [piedNote, btnAnnuler, btnForcer, btnEnvoyer]),
+    !mobile ? el('div', { className: 'pf-shf2' }, [
+      piedNote,
+      el('span', { className: 'pf-sp' }),
+      btnAnnuler,
+      btnForcer,
+      btnEnvoyer,
+    ]) : null,
   ]);
 
   const { fermer } = mountOverlay(sheet, { mobile });
@@ -317,8 +364,36 @@ export function openPleinSheet({ vehicule, mobile = false, onSaved }) {
   const montantInput = el('input', { type: 'text', inputMode: 'decimal', className: 'pf-inp', placeholder: '94,92' });
   const kmInput = el('input', { type: 'number', min: '0', max: '5000000', className: 'pf-inp', placeholder: String(dernierKm) });
   const stationInput = el('input', { type: 'text', maxLength: '120', className: 'pf-inp', placeholder: 'Total Énergies, Bobigny' });
-  const dateInput = el('input', { type: 'datetime-local', className: 'pf-inp', value: nowLocalInput() });
-  const consoNote = el('span', { className: 'pf-mut2', textContent: '' });
+  const dateInput = el('input', { type: 'datetime-local', className: 'pf-inp pf-c5-date-native', value: nowLocalInput(), hidden: true });
+  const formatDatePlein = (isoLocal) => {
+    if (!isoLocal) return 'Aujourd’hui';
+    const [dPart, tPart] = String(isoLocal).split('T');
+    const today = new Date().toISOString().slice(0, 10);
+    const hier = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    const h = (tPart || '').slice(0, 5);
+    if (dPart === today) return `Aujourd’hui, ${h}`;
+    if (dPart === hier) return `Hier, ${h}`;
+    const [y, m, d] = dPart.split('-');
+    return `${d}/${m}/${y}, ${h}`;
+  };
+  const datePleinText = el('span', { textContent: formatDatePlein(dateInput.value) });
+  const datePleinBtn = el('button', {
+    type: 'button',
+    className: 'pf-c5-date-btn',
+    onClick: () => {
+      if (typeof dateInput.showPicker === 'function') {
+        dateInput.hidden = false;
+        try { dateInput.showPicker(); } catch { dateInput.focus(); }
+      } else {
+        dateInput.hidden = !dateInput.hidden;
+        if (!dateInput.hidden) dateInput.focus();
+      }
+    },
+  }, [datePleinText, el('span', { className: 'pf-c5-date-chev', textContent: '⌄' })]);
+  dateInput.addEventListener('change', () => { datePleinText.textContent = formatDatePlein(dateInput.value); dateInput.hidden = true; });
+  dateInput.addEventListener('blur', () => { dateInput.hidden = true; });
+
+  const consoNote = el('span', { className: 'pf-mut2', textContent: 'Consommation calculée avec le compteur' });
 
   const majConso = () => {
     const l = Number(litresInput.value.replace(',', '.'));
@@ -330,7 +405,7 @@ export function openPleinSheet({ vehicule, mobile = false, onSaved }) {
         return;
       }
     }
-    consoNote.textContent = '';
+    consoNote.textContent = 'Consommation calculée avec le compteur';
   };
   litresInput.addEventListener('input', majConso);
   kmInput.addEventListener('input', majConso);
@@ -423,12 +498,12 @@ export function openPleinSheet({ vehicule, mobile = false, onSaved }) {
     el('div', { className: 'pf-f2' }, [
       el('div', { className: 'pf-fld' }, [
         el('label', { textContent: 'Compteur' }),
-        kmInput,
+        el('div', { className: 'pf-c5-km-inp' }, [kmInput, el('span', { textContent: 'km' })]),
         el('small', { className: 'pf-hlp', textContent: `Dernière saisie : ${formatNumber(dernierKm)} km` }),
       ]),
       el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Station' }), stationInput]),
     ]),
-    el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Date' }), dateInput]),
+    el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Date' }), datePleinBtn, dateInput]),
     el('div', { className: 'pf-fld' }, [
       el('label', { textContent: 'Facture (facultatif)' }),
       el('div', { className: 'pf-drop2' }, [
@@ -438,7 +513,7 @@ export function openPleinSheet({ vehicule, mobile = false, onSaved }) {
       ]),
     ]),
     feedback,
-    el('div', { className: 'pf-shf2' }, [consoNote, btnCancel, btnSave]),
+    el('div', { className: 'pf-shf2' }, [consoNote, el('span', { className: 'pf-sp' }), btnCancel, btnSave]),
   ]);
 
   const { fermer } = mountOverlay(sheet, { mobile });
@@ -634,12 +709,23 @@ export function openFactureConducteurSheet({ gestionnaire, mobile = false, initi
     }
   };
 
+  const afficherChampsGrises = (f = null) => el('div', { className: 'pf-box' }, [
+    el('div', { className: 'pf-ln' }, [el('span', { textContent: 'Type de dépense' }), el('span', { className: 'pf-mut2', textContent: f?.categorie || '—' })]),
+    el('div', { className: 'pf-ln' }, [el('span', { textContent: 'Fournisseur' }), el('span', { className: 'pf-mut2', textContent: f?.fournisseur || '—' })]),
+    el('div', { className: 'pf-ln' }, [el('span', { textContent: 'Date' }), el('span', { className: 'pf-mut2', textContent: f?.dateFacture || '—' })]),
+    el('div', { className: 'pf-ln' }, [el('span', { textContent: 'Litres' }), el('span', { className: 'pf-mut2', textContent: f?.litres != null ? `${String(f.litres).replace('.', ',')} L` : '—' })]),
+    el('div', { className: 'pf-ln' }, [el('span', { textContent: 'Montant TTC' }), el('span', { className: 'pf-mut2', textContent: f?.montantCentimes != null ? formatEuros(f.montantCentimes) : '—' })]),
+  ]);
+
   const afficherEtat = (f) => {
     factureCourante = f;
     if (f.statut === 'en_lecture') {
       etatBox.replaceChildren(
-        el('b', { textContent: 'Lecture de la facture…' }),
-        el('p', { className: 'pf-hlp', textContent: 'De quelques secondes à une minute. Les champs se remplissent tout seuls.' })
+        el('div', { className: 'pf-c5-read-box' }, [
+          el('b', { textContent: 'Lecture de la facture…' }),
+          el('span', { textContent: 'De quelques secondes à une minute. Les champs se remplissent tout seuls.' }),
+        ]),
+        afficherChampsGrises(null)
       );
       btnSansAttendre.hidden = false;
       btnTerminer.disabled = true;
@@ -651,18 +737,14 @@ export function openFactureConducteurSheet({ gestionnaire, mobile = false, initi
             el('b', { textContent: 'Facture illisible' }),
             el('span', { textContent: `La photo est floue : le montant n’a pas pu être lu. ${prenomGest} saisira la dépense à partir de la photo.` }),
           ]),
-        ])
+        ]),
+        afficherChampsGrises(f)
       );
       btnSansAttendre.hidden = true;
       btnTerminer.textContent = 'Envoyer quand même';
       btnTerminer.disabled = false;
     } else {
-      etatBox.replaceChildren(
-        el('div', { className: 'pf-ln' }, [el('span', { textContent: 'Fournisseur' }), el('span', { textContent: f.fournisseur || '—' })]),
-        el('div', { className: 'pf-ln' }, [el('span', { textContent: 'Date' }), el('span', { textContent: f.dateFacture || '—' })]),
-        el('div', { className: 'pf-ln' }, [el('span', { textContent: 'Montant TTC' }), el('span', { textContent: f.montantCentimes != null ? formatEuros(f.montantCentimes) : '—' })]),
-        f.litres != null ? el('div', { className: 'pf-ln' }, [el('span', { textContent: 'Litres' }), el('span', { textContent: `${String(f.litres).replace('.', ',')} L` })]) : null
-      );
+      etatBox.replaceChildren(afficherChampsGrises(f));
       btnSansAttendre.hidden = true;
       btnTerminer.textContent = 'Envoyer la facture';
       btnTerminer.disabled = false;
@@ -674,11 +756,11 @@ export function openFactureConducteurSheet({ gestionnaire, mobile = false, initi
     feedback.textContent = '';
     if (file.type.startsWith('image/')) {
       const url = URL.createObjectURL(file);
-      preview.replaceChildren(el('img', { className: 'pf-c5-fact-img', src: url, alt: file.name, onLoad: () => URL.revokeObjectURL(url) }));
+      preview.replaceChildren(el('img', { className: 'pf-c5-fact-img', src: url, alt: file.name, onLoad: () => URL.revokeObjectURL(url) }), btnChanger);
     } else {
-      preview.replaceChildren(el('div', { className: 'pf-box', textContent: file.name }));
+      preview.replaceChildren(el('div', { className: 'pf-box', textContent: file.name }), btnChanger);
     }
-    etatBox.replaceChildren(el('p', { className: 'pf-hlp', textContent: 'Envoi de la facture…' }));
+    afficherEtat({ statut: 'en_lecture' });
     try {
       const res = await uploadFacture(file, { lire: true });
       const f = res?.facture;
@@ -717,17 +799,20 @@ export function openFactureConducteurSheet({ gestionnaire, mobile = false, initi
   btnSansAttendre.addEventListener('click', finir);
   btnTerminer.addEventListener('click', finir);
 
-  const sheet = el('div', { className: mobile ? 'pf-sheet-m' : 'pf-sheet pf-glass' }, [
+  const bodyGrid = mobile
+    ? el('div', {}, [preview, etatBox])
+    : el('div', { className: 'pf-c5-fact-grid' }, [preview, etatBox]);
+
+  const sheet = el('div', { className: mobile ? 'pf-sheet-m' : 'pf-sheet pf-glass is-wide' }, [
     el('div', { className: 'pf-shh' }, [
       el('h3', { textContent: mobile ? 'Facture' : 'Envoyer une facture' }),
-      btnChanger,
     ]),
     fileInput,
-    preview,
-    etatBox,
+    bodyGrid,
     feedback,
     el('div', { className: 'pf-shf2' }, [
       el('span', { className: 'pf-mut2', textContent: `${prenomGest} vérifiera la lecture.` }),
+      el('span', { className: 'pf-sp' }),
       btnAnnuler,
       btnSansAttendre,
       btnTerminer,
@@ -740,9 +825,23 @@ export function openFactureConducteurSheet({ gestionnaire, mobile = false, initi
   if (initialFile) {
     envoyerFichier(initialFile);
   } else {
+    preview.replaceChildren(
+      el('button', {
+        type: 'button',
+        className: 'pf-c5-fact-drop',
+        onClick: () => fileInput.click(),
+      }, [
+        iconCamera(),
+        el('b', { textContent: 'Photo ou fichier PDF' }),
+        el('span', { textContent: '10 Mo max · JPG, PNG, HEIC, PDF' }),
+      ])
+    );
     etatBox.replaceChildren(
-      el('p', { className: 'pf-hlp', textContent: 'Choisissez une photo (JPG, PNG, HEIC) ou un fichier PDF (10 Mo max).' }),
-      el('button', { type: 'button', className: 'pf-btn', textContent: 'Choisir un fichier', onClick: () => fileInput.click() })
+      el('div', { className: 'pf-c5-read-box' }, [
+        el('b', { textContent: 'Lecture de la facture…' }),
+        el('span', { textContent: 'De quelques secondes à une minute. Les champs se remplissent tout seuls.' }),
+      ]),
+      afficherChampsGrises(null)
     );
   }
 }

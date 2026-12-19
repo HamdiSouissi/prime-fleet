@@ -12,12 +12,17 @@ import {
 import { el, formatMenuClock, setLocale } from './format.js';
 import { iconCalendar, iconCoins, iconInvoice, iconLogo, iconMiniLogo, iconSearch, iconSettings, iconUsers, iconVehicle } from './icons.js';
 import { isStandalone, initPwa } from './pwa.js';
-import { synchroniserFileAttente } from './offline-conducteur.js';
+import { lireEtatLocal, sauverEtatLocal, synchroniserFileAttente } from './offline-conducteur.js';
 import { renderEcheancesDesktop, renderEcheancesMobile } from './screens/echeances.js';
 import { renderCoutsDesktop } from './screens/couts.js';
 import { renderCoutsMobile } from './screens/couts-mobile.js';
 import { listEcheances } from './api.js';
 import { createWindowManager } from './window-manager.js';
+import { renderAuthScreen, renderPasswordRequiredScreen } from './screens/auth.js';
+import { renderAccueilGestionnaireDesktop, renderAccueilGestionnaireMobile } from './screens/accueil-gestionnaire.js';
+import { renderConducteursDesktop, renderConducteursMobile } from './screens/conducteurs.js';
+import { renderVehiculesDesktop, renderVehiculesMobile } from './screens/vehicules.js';
+import { renderReglagesDesktop, renderReglagesMobile } from './screens/reglages.js';
 import {
   renderAccueilConducteurDesktop,
   renderAccueilConducteurMobile,
@@ -62,6 +67,10 @@ function handleAuthenticated(data) {
   state.user = data.utilisateur;
   state.entreprise = data.entreprise;
   setLocale(data.entreprise?.langue || 'fr');
+
+  if (state.user?.role === 'conducteur') {
+    sauverEtatLocal('sessionConducteur', { utilisateur: state.user, entreprise: state.entreprise }).catch(() => {});
+  }
 
   if (state.user.doitChangerMdp) {
     renderPasswordRequired();
@@ -254,6 +263,12 @@ function mountShell() {
       saveConducteurReglages({ pwaInstallee: true }).catch(() => {});
     }
     const syncQueue = () => synchroniserFileAttente({
+      preparer: async () => {
+        const me = await fetchMe();
+        if (me?.csrf) {
+          setCsrf(me.csrf);
+        }
+      },
       kilometrage: (it) => createReleveKm(it.payload, it.fichiers?.[0] || null),
       plein: (it) => createPlein(it.payload),
       anomalie: (it) => createAnomalie(it.payload, it.fichiers || []),
@@ -569,7 +584,15 @@ async function boot() {
   try {
     const data = await fetchMe();
     handleAuthenticated(data);
-  } catch {
+  } catch (err) {
+    // Hors ligne : un conducteur déjà connecté peut rouvrir la coquille en cache et saisir.
+    if (!navigator.onLine || typeof err?.status !== 'number') {
+      const snap = await lireEtatLocal('sessionConducteur').catch(() => null);
+      if (snap?.utilisateur?.role === 'conducteur' && snap?.entreprise) {
+        handleAuthenticated({ csrf: '', utilisateur: snap.utilisateur, entreprise: snap.entreprise });
+        return;
+      }
+    }
     renderAuthScreen(appRoot, { onAuthenticated: handleAuthenticated });
   }
 }

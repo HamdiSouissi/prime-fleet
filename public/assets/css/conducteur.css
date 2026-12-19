@@ -19,14 +19,601 @@
 }
 
 .pf-c5-big input {
-  width: 190px;
+  width: 210px;
   border: 0;
   outline: 0;
+  box-shadow: none;
   background: transparent;
   font: inherit;
   color: inherit;
-  text-align: right;
+  text-align: center;
   font-variant-numeric: tabular-nums;
+}
+
+.pf-c5-big input:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+.pf-btn.is-quiet {
+  background: var(--pf-fill);
+  color: var(--pf-text);
+}
+
+.pf-btn.is-quiet:hover {
+  background: rgba(0, 0, 0, 0.1);
+}
+
+.pf-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--pf-fill);
+}
+
+.pf-segs {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--pf-fill);
+}
+
+.pf-seg-btn {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: var(--pf-grey);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.pf-seg-btn.is-on {
+  background: #fff;
+  color: var(--pf-text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+}
+
+.pf-c5-km-inp {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #fff;
+  border-radius: 7px;
+  padding: 0 10px;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.16);
+}
+
+.pf-c5-km-inp input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+  background: transparent;
+  padding: 8px 0;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.pf-c5-km-inp span {
+  font-size: 12.5px;
+  color: var(--pf-grey-2);
+}
+
+.pf-c5-read-box {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #EBF4FF;
+  color: #0A5FCC;
+  font-size: 12.5px;
+  line-height: 1.45;
+  margin-bottom: 12px;
+}
+
+.pf-c5-read-box b {
+  display: block;
+  font-size: 13.5px;
+  margin-bottom: 2px;
+}
+
+.pf-c5-fact-grid {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.pf-c5-fact-drop {
+  min-height: 200px;
+  border-radius: 12px;
+  border: 1.5px dashed var(--pf-grey-4);
+  background: rgba(255, 255, 255, 0.72);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px;
+  text-align: center;
+  color: var(--pf-grey);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+/* Pastilles macOS des fenêtres sans cadre (S6, S7, S8) + fenêtres À faire / Ce mois */
+.pf-wbar .pf-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 4px;
+}
+
+.pf-wbar .pf-dots i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  display: block;
+}
+
+.pf-wbar .pf-dots i:nth-child(1) { background: #FF5F57; }
+.pf-wbar .pf-dots i:nth-child(2) { background: #FEBC2E; }
+.pf-wbar .pf-dots i:nth-child(3) { background: #28C840; }
+
+.pf-mm {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 16px 18px;
+}
+
+.pf-mm > div small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--pf-grey);
+  margin-bottom: 4px;
+}
+
+.pf-mm > div b {
+  display: block;
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.pf-af {
+  padding: 12px 16px;
+}
+
+.pf-seg .pf-seg-item,
+.pf-seg-item {
+  flex: 0 0 auto;
+  height: 26px;
+  border: 0;
+  background: transparent;
+  color: var(--pf-grey);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 0 11px;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.pf-seg-item.is-on {
+  background: #fff;
+  color: var(--pf-text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+/* S9 : lignes Activité (4 colonnes alignées) + widgets bureau */
+.pf-ah .pf-row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto auto;
+  gap: 12px;
+  align-items: center;
+  padding: 9px 10px;
+  border-top: 1px solid var(--pf-hair);
+}
+
+.pf-ah .pf-row:first-of-type {
+  border-top: 0;
+}
+
+.pf-ah .pf-row > div b {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.pf-ah .pf-row > div .pf-m {
+  display: block;
+  font-size: 12px;
+  color: var(--pf-grey);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pf-ah .pf-ty {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+}
+
+.pf-ah .pf-ty svg {
+  width: 18px;
+  height: 18px;
+}
+
+.pf-ah .pf-grp {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pf-grey);
+  padding: 10px 10px 4px;
+}
+
+.pf-ah-wflotte {
+  left: 800px;
+  right: auto;
+  top: 20px;
+  width: 200px;
+}
+
+.pf-ah-wkm {
+  position: absolute;
+  left: 1016px;
+  right: auto;
+  top: 20px;
+  width: 224px;
+}
+
+.pf-ah-wkm h4 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pf-grey);
+}
+
+.pf-ah-wcout {
+  left: 800px;
+  right: auto;
+  top: 228px;
+  width: 340px;
+}
+
+.pf-c5-notifs-wrap {
+  position: absolute;
+  left: 1156px;
+  right: auto;
+  top: 228px;
+  width: 260px;
+  z-index: 1;
+}
+
+@media (max-width: 999px) {
+  .pf-ah-wkm,
+  .pf-c5-notifs-wrap {
+    display: none;
+  }
+
+  .pf-c5-qr {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* Feuilles modales mobile (SM3, SM15, SM16) */
+.pf-sheet-backdrop.is-mobile {
+  position: fixed;
+  inset: 0;
+  z-index: 2200;
+  background: rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.pf-sheet-m {
+  width: 100%;
+  max-width: 480px;
+  max-height: 92dvh;
+  overflow-y: auto;
+  background: #F5F5F7;
+  border-radius: 30px 30px 0 0;
+  padding: 18px 18px calc(22px + env(safe-area-inset-bottom));
+  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.22);
+}
+
+.pf-sheet-m.is-fullscreen {
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.pf-sheet-m .pf-sheh {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0 14px;
+}
+
+.pf-sheet-m .pf-sheh button,
+.pf-sheet-m .pf-sheh .pf-btn,
+.pf-sheet-m .pf-sheh .pf-btn.is-quiet {
+  border: 0;
+  background: transparent;
+  color: var(--pf-blue);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  height: auto;
+  padding: 0;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.pf-sheet-m .pf-sheh b {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.pf-sheet-m .pf-box {
+  background: #fff;
+  border-radius: 16px;
+  padding: 4px 14px;
+  margin: 10px 0;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+}
+
+.pf-sheet-m .pf-ln {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 0.5px solid var(--pf-hair);
+  font-size: 14px;
+}
+
+.pf-sheet-m .pf-ln:first-child {
+  border-top: 0;
+}
+
+.pf-sheet-m .pf-ln > span:first-child {
+  color: var(--pf-grey);
+}
+
+.pf-sheet-m .pf-fld {
+  margin-bottom: 12px;
+}
+
+.pf-sheet-m .pf-fld label {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--pf-grey);
+  margin-bottom: 4px;
+}
+
+.pf-sheet-m .pf-inp {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 0;
+  background: #fff;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.14);
+  font: inherit;
+  font-size: 15px;
+  color: var(--pf-text);
+}
+
+.pf-sheet-m .pf-f2 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.pf-sheet-m .pf-mstack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.pf-sheet-m .pf-mstack .pf-btn {
+  width: 100%;
+  height: 46px;
+  border-radius: 14px;
+  font-size: 15px;
+}
+
+.pf-sheet-m .pf-rg-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #fff;
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin: 10px 0;
+}
+
+.pf-sheet-m .pf-btn,
+.pf-rg-group .pf-btn {
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 0;
+  background: var(--pf-ink);
+  color: #fff;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.pf-rg-group .pf-btn.is-small {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+}
+
+.pf-sheet-m .pf-btn.is-quiet,
+.pf-rg-group .pf-btn.is-quiet {
+  background: var(--pf-fill);
+  color: var(--pf-text);
+}
+
+a.pf-mbtn {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pf-mback {
+  border: 0;
+  background: transparent;
+  color: var(--pf-blue);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  padding: 0 0 4px;
+  cursor: pointer;
+}
+
+.pf-mgrp-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pf-grey);
+  margin: 14px 4px 6px;
+}
+
+.pf-mrow.pf-mrow-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  color: var(--pf-text);
+  cursor: pointer;
+}
+
+.pf-mrow-txt {
+  flex: 1;
+  min-width: 0;
+}
+
+.pf-mrow-txt b {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.pf-mrow-txt span {
+  display: block;
+  font-size: 12.5px;
+  color: var(--pf-grey);
+}
+
+.pf-mrow .pf-c5-pill {
+  flex: none;
+}
+
+.pf-mpad {
+  padding: 14px;
+}
+
+.pf-shf2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.pf-shf2 .pf-sp {
+  flex: 1;
+}
+
+.pf-c5-warn[hidden],
+.pf-c5-pill[hidden],
+.pf-c5-date-native[hidden],
+.pf-shf2 [hidden] {
+  display: none !important;
+}
+
+.pf-c5-date-btn {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 7px;
+  border: 0;
+  background: #fff;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: inherit;
+  font-size: 13px;
+  color: var(--pf-text);
+  cursor: pointer;
+}
+
+.pf-c5-date-chev {
+  color: var(--pf-grey-2);
+  font-size: 14px;
+}
+
+.pf-drop2 {
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1.5px dashed var(--pf-grey-4);
+  background: rgba(255, 255, 255, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--pf-grey);
+}
+
+.pf-drop2 input[type="file"] {
+  display: none;
+}
+
+.pf-link-btn {
+  border: 0;
+  background: transparent;
+  color: var(--pf-blue);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+  white-space: nowrap;
 }
 
 .pf-c5-big small {
@@ -427,7 +1014,7 @@
   left: 14px;
   right: 14px;
   top: 14px;
-  z-index: 90;
+  z-index: 2300;
   background: rgba(28, 28, 30, 0.94);
   color: #fff;
   border-radius: 20px;
