@@ -232,7 +232,7 @@ final class RappelsService
                 : 'Le seuil de ' . number_format((int) $row['km_echeance'], 0, ',', ' ') . ' km est atteint.';
         } else {
             $quand = $jours === 0 ? 'aujourd’hui' : ($jours === 1 ? 'demain' : 'dans ' . $jours . ' jours');
-            $sujet = $titre . ' ' . $quand . ' · ' . $cible;
+            $sujet = $vehicule !== null ? $titre . ' du ' . $cible . ' ' . $quand : $titre . ' ' . $quand;
             $ligne = "Échéance le $dateFr.";
         }
 
