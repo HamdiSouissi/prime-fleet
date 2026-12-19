@@ -32,6 +32,8 @@ SaaS de gestion de flotte de véhicules pour TPE et PME (transport, livraison, a
    ```
 4. Ouvrir `http://prime-fleet.test` dans le navigateur.
 
+> **Envoi de documents (10 Mo max)** : `public/.user.ini` fixe `upload_max_filesize = 10M` et `post_max_size = 12M` pour PHP-FPM / CGI / `php -S`. Sous **Laragon Apache** (`mod_php`), ces deux valeurs doivent être réglées directement dans le `php.ini` de Laragon puis Apache redémarré.
+
 ## Structure du dépôt
 
 - `public/` : seul dossier servi par Apache (`index.php`, `api/index.php`, `offline.html`, `assets/`).
