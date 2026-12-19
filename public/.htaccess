@@ -1,0 +1,46 @@
+# Prime Fleet — document root = public/
+# Aucun listing de dossier, aucune négociation de contenu.
+Options -Indexes -MultiViews
+DirectoryIndex index.php
+
+# En-têtes de sécurité (complètent src/Http/Response.php pour les fichiers statiques).
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "DENY"
+    Header always set Referrer-Policy "same-origin"
+    Header always set Permissions-Policy "camera=(self), microphone=(), geolocation=()"
+    Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains" env=HTTPS
+</IfModule>
+
+# Fichiers sensibles jamais servis.
+<FilesMatch "^(config(\..*)?|composer\.(json|lock)|package(-lock)?\.json|\.env.*|\.htaccess|\.user\.ini|\.git.*)$">
+    Require all denied
+</FilesMatch>
+<FilesMatch "\.(sql|log|lock|md|bak|ini|sh|bat)$">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(?:\.git|\.agents|config|database|src|storage|docs|scripts|tests|tools|vendor|node_modules)(?:/|$) - [R=404,L]
+
+    # API : jamais mise en cache.
+    RewriteRule ^api/(.*)$ - [E=API_REQUEST:1]
+
+    # Assets versionnés (?v=...) : cache long.
+    RewriteCond %{QUERY_STRING} (?:^|&)v=
+    RewriteRule \.(?:css|js|woff2|png|svg|ico)$ - [E=VERSIONED_ASSET:1]
+</IfModule>
+
+<IfModule mod_headers.c>
+    Header set Cache-Control "no-store" env=API_REQUEST
+    Header set Cache-Control "public, max-age=31536000, immutable" env=VERSIONED_ASSET
+</IfModule>
+
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType font/woff2 "access plus 1 year"
+    ExpiresByType image/png "access plus 1 year"
+    ExpiresByType image/svg+xml "access plus 1 year"
+    ExpiresByType application/manifest+json "access plus 1 hour"
+</IfModule>
