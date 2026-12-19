@@ -702,12 +702,23 @@ export function openFactureConducteurSheet({ gestionnaire, mobile = false, initi
     }
   };
 
+  const afficherChampsGrises = (f = null) => el('div', { className: 'pf-box' }, [
+    el('div', { className: 'pf-ln' }, [el('span', { textContent: 'Type de dépense' }), el('span', { className: 'pf-mut2', textContent: f?.categorie || '—' })]),
+    el('div', { className: 'pf-ln' }, [el('span', { textContent: 'Fournisseur' }), el('span', { className: 'pf-mut2', textContent: f?.fournisseur || '—' })]),
+    el('div', { className: 'pf-ln' }, [el('span', { textContent: 'Date' }), el('span', { className: 'pf-mut2', textContent: f?.dateFacture || '—' })]),
+    el('div', { className: 'pf-ln' }, [el('span', { textContent: 'Litres' }), el('span', { className: 'pf-mut2', textContent: f?.litres != null ? `${String(f.litres).replace('.', ',')} L` : '—' })]),
+    el('div', { className: 'pf-ln' }, [el('span', { textContent: 'Montant TTC' }), el('span', { className: 'pf-mut2', textContent: f?.montantCentimes != null ? formatEuros(f.montantCentimes) : '—' })]),
+  ]);
+
   const afficherEtat = (f) => {
     factureCourante = f;
     if (f.statut === 'en_lecture') {
       etatBox.replaceChildren(
-        el('b', { textContent: 'Lecture de la facture…' }),
-        el('p', { className: 'pf-hlp', textContent: 'De quelques secondes à une minute. Les champs se remplissent tout seuls.' })
+        el('div', { className: 'pf-c5-read-box' }, [
+          el('b', { textContent: 'Lecture de la facture…' }),
+          el('span', { textContent: 'De quelques secondes à une minute. Les champs se remplissent tout seuls.' }),
+        ]),
+        afficherChampsGrises(null)
       );
       btnSansAttendre.hidden = false;
       btnTerminer.disabled = true;
@@ -719,18 +730,14 @@ export function openFactureConducteurSheet({ gestionnaire, mobile = false, initi
             el('b', { textContent: 'Facture illisible' }),
             el('span', { textContent: `La photo est floue : le montant n’a pas pu être lu. ${prenomGest} saisira la dépense à partir de la photo.` }),
           ]),
-        ])
+        ]),
+        afficherChampsGrises(f)
       );
       btnSansAttendre.hidden = true;
       btnTerminer.textContent = 'Envoyer quand même';
       btnTerminer.disabled = false;
     } else {
-      etatBox.replaceChildren(
-        el('div', { className: 'pf-ln' }, [el('span', { textContent: 'Fournisseur' }), el('span', { textContent: f.fournisseur || '—' })]),
-        el('div', { className: 'pf-ln' }, [el('span', { textContent: 'Date' }), el('span', { textContent: f.dateFacture || '—' })]),
-        el('div', { className: 'pf-ln' }, [el('span', { textContent: 'Montant TTC' }), el('span', { textContent: f.montantCentimes != null ? formatEuros(f.montantCentimes) : '—' })]),
-        f.litres != null ? el('div', { className: 'pf-ln' }, [el('span', { textContent: 'Litres' }), el('span', { textContent: `${String(f.litres).replace('.', ',')} L` })]) : null
-      );
+      etatBox.replaceChildren(afficherChampsGrises(f));
       btnSansAttendre.hidden = true;
       btnTerminer.textContent = 'Envoyer la facture';
       btnTerminer.disabled = false;
@@ -742,11 +749,11 @@ export function openFactureConducteurSheet({ gestionnaire, mobile = false, initi
     feedback.textContent = '';
     if (file.type.startsWith('image/')) {
       const url = URL.createObjectURL(file);
-      preview.replaceChildren(el('img', { className: 'pf-c5-fact-img', src: url, alt: file.name, onLoad: () => URL.revokeObjectURL(url) }));
+      preview.replaceChildren(el('img', { className: 'pf-c5-fact-img', src: url, alt: file.name, onLoad: () => URL.revokeObjectURL(url) }), btnChanger);
     } else {
-      preview.replaceChildren(el('div', { className: 'pf-box', textContent: file.name }));
+      preview.replaceChildren(el('div', { className: 'pf-box', textContent: file.name }), btnChanger);
     }
-    etatBox.replaceChildren(el('p', { className: 'pf-hlp', textContent: 'Envoi de la facture…' }));
+    afficherEtat({ statut: 'en_lecture' });
     try {
       const res = await uploadFacture(file, { lire: true });
       const f = res?.facture;
@@ -785,17 +792,20 @@ export function openFactureConducteurSheet({ gestionnaire, mobile = false, initi
   btnSansAttendre.addEventListener('click', finir);
   btnTerminer.addEventListener('click', finir);
 
-  const sheet = el('div', { className: mobile ? 'pf-sheet-m' : 'pf-sheet pf-glass' }, [
+  const bodyGrid = mobile
+    ? el('div', {}, [preview, etatBox])
+    : el('div', { className: 'pf-c5-fact-grid' }, [preview, etatBox]);
+
+  const sheet = el('div', { className: mobile ? 'pf-sheet-m' : 'pf-sheet pf-glass is-wide' }, [
     el('div', { className: 'pf-shh' }, [
       el('h3', { textContent: mobile ? 'Facture' : 'Envoyer une facture' }),
-      btnChanger,
     ]),
     fileInput,
-    preview,
-    etatBox,
+    bodyGrid,
     feedback,
     el('div', { className: 'pf-shf2' }, [
       el('span', { className: 'pf-mut2', textContent: `${prenomGest} vérifiera la lecture.` }),
+      el('span', { className: 'pf-sp' }),
       btnAnnuler,
       btnSansAttendre,
       btnTerminer,
@@ -808,9 +818,23 @@ export function openFactureConducteurSheet({ gestionnaire, mobile = false, initi
   if (initialFile) {
     envoyerFichier(initialFile);
   } else {
+    preview.replaceChildren(
+      el('button', {
+        type: 'button',
+        className: 'pf-c5-fact-drop',
+        onClick: () => fileInput.click(),
+      }, [
+        iconCamera(),
+        el('b', { textContent: 'Photo ou fichier PDF' }),
+        el('span', { textContent: '10 Mo max · JPG, PNG, HEIC, PDF' }),
+      ])
+    );
     etatBox.replaceChildren(
-      el('p', { className: 'pf-hlp', textContent: 'Choisissez une photo (JPG, PNG, HEIC) ou un fichier PDF (10 Mo max).' }),
-      el('button', { type: 'button', className: 'pf-btn', textContent: 'Choisir un fichier', onClick: () => fileInput.click() })
+      el('div', { className: 'pf-c5-read-box' }, [
+        el('b', { textContent: 'Lecture de la facture…' }),
+        el('span', { textContent: 'De quelques secondes à une minute. Les champs se remplissent tout seuls.' }),
+      ]),
+      afficherChampsGrises(null)
     );
   }
 }
