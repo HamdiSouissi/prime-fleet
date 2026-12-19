@@ -40,6 +40,7 @@ SaaS de gestion de flotte de véhicules pour TPE et PME (transport, livraison, a
 - `src/` : code PHP (`PrimeFleet\`), hors de la racine web (`Http`, `Security`, `Repositories`, `Services`, `Support`, `Api`).
 - `config/` : `config.example.php` (versionné) et `config.php` (local, jamais versionné ni lu par l'agent).
 - `database/migrations/` : migrations SQL numérotées et rejouables.
-- `scripts/` : scripts CLI uniquement (dont `migrate.php`).
+- `scripts/` : scripts CLI uniquement (dont `migrate.php`, `lecture-factures.php`, `ia-fournisseurs.php`).
+- `docs/IA-GRATUITES.md` : lecture des factures par IA gratuites (fournisseurs, confidentialité, clés, bascule).
 - `storage/` : journaux (`logs/`), cache (`cache/`), fichiers envoyés (`uploads/`), jamais servi par le web.
 - `docs/` : documentation, charte de design (`DESIGN*.md`), identité visuelle et maquettes.

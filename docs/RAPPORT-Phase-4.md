@@ -15,6 +15,7 @@ Branche `claude/project-thread-ue2sv8`, à fusionner dans `main` par Hamdi.
 1. `php scripts/migrate.php` (applique 007 ; la phase 3 corrigée apporte 006, à fusionner avant).
 2. Installer Ollama sur le serveur puis `ollama pull qwen3-vl:8b` (environ 16 Go de RAM ; `qwen3-vl:4b` sur un petit serveur). Copier le bloc `ia` de `config/config.example.php` dans `config/config.php`.
 3. Planifier `scripts/lecture-factures.php` (balayage de secours, toutes les 5 minutes).
+4. Depuis la migration 008 : plusieurs API gratuites avec bascule automatique avant Ollama, voir `docs/IA-GRATUITES.md`.
 
 ## 3. Écarts et points à connaître
 
