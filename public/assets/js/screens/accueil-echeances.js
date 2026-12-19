@@ -188,7 +188,7 @@ function widgets(donnees) {
     anneau,
     el('p', { textContent: `${enService} en service · ${enAtelier} en atelier · ${libres} libre${libres > 1 ? 's' : ''}` }),
   ]);
-  const rdv = el('section', { className: 'pf-ah-widget pf-ah-wrdv', 'aria-label': 'Rendez-vous pris' }, [
+  const rdv = donnees.rdv.length > 0 ? el('section', { className: 'pf-ah-widget pf-ah-wrdv', 'aria-label': 'Rendez-vous pris' }, [
     el('h3', { textContent: 'Rendez-vous pris' }),
     ...donnees.rdv.slice(0, 3).map((e) => el('div', { className: 'pf-ah-rdv' }, [
       el('span', { className: 'pf-ah-rdv-dot' }),
@@ -197,8 +197,8 @@ function widgets(donnees) {
         el('span', { textContent: `${dateRdv(e).replace(/^./, (c) => c.toUpperCase())}${e.rdv.lieu ? ` · ${e.rdv.lieu}` : ''}` }),
       ]),
     ])),
-  ]);
-  return [flotte, rdv];
+  ]) : null;
+  return rdv ? [flotte, rdv] : [flotte];
 }
 
 export function renderHomeEcheancesDesktop(container, ctx, donnees, reponse) {

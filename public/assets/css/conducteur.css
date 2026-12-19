@@ -261,9 +261,17 @@
   padding: 10px 10px 4px;
 }
 
+.pf-ah-wflotte {
+  left: 800px;
+  right: auto;
+  top: 20px;
+  width: 200px;
+}
+
 .pf-ah-wkm {
   position: absolute;
   left: 1016px;
+  right: auto;
   top: 20px;
   width: 224px;
 }
@@ -275,11 +283,19 @@
   color: var(--pf-grey);
 }
 
+.pf-ah-wcout {
+  left: 800px;
+  right: auto;
+  top: 228px;
+  width: 340px;
+}
+
 .pf-c5-notifs-wrap {
   position: absolute;
-  right: 24px;
-  top: 470px;
-  width: 280px;
+  left: 1156px;
+  right: auto;
+  top: 228px;
+  width: 260px;
   z-index: 1;
 }
 
