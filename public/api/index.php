@@ -8,6 +8,8 @@ use PrimeFleet\Http\Router;
 use PrimeFleet\Security\OriginGuard;
 use PrimeFleet\Security\RateLimiter;
 use PrimeFleet\Security\Roles;
+use PrimeFleet\Services\AuthService;
+use PrimeFleet\Support\Database;
 
 require __DIR__ . '/../../src/bootstrap.php';
 
@@ -16,19 +18,27 @@ Response::applySecurityHeaders();
 $request = new Request();
 $router = new Router($request);
 
-$router->register('ping', static function (): void {
-    Response::success([
-        'app' => 'Prime Fleet',
-        'status' => 'ok',
-    ]);
-}, ['GET', 'POST']);
+$buildAuth = static function () use ($request): AuthService {
+    try {
+        $pdo = Database::get(Config::all());
+    } catch (\Throwable) {
+        Response::error('DATABASE_UNAVAILABLE', 'Service temporairement indisponible.', 503);
+    }
+
+    return new AuthService($pdo, $request->userAgent());
+};
+
+/** @var array<string, mixed>|null $sessionCourante */
+$sessionCourante = null;
+
+require __DIR__ . '/../../src/Api/routes-compte.php';
 
 $action = $request->query('action');
 $action = is_string($action) ? $action : '';
 
 // Ordre de la garde unique :
-// 1. OriginGuard -> 2. méthode -> 3. action déclarée -> 4. session
-// -> 5. mot de passe temporaire -> 6. rôle -> 7. CSRF -> 8. limitation de débit.
+// 1. OriginGuard -> 2. action déclarée & méthode -> 3. session
+// -> 4. mot de passe temporaire -> 5. rôle -> 6. CSRF -> 7. limitation de débit.
 $allowedOrigins = Config::get('app.allowed_origins', []);
 $originGuard = new OriginGuard(is_array($allowedOrigins) ? $allowedOrigins : []);
 if (!$originGuard->passes($request)) {
@@ -44,9 +54,38 @@ if (!$router->methodAllowed($action)) {
     Response::error('METHOD_NOT_ALLOWED', 'Méthode HTTP non autorisée pour cette action.', 405);
 }
 
-$session = null;
 if (!Roles::estPublique($action)) {
-    Response::error('UNAUTHENTICATED', 'Connectez-vous pour continuer.', 401);
+    $auth = $buildAuth();
+    $session = $auth->resoudre($request->cookie(AuthService::nomCookie()));
+    if ($session === null) {
+        Response::error('UNAUTHENTICATED', 'Connectez-vous pour continuer.', 401);
+    }
+    $sessionCourante = $session;
+
+    if (!empty($session['refreshCookie'])) {
+        AuthService::poserCookie((string) $session['token'], true);
+    }
+
+    // Mot de passe temporaire bloquant tant qu'il n'est pas remplacé.
+    if (!empty($session['utilisateur']['doitChangerMdp'])
+        && !in_array($action, ['auth.me', 'auth.password', 'auth.logout'], true)
+    ) {
+        Response::error('PASSWORD_CHANGE_REQUIRED', 'Choisissez un nouveau mot de passe pour continuer.', 403);
+    }
+
+    if (!Roles::permis($action, (string) $session['utilisateur']['role'])) {
+        Response::error('FORBIDDEN', 'Action non autorisée pour votre rôle.', 403);
+    }
+
+    if (Roles::ecrit($action)) {
+        $csrfHeader = $request->header('X-CSRF-Token');
+        if (!is_string($csrfHeader)
+            || $csrfHeader === ''
+            || !hash_equals((string) $session['csrf'], $csrfHeader)
+        ) {
+            Response::error('CSRF_INVALID', 'Requête refusée : jeton de sécurité manquant ou invalide.', 403);
+        }
+    }
 }
 
 $rateLimiter = new RateLimiter(__DIR__ . '/../../storage/cache/rate-limit');
@@ -57,7 +96,9 @@ $configuredLimit = Config::get('rate_limit.' . $action);
 $limit = is_int($configuredLimit) || (is_string($configuredLimit) && ctype_digit($configuredLimit))
     ? (int) $configuredLimit
     : $defaultLimit;
-$rateKey = 'ip:' . $request->ip();
+$rateKey = $sessionCourante !== null
+    ? 'user:' . (string) $sessionCourante['utilisateur']['id']
+    : 'ip:' . $request->ip();
 
 if (!$rateLimiter->allows($action, $rateKey, $limit)) {
     header('Retry-After: ' . $rateLimiter->lastRetryAfter());
@@ -68,4 +109,35 @@ if (!$rateLimiter->allows($action, $rateKey, $limit)) {
     );
 }
 
-$router->dispatch();
+// Connexion : plafond supplémentaire par couple (IP, e-mail) pour limiter le bourrage ciblé.
+if ($action === 'auth.login') {
+    $emailEssai = '';
+    try {
+        $rawEmail = $request->json()['email'] ?? '';
+        $emailEssai = is_string($rawEmail) ? mb_strtolower(trim($rawEmail), 'UTF-8') : '';
+    } catch (\InvalidArgumentException) {
+        Response::error('INVALID_INPUT', 'Le corps JSON de la requête est invalide.', 400);
+    }
+    $limiteCompte = Config::get('rate_limit.auth.login_compte', 20);
+    $limiteCompte = is_int($limiteCompte) || (is_string($limiteCompte) && ctype_digit($limiteCompte))
+        ? (int) $limiteCompte
+        : 20;
+    if (!$rateLimiter->allows('auth.login.compte', 'ip:' . $request->ip() . '|' . $emailEssai, $limiteCompte)) {
+        header('Retry-After: ' . $rateLimiter->lastRetryAfter());
+        Response::error(
+            'RATE_LIMITED',
+            'Trop de requêtes. Veuillez patienter un instant avant de réessayer.',
+            429
+        );
+    }
+}
+
+try {
+    $router->dispatch();
+} catch (\InvalidArgumentException $error) {
+    Response::error('INVALID_INPUT', $error->getMessage(), 400);
+} catch (\DomainException $error) {
+    $status = $action === 'auth.login' ? 401 : 400;
+    $code = $action === 'auth.login' ? 'LOGIN_REFUSED' : 'DOMAIN_ERROR';
+    Response::error($code, $error->getMessage(), $status);
+}
