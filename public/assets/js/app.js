@@ -16,6 +16,7 @@ const state = {
   user: null,
   entreprise: null,
   clockTimer: null,
+  shellController: null,
   mobileTab: 'accueil',
 };
 
@@ -24,6 +25,14 @@ function clearClock() {
     window.clearInterval(state.clockTimer);
     state.clockTimer = null;
   }
+}
+
+function clearShell() {
+  if (state.shellController !== null) {
+    state.shellController.abort();
+    state.shellController = null;
+  }
+  clearClock();
 }
 
 function handleAuthenticated(data) {
@@ -41,7 +50,7 @@ function handleAuthenticated(data) {
 }
 
 function handleLogout() {
-  clearClock();
+  clearShell();
   setCsrf('');
   state.user = null;
   state.entreprise = null;
@@ -50,7 +59,7 @@ function handleLogout() {
 }
 
 function renderPasswordRequired() {
-  clearClock();
+  clearShell();
   renderPasswordRequiredScreen(appRoot, {
     user: state.user,
     onPasswordChanged: (data) => {
@@ -123,8 +132,11 @@ function buildAppDefs(isManager, ctx) {
 }
 
 function mountShell() {
-  clearClock();
+  clearShell();
   appRoot.textContent = '';
+
+  state.shellController = new AbortController();
+  const shellSignal = state.shellController.signal;
 
   const isManager = state.user.role === 'gestionnaire';
   const entrepriseNameEl = el('span', { className: 'pf-mb-meta', textContent: state.entreprise.nom });
@@ -155,6 +167,7 @@ function mountShell() {
   const dockButtons = new Map();
 
   const wm = createWindowManager(stageEl, {
+    signal: shellSignal,
     onStateChange: (snapshot) => {
       const openIds = new Set(snapshot.map((s) => s.id));
       for (const [id, btn] of dockButtons.entries()) {
@@ -248,7 +261,7 @@ function mountShell() {
     return wrap;
   }
 
-  document.addEventListener('click', closeMenus);
+  document.addEventListener('click', closeMenus, { signal: shellSignal });
 
   const doLogout = async () => {
     try {
@@ -312,16 +325,26 @@ function mountShell() {
   const mobileDock = el('nav', { className: 'pf-mdock', 'aria-label': 'Navigation' });
   const mobileButtons = new Map();
 
+  let mobileController = null;
+  shellSignal.addEventListener('abort', () => {
+    mobileController?.abort();
+    mobileController = null;
+  }, { once: true });
+
   function navigateMobile(tabId, opts = {}) {
     if (opts.openNewDriver) {
       ctx.openNewDriver = true;
     }
+    mobileController?.abort();
+    mobileController = new AbortController();
     const def = appDefs.find((d) => d.id === tabId) ?? appDefs[0];
     state.mobileTab = def.id;
     for (const [id, btn] of mobileButtons.entries()) {
       btn.classList.toggle('is-active', id === def.id);
     }
-    def.renderMobile(mobileContent, { navigate: navigateMobile });
+    const screenEl = el('div', { className: 'pf-mobile-screen' });
+    mobileContent.replaceChildren(screenEl);
+    def.renderMobile(screenEl, { navigate: navigateMobile, signal: mobileController.signal });
   }
 
   for (const def of appDefs) {

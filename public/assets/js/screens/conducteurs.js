@@ -51,6 +51,7 @@ async function copyText(text, btn, defaultLabel) {
 }
 
 export function renderConducteursDesktop(container, ctx) {
+  const { signal } = ctx;
   const currentUserId = ctx.user.id;
   let allUsers = [];
   let filtre = 'tous';
@@ -168,8 +169,14 @@ export function renderConducteursDesktop(container, ctx) {
             telephone: phoneInput.value.trim(),
             role: 'conducteur',
           });
+          if (signal?.aborted) {
+            return;
+          }
           selectedId = data?.utilisateur?.id ?? null;
           await load();
+          if (signal?.aborted) {
+            return;
+          }
           window.dispatchEvent(new CustomEvent('pf:equipe-changed'));
           openTempPasswordSheet({
             isReset: false,
@@ -179,6 +186,9 @@ export function renderConducteursDesktop(container, ctx) {
             password: data.mot_de_passe_temporaire,
           });
         } catch (err) {
+          if (signal?.aborted) {
+            return;
+          }
           errEl.textContent = err.message || 'Impossible de créer le conducteur.';
           errEl.hidden = false;
         } finally {
@@ -324,10 +334,19 @@ export function renderConducteursDesktop(container, ctx) {
         await enableMembre(user.id);
         feedbackMsg = 'Compte réactivé.';
       }
+      if (signal?.aborted) {
+        return;
+      }
       feedbackType = 'is-ok';
       await load();
+      if (signal?.aborted) {
+        return;
+      }
       window.dispatchEvent(new CustomEvent('pf:equipe-changed'));
     } catch (err) {
+      if (signal?.aborted) {
+        return;
+      }
       feedbackMsg = err.message || 'Impossible de modifier ce compte.';
       feedbackType = 'is-err';
       renderDetail();
@@ -338,7 +357,13 @@ export function renderConducteursDesktop(container, ctx) {
     feedbackMsg = '';
     try {
       const data = await resetMembrePassword(user.id);
+      if (signal?.aborted) {
+        return;
+      }
       await load();
+      if (signal?.aborted) {
+        return;
+      }
       openTempPasswordSheet({
         isReset: true,
         prenom: user.prenom,
@@ -347,6 +372,9 @@ export function renderConducteursDesktop(container, ctx) {
         password: data.mot_de_passe_temporaire,
       });
     } catch (err) {
+      if (signal?.aborted) {
+        return;
+      }
       feedbackMsg = err.message || 'Impossible de réinitialiser le mot de passe.';
       feedbackType = 'is-err';
       renderDetail();
@@ -426,8 +454,14 @@ export function renderConducteursDesktop(container, ctx) {
   }
 
   async function load() {
+    if (signal?.aborted) {
+      return;
+    }
     try {
       const data = await listEquipe();
+      if (signal?.aborted || !container.isConnected) {
+        return;
+      }
       const users = Array.isArray(data?.utilisateurs) ? data.utilisateurs : [];
       // « Tous les conducteurs » ne liste que les comptes avec le rôle conducteur.
       allUsers = users.filter((u) => u.role === 'conducteur');
@@ -438,6 +472,9 @@ export function renderConducteursDesktop(container, ctx) {
         openNewDriverSheet();
       }
     } catch (err) {
+      if (signal?.aborted || !container.isConnected) {
+        return;
+      }
       detEl.textContent = '';
       detEl.appendChild(el('div', {
         className: 'pf-feedback is-err',
@@ -451,6 +488,7 @@ export function renderConducteursDesktop(container, ctx) {
 }
 
 export function renderConducteursMobile(container, ctx) {
+  const { signal } = ctx;
   const currentUserId = ctx.user.id;
   let allUsers = [];
   let filtre = 'tous';
@@ -546,8 +584,14 @@ export function renderConducteursMobile(container, ctx) {
             telephone: phoneInput.value.trim(),
             role: 'conducteur',
           });
+          if (signal?.aborted) {
+            return;
+          }
           selectedId = data?.utilisateur?.id ?? null;
           await load();
+          if (signal?.aborted) {
+            return;
+          }
           window.dispatchEvent(new CustomEvent('pf:equipe-changed'));
           openTempPasswordSheet({
             isReset: false,
@@ -557,6 +601,9 @@ export function renderConducteursMobile(container, ctx) {
             password: data.mot_de_passe_temporaire,
           });
         } catch (err) {
+          if (signal?.aborted) {
+            return;
+          }
           errEl.textContent = err.message || 'Impossible de créer le conducteur.';
           errEl.hidden = false;
         } finally {
@@ -710,10 +757,19 @@ export function renderConducteursMobile(container, ctx) {
         await enableMembre(user.id);
         feedbackMsg = 'Compte réactivé.';
       }
+      if (signal?.aborted) {
+        return;
+      }
       feedbackType = 'is-ok';
       await load();
+      if (signal?.aborted) {
+        return;
+      }
       window.dispatchEvent(new CustomEvent('pf:equipe-changed'));
     } catch (err) {
+      if (signal?.aborted) {
+        return;
+      }
       feedbackMsg = err.message || 'Impossible de modifier ce compte.';
       feedbackType = 'is-err';
       render();
@@ -723,7 +779,13 @@ export function renderConducteursMobile(container, ctx) {
   async function handleResetPassword(user) {
     try {
       const data = await resetMembrePassword(user.id);
+      if (signal?.aborted) {
+        return;
+      }
       await load();
+      if (signal?.aborted) {
+        return;
+      }
       openTempPasswordSheet({
         isReset: true,
         prenom: user.prenom,
@@ -732,6 +794,9 @@ export function renderConducteursMobile(container, ctx) {
         password: data.mot_de_passe_temporaire,
       });
     } catch (err) {
+      if (signal?.aborted) {
+        return;
+      }
       feedbackMsg = err.message || 'Impossible de réinitialiser le mot de passe.';
       feedbackType = 'is-err';
       render();
@@ -797,8 +862,14 @@ export function renderConducteursMobile(container, ctx) {
   }
 
   async function load() {
+    if (signal?.aborted) {
+      return;
+    }
     try {
       const data = await listEquipe();
+      if (signal?.aborted || !container.isConnected) {
+        return;
+      }
       const users = Array.isArray(data?.utilisateurs) ? data.utilisateurs : [];
       allUsers = users.filter((u) => u.role === 'conducteur');
       render();
@@ -807,6 +878,9 @@ export function renderConducteursMobile(container, ctx) {
         openNewDriverSheet();
       }
     } catch (err) {
+      if (signal?.aborted || !container.isConnected) {
+        return;
+      }
       container.textContent = '';
       container.appendChild(el('div', {
         className: 'pf-mfeedback is-err',

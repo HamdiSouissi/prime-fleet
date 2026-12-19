@@ -79,8 +79,15 @@ function renderOnboardingDesktop(container, ctx, conducteursCount) {
 }
 
 export function renderAccueilGestionnaireDesktop(container, ctx) {
+  const { signal } = ctx;
   const refresh = () => {
+    if (signal?.aborted) {
+      return;
+    }
     listEquipe().then((data) => {
+      if (signal?.aborted || !container.isConnected) {
+        return;
+      }
       const users = Array.isArray(data?.utilisateurs) ? data.utilisateurs : [];
       const conducteursCount = users.filter((u) => u.role === 'conducteur').length;
       renderOnboardingDesktop(container, ctx, conducteursCount);
@@ -91,13 +98,12 @@ export function renderAccueilGestionnaireDesktop(container, ctx) {
   refresh();
 
   const onEquipeChanged = () => {
-    if (!container.isConnected) {
-      window.removeEventListener('pf:equipe-changed', onEquipeChanged);
+    if (signal?.aborted || !container.isConnected || window.matchMedia('(max-width: 999px)').matches) {
       return;
     }
     refresh();
   };
-  window.addEventListener('pf:equipe-changed', onEquipeChanged);
+  window.addEventListener('pf:equipe-changed', onEquipeChanged, signal ? { signal } : undefined);
 }
 
 function renderOnboardingMobile(container, ctx, conducteursCount) {
@@ -167,8 +173,15 @@ function renderOnboardingMobile(container, ctx, conducteursCount) {
 }
 
 export function renderAccueilGestionnaireMobile(container, ctx) {
+  const { signal } = ctx;
   const refresh = () => {
+    if (signal?.aborted) {
+      return;
+    }
     listEquipe().then((data) => {
+      if (signal?.aborted || !container.isConnected) {
+        return;
+      }
       const users = Array.isArray(data?.utilisateurs) ? data.utilisateurs : [];
       const conducteursCount = users.filter((u) => u.role === 'conducteur').length;
       renderOnboardingMobile(container, ctx, conducteursCount);
@@ -179,11 +192,10 @@ export function renderAccueilGestionnaireMobile(container, ctx) {
   refresh();
 
   const onEquipeChanged = () => {
-    if (!container.isConnected) {
-      window.removeEventListener('pf:equipe-changed', onEquipeChanged);
+    if (signal?.aborted || !container.isConnected || !window.matchMedia('(max-width: 999px)').matches) {
       return;
     }
     refresh();
   };
-  window.addEventListener('pf:equipe-changed', onEquipeChanged);
+  window.addEventListener('pf:equipe-changed', onEquipeChanged, signal ? { signal } : undefined);
 }
