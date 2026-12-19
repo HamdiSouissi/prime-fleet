@@ -1890,3 +1890,1446 @@ Capture : `docs/maquettes/ecrans/mobile-mot-de-passe-temporaire.png`.
 - Affiché une seule fois
 - Transmettez-le maintenant. Karim choisira son propre mot de passe à sa prochaine connexion.
 - Terminé
+
+# Phase 2 — écrans et états ajoutés (validés le 19 décembre 2026)
+
+Écrans demandés au démarrage du développement de la phase 2 (véhicules, documents, affectations), dessinés dans le style validé puis **validés par Hamdi**. Nouveaux composants : DESIGN.md §5.12 et §6.2. Les fiches « réduites » **remplacent** les fiches complètes pour la phase 2 : les onglets et cartes des phases suivantes (échéances, entretiens, coûts, sinistres, activité) ne sont à ajouter qu'avec leur phase.
+
+## Q1. Véhicules, liste vide (ordinateur)
+
+Capture : `docs/maquettes/ecrans/ordinateur-gestionnaire-vehicules-vide.png` (1440×900).
+
+### Disposition
+Fenêtre `.vw` 3 colonnes (200 | 360 | flexible) de Véhicules, tous les compteurs à 0. Colonne centrale : état vide `.emp` (rond gris 64px, icône camionnette, titre, texte, bouton noir « ＋ Ajouter un véhicule »). Colonne de droite : texte gris centré.
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Flotte
+- Tous les véhicules
+- 0
+- En service
+- 0
+- En atelier
+- 0
+- Sans conducteur
+- 0
+- Tous les véhicules
+- ＋ Véhicule
+- Plaque, modèle, conducteur…
+- Aucun véhicule
+- Ajoutez votre premier véhicule : plaque, modèle, kilométrage. Vous pourrez ensuite l'affecter à un conducteur et y joindre ses documents.
+- ＋ Ajouter un véhicule
+- La fiche d'un véhicule apparaîtra ici : conducteur, documents, historique.
+
+## Q2. Nouveau véhicule (feuille) (ordinateur)
+
+Capture : `docs/maquettes/ecrans/ordinateur-nouveau-vehicule.png` (1440×900).
+
+### Disposition
+Liste vide voilée (`.dimw`). Feuille `.sheet` x 330, y 100, 780px : grille 3 colonnes (plaque, marque, modèle), deux contrôles segmentés `.segs` (Type ; Carburant), grille 3 colonnes (année, kilométrage actuel, numéro de série facultatif), champ « Conducteur (facultatif) » avec valeur grisée et chevron, aide 11px, pied « Annuler » / « Ajouter le véhicule » (noir). Le champ plaque a le focus bleu.
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Flotte
+- Tous les véhicules
+- 0
+- En service
+- 0
+- En atelier
+- 0
+- Sans conducteur
+- 0
+- Tous les véhicules
+- ＋ Véhicule
+- Plaque, modèle, conducteur…
+- Aucun véhicule
+- Ajoutez votre premier véhicule : plaque, modèle, kilométrage. Vous pourrez ensuite l'affecter à un conducteur et y joindre ses documents.
+- ＋ Ajouter un véhicule
+- La fiche d'un véhicule apparaîtra ici : conducteur, documents, historique.
+- Nouveau véhicule
+- Plaque d'immatriculation
+- GC-221-LV
+- Marque
+- Toyota
+- Modèle
+- Proace
+- Type
+- Utilitaire
+- Voiture
+- Poids lourd
+- Carburant
+- Diesel
+- Essence
+- Électrique
+- Hybride
+- Année
+- 2022
+- Kilométrage actuel
+- 48 300 km
+- Numéro de série (facultatif)
+- Facultatif
+- Conducteur (facultatif)
+- Aucun pour l'instant
+- ⌄
+- Vous pourrez changer le conducteur plus tard : l'historique des affectations est conservé.
+- Annuler
+- Ajouter le véhicule
+
+## Q3. Modifier le véhicule (feuille) (ordinateur)
+
+Capture : `docs/maquettes/ecrans/ordinateur-modifier-vehicule.png` (1440×900).
+
+### Disposition
+Même feuille, champs remplis, numéro de série rempli. Pied : lien rouge « Archiver le véhicule » (`#D11F2B`, 13px/600) à gauche, « Annuler » (secondaire) et « Enregistrer » (noir) à droite. Fond : liste complète voilée.
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Flotte
+- Tous les véhicules
+- 12
+- En service
+- 10
+- En atelier
+- 1
+- Sans conducteur
+- 1
+- Tous les véhicules
+- ＋ Véhicule
+- Plaque, modèle, conducteur…
+- Renault Master
+- GE-482-KL · Karim B.
+- Iveco Daily
+- EZ-668-MN · Inès D.
+- Ford Transit
+- EK-115-QP · Sara M.
+- Toyota Proace
+- GC-221-LV · Léo P.
+- Citroën Jumpy
+- HB-730-TZ · Sans conducteur
+- Modifier le véhicule
+- Plaque d'immatriculation
+- GE-482-KL
+- Marque
+- Renault
+- Modèle
+- Master L2H2
+- Type
+- Utilitaire
+- Voiture
+- Poids lourd
+- Carburant
+- Diesel
+- Essence
+- Électrique
+- Hybride
+- Année
+- 2021
+- Kilométrage actuel
+- 86 420 km
+- Numéro de série (facultatif)
+- VF1MAFVL6M1234567
+- Conducteur (facultatif)
+- Karim B.
+- ⌄
+- Archiver le véhicule
+- Annuler
+- Enregistrer
+
+## Q4. Fiche véhicule, version réduite (ordinateur)
+
+Capture : `docs/maquettes/ecrans/ordinateur-fiche-vehicule-reduite.png` (1440×900).
+
+### Disposition
+Fenêtre `.vw` 3 colonnes (200 | 360 | flexible) de Véhicules, liste de 5 véhicules (ligne sélectionnée noire). Fiche : boutons « Modifier » et « Changer de conducteur » (plus de « ＋ Dépense »), illustration, nom 26px, plaque, puce « En service » seule, **trois onglets seulement : Aperçu · Documents · Affectations**, 3 cartes (Kilométrage, Conducteur, Documents), deux encadrés (Caractéristiques, Affectations), rangée de documents. Aucune carte ni onglet de coûts, échéances, entretiens ou sinistres.
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Flotte
+- Tous les véhicules
+- 12
+- En service
+- 10
+- En atelier
+- 1
+- Sans conducteur
+- 1
+- Tous les véhicules
+- ＋ Véhicule
+- Plaque, modèle, conducteur…
+- Renault Master
+- GE-482-KL · Karim B.
+- Iveco Daily
+- EZ-668-MN · Inès D.
+- Ford Transit
+- EK-115-QP · Sara M.
+- Toyota Proace
+- GC-221-LV · Léo P.
+- Citroën Jumpy
+- HB-730-TZ · Sans conducteur
+- Modifier
+- Changer de conducteur
+- Renault Master L2H2
+- F
+- GE-482-KL
+- Diesel · 2021 · 135 ch
+- En service
+- Aperçu
+- Documents
+- Affectations
+- Kilométrage
+- 86 420 km
+- Mis à jour par le gestionnaire le 18 déc.
+- Conducteur
+- KB
+- Karim B.
+- depuis le 4 mars 2025
+- Documents
+- 4
+- dernier ajout le 12 déc.
+- Caractéristiques
+- Type
+- Utilitaire
+- Carburant
+- Diesel
+- Année
+- 2021
+- Numéro de série
+- VF1MAFVL6M1234567
+- Affectations
+- Karim B.
+- 4 mars 2025 → en cours
+- Inès D.
+- 12 janv. 2024 → 3 mars 2025
+- Sara M.
+- 2 sept. 2022 → 11 janv. 2024
+- Documents
+- PDF
+- Carte grise
+- PDF
+- Attestation d'assurance
+- JPG
+- Contrôle technique 2024
+- JPG
+- Constat du 3 nov.
+- ＋ Ajouter
+
+## Q5. Fiche véhicule, onglet Documents (ordinateur)
+
+Capture : `docs/maquettes/ecrans/ordinateur-fiche-vehicule-documents.png` (1440×900).
+
+### Disposition
+Même fiche, onglet « Documents » actif (soulignement noir). Encadré blanc : titre « Documents du véhicule » + bouton noir « ＋ Ajouter un document », puis lignes `.ln.dr` (pastille de format `.dx` rouge `#E5202E` pour PDF, indigo `#5E5CE6` pour JPG ; nom 13.5px/700 ; métadonnées 11.5px `#8E8E93` ; lien bleu « Ouvrir »). Note 11.5px sous l'encadré.
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Flotte
+- Tous les véhicules
+- 12
+- En service
+- 10
+- En atelier
+- 1
+- Sans conducteur
+- 1
+- Tous les véhicules
+- ＋ Véhicule
+- Plaque, modèle, conducteur…
+- Renault Master
+- GE-482-KL · Karim B.
+- Iveco Daily
+- EZ-668-MN · Inès D.
+- Ford Transit
+- EK-115-QP · Sara M.
+- Toyota Proace
+- GC-221-LV · Léo P.
+- Citroën Jumpy
+- HB-730-TZ · Sans conducteur
+- Modifier
+- Changer de conducteur
+- Renault Master L2H2
+- F
+- GE-482-KL
+- Diesel · 2021 · 135 ch
+- En service
+- Aperçu
+- Documents
+- Affectations
+- Documents du véhicule
+- ＋ Ajouter un document
+- PDF
+- Carte grise
+- Ajouté le 4 mars 2025 · 214 Ko
+- Ouvrir
+- PDF
+- Attestation d'assurance
+- Ajouté le 12 déc. 2026 · 1,4 Mo
+- Ouvrir
+- JPG
+- Contrôle technique 2024
+- Ajouté le 9 déc. 2026 · 860 Ko
+- Ouvrir
+- JPG
+- Constat du 3 nov.
+- Ajouté le 3 nov. 2026 · 2,1 Mo
+- Ouvrir
+- PDF, JPG ou PNG, 10 Mo maximum par fichier. Les photos sont nettoyées de leur localisation avant d'être conservées.
+
+## Q6. Ajouter un document (feuille) (ordinateur)
+
+Capture : `docs/maquettes/ecrans/ordinateur-ajouter-document.png` (1440×900).
+
+### Disposition
+Fiche voilée. Feuille 700px x 370, y 100. Zone de dépôt `.dz` : bord pointillé 2px `rgba(0,0,0,.18)`, rayon 14, fond `rgba(255,255,255,.6)`, rond bleu clair 48px avec icône « envoi », titre 15px/700, lien bleu, mention 12.5px. Dessous : Type de document (liste) et Date d'expiration (facultative), Nom affiché, pied « Annuler » / « Ajouter le document ».
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Flotte
+- Tous les véhicules
+- 12
+- En service
+- 10
+- En atelier
+- 1
+- Sans conducteur
+- 1
+- Tous les véhicules
+- ＋ Véhicule
+- Plaque, modèle, conducteur…
+- Renault Master
+- GE-482-KL · Karim B.
+- Iveco Daily
+- EZ-668-MN · Inès D.
+- Ford Transit
+- EK-115-QP · Sara M.
+- Toyota Proace
+- GC-221-LV · Léo P.
+- Citroën Jumpy
+- HB-730-TZ · Sans conducteur
+- Modifier
+- Changer de conducteur
+- Renault Master L2H2
+- F
+- GE-482-KL
+- Diesel · 2021 · 135 ch
+- En service
+- Aperçu
+- Documents
+- Affectations
+- Documents du véhicule
+- ＋ Ajouter un document
+- PDF
+- Carte grise
+- Ajouté le 4 mars 2025 · 214 Ko
+- Ouvrir
+- PDF
+- Attestation d'assurance
+- Ajouté le 12 déc. 2026 · 1,4 Mo
+- Ouvrir
+- JPG
+- Contrôle technique 2024
+- Ajouté le 9 déc. 2026 · 860 Ko
+- Ouvrir
+- JPG
+- Constat du 3 nov.
+- Ajouté le 3 nov. 2026 · 2,1 Mo
+- Ouvrir
+- PDF, JPG ou PNG, 10 Mo maximum par fichier. Les photos sont nettoyées de leur localisation avant d'être conservées.
+- Ajouter un document
+- Glissez un fichier ici
+- ou
+- choisissez-le sur votre ordinateur
+- PDF, JPG ou PNG · 10 Mo maximum
+- Type de document
+- Assurance
+- ⌄
+- Date d'expiration (facultative)
+- 31 mars 2027
+- Nom affiché
+- Attestation d'assurance 2027
+- Annuler
+- Ajouter le document
+
+## Q7. Ajouter un document, envoi en cours (ordinateur)
+
+Capture : `docs/maquettes/ecrans/ordinateur-ajouter-document-envoi.png` (1440×900).
+
+### Disposition
+Même feuille. La zone devient une carte `.dz.fl` : pastille de format, nom du fichier, « 1,4 Mo · envoi en cours, 62 % », croix grise, **barre de progression** `.pbar` (hauteur 6px, rayon 3, remplissage `#0A84FF`). Bouton principal grisé `.btn.off` (fond `rgba(0,0,0,.12)`, texte `#8E8E93`) libellé « Envoi… ». « Annuler » reste actif.
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Flotte
+- Tous les véhicules
+- 12
+- En service
+- 10
+- En atelier
+- 1
+- Sans conducteur
+- 1
+- Tous les véhicules
+- ＋ Véhicule
+- Plaque, modèle, conducteur…
+- Renault Master
+- GE-482-KL · Karim B.
+- Iveco Daily
+- EZ-668-MN · Inès D.
+- Ford Transit
+- EK-115-QP · Sara M.
+- Toyota Proace
+- GC-221-LV · Léo P.
+- Citroën Jumpy
+- HB-730-TZ · Sans conducteur
+- Modifier
+- Changer de conducteur
+- Renault Master L2H2
+- F
+- GE-482-KL
+- Diesel · 2021 · 135 ch
+- En service
+- Aperçu
+- Documents
+- Affectations
+- Documents du véhicule
+- ＋ Ajouter un document
+- PDF
+- Carte grise
+- Ajouté le 4 mars 2025 · 214 Ko
+- Ouvrir
+- PDF
+- Attestation d'assurance
+- Ajouté le 12 déc. 2026 · 1,4 Mo
+- Ouvrir
+- JPG
+- Contrôle technique 2024
+- Ajouté le 9 déc. 2026 · 860 Ko
+- Ouvrir
+- JPG
+- Constat du 3 nov.
+- Ajouté le 3 nov. 2026 · 2,1 Mo
+- Ouvrir
+- PDF, JPG ou PNG, 10 Mo maximum par fichier. Les photos sont nettoyées de leur localisation avant d'être conservées.
+- Ajouter un document
+- PDF
+- assurance-2027.pdf
+- 1,4 Mo · envoi en cours, 62 %
+- Type de document
+- Assurance
+- ⌄
+- Date d'expiration (facultative)
+- 31 mars 2027
+- Nom affiché
+- Attestation d'assurance 2027
+- Annuler
+- Envoi…
+
+## Q8. Ajouter un document, fichier trop lourd (ordinateur)
+
+Capture : `docs/maquettes/ecrans/ordinateur-ajouter-document-erreur.png` (1440×900).
+
+### Disposition
+Même feuille. Zone en erreur `.dz.er` : bord pointillé `#D11F2B`, fond `#FDECEA`, rond rouge pâle avec triangle d'alerte rouge, titre `#B0221B`, explication 12.5px `#6C6C70`, lien bleu « Choisir un autre fichier ». Bouton principal grisé. **Même zone pour « Format non accepté »** (texte : voir la capture mobile).
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Flotte
+- Tous les véhicules
+- 12
+- En service
+- 10
+- En atelier
+- 1
+- Sans conducteur
+- 1
+- Tous les véhicules
+- ＋ Véhicule
+- Plaque, modèle, conducteur…
+- Renault Master
+- GE-482-KL · Karim B.
+- Iveco Daily
+- EZ-668-MN · Inès D.
+- Ford Transit
+- EK-115-QP · Sara M.
+- Toyota Proace
+- GC-221-LV · Léo P.
+- Citroën Jumpy
+- HB-730-TZ · Sans conducteur
+- Modifier
+- Changer de conducteur
+- Renault Master L2H2
+- F
+- GE-482-KL
+- Diesel · 2021 · 135 ch
+- En service
+- Aperçu
+- Documents
+- Affectations
+- Documents du véhicule
+- ＋ Ajouter un document
+- PDF
+- Carte grise
+- Ajouté le 4 mars 2025 · 214 Ko
+- Ouvrir
+- PDF
+- Attestation d'assurance
+- Ajouté le 12 déc. 2026 · 1,4 Mo
+- Ouvrir
+- JPG
+- Contrôle technique 2024
+- Ajouté le 9 déc. 2026 · 860 Ko
+- Ouvrir
+- JPG
+- Constat du 3 nov.
+- Ajouté le 3 nov. 2026 · 2,1 Mo
+- Ouvrir
+- PDF, JPG ou PNG, 10 Mo maximum par fichier. Les photos sont nettoyées de leur localisation avant d'être conservées.
+- Ajouter un document
+- Fichier trop lourd
+- « assurance-scan.pdf » fait 14,2 Mo. La limite est de 10 Mo par fichier.
+- Choisir un autre fichier
+- Type de document
+- Assurance
+- ⌄
+- Date d'expiration (facultative)
+- 31 mars 2027
+- Nom affiché
+- Attestation d'assurance 2027
+- Annuler
+- Ajouter le document
+
+## Q9. Aperçu d'un document (ordinateur)
+
+Capture : `docs/maquettes/ecrans/ordinateur-apercu-document.png` (1440×900).
+
+### Disposition
+Feuille 760px x 340, y 100 : à gauche l'aperçu `.prev` (300px, fond `rgba(0,0,0,.05)`, page blanche `.pg1` avec ombre `0 6px 16px rgba(0,0,0,.15)`), à droite un encadré de métadonnées (Type, Format, Ajouté le, Ajouté par, Expiration) puis « Télécharger » (noir, icône) et « Supprimer » (secondaire, texte rouge). Pied : « Fermer ».
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Flotte
+- Tous les véhicules
+- 12
+- En service
+- 10
+- En atelier
+- 1
+- Sans conducteur
+- 1
+- Tous les véhicules
+- ＋ Véhicule
+- Plaque, modèle, conducteur…
+- Renault Master
+- GE-482-KL · Karim B.
+- Iveco Daily
+- EZ-668-MN · Inès D.
+- Ford Transit
+- EK-115-QP · Sara M.
+- Toyota Proace
+- GC-221-LV · Léo P.
+- Citroën Jumpy
+- HB-730-TZ · Sans conducteur
+- Modifier
+- Changer de conducteur
+- Renault Master L2H2
+- F
+- GE-482-KL
+- Diesel · 2021 · 135 ch
+- En service
+- Aperçu
+- Documents
+- Affectations
+- Documents du véhicule
+- ＋ Ajouter un document
+- PDF
+- Carte grise
+- Ajouté le 4 mars 2025 · 214 Ko
+- Ouvrir
+- PDF
+- Attestation d'assurance
+- Ajouté le 12 déc. 2026 · 1,4 Mo
+- Ouvrir
+- JPG
+- Contrôle technique 2024
+- Ajouté le 9 déc. 2026 · 860 Ko
+- Ouvrir
+- JPG
+- Constat du 3 nov.
+- Ajouté le 3 nov. 2026 · 2,1 Mo
+- Ouvrir
+- PDF, JPG ou PNG, 10 Mo maximum par fichier. Les photos sont nettoyées de leur localisation avant d'être conservées.
+- Aperçu du document
+- CERTIFICAT D'IMMATRICULATION
+- Carte grise
+- Type
+- Carte grise
+- Format
+- PDF · 214 Ko
+- Ajouté le
+- 4 mars 2025
+- Ajouté par
+- Hamdi
+- Expiration
+- —
+- Télécharger
+- Supprimer
+- Fermer
+
+## Q10. Changer de conducteur et historique (ordinateur)
+
+Capture : `docs/maquettes/ecrans/ordinateur-changer-conducteur.png` (1440×900).
+
+### Disposition
+Feuille 700px x 370, y 70. Carte « Conducteur actuel » (avatar, nom, depuis quand), champs « Nouveau conducteur » (liste) et « À partir du » (date, focus bleu), aide 11px qui annonce la clôture de l'affectation précédente, titre `.gt` « Historique des affectations » + encadré : une ligne par affectation (point vert = en cours, gris = terminée, dates `début → fin`). Pied : « Annuler » / « Changer de conducteur ».
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Flotte
+- Tous les véhicules
+- 12
+- En service
+- 10
+- En atelier
+- 1
+- Sans conducteur
+- 1
+- Tous les véhicules
+- ＋ Véhicule
+- Plaque, modèle, conducteur…
+- Renault Master
+- GE-482-KL · Karim B.
+- Iveco Daily
+- EZ-668-MN · Inès D.
+- Ford Transit
+- EK-115-QP · Sara M.
+- Toyota Proace
+- GC-221-LV · Léo P.
+- Citroën Jumpy
+- HB-730-TZ · Sans conducteur
+- Modifier
+- Changer de conducteur
+- Renault Master L2H2
+- F
+- GE-482-KL
+- Diesel · 2021 · 135 ch
+- En service
+- Aperçu
+- Documents
+- Affectations
+- Karim B.
+- 4 mars 2025 → en cours
+- Inès D.
+- 12 janv. 2024 → 3 mars 2025
+- Sara M.
+- 2 sept. 2022 → 11 janv. 2024
+- Changer de conducteur
+- KB
+- Conducteur actuel : Karim B.
+- Affecté depuis le 4 mars 2025 · permis B et C
+- Nouveau conducteur
+- Sara Martin · permis B, C
+- ⌄
+- À partir du
+- 19 décembre 2026
+- L'affectation de Karim B. se terminera le 18 décembre. Sara M. quitte la Ford Transit, qui n'aura plus de conducteur.
+- Historique des affectations
+- Karim B.
+- 4 mars 2025 → en cours
+- Inès D.
+- 12 janv. 2024 → 3 mars 2025
+- Sara M.
+- 2 sept. 2022 → 11 janv. 2024
+- Annuler
+- Changer de conducteur
+
+## Q11. Fiche conducteur, version réduite (ordinateur)
+
+Capture : `docs/maquettes/ecrans/ordinateur-fiche-conducteur-reduite.png` (1440×900).
+
+### Disposition
+Fenêtre Conducteurs 3 colonnes (liste de 4 conducteurs avec avatars colorés). Fiche : boutons « Modifier » et « Affecter un véhicule » (noir), grand avatar 96px, coordonnées, puces « Active depuis 2022 » et « Application installée », **onglets : Aperçu · Permis et qualifications · Documents · Affectations**, 3 cartes (Véhicule affecté, Permis, Documents), encadrés « Permis et qualifications » (sans point de couleur) et « Affectations », documents.
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Équipe
+- Tous les conducteurs
+- 9
+- Actifs
+- 8
+- En congé
+- 1
+- Sans véhicule
+- 1
+- Tous les conducteurs
+- ＋ Conducteur
+- Nom, véhicule, permis
+- SM
+- Sara M.
+- Ford Transit · B, C
+- KB
+- Karim B.
+- Renault Master · B, C
+- ID
+- Inès D.
+- Iveco Daily · B
+- LP
+- Léo P.
+- Toyota Proace · B
+- Modifier
+- Affecter un véhicule
+- SM
+- Sara Martin
+- 06 12 34 56 78
+- sara.martin@transports-martin.fr
+- Active depuis 2022
+- Application installée
+- Aperçu
+- Permis et qualifications
+- Documents
+- Affectations
+- Véhicule affecté
+- Ford Transit
+- F
+- EK-115-QP
+- depuis janv. 2024
+- Permis
+- B · C
+- valides
+- Documents
+- 4
+- dernier ajout le 3 déc.
+- Permis et qualifications
+- Permis B
+- valide jusqu'en 2033
+- Permis C
+- valide jusqu'en 2031
+- FCO (formation continue)
+- mai 2028
+- Carte conducteur
+- sept. 2027
+- Affectations
+- Ford Transit
+- janv. 2024 → en cours
+- Iveco Daily
+- sept. 2022 → déc. 2023
+- Documents
+- JPG
+- Permis recto
+- JPG
+- Permis verso
+- PDF
+- Attestation FCO
+- PDF
+- Carte conducteur
+- ＋ Ajouter
+
+## Q12. Modifier le conducteur, permis et qualifications (ordinateur)
+
+Capture : `docs/maquettes/ecrans/ordinateur-modifier-conducteur.png` (1440×900).
+
+### Disposition
+Feuille 700px x 370, y 70 : prénom/nom, e-mail/téléphone, groupe « Permis » en **puces interrupteurs** `.pchip` (hauteur 30, min 44px, rayon 15 ; actif noir/blanc ; inactif `rgba(0,0,0,.06)`), groupe « Qualifications » (encadré blanc : nom, date d'expiration, icônes crayon et croix 14px `#8E8E93`, lien « ＋ Ajouter une qualification »). Pied : lien rouge « Désactiver ce conducteur » à gauche, « Annuler » et « Enregistrer ».
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Équipe
+- Tous les conducteurs
+- 9
+- Actifs
+- 8
+- En congé
+- 1
+- Sans véhicule
+- 1
+- Tous les conducteurs
+- ＋ Conducteur
+- Nom, véhicule, permis
+- SM
+- Sara M.
+- Ford Transit · B, C
+- KB
+- Karim B.
+- Renault Master · B, C
+- ID
+- Inès D.
+- Iveco Daily · B
+- LP
+- Léo P.
+- Toyota Proace · B
+- Modifier
+- Affecter un véhicule
+- SM
+- Sara Martin
+- 06 12 34 56 78
+- sara.martin@transports-martin.fr
+- Active depuis 2022
+- Application installée
+- Aperçu
+- Permis et qualifications
+- Documents
+- Affectations
+- Véhicule affecté
+- Ford Transit
+- F
+- EK-115-QP
+- depuis janv. 2024
+- Permis
+- B · C
+- valides
+- Documents
+- 4
+- dernier ajout le 3 déc.
+- Permis et qualifications
+- Permis B
+- valide jusqu'en 2033
+- Permis C
+- valide jusqu'en 2031
+- FCO (formation continue)
+- mai 2028
+- Carte conducteur
+- sept. 2027
+- Affectations
+- Ford Transit
+- janv. 2024 → en cours
+- Iveco Daily
+- sept. 2022 → déc. 2023
+- Documents
+- JPG
+- Permis recto
+- JPG
+- Permis verso
+- PDF
+- Attestation FCO
+- PDF
+- Carte conducteur
+- ＋ Ajouter
+- Modifier le conducteur
+- Prénom
+- Sara
+- Nom
+- Martin
+- Adresse e-mail
+- sara.martin@transports-martin.fr
+- Téléphone
+- 06 12 34 56 78
+- Permis
+- B
+- C
+- CE
+- D
+- Qualifications
+- FCO (formation continue)
+- mai 2028
+- Carte conducteur
+- sept. 2027
+- ＋ Ajouter une qualification
+- Désactiver ce conducteur
+- Annuler
+- Enregistrer
+
+## Q13. Archiver le véhicule (confirmation) (ordinateur)
+
+Capture : `docs/maquettes/ecrans/ordinateur-archiver-vehicule.png` (1440×900).
+
+### Disposition
+Fiche voilée + **alerte macOS** `.alr` x 520, y 300, 400px, rayon 16, fond `rgba(252,252,254,.96)` : pastille d'icône 52px dégradé ambre (icône archive blanche), titre 16px/700, explication 12.5px (la conséquence est dite, l'action est réversible), deux boutons égaux : « Annuler » (secondaire) et « Archiver » en **rouge `#D11F2B`** (`.btn.dng`, seul usage d'un bouton plein rouge).
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Flotte
+- Tous les véhicules
+- 12
+- En service
+- 10
+- En atelier
+- 1
+- Sans conducteur
+- 1
+- Tous les véhicules
+- ＋ Véhicule
+- Plaque, modèle, conducteur…
+- Renault Master
+- GE-482-KL · Karim B.
+- Iveco Daily
+- EZ-668-MN · Inès D.
+- Ford Transit
+- EK-115-QP · Sara M.
+- Toyota Proace
+- GC-221-LV · Léo P.
+- Citroën Jumpy
+- HB-730-TZ · Sans conducteur
+- Modifier
+- Changer de conducteur
+- Renault Master L2H2
+- F
+- GE-482-KL
+- Diesel · 2021 · 135 ch
+- En service
+- Aperçu
+- Documents
+- Affectations
+- Kilométrage
+- 86 420 km
+- Mis à jour par le gestionnaire le 18 déc.
+- Conducteur
+- KB
+- Karim B.
+- depuis le 4 mars 2025
+- Documents
+- 4
+- dernier ajout le 12 déc.
+- Caractéristiques
+- Type
+- Utilitaire
+- Carburant
+- Diesel
+- Année
+- 2021
+- Numéro de série
+- VF1MAFVL6M1234567
+- Affectations
+- Karim B.
+- 4 mars 2025 → en cours
+- Inès D.
+- 12 janv. 2024 → 3 mars 2025
+- Sara M.
+- 2 sept. 2022 → 11 janv. 2024
+- Documents
+- PDF
+- Carte grise
+- PDF
+- Attestation d'assurance
+- JPG
+- Contrôle technique 2024
+- JPG
+- Constat du 3 nov.
+- ＋ Ajouter
+- Archiver la Renault Master ?
+- Le véhicule disparaît des listes. Son historique et ses documents sont conservés, et l'affectation de Karim B. se termine aujourd'hui. Vous pourrez le restaurer.
+- Annuler
+- Archiver
+
+## Q14. Accueil du conducteur avec véhicule (ordinateur)
+
+Capture : `docs/maquettes/ecrans/ordinateur-conducteur-accueil-avec-vehicule.png` (1440×900).
+
+### Disposition
+Menu « Fichier · Mon véhicule · Aide ». Fenêtre `.cw` (hauteur 560) : « Bonjour … », carte véhicule (illustration, nom, plaque, kilométrage et mise à jour par le gestionnaire, pastille grise « Affecté depuis … »), encadré « Documents du véhicule » (lignes avec pastille de format, nom, précision, lien « Ouvrir »). Fenêtre « Mes documents » `.cw2` à droite. **Aucun bouton d'action (kilométrage, plein, facture, anomalie).** Dock conducteur à 3 espaces + Réglages.
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Mon véhicule
+- Aide
+- Sara Martin
+- Sam. 19 déc. 13:20
+- Prime Fleet
+- Bonjour Sara
+- Samedi 19 décembre.
+- Ford Transit
+- F
+- EK-115-QP
+- 64 905 km · mis à jour par votre gestionnaire le 18 déc.
+- Affecté depuis janv. 2024
+- Documents du véhicule
+- PDF
+- Carte grise
+- Ford Transit
+- Ouvrir
+- PDF
+- Attestation d'assurance
+- Valable jusqu'au 31 mars 2027
+- Ouvrir
+- JPG
+- Contrôle technique
+- Dernier passage en 2025
+- Ouvrir
+- Mes documents
+- JPG
+- Permis recto
+- Ouvrir
+- JPG
+- Permis verso
+- Ouvrir
+- PDF
+- Attestation FCO
+- Ouvrir
+
+## Q15. Accueil du gestionnaire, étapes 1 et 2 faites (ordinateur)
+
+Capture : `docs/maquettes/ecrans/ordinateur-gestionnaire-accueil-etapes-faites.png` (1440×900).
+
+### Disposition
+Même fenêtre que l'accueil vide (x 330, y 90, 780×620). Titre « Votre flotte prend forme ». Étapes faites `.stp.done` : rond vert `#34C759` 34px avec coche blanche, titre, détail, lien bleu à droite. Étape 3 grisée « Bientôt disponible ». Pied : « 1 véhicule · 1 conducteur » et bouton noir « ＋ Ajouter un véhicule ».
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Prime Fleet
+- Votre flotte prend forme
+- Il ne manque plus que les échéances pour que rien ne vous échappe.
+- Premier véhicule ajouté
+- Renault Master · GE-482-KL
+- Voir les véhicules
+- Premier conducteur ajouté
+- Karim B. · mot de passe temporaire remis
+- Voir les conducteurs
+- 3
+- Renseignez les échéances
+- Contrôle technique, assurance, entretien : les rappels partent tout seuls.
+- Bientôt disponible
+- 1 véhicule · 1 conducteur
+- ＋ Ajouter un véhicule
+
+## Mobile (410×864)
+
+Mêmes composants mobiles que DESIGN.md §6 ; feuilles `.sheetm` (fond opaque `#F6F6FA`) ; alerte d'archivage au style iOS (voir DESIGN.md §6.2).
+
+## QM1. Véhicules, liste vide (mobile)
+
+Capture : `docs/maquettes/ecrans/mobile-vehicules-vide.png`. Intention : *Un message, un bouton.*
+
+### Textes dans l'ordre
+- 13:30
+- Véhicules
+- Aucun véhicule
+- Plaque, modèle, conducteur
+- Aucun véhicule
+- Ajoutez votre premier véhicule : plaque, modèle, kilométrage.
+- Ajouter un véhicule
+
+## QM2. Nouveau véhicule (mobile)
+
+Capture : `docs/maquettes/ecrans/mobile-nouveau-vehicule.png`. Intention : *Feuille : plaque d'abord, le reste est court.*
+
+### Textes dans l'ordre
+- 13:30
+- Véhicules
+- Aucun véhicule
+- Annuler
+- Nouveau véhicule
+- Plaque d'immatriculation
+- GC-221-LV
+- Marque
+- Toyota
+- Modèle
+- Proace
+- Utilitaire
+- Voiture
+- Poids lourd
+- Diesel
+- Essence
+- Élec.
+- Hybride
+- Année
+- 2022
+- Kilométrage
+- 48 300 km
+- Conducteur (facultatif)
+- Aucun pour l'instant
+- ⌄
+- Ajouter le véhicule
+
+## QM3. Modifier le véhicule (mobile)
+
+Capture : `docs/maquettes/ecrans/mobile-modifier-vehicule.png`. Intention : *Même feuille ; l'archivage est en bas, en rouge.*
+
+### Textes dans l'ordre
+- 13:30
+- Véhicules
+- 12 véhicules
+- Annuler
+- Modifier le véhicule
+- Plaque d'immatriculation
+- GE-482-KL
+- Marque
+- Renault
+- Modèle
+- Master L2H2
+- Utilitaire
+- Voiture
+- Poids lourd
+- Diesel
+- Essence
+- Élec.
+- Hybride
+- Année
+- 2021
+- Kilométrage
+- 86 420 km
+- Conducteur
+- Karim B.
+- ⌄
+- Enregistrer
+- Archiver le véhicule
+
+## QM4. Fiche véhicule, version réduite (mobile)
+
+Capture : `docs/maquettes/ecrans/mobile-fiche-vehicule-reduite.png`. Intention : *Conducteur, kilométrage, documents : rien des phases suivantes.*
+
+### Textes dans l'ordre
+- 13:30
+- Véhicules
+- Renault Master L2H2
+- F
+- GE-482-KL
+- Diesel · 2021
+- Kilométrage
+- 86 420 km
+- Documents
+- 4
+- Conducteur
+- KB
+- Karim B.
+- depuis le 4 mars 2025
+- Documents
+- Voir les 4 documents
+- Caractéristiques
+- Type
+- Utilitaire
+- Numéro de série
+- VF1MAF…4567
+
+## QM5. Documents du véhicule (mobile)
+
+Capture : `docs/maquettes/ecrans/mobile-documents-vehicule.png`. Intention : *Liste, ouverture d'un appui, + pour ajouter.*
+
+### Textes dans l'ordre
+- 13:30
+- Renault Master
+- Documents
+- 4 documents
+- PDF
+- Carte grise
+- Ajouté le 4 mars 2025 · 214 Ko
+- PDF
+- Attestation d'assurance
+- Ajouté le 12 déc. · 1,4 Mo
+- JPG
+- Contrôle technique 2024
+- Ajouté le 9 déc. · 860 Ko
+- JPG
+- Constat du 3 nov.
+- Ajouté le 3 nov. · 2,1 Mo
+- PDF, JPG ou PNG, 10 Mo maximum.
+
+## QM6. Ajouter un document, format refusé (mobile)
+
+Capture : `docs/maquettes/ecrans/mobile-ajouter-document-format-refuse.png`. Intention : *Erreur écrite en clair, avec la sortie proposée.*
+
+### Textes dans l'ordre
+- 13:30
+- Documents
+- Annuler
+- Ajouter un document
+- Format non accepté
+- « scan.heic » n'est pas pris en charge. Utilisez un PDF, une photo JPG ou PNG.
+- Choisir un autre fichier
+- Type de document
+- Assurance
+- ⌄
+- Date d'expiration (facultative)
+- 31 mars 2027
+- Nom affiché
+- Attestation d'assurance 2027
+- Ajouter le document
+
+## QM7. Ajouter un document, envoi en cours (mobile)
+
+Capture : `docs/maquettes/ecrans/mobile-ajouter-document-envoi.png`. Intention : *Barre de progression, bouton grisé.*
+
+### Textes dans l'ordre
+- 13:30
+- Documents
+- Annuler
+- Ajouter un document
+- PDF
+- assurance-2027.pdf
+- 1,4 Mo · envoi en cours, 62 %
+- Type de document
+- Assurance
+- ⌄
+- Date d'expiration (facultative)
+- 31 mars 2027
+- Nom affiché
+- Attestation d'assurance 2027
+- Envoi…
+
+## QM8. Aperçu d'un document (mobile)
+
+Capture : `docs/maquettes/ecrans/mobile-apercu-document.png`. Intention : *Le fichier s'ouvre dans l'application.*
+
+### Textes dans l'ordre
+- 13:30
+- Documents
+- Carte grise
+- Fermer
+- CERTIFICAT D'IMMATRICULATION
+- Format
+- PDF · 214 Ko
+- Ajouté le
+- 4 mars 2025
+- Ajouté par
+- Hamdi
+- Télécharger
+- Supprimer
+
+## QM9. Affecter un véhicule (mobile)
+
+Capture : `docs/maquettes/ecrans/mobile-affecter-vehicule.png`. Intention : *Depuis la fiche conducteur ; même feuille que « Changer de conducteur ».*
+
+### Textes dans l'ordre
+- 13:30
+- Conducteurs
+- Annuler
+- Affecter un véhicule
+- SM
+- Sara Martin
+- Véhicule actuel : Ford Transit
+- Nouveau véhicule
+- Toyota Proace · GC-221-LV
+- ⌄
+- À partir du
+- 19 décembre 2026
+- L'affectation à la Ford Transit se terminera le 18 décembre.
+- Historique des affectations
+- Ford Transit
+- janv. 2024 → en cours
+- Iveco Daily
+- sept. 2022 → déc. 2023
+- Affecter le véhicule
+
+## QM10. Fiche conducteur, version réduite (mobile)
+
+Capture : `docs/maquettes/ecrans/mobile-fiche-conducteur-reduite.png`. Intention : *Contact, permis, véhicule, documents.*
+
+### Textes dans l'ordre
+- 13:30
+- Conducteurs
+- SM
+- Sara Martin
+- Ford Transit · active depuis 2022
+- Appeler
+- Message
+- Véhicule
+- Permis et qualifications
+- Permis B
+- 2033
+- Permis C
+- 2031
+- FCO
+- mai 2028
+- Véhicule
+- Ford Transit
+- EK-115-QP · depuis janv. 2024
+- Documents
+- Voir les 4 documents
+
+## QM11. Modifier le conducteur (mobile)
+
+Capture : `docs/maquettes/ecrans/mobile-modifier-conducteur.png`. Intention : *Permis en un appui, qualifications datées.*
+
+### Textes dans l'ordre
+- 13:30
+- Sara Martin
+- Annuler
+- Modifier le conducteur
+- Prénom
+- Sara
+- Nom
+- Martin
+- E-mail
+- sara.martin@transports-martin.fr
+- Téléphone
+- 06 12 34 56 78
+- Permis
+- B
+- C
+- CE
+- D
+- Qualifications
+- FCO
+- mai 2028 ›
+- Carte conducteur
+- sept. 2027 ›
+- ＋ Ajouter une qualification
+- Enregistrer
+- Désactiver ce conducteur
+
+## QM12. Archiver le véhicule (mobile)
+
+Capture : `docs/maquettes/ecrans/mobile-archiver-vehicule.png`. Intention : *Alerte iOS : la conséquence est dite, le bouton destructif est rouge.*
+
+### Textes dans l'ordre
+- 13:30
+- Véhicules
+- Renault Master L2H2
+- F
+- GE-482-KL
+- Diesel · 2021
+- Archiver la Renault Master ?
+- Le véhicule disparaît des listes. Son historique et ses documents sont conservés, et l'affectation de Karim B. se termine aujourd'hui. Vous pourrez le restaurer.
+- Annuler
+- Archiver
+
+## QM13. Accueil du conducteur avec véhicule (mobile)
+
+Capture : `docs/maquettes/ecrans/mobile-conducteur-accueil-avec-vehicule.png`. Intention : *Sans les actions de la phase 5 : véhicule et documents à montrer.*
+
+### Textes dans l'ordre
+- 13:30
+- Bonjour Sara
+- Samedi 19 décembre
+- SM
+- Ford Transit
+- F
+- EK-115-QP
+- 64 905 km · mis à jour par votre gestionnaire le 18 déc.
+- Documents du véhicule
+- PDF
+- Carte grise
+- Ford Transit
+- PDF
+- Attestation d'assurance
+- Valable jusqu'au 31 mars 2027
+- JPG
+- Contrôle technique
+- Dernier passage en 2025
+- Mes documents
+- JPG
+- Permis
+- Recto et verso
+- PDF
+- Attestation FCO
+- Valable jusqu'en mai 2028
+
+## QM14. Accueil du gestionnaire, étapes 1 et 2 faites (mobile)
+
+Capture : `docs/maquettes/ecrans/mobile-gestionnaire-accueil-etapes-faites.png`. Intention : *Les étapes faites se cochent en vert.*
+
+### Textes dans l'ordre
+- 13:30
+- Bienvenue
+- Samedi 19 décembre · Transports Martin
+- H
+- Votre flotte prend
+- forme
+- 1 véhicule et 1 conducteur. Il ne manque plus que les échéances.
+- Pour démarrer
+- Premier véhicule ajouté
+- Renault Master · GE-482-KL
+- Premier conducteur ajouté
+- Karim B.
+- 3
+- Renseignez les échéances
+- Bientôt disponible.

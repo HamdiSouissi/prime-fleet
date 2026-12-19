@@ -11,7 +11,7 @@
 | `docs/DESIGN.md` (ce fichier) | Valeurs (tokens), composants, règles, structure des écrans | Référence écrite |
 | `docs/DESIGN-ECRANS.md` | Pour chaque écran : disposition et **tous les textes exacts** dans l'ordre | Référence des libellés |
 | `docs/DESIGN-ICONES.md` | **Code SVG exact** de chaque icône et illustration | Référence des icônes |
-| `docs/maquettes/ecrans/*.png` | Une capture propre par écran (42 captures : 17 ordinateur 1440×900 et 25 mobile 410×864) | **Référence visuelle : ce qu'on voit doit être ce qu'on obtient** |
+| `docs/maquettes/ecrans/*.png` | Une capture propre par écran (71 captures : 32 ordinateur 1440×900 et 39 mobile 410×864) | **Référence visuelle : ce qu'on voit doit être ce qu'on obtient** |
 | `docs/maquettes/source/maquettes.html` | Le code HTML/CSS/JS complet des maquettes (une seule page, tout en ligne) | **Source de vérité ultime** pour une valeur ou un balisage |
 | `docs/maquettes/*.png` | Anciennes captures avec cadre de page (ordre de grandeur uniquement) | Secondaire |
 | `docs/identite/` | Logo et icônes PWA (SVG + PNG 180/192/512/maskable) | Fichiers officiels de l'identité |
@@ -229,6 +229,17 @@ Colonne gauche `.sts` fond `rgba(240,240,245,.6)`, items 13px, pastille d'icône
 - **Mot de passe temporaire** : pastille de succès verte `#34C759` 48px (coche blanche), boîte `.pbox` blanche rayon 12 (liseré `0 0 0 .5px rgba(0,0,0,.14)`), `"SF Mono"` 26px/600 (23px sur mobile), 12 caractères en 3 groupes de 4 ; encart orange `.dl45` (mobile `.dl45m`) « Affiché une seule fois ». Même feuille pour la création et la réinitialisation.
 - Icônes ajoutées (même style, voir DESIGN-ICONES.md) : cadenas, coche, copier, équipe, retour (chevron), kilomètre (jauge), carburant.
 
+### 5.12 Véhicules, documents, affectations (phase 2, validés)
+- **Fiches réduites** : en phase 2, la fiche véhicule n'a que 3 onglets (Aperçu · Documents · Affectations) et la fiche conducteur 4 (Aperçu · Permis et qualifications · Documents · Affectations). Pas de cartes ni d'encadrés d'échéances, coûts, entretiens, sinistres, activité. Ils se rajoutent avec leur phase.
+- **Ligne de document** `.ln.dr` : pastille de format `.dx` (10px/700 blanc, rayon 6, `padding:5px 6px`, min 34px ; PDF `#E5202E`, JPG/PNG `#5E5CE6`), nom 13.5px/700, métadonnées 11.5px `#8E8E93`, lien « Ouvrir » `#0A84FF`.
+- **Zone de dépôt** `.dz` : bord pointillé 2px `rgba(0,0,0,.18)`, rayon 14, fond `rgba(255,255,255,.6)`, centré. États : **envoi** (`.dz.fl` : carte avec pastille, nom, progression, barre `.pbar` 6px `#0A84FF` sur `rgba(0,0,0,.08)`) ; **erreur** (`.dz.er` : bord `#D11F2B`, fond `#FDECEA`, titre `#B0221B`, lien de sortie). Bouton principal indisponible `.btn.off` : fond `rgba(0,0,0,.12)`, texte `#8E8E93`. Messages : « Fichier trop lourd » (limite 10 Mo) ; « Format non accepté » (PDF, JPG ou PNG).
+- **Aperçu de document** : page blanche sur fond `rgba(0,0,0,.05)`, ombre `0 6px 16px rgba(0,0,0,.15)`, métadonnées, « Télécharger » (noir) et « Supprimer » (texte rouge).
+- **Puces de permis** `.pchip` : hauteur 30, min 44px, rayon 15, 13px/600 ; actif `#0A0A0A` texte blanc ; inactif `rgba(0,0,0,.06)`.
+- **Action destructive** : lien rouge `#D11F2B` 13px/600 en bas à gauche de la feuille (Archiver le véhicule, Désactiver ce conducteur). **Confirmation** : alerte `.alr` (400px, rayon 16, `rgba(252,252,254,.96)`, pastille ambre 52px, titre 16px, texte 12.5px, boutons égaux « Annuler » + bouton plein rouge `.btn.dng` `#D11F2B`). Le bouton rouge plein n'existe **que** dans cette alerte.
+- **Étape faite** `.stp.done` : rond vert `#34C759` 34px, coche blanche ; étape non disponible grisée avec « Bientôt disponible ».
+- **Affectations** : point vert = en cours, point gris `#AEAEB2` = terminée ; dates au format `4 mars 2025 → en cours`. Date de début obligatoire, l'affectation précédente est clôturée la veille.
+- Icônes ajoutées : archive, envoi, téléchargement, crayon, croix, corbeille (DESIGN-ICONES.md).
+
 ## 6. Composants mobile (iPhone)
 
 - **Cadre** : 410×864 incluant 10px de cadre noir `#0B0B0C`, rayon 56px → écran utile **390×844**. **En production, l'application remplit simplement l'écran du téléphone : le cadre noir, l'île dynamique, la barre d'état et l'indicateur d'accueil sont ceux du vrai iPhone, ils ne sont pas à dessiner.** Il faut en revanche respecter les marges (zones sûres : haut 58px, bas jusqu'au-dessus du dock).
@@ -246,6 +257,8 @@ Colonne gauche `.sts` fond `rgba(240,240,245,.6)`, items 13px, pastille d'icône
 - **Feuille** `.sheetm` : fond **opaque `#F6F6FA`**, rayon `30px 30px 0 0`, de `top:52px` au bas ; en-tête `.sheh` (Annuler bleu | titre 17px/700 | action) ; champs blancs rayon 14px.
 - **Clavier numérique** `.kp` 3 colonnes `gap:8px`, touches hauteur 54px, rayon 12px, blanc, chiffre 24px, ombre `0 1px 0 rgba(0,0,0,.22)`.
 - **Visée photo** (`.phone.dk`) : fond noir, cadre de visée `.vfw` hauteur 540px rayon 20px `linear-gradient(#2B2B2D,#1A1A1C)`, 4 coins jaunes `#FFD60A` de 34px (trait 4px, rayon 10px), déclencheur `.shutter` 72px (anneau blanc 4px + disque 58px).
+- **Alerte d'archivage iOS** (§ 6.2) : voile `rgba(0,0,0,.3)`, boîte 270px rayon 16 fond `rgba(248,248,250,.97)`, titre 17px/700, texte 13px `#3A3A3C`, deux actions séparées par un filet `.5px` : « Annuler » en bleu `#0A84FF`, « Archiver » en rouge `#D11F2B` 600.
+- **Zone de dépôt mobile** `.mdz` : carte blanche rayon 16 ; erreur : bord `1.5px #D11F2B`, fond `#FDECEA`, centrée. Bouton indisponible `.mcta.off`. Liste de documents : lignes `.mrow` avec pastille de format 36px (PDF `#E5202E`, JPG `#5E5CE6`) et chevron `#C7C7CC`.
 - **Gros bouton** `.mcta` : hauteur 52px, rayon 26px, fond noir, 16px/600 ; variante `.q` : fond `rgba(255,255,255,.85)` texte `#1D1D1F`, sans ombre.
 - **Gros boutons conducteur** `.c4` : grille 2×2, `gap:10px`, carte `rgba(255,255,255,.88)` rayon 20px, icône 44px rayon 13px.
 
@@ -315,6 +328,28 @@ Les détails (disposition + textes exacts) sont dans **`docs/DESIGN-ECRANS.md`**
 | P8 | Mot de passe temporaire affiché une fois (création et réinitialisation) | `ordinateur-mot-de-passe-temporaire.png` | `mobile-mot-de-passe-temporaire.png` |
 
 Détail et textes exacts : section « Phase 1 » de `DESIGN-ECRANS.md`.
+
+### Phase 2 — écrans et états ajoutés (validés le 19 décembre 2026)
+Détail et textes exacts : section « Phase 2 » de `DESIGN-ECRANS.md` (écrans Q1 à Q15 ordinateur, QM1 à QM14 mobile). Captures : même dossier, noms `ordinateur-*` et `mobile-*` ci-dessous.
+| Écran | Ordinateur | Mobile |
+|---|---|---|
+| Véhicules, liste vide | `ordinateur-gestionnaire-vehicules-vide` | `mobile-vehicules-vide` |
+| Nouveau véhicule | `ordinateur-nouveau-vehicule` | `mobile-nouveau-vehicule` |
+| Modifier le véhicule | `ordinateur-modifier-vehicule` | `mobile-modifier-vehicule` |
+| Fiche véhicule réduite | `ordinateur-fiche-vehicule-reduite` | `mobile-fiche-vehicule-reduite` |
+| Documents du véhicule | `ordinateur-fiche-vehicule-documents` | `mobile-documents-vehicule` |
+| Ajouter un document | `ordinateur-ajouter-document` | — |
+| Envoi en cours | `ordinateur-ajouter-document-envoi` | `mobile-ajouter-document-envoi` |
+| Erreur d'envoi | `ordinateur-ajouter-document-erreur` (trop lourd) | `mobile-ajouter-document-format-refuse` |
+| Aperçu d'un document | `ordinateur-apercu-document` | `mobile-apercu-document` |
+| Changer de conducteur / Affecter un véhicule | `ordinateur-changer-conducteur` | `mobile-affecter-vehicule` |
+| Fiche conducteur réduite | `ordinateur-fiche-conducteur-reduite` | `mobile-fiche-conducteur-reduite` |
+| Modifier le conducteur | `ordinateur-modifier-conducteur` | `mobile-modifier-conducteur` |
+| Archiver le véhicule | `ordinateur-archiver-vehicule` | `mobile-archiver-vehicule` |
+| Accueil conducteur avec véhicule | `ordinateur-conducteur-accueil-avec-vehicule` | `mobile-conducteur-accueil-avec-vehicule` |
+| Accueil gestionnaire, étapes 1 et 2 faites | `ordinateur-gestionnaire-accueil-etapes-faites` | `mobile-gestionnaire-accueil-etapes-faites` |
+
+Rappel : le séparateur du dock avant « Réglages » est présent partout (les captures de phase 1 ont été refaites).
 
 ## 10. Comportements montrés par les maquettes (à implémenter tels quels)
 
