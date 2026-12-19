@@ -153,11 +153,26 @@ export function openAddDocumentSheet({ cibleType, cibleId, isMobile = false, onA
 
   let backdrop = null;
   let sheet = null;
+  const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+  const onKeyDown = (event) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    }
+  };
 
   const close = () => {
+    document.removeEventListener('keydown', onKeyDown, true);
     backdrop?.remove();
     sheet?.remove();
+    if (opener && opener.isConnected) {
+      opener.focus({ preventScroll: true });
+    }
   };
+
+  document.addEventListener('keydown', onKeyDown, true);
 
   const fileInput = el('input', {
     type: 'file',
@@ -390,13 +405,14 @@ export function openAddDocumentSheet({ cibleType, cibleId, isMobile = false, onA
   const form = el('form', { onSubmit: handleSubmit }, [
     fileInput,
     zoneEl,
-    el('div', { className: 'pf-f2', style: 'margin-top:14px' }, [
+    el('div', { className: 'pf-f2 pf-mt-14' }, [
       el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-doc-type', textContent: 'Type de document' }), typeSelect]),
       el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-doc-exp', textContent: 'Date d’expiration (facultative)' }), expInput]),
     ]),
     el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-doc-nom', textContent: 'Nom affiché' }), nomInput]),
     el('div', { className: 'pf-shf' }, [
       el('button', { type: 'button', className: 'pf-btn is-secondary', textContent: 'Annuler', onClick: close }),
+      el('span', { className: 'pf-spacer' }),
       submitBtn,
     ]),
   ]);
@@ -420,16 +436,31 @@ export function openDocumentPreviewSheet({ doc, canDelete = false, isMobile = fa
   let blobUrl = null;
   let backdrop = null;
   let sheet = null;
+  const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   const errEl = el('div', { className: 'pf-auth-error', role: 'alert', hidden: true });
 
+  const onKeyDown = (event) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    }
+  };
+
   const close = () => {
+    document.removeEventListener('keydown', onKeyDown, true);
     if (blobUrl) {
       URL.revokeObjectURL(blobUrl);
       blobUrl = null;
     }
     backdrop?.remove();
     sheet?.remove();
+    if (opener && opener.isConnected) {
+      opener.focus({ preventScroll: true });
+    }
   };
+
+  document.addEventListener('keydown', onKeyDown, true);
 
   const badge = documentBadge(doc.mime);
   const previewBox = el('div', { className: isMobile ? 'pf-mprev' : 'pf-prev' }, [

@@ -217,6 +217,10 @@ export function createWindowManager(stageEl, { onStateChange, signal } = {}) {
 
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && activeId !== null) {
+      // Laisser les feuilles/alertes modales ouvertes intercepter Échap en priorité.
+      if (document.querySelector('.pf-sheet-backdrop, .pf-sheetm, .pf-ioscrim')) {
+        return;
+      }
       close(activeId);
     }
   }, signal ? { signal } : undefined);
