@@ -41,6 +41,12 @@ final class Roles
         'equipe.reset_password' => self::GESTION,
         'entreprise.get' => self::GESTION,
         'entreprise.update' => self::GESTION,
+        'vehicules.list' => self::GESTION,
+        'vehicules.get' => self::GESTION,
+        'vehicules.create' => self::GESTION,
+        'vehicules.update' => self::GESTION,
+        'vehicules.archive' => self::GESTION,
+        'vehicules.mine' => [self::CONDUCTEUR],
     ];
 
     /** @var list<string> Actions modifiant l'état serveur (exigent X-CSRF-Token si authentifiées). */
@@ -51,6 +57,9 @@ final class Roles
         'equipe.enable',
         'equipe.reset_password',
         'entreprise.update',
+        'vehicules.create',
+        'vehicules.update',
+        'vehicules.archive',
     ];
 
     public static function estPublique(string $action): bool
