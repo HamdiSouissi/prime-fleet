@@ -19,6 +19,7 @@ use PrimeFleet\Support\PurgeService;
 $pdo = Database::get($config);
 $base = PurgeService::purgerBase($pdo, 24);
 $rateFiles = PurgeService::purgerRateLimit(dirname(__DIR__) . '/storage/cache/rate-limit', 3600);
+$orphelins = PurgeService::listerOrphelinsUploads(dirname(__DIR__) . '/storage/uploads', $pdo);
 
 echo sprintf(
     "Purge terminée : %d tentative(s), %d session(s) expirée(s), %d fichier(s) rate-limit supprimé(s).\n",
@@ -26,3 +27,15 @@ echo sprintf(
     $base['sessions'],
     $rateFiles
 );
+
+if (count($orphelins) > 0) {
+    echo sprintf("Fichiers orphelins signalés dans storage/uploads (%d) :\n", count($orphelins));
+    foreach (array_slice($orphelins, 0, 20) as $chemin) {
+        echo '  - ' . $chemin . "\n";
+    }
+    if (count($orphelins) > 20) {
+        echo sprintf("  ... et %d autre(s).\n", count($orphelins) - 20);
+    }
+} else {
+    echo "Aucun fichier orphelin dans storage/uploads.\n";
+}

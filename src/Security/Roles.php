@@ -54,6 +54,10 @@ final class Roles
         'affectations.assign' => self::GESTION,
         'affectations.end' => self::GESTION,
         'affectations.history' => self::GESTION,
+        'documents.list' => self::TOUS,
+        'documents.upload' => self::GESTION,
+        'documents.download' => self::TOUS,
+        'documents.delete' => self::GESTION,
     ];
 
     /** @var list<string> Actions modifiant l'état serveur (exigent X-CSRF-Token si authentifiées). */
@@ -72,6 +76,13 @@ final class Roles
         'qualifications.delete',
         'affectations.assign',
         'affectations.end',
+        'documents.upload',
+        'documents.delete',
+    ];
+
+    /** @var list<string> Actions acceptant multipart/form-data. */
+    private const MULTIPART = [
+        'documents.upload',
     ];
 
     public static function estPublique(string $action): bool
@@ -94,5 +105,10 @@ final class Roles
     public static function ecrit(string $action): bool
     {
         return in_array($action, self::ECRITURE, true);
+    }
+
+    public static function estMultipart(string $action): bool
+    {
+        return in_array($action, self::MULTIPART, true);
     }
 }

@@ -14,7 +14,7 @@ final class OriginGuard
     ) {
     }
 
-    /** Vérifie le type de contenu, l'en-tête applicatif et l'origine. */
+    /** Vérifie le type de contenu JSON (hors GET), l'en-tête applicatif et l'origine. */
     public function passes(Request $request): bool
     {
         if ($request->method() !== 'GET') {
@@ -24,6 +24,26 @@ final class OriginGuard
             }
         }
 
+        return $this->passesOriginAndHeader($request);
+    }
+
+    /** Vérifie un envoi multipart/form-data avec les mêmes contrôles d'origine et d'en-tête. */
+    public function passesMultipart(Request $request): bool
+    {
+        if ($request->method() !== 'POST') {
+            return false;
+        }
+
+        $contentType = strtolower((string) $request->header('Content-Type'));
+        if (!str_starts_with($contentType, 'multipart/form-data')) {
+            return false;
+        }
+
+        return $this->passesOriginAndHeader($request);
+    }
+
+    private function passesOriginAndHeader(Request $request): bool
+    {
         if ($request->header('X-Requested-With') !== 'PrimeFleet') {
             return false;
         }
