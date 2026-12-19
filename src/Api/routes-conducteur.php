@@ -16,6 +16,8 @@ use PrimeFleet\Repositories\VehiculesRepository;
 use PrimeFleet\Security\Roles;
 use PrimeFleet\Security\Validator;
 use PrimeFleet\Services\DocumentStorageService;
+use PrimeFleet\Services\MailerService;
+use PrimeFleet\Services\NotificationsConducteurService;
 use PrimeFleet\Support\Database;
 
 /**
@@ -648,6 +650,17 @@ $router->register('anomalies.create', static function (Request $request) use (
             $storage->deleteStoredFiles($entrepriseId, $ph['chemin_stockage'], $ph['chemin_miniature']);
         }
         throw $e;
+    }
+
+    // Alerte e-mail immédiate aux gestionnaires quand le conducteur répond « Non » (S15).
+    if ($gravite === 'non') {
+        try {
+            $mailConf = is_array(Config::get('mail')) ? Config::get('mail') : [];
+            $notif = new NotificationsConducteurService($pdo, new MailerService($mailConf));
+            $notif->envoyerAlerteNeRoulePas($entrepriseId, $resultat['anomalie'], count($resultat['photos']));
+        } catch (\Throwable $e) {
+            error_log('[alerte-anomalie] ' . $e->getMessage());
+        }
     }
 
     Response::success([

@@ -39,6 +39,20 @@ final class VehiculesRepository extends Repository
             $sql .= " AND v.statut = 'en_atelier'";
         } elseif ($filtre === 'sans_conducteur') {
             $sql .= ' AND a.id IS NULL';
+        } elseif ($filtre === 'anomalies_ouvertes') {
+            $sql .= " AND EXISTS (SELECT 1 FROM anomalies an WHERE an.entreprise_id = v.entreprise_id AND an.vehicule_id = v.id AND an.statut IN ('envoyee', 'prise_en_charge'))";
+        } elseif ($filtre === 'km_a_verifier') {
+            $sql .= " AND EXISTS (SELECT 1 FROM releves_km rk WHERE rk.entreprise_id = v.entreprise_id AND rk.vehicule_id = v.id AND rk.statut = 'a_verifier')";
+        } elseif ($filtre === 'sans_saisie') {
+            $jours = (new ApplicationConducteurRepository($this->pdo, $this->entreprise()))->getReglages()['rappelKmJours'];
+            $seuil = (new \DateTimeImmutable('now'))->modify('-' . $jours . ' days')->format('Y-m-d H:i:s');
+            $sql .= " AND a.id IS NOT NULL AND u.actif = 1 AND u.disponibilite = 'actif'
+                      AND (
+                        (NOT EXISTS (SELECT 1 FROM releves_km rk WHERE rk.entreprise_id = v.entreprise_id AND rk.vehicule_id = v.id) AND a.debut <= DATE(?))
+                        OR (SELECT MAX(rk2.releve_le) FROM releves_km rk2 WHERE rk2.entreprise_id = v.entreprise_id AND rk2.vehicule_id = v.id) < ?
+                      )";
+            $params[] = $seuil;
+            $params[] = $seuil;
         }
 
         if ($categorie !== null && $categorie !== '') {
@@ -99,6 +113,27 @@ final class VehiculesRepository extends Repository
             [$this->entreprise()]
         );
 
+        $rappelJours = (new ApplicationConducteurRepository($this->pdo, $this->entreprise()))->getReglages()['rappelKmJours'];
+        $seuilSansSaisie = (new \DateTimeImmutable('now'))->modify('-' . $rappelJours . ' days')->format('Y-m-d H:i:s');
+        $surveillance = $this->fetchOne(
+            "SELECT
+                (SELECT COUNT(DISTINCT an.vehicule_id) FROM anomalies an
+                  INNER JOIN vehicules v2 ON v2.id = an.vehicule_id AND v2.entreprise_id = an.entreprise_id
+                  WHERE an.entreprise_id = ? AND an.statut IN ('envoyee', 'prise_en_charge') AND v2.archive_le IS NULL) AS anomalies_ouvertes,
+                (SELECT COUNT(DISTINCT rk.vehicule_id) FROM releves_km rk
+                  INNER JOIN vehicules v3 ON v3.id = rk.vehicule_id AND v3.entreprise_id = rk.entreprise_id
+                  WHERE rk.entreprise_id = ? AND rk.statut = 'a_verifier' AND v3.archive_le IS NULL) AS km_a_verifier,
+                (SELECT COUNT(*) FROM vehicules v4
+                  INNER JOIN affectations a4 ON a4.entreprise_id = v4.entreprise_id AND a4.vehicule_id = v4.id AND a4.fin IS NULL
+                  INNER JOIN utilisateurs u4 ON u4.entreprise_id = v4.entreprise_id AND u4.id = a4.conducteur_id AND u4.actif = 1 AND u4.disponibilite = 'actif'
+                  WHERE v4.entreprise_id = ? AND v4.archive_le IS NULL
+                    AND (
+                      (NOT EXISTS (SELECT 1 FROM releves_km rk4 WHERE rk4.entreprise_id = v4.entreprise_id AND rk4.vehicule_id = v4.id) AND a4.debut <= DATE(?))
+                      OR (SELECT MAX(rk5.releve_le) FROM releves_km rk5 WHERE rk5.entreprise_id = v4.entreprise_id AND rk5.vehicule_id = v4.id) < ?
+                    )) AS sans_saisie",
+            [$this->entreprise(), $this->entreprise(), $this->entreprise(), $seuilSansSaisie, $seuilSansSaisie]
+        );
+
         return [
             'tous' => (int) ($row['tous'] ?? 0),
             'en_service' => (int) ($row['en_service'] ?? 0),
@@ -111,6 +146,10 @@ final class VehiculesRepository extends Repository
                 'SELECT COUNT(*) AS n FROM vehicules WHERE entreprise_id = ? AND archive_le IS NOT NULL',
                 [$this->entreprise()]
             )['n'] ?? 0),
+            'anomalies_ouvertes' => (int) ($surveillance['anomalies_ouvertes'] ?? 0),
+            'km_a_verifier' => (int) ($surveillance['km_a_verifier'] ?? 0),
+            'sans_saisie' => (int) ($surveillance['sans_saisie'] ?? 0),
+            'rappel_km_jours' => $rappelJours,
         ];
     }
 
