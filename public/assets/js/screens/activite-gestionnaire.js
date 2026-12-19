@@ -243,10 +243,16 @@ export function openReglerAnomalieSheet(anomalie, { mobile = false, onSaved }) {
   const nomVeh = anomalie.vehicule ? `${anomalie.vehicule.marque} ${anomalie.vehicule.modele}` : 'le véhicule';
 
   const sheet = el('div', { className: mobile ? 'pf-sheet-m' : 'pf-sheet pf-glass' }, [
-    el('div', { className: 'pf-shh' }, [
-      el('h3', { textContent: mobile ? 'Anomalie réglée' : 'Marquer l’anomalie réglée' }),
-      el('span', { className: 'pf-mut2', textContent: `${nomVeh} · ${anomalie.description.slice(0, 40)}` }),
-    ]),
+    mobile
+      ? el('div', { className: 'pf-sheh' }, [
+        btnCancel,
+        el('b', { textContent: 'Anomalie réglée' }),
+        el('button', { type: 'button', textContent: 'OK', onClick: () => btnSave.click() }),
+      ])
+      : el('div', { className: 'pf-shh' }, [
+        el('h3', { textContent: 'Marquer l’anomalie réglée' }),
+        el('span', { className: 'pf-mut2', textContent: `${nomVeh} · ${anomalie.description.slice(0, 40)}` }),
+      ]),
     el('div', { className: 'pf-f2' }, [
       el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Date' }), dateInput]),
       el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Kilométrage (facultatif)' }), kmInput]),
@@ -396,16 +402,23 @@ export function openAnomalieGestionnaireSheet(anomalieId, { mobile = false, onCh
         el('span', { className: `pf-c5-pill ${grav.cls}`, textContent: grav.label }),
       ]),
       mobile
-        ? el('div', {}, [a.photos?.length ? mainPhoto : null, a.photos?.length > 1 ? thumbBar : null, infos])
+        ? el('div', {}, [mainPhoto, a.photos?.length > 1 ? thumbBar : null, infos])
         : el('div', { className: 'pf-c5-an-grid' }, [el('div', {}, [mainPhoto, thumbBar]), infos]),
       feedback,
-      el('div', { className: 'pf-shf2' }, [
-        a.statut !== 'reglee' ? btnRegler : null,
-        btnRdv,
-        el('span', { className: 'pf-sp' }),
-        btnFermer,
-        a.statut !== 'reglee' ? btnPec : null,
-      ])
+      mobile
+        ? el('div', { className: 'pf-mstack' }, [
+          a.statut !== 'reglee' ? btnPec : null,
+          btnRdv,
+          a.statut !== 'reglee' ? btnRegler : null,
+          btnFermer,
+        ])
+        : el('div', { className: 'pf-shf2' }, [
+          a.statut !== 'reglee' ? btnRegler : null,
+          btnRdv,
+          el('span', { className: 'pf-sp' }),
+          btnFermer,
+          a.statut !== 'reglee' ? btnPec : null,
+        ])
     );
   }).catch(() => {
     host.replaceChildren(

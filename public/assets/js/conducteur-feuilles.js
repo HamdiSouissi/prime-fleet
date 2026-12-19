@@ -306,13 +306,19 @@ export function openReleveKmSheet({ vehicule, gestionnaire, mobile = false, seui
     }),
   ]) : null;
 
-  const sheet = el('div', { className: mobile ? 'pf-sheet-m' : 'pf-sheet pf-glass' }, [
-    el('div', { className: 'pf-shh' }, [
-      el('h3', { textContent: mobile ? 'Kilométrage' : 'Saisir le kilométrage' }),
-      el('span', { className: 'pf-mut2', textContent: `${vehicule.marque} ${vehicule.modele} · ${vehicule.plaque}` }),
-    ]),
+  const sheet = el('div', { className: mobile ? 'pf-sheet-m is-fullscreen' : 'pf-sheet pf-glass' }, [
+    mobile
+      ? el('div', { className: 'pf-sheh' }, [
+        btnAnnuler,
+        el('b', { textContent: 'Kilométrage' }),
+        el('span', { textContent: '' }),
+      ])
+      : el('div', { className: 'pf-shh' }, [
+        el('h3', { textContent: 'Saisir le kilométrage' }),
+        el('span', { className: 'pf-mut2', textContent: `${vehicule.marque} ${vehicule.modele} · ${vehicule.plaque}` }),
+      ]),
     el('div', { className: 'pf-fld' }, [
-      el('label', { textContent: 'Compteur du véhicule' }),
+      !mobile ? el('label', { textContent: 'Compteur du véhicule' }) : null,
       bigWrap,
     ]),
     el('div', { className: 'pf-c5-center' }, [diffPill]),
@@ -329,15 +335,16 @@ export function openReleveKmSheet({ vehicule, gestionnaire, mobile = false, seui
         ]),
       ]),
     ]) : null,
+    mobile ? el('div', { className: 'pf-shf2' }, [btnForcer, btnEnvoyer]) : null,
     keypad,
     feedback,
-    el('div', { className: 'pf-shf2' }, [
+    !mobile ? el('div', { className: 'pf-shf2' }, [
       piedNote,
       el('span', { className: 'pf-sp' }),
       btnAnnuler,
       btnForcer,
       btnEnvoyer,
-    ]),
+    ]) : null,
   ]);
 
   const { fermer } = mountOverlay(sheet, { mobile });

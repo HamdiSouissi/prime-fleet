@@ -333,6 +333,119 @@
   box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.22);
 }
 
+.pf-sheet-m.is-fullscreen {
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.pf-sheet-m .pf-sheh {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0 14px;
+}
+
+.pf-sheet-m .pf-sheh button {
+  border: 0;
+  background: transparent;
+  color: var(--pf-blue);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  padding: 0;
+  cursor: pointer;
+}
+
+.pf-sheet-m .pf-sheh b {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.pf-sheet-m .pf-box {
+  background: #fff;
+  border-radius: 16px;
+  padding: 4px 14px;
+  margin: 10px 0;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+}
+
+.pf-sheet-m .pf-ln {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 0.5px solid var(--pf-hair);
+  font-size: 14px;
+}
+
+.pf-sheet-m .pf-ln:first-child {
+  border-top: 0;
+}
+
+.pf-sheet-m .pf-ln > span:first-child {
+  color: var(--pf-grey);
+}
+
+.pf-sheet-m .pf-fld {
+  margin-bottom: 12px;
+}
+
+.pf-sheet-m .pf-fld label {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--pf-grey);
+  margin-bottom: 4px;
+}
+
+.pf-sheet-m .pf-inp {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 0;
+  background: #fff;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.14);
+  font: inherit;
+  font-size: 15px;
+  color: var(--pf-text);
+}
+
+.pf-sheet-m .pf-f2 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.pf-sheet-m .pf-mstack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.pf-sheet-m .pf-mstack .pf-btn {
+  width: 100%;
+  height: 46px;
+  border-radius: 14px;
+  font-size: 15px;
+}
+
+.pf-sheet-m .pf-rg-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #fff;
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin: 10px 0;
+}
+
 .pf-sheet-m .pf-btn {
   height: 40px;
   padding: 0 14px;
@@ -878,7 +991,7 @@
   left: 14px;
   right: 14px;
   top: 14px;
-  z-index: 90;
+  z-index: 2300;
   background: rgba(28, 28, 30, 0.94);
   color: #fff;
   border-radius: 20px;
