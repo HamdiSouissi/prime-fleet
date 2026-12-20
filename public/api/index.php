@@ -43,6 +43,7 @@ require __DIR__ . '/../../src/Api/routes-couts.php';
 require __DIR__ . '/../../src/Api/routes-conducteur.php';
 require __DIR__ . '/../../src/Api/routes-activite.php';
 require __DIR__ . '/../../src/Api/routes-amendes.php';
+require __DIR__ . '/../../src/Api/routes-sinistres.php';
 
 $action = $request->query('action');
 $action = is_string($action) ? $action : '';
