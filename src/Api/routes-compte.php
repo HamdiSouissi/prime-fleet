@@ -46,9 +46,29 @@ $router->register('auth.signup', static function (Request $request) use ($buildA
     $nom = Validator::text($payload['nom'] ?? null, 'Le nom', 80, 1);
     $email = Validator::email($payload['email'] ?? null);
     $password = Validator::password($payload['password'] ?? null);
+    $pays = isset($payload['pays']) && $payload['pays'] !== ''
+        ? Validator::enum(strtoupper((string) $payload['pays']), ['FR', 'IT'], 'Le pays')
+        : 'FR';
+    $langue = isset($payload['langue']) && $payload['langue'] !== ''
+        ? Validator::enum(strtolower((string) $payload['langue']), ['fr', 'it'], 'La langue')
+        : ($pays === 'IT' ? 'it' : 'fr');
 
     $auth = $buildAuth();
     $result = $auth->signup($nomEntreprise, $prenom, $nom, $email, $password, $request->ip());
+
+    // Initialisation essai 14 jours + pays/langue choisis à l'inscription (C1).
+    $pdo = \PrimeFleet\Support\Database::get(Config::all());
+    $entId = (string) $result['entreprise']['id'];
+    $essaiJours = (int) Config::get('abonnement.essai_jours', 14);
+    $stInit = $pdo->prepare(
+        'UPDATE entreprises
+         SET pays = ?, langue = ?, fuseau = ?, abonnement_statut = "essai",
+             essai_jusquau = DATE_ADD(NOW(), INTERVAL ? DAY)
+         WHERE id = ?'
+    );
+    $stInit->execute([$pays, $langue, $pays === 'IT' ? 'Europe/Rome' : 'Europe/Paris', $essaiJours, $entId]);
+    $result['entreprise']['pays'] = $pays;
+    $result['entreprise']['langue'] = $langue;
 
     // Révoque toute éventuelle session précédente de ce navigateur.
     $ancien = $request->cookie(AuthService::nomCookie());

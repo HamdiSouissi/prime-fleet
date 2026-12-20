@@ -275,6 +275,10 @@ $router->register('vehicules.create', static function (Request $request) use (
         : null;
 
     $pdo = Database::get(Config::all());
+    $depassement = (new \PrimeFleet\Services\AbonnementService($pdo))->verifierCapaciteVehicule($entrepriseId);
+    if ($depassement !== null) {
+        Response::error('FORFAIT_DEPASSE', 'Votre forfait actuel est atteint. Passez au forfait supérieur pour ajouter ce véhicule.', 402, $depassement);
+    }
     $verifierPlaqueArchivee(
         new VehiculesRepository($pdo, $entrepriseId),
         (string) $data['plaque'],
@@ -478,6 +482,10 @@ $router->register('vehicules.restore', static function (Request $request) use (&
     $id = Validator::uuid($request->json()['id'] ?? null, 'L’identifiant du véhicule');
 
     $pdo = Database::get(Config::all());
+    $depassement = (new \PrimeFleet\Services\AbonnementService($pdo))->verifierCapaciteVehicule($entrepriseId);
+    if ($depassement !== null) {
+        Response::error('FORFAIT_DEPASSE', 'Votre forfait actuel est atteint. Passez au forfait supérieur pour restaurer ce véhicule.', 402, $depassement);
+    }
     $resultat = Repository::enTransaction($pdo, static function () use ($pdo, $entrepriseId, $acteurId, $id, $request): array|string {
         $vehicules = new VehiculesRepository($pdo, $entrepriseId);
         $vehicule = $vehicules->findByIdForUpdate($id);

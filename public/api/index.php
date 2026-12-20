@@ -44,6 +44,7 @@ require __DIR__ . '/../../src/Api/routes-conducteur.php';
 require __DIR__ . '/../../src/Api/routes-activite.php';
 require __DIR__ . '/../../src/Api/routes-amendes.php';
 require __DIR__ . '/../../src/Api/routes-sinistres.php';
+require __DIR__ . '/../../src/Api/routes-abonnement.php';
 
 $action = $request->query('action');
 $action = is_string($action) ? $action : '';
@@ -101,6 +102,18 @@ if (!Roles::estPublique($action)) {
             || !hash_equals((string) $session['csrf'], $csrfHeader)
         ) {
             Response::error('CSRF_INVALID', 'Requête refusée : jeton de sécurité manquant ou invalide.', 403);
+        }
+
+        // Garde serveur lecture seule : refuse toute écriture hors connexion, abonnement, export et facturation.
+        if (!Roles::estAutoriseeEnLectureSeule($action)) {
+            $pdoGuard = Database::get(Config::all());
+            if (\PrimeFleet\Services\AbonnementService::estEnLectureSeule($pdoGuard, (string) $session['utilisateur']['entrepriseId'])) {
+                Response::error(
+                    'ABONNEMENT_LECTURE_SEULE',
+                    'Votre espace est en lecture seule. Choisissez un forfait pour reprendre.',
+                    403
+                );
+            }
         }
     }
 }

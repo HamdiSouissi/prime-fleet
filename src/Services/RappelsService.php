@@ -36,30 +36,34 @@ final class RappelsService
         $requete = $this->pdo->prepare($sql);
         $requete->execute($params);
         foreach ($requete->fetchAll(\PDO::FETCH_ASSOC) as $entreprise) {
-            $r = $this->envoyerEntreprise(
-                (string) $entreprise['id'],
-                (string) $entreprise['nom'],
-                $this->heureEntreprise($maintenant, (string) ($entreprise['fuseau'] ?? ''), $heureLocale)
-            );
+            $entId = (string) $entreprise['id'];
+            $entNom = (string) $entreprise['nom'];
+            $heureEnt = $this->heureEntreprise($maintenant, (string) ($entreprise['fuseau'] ?? ''), $heureLocale);
+
+            // Cycle d'abonnement (rappels fin d'essai 7j/3j/1j et passage en lecture seule).
+            $aboService = new AbonnementService($this->pdo);
+            $rAbo = $aboService->traiterCycleEntreprise($entId, $entNom, $heureEnt, $this->mailer);
+            $stats['envoyes'] += $rAbo['envoyes'];
+            $stats['echecs'] += $rAbo['echecs'];
+
+            // En lecture seule : les rappels d'échéances, km, amendes et sinistres sont suspendus.
+            if ($aboService->etat($entId)['lectureSeule']) {
+                continue;
+            }
+
+            $r = $this->envoyerEntreprise($entId, $entNom, $heureEnt);
             $stats['envoyes'] += $r['envoyes'];
             $stats['echecs'] += $r['echecs'];
 
             // Rappels kilométrage aux conducteurs (au plus un par jour par conducteur).
             $rKm = (new NotificationsConducteurService($this->pdo, $this->mailer))
-                ->envoyerRappelsKmEntreprise(
-                    (string) $entreprise['id'],
-                    $this->heureEntreprise($maintenant, (string) ($entreprise['fuseau'] ?? ''), $heureLocale)
-                );
+                ->envoyerRappelsKmEntreprise($entId, $heureEnt);
             $stats['envoyes'] += $rKm['envoyes'];
             $stats['echecs'] += $rKm['echecs'];
 
             // Rappels amendes à désigner (30 j / 10 j) et sinistres non déclarés à l'assureur.
             $rSa = (new RappelsSinistresAmendesService($this->pdo, $this->mailer))
-                ->envoyerEntreprise(
-                    (string) $entreprise['id'],
-                    (string) $entreprise['nom'],
-                    $this->heureEntreprise($maintenant, (string) ($entreprise['fuseau'] ?? ''), $heureLocale)
-                );
+                ->envoyerEntreprise($entId, $entNom, $heureEnt);
             $stats['envoyes'] += $rSa['envoyes'];
             $stats['echecs'] += $rSa['echecs'];
         }

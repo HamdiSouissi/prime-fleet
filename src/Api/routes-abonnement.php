@@ -1,0 +1,358 @@
+<?php
+declare(strict_types=1);
+
+use PrimeFleet\Config;
+use PrimeFleet\Http\Request;
+use PrimeFleet\Http\Response;
+use PrimeFleet\Repositories\AbonnementsRepository;
+use PrimeFleet\Repositories\JournalAuditRepository;
+use PrimeFleet\Security\Roles;
+use PrimeFleet\Security\Validator;
+use PrimeFleet\Services\AbonnementService;
+use PrimeFleet\Support\Database;
+
+/**
+ * Routes API : abonnement Stripe (Checkout, portail client, changement forfait, résiliation, export ZIP).
+ * Inclus par public/api/index.php.
+ */
+
+// ------------------------------------------------------------------ abonnement.get
+$router->register('abonnement.get', static function () use (&$sessionCourante): void {
+    $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $role = (string) $sessionCourante['utilisateur']['role'];
+
+    $pdo = Database::get(Config::all());
+    $service = new AbonnementService($pdo);
+    $etat = $service->etat($entrepriseId);
+
+    // Pour le conducteur (CM7) : uniquement le statut de pause, jamais de montant ni de facturation.
+    if ($role !== Roles::GESTIONNAIRE) {
+        Response::success([
+            'lectureSeule' => (bool) $etat['lectureSeule'],
+            'statut' => (string) $etat['statut'],
+        ]);
+    }
+
+    $repo = new AbonnementsRepository($pdo, $entrepriseId);
+    $ent = $repo->getEntreprise() ?? [];
+
+    $factures = [];
+    if (!empty($ent['stripe_customer_id']) && $service->stripe()->estConfigure()) {
+        try {
+            foreach ($service->stripe()->listerFactures((string) $ent['stripe_customer_id'], 12) as $inv) {
+                $factures[] = [
+                    'id' => (string) ($inv['id'] ?? ''),
+                    'numero' => (string) ($inv['number'] ?? $inv['id'] ?? ''),
+                    'date' => isset($inv['created']) ? date('Y-m-d', (int) $inv['created']) : null,
+                    'montantCentimes' => (int) ($inv['amount_paid'] ?? $inv['amount_due'] ?? 0),
+                    'statut' => (string) ($inv['status'] ?? ''),
+                    'pdfUrl' => isset($inv['invoice_pdf']) && is_string($inv['invoice_pdf']) ? $inv['invoice_pdf'] : null,
+                ];
+            }
+        } catch (\Throwable) {
+            // La liste Stripe est facultative en cas d'indisponibilité temporaire.
+        }
+    }
+
+    $forfaitsPublics = [];
+    foreach ($service->forfaits() as $code => $f) {
+        $forfaitsPublics[] = [
+            'code' => $code,
+            'maxVehicules' => (int) $f['max_vehicules'],
+            'prixMensuelHtCentimes' => (int) $f['prix_mensuel_ht_centimes'],
+            'prixAnnuelHtCentimes' => (int) $f['prix_annuel_ht_centimes'],
+        ];
+    }
+
+    Response::success([
+        'abonnement' => $etat,
+        'forfaits' => $forfaitsPublics,
+        'facturation' => [
+            'raisonSociale' => $ent['raison_sociale'] ?? $ent['nom'] ?? null,
+            'siret' => $ent['siret'] ?? null,
+            'codiceFiscale' => $ent['codice_fiscale'] ?? null,
+            'numeroTva' => $ent['numero_tva'] ?? null,
+            'adresse' => $ent['adresse_facturation'] ?? null,
+            'email' => $ent['email_facturation'] ?? null,
+            'pays' => $ent['pays'] ?? 'FR',
+        ],
+        'factures' => $factures,
+    ]);
+}, ['GET']);
+
+// ------------------------------------------------------------------ abonnement.checkout
+$router->register('abonnement.checkout', static function (Request $request) use (&$sessionCourante): void {
+    $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $acteurId = (string) $sessionCourante['utilisateur']['id'];
+    $payload = $request->json();
+
+    $pdo = Database::get(Config::all());
+    $service = new AbonnementService($pdo);
+    $forfaits = $service->forfaits();
+
+    $codeForfait = Validator::enum($payload['forfait'] ?? null, array_keys($forfaits), 'Le forfait');
+    $periodicite = Validator::enum($payload['periodicite'] ?? 'mensuel', ['mensuel', 'annuel'], 'La périodicité');
+
+    $priceId = (string) ($periodicite === 'annuel'
+        ? ($forfaits[$codeForfait]['stripe_price_annuel'] ?? '')
+        : ($forfaits[$codeForfait]['stripe_price_mensuel'] ?? ''));
+
+    $stripe = $service->stripe();
+    if (!$stripe->estConfigure() || $priceId === '') {
+        Response::error('STRIPE_NON_CONFIGURE', 'Le paiement Stripe n’est pas encore configuré sur ce serveur.', 503);
+    }
+
+    $repo = new AbonnementsRepository($pdo, $entrepriseId);
+    $ent = $repo->getEntreprise();
+    if ($ent === null) {
+        Response::error('NOT_FOUND', 'Entreprise introuvable.', 404);
+    }
+
+    // Sauvegarde des informations de facturation saisies en C4 si fournies.
+    if (is_array($payload['facturation'] ?? null)) {
+        $f = $payload['facturation'];
+        $repo->updateFacturation([
+            'raison_sociale' => Validator::optionalText($f['raison_sociale'] ?? null, 'La raison sociale', 160),
+            'siret' => Validator::optionalText($f['siret'] ?? null, 'Le SIRET / Partita IVA', 20),
+            'codice_fiscale' => Validator::optionalText($f['codice_fiscale'] ?? null, 'Le Codice fiscale', 20),
+            'numero_tva' => Validator::optionalText($f['numero_tva'] ?? null, 'Le numéro de TVA', 32),
+            'adresse_facturation' => Validator::optionalText($f['adresse'] ?? null, 'L’adresse de facturation', 255),
+            'email_facturation' => !empty($f['email']) ? Validator::email($f['email'], 'L’e-mail de facturation') : null,
+        ]);
+        $ent = $repo->getEntreprise() ?? $ent;
+    }
+
+    // Création ou récupération du client Stripe.
+    $customerId = !empty($ent['stripe_customer_id']) ? (string) $ent['stripe_customer_id'] : null;
+    if ($customerId === null) {
+        $cust = $stripe->creerClient([
+            'name' => (string) ($ent['raison_sociale'] ?? $ent['nom'] ?? ''),
+            'email' => (string) ($ent['email_facturation'] ?? $sessionCourante['utilisateur']['email'] ?? ''),
+            'metadata' => ['entreprise_id' => $entrepriseId],
+        ]);
+        $customerId = (string) $cust['id'];
+        $repo->setStripeCustomerId($customerId);
+    }
+
+    $baseUrl = rtrim((string) Config::get('app.url', 'http://localhost/prime-fleet/public'), '/');
+    $lang = (string) ($sessionCourante['utilisateur']['langue'] ?? $ent['langue'] ?? 'fr');
+    $locale = $lang === 'it' ? 'it' : 'fr';
+
+    $params = [
+        'mode' => 'subscription',
+        'customer' => $customerId,
+        'payment_method_types' => ['card', 'sepa_debit'],
+        'line_items' => [
+            ['price' => $priceId, 'quantity' => 1],
+        ],
+        'tax_id_collection' => ['enabled' => 'true'],
+        'customer_update' => ['name' => 'auto', 'address' => 'auto'],
+        'locale' => $locale,
+        'success_url' => $baseUrl . '/?paiement=ok',
+        'cancel_url' => $baseUrl . '/?paiement=annule',
+        'metadata' => [
+            'entreprise_id' => $entrepriseId,
+            'forfait' => $codeForfait,
+            'periodicite' => $periodicite,
+        ],
+        'subscription_data' => [
+            'metadata' => [
+                'entreprise_id' => $entrepriseId,
+                'forfait' => $codeForfait,
+                'periodicite' => $periodicite,
+            ],
+        ],
+    ];
+
+    if (Config::get('abonnement.stripe_tax_actif', false) === true) {
+        $params['automatic_tax'] = ['enabled' => 'true'];
+    }
+
+    // Si l'essai court encore, premier prélèvement à la fin de l'essai (C4).
+    if ((string) ($ent['abonnement_statut'] ?? '') === 'essai' && !empty($ent['essai_jusquau'])) {
+        $trialTs = strtotime((string) $ent['essai_jusquau']);
+        if ($trialTs !== false && $trialTs > time() + 172800) { // Stripe exige >= 48 h dans le futur
+            $params['subscription_data']['trial_end'] = $trialTs;
+        }
+    }
+
+    $session = $stripe->creerSessionCheckout($params);
+
+    (new JournalAuditRepository($pdo, $entrepriseId))->enregistrer(
+        $acteurId,
+        'abonnement.checkout_cree',
+        'entreprise',
+        $entrepriseId,
+        $request->ip()
+    );
+
+    Response::success(['url' => (string) ($session['url'] ?? '')]);
+}, ['POST']);
+
+// ------------------------------------------------------------------ abonnement.portail
+$router->register('abonnement.portail', static function () use (&$sessionCourante): void {
+    $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $pdo = Database::get(Config::all());
+    $service = new AbonnementService($pdo);
+    $repo = new AbonnementsRepository($pdo, $entrepriseId);
+    $ent = $repo->getEntreprise();
+
+    if ($ent === null || empty($ent['stripe_customer_id'])) {
+        Response::error('AUCUN_CLIENT_STRIPE', 'Aucun espace client Stripe n’est associé à cette entreprise.', 404);
+    }
+    $baseUrl = rtrim((string) Config::get('app.url', 'http://localhost/prime-fleet/public'), '/');
+    $lang = (string) ($sessionCourante['utilisateur']['langue'] ?? $ent['langue'] ?? 'fr');
+    $session = $service->stripe()->creerSessionPortail((string) $ent['stripe_customer_id'], $baseUrl . '/', $lang === 'it' ? 'it' : 'fr');
+
+    Response::success(['url' => (string) ($session['url'] ?? '')]);
+}, ['POST']);
+
+// ------------------------------------------------------------------ abonnement.changer
+$router->register('abonnement.changer', static function (Request $request) use (&$sessionCourante): void {
+    $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $acteurId = (string) $sessionCourante['utilisateur']['id'];
+    $payload = $request->json();
+
+    $pdo = Database::get(Config::all());
+    $service = new AbonnementService($pdo);
+    $forfaits = $service->forfaits();
+
+    $codeForfait = Validator::enum($payload['forfait'] ?? null, array_keys($forfaits), 'Le forfait');
+    $periodicite = Validator::enum($payload['periodicite'] ?? 'mensuel', ['mensuel', 'annuel'], 'La périodicité');
+    $priceId = (string) ($periodicite === 'annuel'
+        ? ($forfaits[$codeForfait]['stripe_price_annuel'] ?? '')
+        : ($forfaits[$codeForfait]['stripe_price_mensuel'] ?? ''));
+
+    $repo = new AbonnementsRepository($pdo, $entrepriseId);
+    $ent = $repo->getEntreprise();
+    if ($ent === null || empty($ent['stripe_subscription_id']) || $priceId === '') {
+        Response::error('ABONNEMENT_INACTIF', 'Aucun abonnement Stripe actif à modifier.', 409);
+    }
+
+    $stripe = $service->stripe();
+    $sub = $stripe->getAbonnement((string) $ent['stripe_subscription_id']);
+    $itemId = $sub['items']['data'][0]['id'] ?? null;
+    if (!is_string($itemId)) {
+        Response::error('ABONNEMENT_INVALIDE', 'Impossible d’identifier la ligne d’abonnement Stripe.', 500);
+    }
+
+    $stripe->modifierAbonnement((string) $ent['stripe_subscription_id'], [
+        'items' => [['id' => $itemId, 'price' => $priceId]],
+        'proration_behavior' => 'create_prorations',
+    ]);
+
+    (new JournalAuditRepository($pdo, $entrepriseId))->enregistrer(
+        $acteurId,
+        'abonnement.changement_demande',
+        'entreprise',
+        $entrepriseId,
+        $request->ip()
+    );
+
+    Response::success(['ok' => true]);
+}, ['POST']);
+
+// ------------------------------------------------------------------ abonnement.resilier / reprendre
+$router->register('abonnement.resilier', static function (Request $request) use (&$sessionCourante): void {
+    $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $acteurId = (string) $sessionCourante['utilisateur']['id'];
+
+    $pdo = Database::get(Config::all());
+    $service = new AbonnementService($pdo);
+    $repo = new AbonnementsRepository($pdo, $entrepriseId);
+    $ent = $repo->getEntreprise();
+    if ($ent === null || empty($ent['stripe_subscription_id'])) {
+        Response::error('ABONNEMENT_INACTIF', 'Aucun abonnement actif à résilier.', 409);
+    }
+
+    $service->stripe()->modifierAbonnement((string) $ent['stripe_subscription_id'], [
+        'cancel_at_period_end' => 'true',
+    ]);
+
+    (new JournalAuditRepository($pdo, $entrepriseId))->enregistrer(
+        $acteurId,
+        'abonnement.resiliation_demandee',
+        'entreprise',
+        $entrepriseId,
+        $request->ip()
+    );
+
+    Response::success(['ok' => true]);
+}, ['POST']);
+
+$router->register('abonnement.reprendre', static function (Request $request) use (&$sessionCourante): void {
+    $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $acteurId = (string) $sessionCourante['utilisateur']['id'];
+
+    $pdo = Database::get(Config::all());
+    $service = new AbonnementService($pdo);
+    $repo = new AbonnementsRepository($pdo, $entrepriseId);
+    $ent = $repo->getEntreprise();
+    if ($ent === null || empty($ent['stripe_subscription_id'])) {
+        Response::error('ABONNEMENT_INACTIF', 'Aucun abonnement à reprendre.', 409);
+    }
+
+    $service->stripe()->modifierAbonnement((string) $ent['stripe_subscription_id'], [
+        'cancel_at_period_end' => 'false',
+    ]);
+
+    (new JournalAuditRepository($pdo, $entrepriseId))->enregistrer(
+        $acteurId,
+        'abonnement.reprise_demandee',
+        'entreprise',
+        $entrepriseId,
+        $request->ip()
+    );
+
+    Response::success(['ok' => true]);
+}, ['POST']);
+
+// ------------------------------------------------------------------ abonnement.export & export_download (usage unique)
+$router->register('abonnement.export', static function (Request $request) use (&$sessionCourante): void {
+    $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $acteurId = (string) $sessionCourante['utilisateur']['id'];
+    $pdo = Database::get(Config::all());
+
+    $token = (new AbonnementService($pdo))->genererExportZip($entrepriseId, $acteurId);
+
+    (new JournalAuditRepository($pdo, $entrepriseId))->enregistrer(
+        $acteurId,
+        'entreprise.export_donnees',
+        'entreprise',
+        $entrepriseId,
+        $request->ip()
+    );
+
+    Response::success([
+        'url' => '/api/index.php?action=abonnement.export_download&token=' . rawurlencode($token),
+    ]);
+}, ['POST']);
+
+$router->register('abonnement.export_download', static function (Request $request) use (&$sessionCourante): void {
+    $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $token = is_string($request->query('token')) ? trim((string) $request->query('token')) : '';
+    if (preg_match('/^[a-f0-9]{64}$/', $token) !== 1) {
+        Response::error('LIEN_INVALIDE', 'Lien d’export invalide ou expiré.', 400);
+    }
+
+    $pdo = Database::get(Config::all());
+    $repo = new AbonnementsRepository($pdo, $entrepriseId);
+    $row = $repo->consommerExportToken(hash('sha256', $token));
+    if ($row === null) {
+        Response::error('LIEN_EXPIRE', 'Ce lien d’export a déjà été utilisé ou a expiré.', 410);
+    }
+
+    $exportDir = realpath(dirname(__DIR__, 2) . '/storage/exports');
+    $chemin = $exportDir !== false ? realpath($exportDir . '/' . basename((string) $row['chemin_fichier'])) : false;
+    if ($exportDir === false || $chemin === false || !str_starts_with($chemin, $exportDir) || !is_file($chemin)) {
+        Response::error('FICHIER_INTROUVABLE', 'Archive d’export introuvable.', 404);
+    }
+
+    header('Content-Type: application/zip');
+    header('Content-Length: ' . (string) filesize($chemin));
+    header('X-Content-Type-Options: nosniff');
+    header('Content-Disposition: attachment; filename="prime-fleet-export.zip"');
+    readfile($chemin);
+    @unlink($chemin);
+    exit;
+}, ['GET']);
