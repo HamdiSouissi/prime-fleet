@@ -1,9 +1,17 @@
 // Gestionnaire de fenêtres desktop réutilisable (façon macOS).
-// Les futures applications s'y branchent avec { id, title, defaultBounds, render }.
+// Les applications s'y branchent avec { id, title, defaultBounds, render }.
 
+import {
+  agrandirFenetre,
+  annulerAnimation,
+  fermerFenetre,
+  ouvrirDepuisRect,
+  premierPlanFenetre,
+  reduireVersDock,
+} from './animations.js';
 import { el } from './format.js';
 
-export function createWindowManager(stageEl, { onStateChange, signal } = {}) {
+export function createWindowManager(stageEl, { onStateChange, signal, getOriginRect } = {}) {
   const apps = new Map();
   const instances = new Map();
   let zCounter = 10;
@@ -18,71 +26,151 @@ export function createWindowManager(stageEl, { onStateChange, signal } = {}) {
   function getSnapshot() {
     const result = [];
     for (const [id, inst] of instances.entries()) {
+      if (inst.closing) {
+        continue;
+      }
       result.push({ id, minimized: inst.minimized, active: activeId === id });
     }
     return result;
+  }
+
+  function originRectFor(id) {
+    if (typeof getOriginRect !== 'function') {
+      return null;
+    }
+    try {
+      return getOriginRect(id) || null;
+    } catch {
+      return null;
+    }
   }
 
   function register(appDef) {
     apps.set(appDef.id, appDef);
   }
 
-  function focus(id) {
+  function syncFocusClasses() {
+    for (const [id, inst] of instances.entries()) {
+      inst.el.classList.toggle('is-focused', id === activeId && !inst.minimized && !inst.closing);
+    }
+  }
+
+  function focus(id, { animateRestore = true } = {}) {
     const inst = instances.get(id);
-    if (!inst) {
+    if (!inst || inst.closing) {
       return;
     }
+    const etaitMinimisee = inst.minimized;
+    const etaitArrierePlan = activeId !== null && activeId !== id;
+
     inst.minimized = false;
     inst.el.classList.remove('is-hidden');
+    annulerAnimation(inst.el);
+
     zCounter += 1;
     inst.el.style.zIndex = String(zCounter);
     activeId = id;
+    syncFocusClasses();
+
+    if (etaitMinimisee && animateRestore) {
+      inst.el.classList.add('is-animating');
+      ouvrirDepuisRect(inst.el, originRectFor(id)).finally(() => {
+        inst.el.classList.remove('is-animating');
+      });
+    } else if (etaitArrierePlan) {
+      premierPlanFenetre(inst.el);
+    }
+
     if (!inst.el.contains(document.activeElement)) {
       inst.el.focus({ preventScroll: true });
     }
     notify();
   }
 
-  function close(id) {
+  function finaliserFermeture(id, inst) {
+    inst.controller.abort();
+    inst.el.remove();
+    if (instances.get(id) === inst) {
+      instances.delete(id);
+    }
+    if (activeId === id) {
+      activeId = null;
+      const remaining = Array.from(instances.entries())
+        .filter(([, item]) => !item.minimized && !item.closing)
+        .map(([itemId]) => itemId);
+      if (remaining.length > 0) {
+        focus(remaining[remaining.length - 1], { animateRestore: false });
+        return;
+      }
+    }
+    syncFocusClasses();
+    notify();
+  }
+
+  function close(id, { immediate = false } = {}) {
     const inst = instances.get(id);
     if (!inst) {
       return;
     }
-    inst.controller.abort();
-    inst.el.remove();
-    instances.delete(id);
-    if (activeId === id) {
-      activeId = null;
-      const remaining = Array.from(instances.keys());
-      if (remaining.length > 0) {
-        focus(remaining[remaining.length - 1]);
-        return;
+    if (inst.closing) {
+      if (immediate) {
+        annulerAnimation(inst.el);
+        finaliserFermeture(id, inst);
       }
+      return;
     }
-    notify();
+    inst.closing = true;
+    annulerAnimation(inst.el);
+
+    if (immediate || inst.minimized) {
+      finaliserFermeture(id, inst);
+      return;
+    }
+
+    inst.el.classList.add('is-animating');
+    fermerFenetre(inst.el).finally(() => {
+      inst.el.classList.remove('is-animating');
+      if (instances.get(id) === inst && inst.closing) {
+        finaliserFermeture(id, inst);
+      }
+    });
   }
 
   function minimize(id) {
     const inst = instances.get(id);
-    if (!inst) {
+    if (!inst || inst.closing || inst.minimized) {
       return;
     }
     inst.minimized = true;
-    inst.el.classList.add('is-hidden');
     if (activeId === id) {
       activeId = null;
     }
+    syncFocusClasses();
     notify();
+
+    annulerAnimation(inst.el);
+    inst.el.classList.add('is-animating');
+    reduireVersDock(inst.el, originRectFor(id)).finally(() => {
+      inst.el.classList.remove('is-animating');
+      if (instances.get(id) === inst && inst.minimized && !inst.closing) {
+        inst.el.classList.add('is-hidden');
+      }
+    });
   }
 
   function toggleMaximize(id) {
     const inst = instances.get(id);
-    if (!inst) {
+    if (!inst || inst.closing) {
       return;
     }
+    const avantRect = inst.el.getBoundingClientRect();
     inst.maximized = !inst.maximized;
     inst.el.classList.toggle('is-maximized', inst.maximized);
-    focus(id);
+    focus(id, { animateRestore: false });
+    inst.el.classList.add('is-animating');
+    agrandirFenetre(inst.el, avantRect).finally(() => {
+      inst.el.classList.remove('is-animating');
+    });
   }
 
   function attachDrag(winEl, barEl, inst) {
@@ -150,9 +238,15 @@ export function createWindowManager(stageEl, { onStateChange, signal } = {}) {
   }
 
   function open(id, options = {}) {
-    if (instances.has(id)) {
-      focus(id);
-      return;
+    const existing = instances.get(id);
+    if (existing) {
+      if (existing.closing) {
+        annulerAnimation(existing.el);
+        finaliserFermeture(id, existing);
+      } else {
+        focus(id);
+        return;
+      }
     }
     const appDef = apps.get(id);
     if (!appDef) {
@@ -188,7 +282,7 @@ export function createWindowManager(stageEl, { onStateChange, signal } = {}) {
     winEl.style.height = `${bounds.height}px`;
 
     const controller = new AbortController();
-    const inst = { id, el: winEl, controller, minimized: false, maximized: false };
+    const inst = { id, el: winEl, controller, minimized: false, maximized: false, closing: false };
     instances.set(id, inst);
     if (barEl) {
       attachDrag(winEl, barEl, inst);
@@ -206,7 +300,17 @@ export function createWindowManager(stageEl, { onStateChange, signal } = {}) {
         }
       },
     });
-    focus(id);
+    focus(id, { animateRestore: false });
+
+    if (options.animate !== false) {
+      const origin = options.originRect || originRectFor(id);
+      if (origin) {
+        winEl.classList.add('is-animating');
+        ouvrirDepuisRect(winEl, origin).finally(() => {
+          winEl.classList.remove('is-animating');
+        });
+      }
+    }
   }
 
   function closeActive() {
@@ -217,8 +321,8 @@ export function createWindowManager(stageEl, { onStateChange, signal } = {}) {
 
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && activeId !== null) {
-      // Laisser les feuilles/alertes modales ouvertes intercepter Échap en priorité.
-      if (document.querySelector('.pf-sheet-backdrop, .pf-sheetm, .pf-ioscrim')) {
+      // Laisser les feuilles/alertes modales et fenêtres de détail intercepter Échap en priorité.
+      if (document.querySelector('.pf-sheet-backdrop, .pf-sheetm, .pf-ioscrim, .pf-v2-detail-overlay')) {
         return;
       }
       close(activeId);
@@ -228,6 +332,7 @@ export function createWindowManager(stageEl, { onStateChange, signal } = {}) {
   if (signal) {
     signal.addEventListener('abort', () => {
       for (const inst of instances.values()) {
+        annulerAnimation(inst.el);
         inst.controller.abort();
       }
       instances.clear();
@@ -241,7 +346,10 @@ export function createWindowManager(stageEl, { onStateChange, signal } = {}) {
     minimize,
     focus,
     closeActive,
-    isOpen: (id) => instances.has(id),
+    isOpen: (id) => {
+      const inst = instances.get(id);
+      return Boolean(inst && !inst.closing);
+    },
     getSnapshot,
   };
 }
