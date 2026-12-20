@@ -17,6 +17,7 @@ final class Roles
     /** @var list<string> Actions accessibles sans session active. */
     private const PUBLIQUES = [
         'ping',
+        'i18n.dict',
         'auth.signup',
         'auth.login',
         'auth.logout',
@@ -29,6 +30,8 @@ final class Roles
      */
     private const ACTIONS = [
         'ping' => self::TOUS,
+        'i18n.dict' => self::TOUS,
+        'utilisateur.langue' => self::TOUS,
         'auth.signup' => self::TOUS,
         'auth.login' => self::TOUS,
         'auth.logout' => self::TOUS,
@@ -208,6 +211,7 @@ final class Roles
         'abonnement.resilier',
         'abonnement.reprendre',
         'abonnement.export',
+        'utilisateur.langue',
     ];
 
     /** @var list<string> Actions exigeant multipart/form-data. */
@@ -232,6 +236,7 @@ final class Roles
         'abonnement.resilier',
         'abonnement.reprendre',
         'abonnement.export',
+        'utilisateur.langue',
     ];
 
     public static function estPublique(string $action): bool
