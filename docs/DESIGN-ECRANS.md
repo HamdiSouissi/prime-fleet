@@ -7663,3 +7663,2842 @@ Capture : `docs/maquettes/ecrans/phase5-mobile-18.png`. Intention : *Le lien et 
 - 1 500 km
 - Installée par 6 conducteurs sur 9.
 - 2
+
+# Phase 6 : sinistres et amendes (validée le 20/12/2026)
+
+Source : onglet « Phase 6 » de `docs/maquettes/source/maquettes.html` (le contenu est dans `docs/maquettes/source/phase6.html`, chargé par la page ; ouvrir la page par un serveur web local, par exemple `php -S localhost:8000 -t docs/maquettes/source`). 15 écrans ordinateur, 12 écrans mobile. Priorité en cas de doute : capture > source html > ce guide. Les données sont des exemples ; les libellés fixes sont repris tels quels. Interdit d'utiliser des attributs `style` en ligne (CSP `style-src 'self'`) : classes CSS uniquement.
+
+Les écrans validés auparavant ne changent pas : la maquette n° 6 « Sinistres et amendes » (ordinateur) et l'écran mobile « Amende » restent la référence pour ce qu'ils montrent et deviennent actifs. Prime Fleet ne désigne pas et ne paie pas à la place de l'entreprise : il n'existe pas d'accès automatique au site de l'ANTAI ; l'application prépare les informations et garde la trace. Une amende ne peut pas être retenue sur le salaire du conducteur.
+
+## A1. Sinistres et amendes, état vide (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase6-ordinateur-01.png`. Intention : *La première fois : deux gestes, ajouter une amende ou déclarer un sinistre. Les compteurs de la colonne de gauche sont à zéro.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Amendes
+- À désigner
+- 0
+- Désignées
+- 0
+- Payées
+- 0
+- Contestées
+- 0
+- Sinistres
+- En cours
+- 0
+- Clos
+- 0
+- Cette année
+- Amendes
+- 0 · 0 €
+- Sinistres
+- 0 · 0 €
+- Amendes à désigner
+- ＋ Ajouter
+- Aucune amende ni sinistre
+- Photographiez ou glissez un avis de contravention : il est lu tout seul et le conducteur est retrouvé. Pour un accident, déclarez un sinistre.
+- ＋ Ajouter une amende
+- Déclarer un sinistre
+- Le dossier choisi apparaîtra ici : l'avis ou le constat, le conducteur, les délais.
+- 2
+
+## A2. Ajouter, en feuille (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase6-ordinateur-02.png`. Intention : *« ＋ Ajouter » ouvre une feuille avec deux choix. Pour une amende, on glisse la photo ou le scan de l'avis ; il est lu par l'IA gratuite déjà utilisée pour les factures.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Amendes
+- À désigner
+- 2
+- Désignées
+- 5
+- Payées
+- 9
+- Contestées
+- 1
+- Sinistres
+- En cours
+- 1
+- Clos
+- 3
+- Cette année
+- Amendes
+- 17 · 1 245 €
+- Sinistres
+- 4 · 2 180 €
+- Amendes à désigner
+- ＋ Ajouter
+- Plaque, conducteur, n° d'avis…
+- Excès de vitesse · 135 €
+- Renault Master · 12 déc.
+- À désigner
+- Stationnement · 35 €
+- Peugeot Partner · 9 déc.
+- À désigner
+- Accrochage parking
+- Ford Transit · Sara M. · 3 nov.
+- Chez l'assureur
+- Feu rouge · 135 €
+- Citroën Jumpy · Julien P.
+- Désignée
+- Stationnement · 35 €
+- Renault Clio · Léa T.
+- Payée
+- Bris de glace
+- Ford Transit · 21 oct.
+- Clos · 430 €
+- Contester
+- Payer
+- AVIS DE CONTRAVENTION
+- N° 2026 1234 5678
+- Le 12/12/2026 à 08:47
+- A86 · Nanterre, sens ext.
+- Vitesse 87 km/h · limite 70
+- Véhicule GE-482-KL
+- Amende forfaitaire 135 €
+- Avis lu automatiquement
+- Excès de vitesse inférieur à 20 km/h
+- F
+- GE-482-KL
+- Renault Master · 12 déc. à 08:47
+- Montant
+- 135 €
+- Minoré si payé vite
+- 90 €
+- Points
+- 1
+- KB
+- Karim B. conduisait ce véhicule
+- Affecté au Renault Master le 12 décembre de 7 h à 17 h, d'après le planning et sa saisie de kilométrage.
+- À désigner avant le 26 janvier
+- L'entreprise doit désigner le conducteur dans les 45 jours, sinon une amende pour non-désignation s'ajoute.
+- Désigner Karim B.
+- Choisir un autre conducteur
+- Karim reçoit une notification et l'amende apparaît sur sa fiche conducteur.
+- Ajouter
+- Une amende
+- Un sinistre
+- Glissez l'avis de contravention
+- Photo ou scan, recto. JPG, PNG ou PDF, 10 Mo au plus.
+- Choisir un fichier
+- Date, lieu, infraction, montant et plaque sont lus tout seuls. Vous vérifiez avant d'enregistrer.
+- Saisir à la main
+- Annuler
+- 2
+
+## A3. Avis lu, à vérifier (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase6-ordinateur-03.png`. Intention : *Après la lecture : l'avis à gauche, les champs remplis à droite. La plaque retrouve le véhicule, la date et l'heure retrouvent le conducteur.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Amendes
+- À désigner
+- 2
+- Désignées
+- 5
+- Payées
+- 9
+- Contestées
+- 1
+- Sinistres
+- En cours
+- 1
+- Clos
+- 3
+- Cette année
+- Amendes
+- 17 · 1 245 €
+- Sinistres
+- 4 · 2 180 €
+- Amendes à désigner
+- ＋ Ajouter
+- Plaque, conducteur, n° d'avis…
+- Excès de vitesse · 135 €
+- Renault Master · 12 déc.
+- À désigner
+- Stationnement · 35 €
+- Peugeot Partner · 9 déc.
+- À désigner
+- Accrochage parking
+- Ford Transit · Sara M. · 3 nov.
+- Chez l'assureur
+- Feu rouge · 135 €
+- Citroën Jumpy · Julien P.
+- Désignée
+- Stationnement · 35 €
+- Renault Clio · Léa T.
+- Payée
+- Bris de glace
+- Ford Transit · 21 oct.
+- Clos · 430 €
+- Contester
+- Payer
+- AVIS DE CONTRAVENTION
+- N° 2026 1234 5678
+- Le 12/12/2026 à 08:47
+- A86 · Nanterre, sens ext.
+- Vitesse 87 km/h · limite 70
+- Véhicule GE-482-KL
+- Amende forfaitaire 135 €
+- Avis lu automatiquement
+- Excès de vitesse inférieur à 20 km/h
+- F
+- GE-482-KL
+- Renault Master · 12 déc. à 08:47
+- Montant
+- 135 €
+- Minoré si payé vite
+- 90 €
+- Points
+- 1
+- KB
+- Karim B. conduisait ce véhicule
+- Affecté au Renault Master le 12 décembre de 7 h à 17 h, d'après le planning et sa saisie de kilométrage.
+- À désigner avant le 26 janvier
+- L'entreprise doit désigner le conducteur dans les 45 jours, sinon une amende pour non-désignation s'ajoute.
+- Désigner Karim B.
+- Choisir un autre conducteur
+- Karim reçoit une notification et l'amende apparaît sur sa fiche conducteur.
+- Nouvelle amende
+- Avis lu automatiquement
+- AVIS DE CONTRAVENTION
+- N° 2026 1234 5678
+- Le 12/12/2026 à 08:47
+- A86 · Nanterre, sens ext.
+- Vitesse 87 km/h · limite 70
+- Véhicule GE-482-KL
+- Amende forfaitaire 135 €
+- Changer de fichier
+- N° de l'avis
+- 2026 1234 5678
+- Date et heure
+- 12 déc. 2026, 08:47
+- Infraction
+- Excès de vitesse inférieur à 20 km/h
+- ⌄
+- Lieu
+- A86 · Nanterre, sens extérieur
+- Montant
+- 135 €
+- Minoré
+- 90 €
+- Majoré
+- 375 €
+- Points
+- 1
+- Plaque
+- F
+- GE-482-KL
+- Renault Master trouvé
+- Date de l'avis
+- 12 déc. 2026
+- Désignation possible jusqu'au 26 janvier
+- KB
+- Karim B. conduisait ce véhicule
+- Affecté au Renault Master le 12 décembre de 7 h à 17 h.
+- Annuler
+- Enregistrer l'amende
+- 2
+
+## A4. Conducteur à choisir (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase6-ordinateur-04.png`. Intention : *Quand deux conducteurs ont eu le véhicule ce jour-là, ou aucun, Prime Fleet ne devine pas : il propose, le gestionnaire choisit.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Amendes
+- À désigner
+- 2
+- Désignées
+- 5
+- Payées
+- 9
+- Contestées
+- 1
+- Sinistres
+- En cours
+- 1
+- Clos
+- 3
+- Cette année
+- Amendes
+- 17 · 1 245 €
+- Sinistres
+- 4 · 2 180 €
+- Amendes à désigner
+- ＋ Ajouter
+- Plaque, conducteur, n° d'avis…
+- Excès de vitesse · 135 €
+- Renault Master · 12 déc.
+- À désigner
+- Stationnement · 35 €
+- Peugeot Partner · 9 déc.
+- À désigner
+- Accrochage parking
+- Ford Transit · Sara M. · 3 nov.
+- Chez l'assureur
+- Feu rouge · 135 €
+- Citroën Jumpy · Julien P.
+- Désignée
+- Stationnement · 35 €
+- Renault Clio · Léa T.
+- Payée
+- Bris de glace
+- Ford Transit · 21 oct.
+- Clos · 430 €
+- Contester
+- Payer
+- AVIS DE CONTRAVENTION
+- N° 2026 8812 0447
+- Le 09/12/2026 à 14:20
+- Rue de Paris · Meaux
+- Stationnement gênant
+- Véhicule FN-207-RA
+- Amende forfaitaire 35 €
+- Avis lu automatiquement
+- Stationnement gênant
+- F
+- FN-207-RA
+- Peugeot Partner · 9 déc. à 14:20
+- Montant
+- 35 €
+- Minoré si payé vite
+- 22 €
+- Points
+- 0
+- Deux conducteurs ont utilisé ce véhicule ce jour-là
+- Choisissez celui qui conduisait à 14:20. Prime Fleet propose celui dont le créneau contient l'heure de l'avis.
+- IN
+- Inès D.
+- De 7 h à 12 h 30 · d'après l'affectation
+- YK
+- Yanis K.
+- De 13 h à 18 h · saisie de kilométrage à 17:52
+- Proposé
+- Désigner Yanis K.
+- Personne de la liste
+- Sans conducteur trouvé, la liste montre tous les conducteurs actifs.
+- 2
+
+## A5. Désigner le conducteur (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase6-ordinateur-05.png`. Intention : *La désignation se fait sur le site officiel de l'ANTAI avec le numéro de l'avis. Prime Fleet prépare tout ce qu'il demande, à copier d'un clic. Une donnée manquante est en orange, avec « Compléter ».*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Amendes
+- À désigner
+- 2
+- Désignées
+- 5
+- Payées
+- 9
+- Contestées
+- 1
+- Sinistres
+- En cours
+- 1
+- Clos
+- 3
+- Cette année
+- Amendes
+- 17 · 1 245 €
+- Sinistres
+- 4 · 2 180 €
+- Amendes à désigner
+- ＋ Ajouter
+- Plaque, conducteur, n° d'avis…
+- Excès de vitesse · 135 €
+- Renault Master · 12 déc.
+- À désigner
+- Stationnement · 35 €
+- Peugeot Partner · 9 déc.
+- À désigner
+- Accrochage parking
+- Ford Transit · Sara M. · 3 nov.
+- Chez l'assureur
+- Feu rouge · 135 €
+- Citroën Jumpy · Julien P.
+- Désignée
+- Stationnement · 35 €
+- Renault Clio · Léa T.
+- Payée
+- Bris de glace
+- Ford Transit · 21 oct.
+- Clos · 430 €
+- Contester
+- Payer
+- AVIS DE CONTRAVENTION
+- N° 2026 1234 5678
+- Le 12/12/2026 à 08:47
+- A86 · Nanterre, sens ext.
+- Vitesse 87 km/h · limite 70
+- Véhicule GE-482-KL
+- Amende forfaitaire 135 €
+- Avis lu automatiquement
+- Excès de vitesse inférieur à 20 km/h
+- F
+- GE-482-KL
+- Renault Master · 12 déc. à 08:47
+- Montant
+- 135 €
+- Minoré si payé vite
+- 90 €
+- Points
+- 1
+- KB
+- Karim B. conduisait ce véhicule
+- Affecté au Renault Master le 12 décembre de 7 h à 17 h, d'après le planning et sa saisie de kilométrage.
+- À désigner avant le 26 janvier
+- L'entreprise doit désigner le conducteur dans les 45 jours, sinon une amende pour non-désignation s'ajoute.
+- Désigner Karim B.
+- Choisir un autre conducteur
+- Karim reçoit une notification et l'amende apparaît sur sa fiche conducteur.
+- Désigner Karim B.
+- Excès de vitesse · avis n° 2026 1234 5678
+- 1. Vérifier
+- 2. Désigner sur antai.gouv.fr
+- 3. Confirmer ici
+- N° de l'avis
+- 2026 1234 5678
+- Copier
+- Date de l'infraction
+- 12/12/2026 à 08:47
+- Copier
+- Nom et prénom
+- BENALI Karim
+- Copier
+- Date et lieu de naissance
+- 14/03/1988 · Bobigny (93)
+- Copier
+- Adresse
+- 12 rue des Lilas, 93000 Bobigny
+- Copier
+- N° de permis
+- 880393201447
+- Copier
+- Catégorie et délivrance
+- B, C · 02/06/2008 · Préfecture 93
+- Copier
+- Ouvrir antai.gouv.fr
+- Tout copier
+- Ces données viennent de la fiche de Karim
+- Elles ne sont visibles que par les gestionnaires, et Karim les voit dans ses réglages.
+- J'ai désigné Karim B. sur antai.gouv.fr
+- Le 15 décembre 2026
+- Prévenir Karim
+- Il voit l'amende dans son application et reçoit un e-mail
+- Plus tard
+- Confirmer la désignation
+- 2
+
+## A6. Amende désignée (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase6-ordinateur-06.png`. Intention : *Le dossier se range dans « Désignées », avec son historique. L'amende apparaît sur la fiche du conducteur.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Amendes
+- À désigner
+- 2
+- Désignées
+- 5
+- Payées
+- 9
+- Contestées
+- 1
+- Sinistres
+- En cours
+- 1
+- Clos
+- 3
+- Cette année
+- Amendes
+- 17 · 1 245 €
+- Sinistres
+- 4 · 2 180 €
+- Amendes désignées
+- ＋ Ajouter
+- Plaque, conducteur, n° d'avis…
+- Feu rouge · 135 €
+- Citroën Jumpy · Julien P.
+- Désignée
+- Excès de vitesse · 68 €
+- Ford Transit · Sara M.
+- Désignée
+- Téléphone au volant · 135 €
+- Renault Master · Karim B.
+- Désignée
+- Voir la fiche de Karim
+- AVIS DE CONTRAVENTION
+- N° 2026 7710 3321
+- Le 02/12/2026 à 18:05
+- Bd Gallieni · Noisy
+- Feu rouge franchi
+- Véhicule HB-730-TZ
+- Amende forfaitaire 135 €
+- Désignée le 4 déc.
+- Feu rouge franchi
+- F
+- HB-730-TZ
+- Citroën Jumpy · 2 déc. à 18:05
+- Montant
+- 135 €
+- Payé par
+- Julien P.
+- Points
+- 4
+- Avis reçu et lu
+- · 3 déc.
+- Julien P. désigné sur antai.gouv.fr
+- · 4 déc. par Hamdi
+- Julien prévenu
+- · 4 déc., dans l'application et par e-mail
+- Julien reçoit l'avis à son nom
+- · le paiement et les points sont à sa charge
+- Une amende désignée ne compte pas dans les coûts de l'entreprise.
+- 2
+
+## A7. Payer une amende (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase6-ordinateur-07.png`. Intention : *Pour une amende que l'entreprise garde à sa charge (stationnement, conducteur non identifiable). Le paiement se fait sur le site officiel ; ici on l'enregistre, et il rejoint les coûts du véhicule.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Amendes
+- À désigner
+- 2
+- Désignées
+- 5
+- Payées
+- 9
+- Contestées
+- 1
+- Sinistres
+- En cours
+- 1
+- Clos
+- 3
+- Cette année
+- Amendes
+- 17 · 1 245 €
+- Sinistres
+- 4 · 2 180 €
+- Amendes à désigner
+- ＋ Ajouter
+- Plaque, conducteur, n° d'avis…
+- Excès de vitesse · 135 €
+- Renault Master · 12 déc.
+- À désigner
+- Stationnement · 35 €
+- Peugeot Partner · 9 déc.
+- À désigner
+- Accrochage parking
+- Ford Transit · Sara M. · 3 nov.
+- Chez l'assureur
+- Feu rouge · 135 €
+- Citroën Jumpy · Julien P.
+- Désignée
+- Stationnement · 35 €
+- Renault Clio · Léa T.
+- Payée
+- Bris de glace
+- Ford Transit · 21 oct.
+- Clos · 430 €
+- Contester
+- Payer
+- AVIS DE CONTRAVENTION
+- N° 2026 1234 5678
+- Le 12/12/2026 à 08:47
+- A86 · Nanterre, sens ext.
+- Vitesse 87 km/h · limite 70
+- Véhicule GE-482-KL
+- Amende forfaitaire 135 €
+- Avis lu automatiquement
+- Excès de vitesse inférieur à 20 km/h
+- F
+- GE-482-KL
+- Renault Master · 12 déc. à 08:47
+- Montant
+- 135 €
+- Minoré si payé vite
+- 90 €
+- Points
+- 1
+- KB
+- Karim B. conduisait ce véhicule
+- Affecté au Renault Master le 12 décembre de 7 h à 17 h, d'après le planning et sa saisie de kilométrage.
+- À désigner avant le 26 janvier
+- L'entreprise doit désigner le conducteur dans les 45 jours, sinon une amende pour non-désignation s'ajoute.
+- Désigner Karim B.
+- Choisir un autre conducteur
+- Karim reçoit une notification et l'amende apparaît sur sa fiche conducteur.
+- Enregistrer le paiement
+- Stationnement gênant · Peugeot Partner
+- Montant payé
+- Minoré · 22 €
+- Forfaitaire · 35 €
+- Majoré · 75 €
+- Autre
+- Le montant minoré s'applique jusqu'au 24 décembre.
+- Date du paiement
+- Samedi 19 décembre 2026
+- Moyen
+- Carte bancaire de l'entreprise
+- Justificatif (facultatif)
+- Glissez la confirmation de paiement.
+- Choisir
+- Ajouter aux coûts du Peugeot Partner
+- Catégorie « Amendes »
+- À savoir
+- En France, une amende ne peut pas être retenue sur le salaire du conducteur.
+- Ouvrir amendes.gouv.fr
+- Annuler
+- Enregistrer
+- 2
+
+## A8. Contester une amende (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase6-ordinateur-08.png`. Intention : *Véhicule vendu, volé, plaque usurpée… La contestation se fait aussi sur le site officiel ; ici on la note et on suit la réponse. Le dossier passe dans « Contestées ».*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Amendes
+- À désigner
+- 2
+- Désignées
+- 5
+- Payées
+- 9
+- Contestées
+- 1
+- Sinistres
+- En cours
+- 1
+- Clos
+- 3
+- Cette année
+- Amendes
+- 17 · 1 245 €
+- Sinistres
+- 4 · 2 180 €
+- Amendes à désigner
+- ＋ Ajouter
+- Plaque, conducteur, n° d'avis…
+- Excès de vitesse · 135 €
+- Renault Master · 12 déc.
+- À désigner
+- Stationnement · 35 €
+- Peugeot Partner · 9 déc.
+- À désigner
+- Accrochage parking
+- Ford Transit · Sara M. · 3 nov.
+- Chez l'assureur
+- Feu rouge · 135 €
+- Citroën Jumpy · Julien P.
+- Désignée
+- Stationnement · 35 €
+- Renault Clio · Léa T.
+- Payée
+- Bris de glace
+- Ford Transit · 21 oct.
+- Clos · 430 €
+- Contester
+- Payer
+- AVIS DE CONTRAVENTION
+- N° 2026 1234 5678
+- Le 12/12/2026 à 08:47
+- A86 · Nanterre, sens ext.
+- Vitesse 87 km/h · limite 70
+- Véhicule GE-482-KL
+- Amende forfaitaire 135 €
+- Avis lu automatiquement
+- Excès de vitesse inférieur à 20 km/h
+- F
+- GE-482-KL
+- Renault Master · 12 déc. à 08:47
+- Montant
+- 135 €
+- Minoré si payé vite
+- 90 €
+- Points
+- 1
+- KB
+- Karim B. conduisait ce véhicule
+- Affecté au Renault Master le 12 décembre de 7 h à 17 h, d'après le planning et sa saisie de kilométrage.
+- À désigner avant le 26 janvier
+- L'entreprise doit désigner le conducteur dans les 45 jours, sinon une amende pour non-désignation s'ajoute.
+- Désigner Karim B.
+- Choisir un autre conducteur
+- Karim reçoit une notification et l'amende apparaît sur sa fiche conducteur.
+- Contester l'amende
+- Excès de vitesse · avis n° 2026 1234 5678
+- Motif
+- Plaque usurpée
+- Véhicule vendu
+- Véhicule volé
+- Autre
+- Explication
+- Le Renault Master était au garage Norauto ce jour-là, facture de passage jointe.
+- Envoyée le
+- Samedi 19 décembre 2026
+- Référence de la contestation
+- CT-2026-449102
+- Pièces envoyées (facultatif)
+- Facture-norauto-12-12.pdf
+- Ajouter
+- Ouvrir antai.gouv.fr
+- Annuler
+- Enregistrer la contestation
+- 2
+
+## A9. Déclarer un sinistre (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase6-ordinateur-09.png`. Intention : *Le type, quand et où, le véhicule (le conducteur est retrouvé comme pour les amendes), le tiers, les photos et le constat amiable. Le délai de déclaration à l'assureur démarre.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Amendes
+- À désigner
+- 2
+- Désignées
+- 5
+- Payées
+- 9
+- Contestées
+- 1
+- Sinistres
+- En cours
+- 1
+- Clos
+- 3
+- Cette année
+- Amendes
+- 17 · 1 245 €
+- Sinistres
+- 4 · 2 180 €
+- Amendes à désigner
+- ＋ Ajouter
+- Plaque, conducteur, n° d'avis…
+- Excès de vitesse · 135 €
+- Renault Master · 12 déc.
+- À désigner
+- Stationnement · 35 €
+- Peugeot Partner · 9 déc.
+- À désigner
+- Accrochage parking
+- Ford Transit · Sara M. · 3 nov.
+- Chez l'assureur
+- Feu rouge · 135 €
+- Citroën Jumpy · Julien P.
+- Désignée
+- Stationnement · 35 €
+- Renault Clio · Léa T.
+- Payée
+- Bris de glace
+- Ford Transit · 21 oct.
+- Clos · 430 €
+- Contester
+- Payer
+- AVIS DE CONTRAVENTION
+- N° 2026 1234 5678
+- Le 12/12/2026 à 08:47
+- A86 · Nanterre, sens ext.
+- Vitesse 87 km/h · limite 70
+- Véhicule GE-482-KL
+- Amende forfaitaire 135 €
+- Avis lu automatiquement
+- Excès de vitesse inférieur à 20 km/h
+- F
+- GE-482-KL
+- Renault Master · 12 déc. à 08:47
+- Montant
+- 135 €
+- Minoré si payé vite
+- 90 €
+- Points
+- 1
+- KB
+- Karim B. conduisait ce véhicule
+- Affecté au Renault Master le 12 décembre de 7 h à 17 h, d'après le planning et sa saisie de kilométrage.
+- À désigner avant le 26 janvier
+- L'entreprise doit désigner le conducteur dans les 45 jours, sinon une amende pour non-désignation s'ajoute.
+- Désigner Karim B.
+- Choisir un autre conducteur
+- Karim reçoit une notification et l'amende apparaît sur sa fiche conducteur.
+- Déclarer un sinistre
+- Une amende
+- Un sinistre
+- Type
+- Accrochage
+- Collision
+- Bris de glace
+- Vol
+- Vandalisme
+- Autre
+- Date et heure
+- 3 nov. 2026, 10:40
+- Lieu
+- Parking Carrefour, Bobigny
+- Véhicule
+- Ford Transit · EK-115-QP
+- Conducteur
+- Sara M.
+- D'après l'affectation du 3 novembre
+- Un autre véhicule est impliqué
+- Oui
+- Non
+- Des blessés
+- Oui
+- Non
+- Responsabilité
+- À déterminer
+- Non responsable
+- Partagée
+- Responsable
+- Photos (jusqu'à 10)
+- Ajouter
+- Constat amiable
+- Glissez la photo ou le scan du constat, recto et verso.
+- À déclarer à l'assureur sous 5 jours ouvrés (2 pour un vol).
+- Annuler
+- Déclarer
+- 2
+
+## A10. Sinistre en cours (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase6-ordinateur-10.png`. Intention : *Le dossier suit les étapes avec l'assureur : déclaration, expertise, réparation, indemnisation. Chaque étape a sa date et ses pièces ; le rendez-vous de réparation passe par la feuille validée de la phase 3.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Amendes
+- À désigner
+- 2
+- Désignées
+- 5
+- Payées
+- 9
+- Contestées
+- 1
+- Sinistres
+- En cours
+- 1
+- Clos
+- 3
+- Cette année
+- Amendes
+- 17 · 1 245 €
+- Sinistres
+- 4 · 2 180 €
+- Sinistres en cours
+- ＋ Ajouter
+- Plaque, conducteur, n° d'avis…
+- Accrochage parking
+- Ford Transit · Sara M. · 3 nov.
+- Chez l'assureur
+- Ajouter une étape
+- Clore le sinistre
+- Chez l'assureur
+- Accrochage parking
+- F
+- EK-115-QP
+- Ford Transit · Sara M. · 3 nov. à 10:40
+- Responsabilité
+- Non responsable
+- Franchise
+- 300 €
+- Devis du garage
+- 1 240 €
+- Déclaré par Sara depuis son téléphone
+- · 3 nov., 4 photos et le constat
+- Déclaré à AXA Entreprises
+- · 4 nov., dossier n° AX-2611-0042
+- Expertise
+- · 12 nov., expert M. Leroy
+- Réparation chez Carrosserie Martin
+- · du 21 au 23 décembre, RDV pris
+- Indemnisation et clôture
+- Assureur
+- AXA Entreprises · contrat FL-88213 · 01 55 92 00 00
+- Tiers
+- Peugeot 208 · AB-512-QL · assuré MAAF
+- 2
+
+## A11. Clore le sinistre (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase6-ordinateur-11.png`. Intention : *Le coût final : réparations, franchise, ce que l'assureur rembourse. Ce qui reste à la charge de l'entreprise rejoint les coûts du véhicule.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Amendes
+- À désigner
+- 2
+- Désignées
+- 5
+- Payées
+- 9
+- Contestées
+- 1
+- Sinistres
+- En cours
+- 1
+- Clos
+- 3
+- Cette année
+- Amendes
+- 17 · 1 245 €
+- Sinistres
+- 4 · 2 180 €
+- Amendes à désigner
+- ＋ Ajouter
+- Plaque, conducteur, n° d'avis…
+- Excès de vitesse · 135 €
+- Renault Master · 12 déc.
+- À désigner
+- Stationnement · 35 €
+- Peugeot Partner · 9 déc.
+- À désigner
+- Accrochage parking
+- Ford Transit · Sara M. · 3 nov.
+- Chez l'assureur
+- Feu rouge · 135 €
+- Citroën Jumpy · Julien P.
+- Désignée
+- Stationnement · 35 €
+- Renault Clio · Léa T.
+- Payée
+- Bris de glace
+- Ford Transit · 21 oct.
+- Clos · 430 €
+- Contester
+- Payer
+- AVIS DE CONTRAVENTION
+- N° 2026 1234 5678
+- Le 12/12/2026 à 08:47
+- A86 · Nanterre, sens ext.
+- Vitesse 87 km/h · limite 70
+- Véhicule GE-482-KL
+- Amende forfaitaire 135 €
+- Avis lu automatiquement
+- Excès de vitesse inférieur à 20 km/h
+- F
+- GE-482-KL
+- Renault Master · 12 déc. à 08:47
+- Montant
+- 135 €
+- Minoré si payé vite
+- 90 €
+- Points
+- 1
+- KB
+- Karim B. conduisait ce véhicule
+- Affecté au Renault Master le 12 décembre de 7 h à 17 h, d'après le planning et sa saisie de kilométrage.
+- À désigner avant le 26 janvier
+- L'entreprise doit désigner le conducteur dans les 45 jours, sinon une amende pour non-désignation s'ajoute.
+- Désigner Karim B.
+- Choisir un autre conducteur
+- Karim reçoit une notification et l'amende apparaît sur sa fiche conducteur.
+- Clore le sinistre
+- Accrochage parking · Ford Transit
+- Coût total des réparations
+- 1 240,00 €
+- Remboursé par l'assureur
+- 940,00 €
+- Franchise payée
+- 300,00 €
+- Date de clôture
+- Mercredi 23 décembre 2026
+- Réparations
+- 1 240 €
+- Assureur
+- − 940 €
+- Reste à charge
+- 300 €
+- Factures et courrier de l'assureur (facultatif)
+- Glissez les documents : la facture est lue comme les autres.
+- Choisir
+- Ajouter 300 € aux coûts du Ford Transit
+- Catégorie « Sinistres »
+- Annuler
+- Clore le sinistre
+- 2
+
+## A12. Fiche conducteur, onglet Amendes et sinistres (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase6-ordinateur-12.png`. Intention : *L'onglet déjà prévu dans la fiche validée : ses amendes, l'estimation des points retirés, ses sinistres, et les informations nécessaires pour le désigner (nouvelles, à remplir dans « Modifier »).*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Équipe
+- Tous les conducteurs
+- 9
+- Actifs
+- 8
+- En congé
+- 1
+- Sans véhicule
+- 1
+- Permis
+- Permis B
+- 9
+- Permis C
+- 3
+- Permis CE
+- 1
+- À surveiller
+- Amendes à désigner
+- 2
+- Permis sous 90 j
+- 2
+- Sinistres cette année
+- 1
+- Tous les conducteurs
+- ＋ Conducteur
+- Nom, véhicule, permis…
+- SM
+- Sara M.
+- Ford Transit · B, C
+- Visite médicale 18 j
+- KB
+- Karim B.
+- Renault Master · B, C
+- Amende à désigner
+- ID
+- Inès D.
+- Peugeot Partner · Permis B
+- À jour
+- JP
+- Julien P.
+- Citroën Jumpy · Permis B
+- À jour
+- YK
+- Yanis K.
+- Renault Trafic · Permis B
+- À jour
+- LT
+- Léa T.
+- Renault Clio · Permis B
+- Permis expire en mars
+- NB
+- Nora B.
+- Peugeot 208 · Permis B
+- À jour
+- MA
+- Marc A.
+- Toyota Proace · Permis B
+- En congé
+- Modifier
+- Envoyer un message
+- Affecter un véhicule
+- SM
+- Sara Martin
+- 06 12 34 56 78
+- sara.martin@transports-martin.fr
+- Visite médicale du permis C dans 18 jours
+- Active depuis 2022
+- Application installée
+- Aperçu
+- Permis et qualifications
+- Véhicules
+- Amendes et sinistres
+- Activité
+- Amendes cette année
+- 2 · 203 €
+- désignées à son nom
+- Points retirés
+- 5
+- estimation d'après les avis
+- Sinistres
+- 1
+- non responsable
+- Dossiers de Sara
+- 3 nov.
+- Accrochage parking Ford Transit
+- 300 €
+- Chez l'assureur
+- 18 oct.
+- Excès de vitesse Ford Transit · 1 point
+- 68 €
+- Désignée
+- 2 sept.
+- Téléphone au volant Ford Transit · 3 points
+- 135 €
+- Désignée
+- Pour désigner Sara
+- Date et lieu de naissance
+- 22/07/1991 · Montreuil (93)
+- Adresse
+- 4 allée Verte, 93100 Montreuil
+- N° de permis
+- 910793204512 · délivré le 11/09/2010
+- Le solde de points officiel se consulte sur le site de l'ANTAI ; Prime Fleet n'en donne qu'une estimation.
+- 2
+
+## A13. Réglages › Amendes et sinistres (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase6-ordinateur-13.png`. Intention : *Une nouvelle section dans les Réglages validés : les rappels de délais, l'assureur de la flotte (repris dans chaque sinistre) et la lecture automatique des avis.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:20
+- Rechercher
+- TM
+- Transports Martin
+- Hamdi · gestionnaire
+- Entreprise
+- Utilisateurs
+- Rappels et notifications
+- Types d'échéances
+- Catégories de dépenses
+- Lecture des factures
+- Amendes et sinistres
+- Application conducteur
+- Abonnement
+- Sécurité
+- ‹
+- Amendes et sinistres
+- Rappeler les amendes à désigner
+- Aux gestionnaires, 30 jours puis 10 jours avant la fin du délai de 45 jours
+- Rappeler les sinistres à déclarer
+- Le lendemain s'il n'est pas encore déclaré à l'assureur
+- Prévenir le conducteur désigné
+- Dans son application et par e-mail
+- Assureur de la flotte
+- Assureur
+- AXA Entreprises
+- N° de contrat
+- FL-88213
+- Téléphone sinistres
+- 01 55 92 00 00
+- E-mail sinistres
+- sinistres@axa-entreprises.fr
+- Franchise habituelle
+- 300 €
+- Lecture des avis
+- Lire les avis de contravention automatiquement
+- Avec les mêmes IA gratuites que les factures (Réglages › Lecture des factures)
+- 2
+
+## A14. E-mail « amendes à désigner » (vu dans Mail)
+
+Capture : `docs/maquettes/ecrans/phase6-ordinateur-14.png`. Intention : *Même gabarit que les e-mails validés. Envoyé 30 jours puis 10 jours avant la fin du délai de 45 jours.*
+
+### Textes dans l'ordre
+- Mail
+- Fichier
+- Édition
+- Présentation
+- Boîte aux lettres
+- Message
+- Fenêtre
+- Aide
+- Sam. 19 déc. 13:40
+- Boîte de réception
+- 4 messages
+- Prime Fleet
+- 7:30
+- 2 amendes à désigner avant le 26 janvier
+- Bonjour Hamdi, 2 amendes attendent la désignation du conducteur…
+- Prime Fleet
+- 14 déc.
+- Contrôle technique du Renault Master dans 3 jours
+- Bonjour Hamdi, le contrôle technique du Renault Master est à faire…
+- Prime Fleet
+- 8 déc.
+- Assurance du Peugeot Partner dans 15 jours
+- Bonjour Hamdi, le contrat AXA Pro du Peugeot Partner arrive…
+- Prime Fleet
+- 2 déc.
+- Contrôle technique du Renault Master dans 15 jours
+- Bonjour Hamdi, le contrôle technique du Renault Master est à faire…
+- Prime Fleet
+- 27 déc. 2026 à 7:30
+- À : Hamdi
+- 2 amendes à désigner avant le 26 janvier
+- Prime Fleet
+- 2 amendes à désigner
+- Sans désignation dans les 45 jours, une amende pour non-désignation s'ajoute, à la charge de l'entreprise.
+- Excès de vitesse · Renault Master
+- Karim B. · avant le 26 janv.
+- Stationnement · Peugeot Partner
+- À choisir · avant le 23 janv.
+- Désigner les conducteurs
+- Prochain rappel 10 jours avant la fin du délai.
+- Transports Martin · Vous recevez ce rappel parce que vous êtes gestionnaire dans Prime Fleet.
+- Régler les rappels
+
+## A15. E-mail au conducteur désigné (vu dans Mail)
+
+Capture : `docs/maquettes/ecrans/phase6-ordinateur-15.png`. Intention : *Envoyé si « Prévenir le conducteur » est coché. Sans lien vers les réglages, comme les e-mails conducteur validés.*
+
+### Textes dans l'ordre
+- Mail
+- Fichier
+- Édition
+- Présentation
+- Boîte aux lettres
+- Message
+- Fenêtre
+- Aide
+- Sam. 19 déc. 13:40
+- Boîte de réception
+- 4 messages
+- Prime Fleet
+- 9:12
+- Une amende a été désignée à votre nom
+- Bonjour Karim, l'entreprise vous a désigné comme conducteur…
+- Prime Fleet
+- 14 déc.
+- Contrôle technique du Renault Master dans 3 jours
+- Bonjour Hamdi, le contrôle technique du Renault Master est à faire…
+- Prime Fleet
+- 8 déc.
+- Assurance du Peugeot Partner dans 15 jours
+- Bonjour Hamdi, le contrat AXA Pro du Peugeot Partner arrive…
+- Prime Fleet
+- 2 déc.
+- Contrôle technique du Renault Master dans 15 jours
+- Bonjour Hamdi, le contrôle technique du Renault Master est à faire…
+- Prime Fleet
+- 15 déc. 2026 à 9:12
+- À : Karim B.
+- Une amende a été désignée à votre nom
+- Prime Fleet
+- Une amende a été désignée à votre nom
+- Transports Martin vous a désigné comme conducteur pour cette infraction. Vous allez recevoir l'avis à votre adresse.
+- Infraction
+- Excès de vitesse < 20 km/h
+- Date
+- 12 déc. 2026 à 08:47
+- Lieu
+- A86 · Nanterre
+- Véhicule
+- Renault Master · GE-482-KL
+- Voir dans Prime Fleet
+- Une question ? Répondez à Hamdi depuis l'application.
+- Transports Martin · Vous recevez cet e-mail parce que vous êtes conducteur chez Transports Martin.
+
+## Mobile (410×864)
+
+## AM1. Amendes et sinistres (mobile)
+
+Capture : `docs/maquettes/ecrans/phase6-mobile-01.png`. Intention : *Depuis « Plus » : amendes et sinistres, par statut. Le ＋ ajoute une amende ou un sinistre.*
+
+### Textes dans l'ordre
+- 13:40
+- Plus
+- Amendes et sinistres
+- Cette année : 17 amendes, 4 sinistres
+- ＋
+- Amendes
+- Sinistres
+- À désigner · 2
+- Désignées
+- Payées
+- Contestées
+- Excès de vitesse · 135 €
+- Renault Master · Karim B.
+- 26 janv.
+- Stationnement · 35 €
+- Peugeot Partner · à choisir
+- 23 janv.
+- La date est la fin du délai de 45 jours pour désigner.
+- 2
+
+## AM2. Avis photographié et lu (mobile)
+
+Capture : `docs/maquettes/ecrans/phase6-mobile-02.png`. Intention : *Le ＋ ouvre l'appareil photo (comme pour les factures) ; on vérifie, on enregistre.*
+
+### Textes dans l'ordre
+- 13:40
+- Annuler
+- Nouvelle amende
+- Avis lu automatiquement
+- AVIS DE CONTRAVENTION
+- N° 2026 1234 5678
+- Le 12/12/2026 à 08:47
+- A86 · Nanterre, sens ext.
+- Vitesse 87 km/h · limite 70
+- Véhicule GE-482-KL
+- Amende forfaitaire 135 €
+- Infraction
+- Excès de vitesse
+- Date
+- 12 déc. · 08:47
+- Montant
+- 135 € · minoré 90 €
+- Points
+- 1
+- Véhicule
+- Renault Master
+- KB
+- Karim B. conduisait
+- Affecté de 7 h à 17 h
+- Enregistrer
+
+## AM3. Désigner, en feuille (mobile)
+
+Capture : `docs/maquettes/ecrans/phase6-mobile-03.png`. Intention : *Les données à copier pour le site officiel, puis « C'est fait ».*
+
+### Textes dans l'ordre
+- 13:40
+- Amende
+- Excès de vitesse
+- Avis du 12 déc. · 135 €
+- Annuler
+- Désigner Karim B.
+- N° de l'avis
+- 2026 1234 5678
+- Nom
+- BENALI Karim
+- Naissance
+- 14/03/1988 · Bobigny
+- Adresse
+- 12 rue des Lilas, Bobigny
+- N° de permis
+- 880393201447
+- Délivré le
+- 02/06/2008
+- Tout copier
+- antai.gouv.fr
+- Prévenir Karim
+- C'est fait, je l'ai désigné
+
+## AM4. Amende désignée (mobile)
+
+Capture : `docs/maquettes/ecrans/phase6-mobile-04.png`. Intention : *Le dossier et son historique.*
+
+### Textes dans l'ordre
+- 13:40
+- Amendes et sinistres
+- Feu rouge franchi
+- Avis du 2 déc. · 135 €
+- Julien P. désigné le 4 déc.
+- Il reçoit l'avis à son nom. Il a été prévenu.
+- Montant
+- 135 €
+- Points
+- 4
+- Coût entreprise
+- 0 €
+- Historique
+- Avis reçu et lu
+- 3 déc.
+- Désigné sur antai.gouv.fr
+- 4 déc. · Hamdi
+- Julien prévenu
+- 4 déc.
+- 2
+
+## AM5. Payer, en feuille (mobile)
+
+Capture : `docs/maquettes/ecrans/phase6-mobile-05.png`. Intention : *On enregistre le paiement fait sur le site officiel ; il rejoint les coûts.*
+
+### Textes dans l'ordre
+- 13:40
+- Amende
+- Stationnement
+- Peugeot Partner · 35 €
+- Annuler
+- Paiement
+- OK
+- Minoré 22 €
+- 35 €
+- Majoré
+- Date
+- 19 déc. 2026
+- ＋
+- Joindre la confirmation
+- facultatif
+- Ajouter aux coûts
+- Catégorie « Amendes »
+- Une amende ne peut pas être retenue sur le salaire.
+- Enregistrer
+
+## AM6. Sinistre en cours (mobile)
+
+Capture : `docs/maquettes/ecrans/phase6-mobile-06.png`. Intention : *Les photos, le suivi avec l'assureur, et les deux gestes.*
+
+### Textes dans l'ordre
+- 13:40
+- Sinistres
+- Accrochage parking
+- Ford Transit · Sara M. · 3 nov.
+- Franchise
+- 300 €
+- Devis
+- 1 240 €
+- Statut
+- Assureur
+- Déclaré par Sara
+- 3 nov. · 4 photos, constat
+- Déclaré à AXA
+- 4 nov. · AX-2611-0042
+- Expertise
+- 12 nov.
+- Réparation
+- 21 au 23 déc. · Carrosserie Martin
+- Indemnisation et clôture
+- Ajouter une étape
+- Clore
+- 2
+
+## AM7. Sinistre à déclarer (mobile)
+
+Capture : `docs/maquettes/ecrans/phase6-mobile-07.png`. Intention : *Juste après la déclaration du conducteur : le délai, et l'assureur à un geste.*
+
+### Textes dans l'ordre
+- 13:40
+- Sinistres
+- Bris de glace
+- Renault Clio · Léa T. · aujourd'hui 08:15
+- À déclarer à l'assureur avant mercredi
+- 5 jours ouvrés après le sinistre (2 pour un vol).
+- Assureur de la flotte
+- Assureur
+- AXA Entreprises
+- Contrat
+- FL-88213
+- Appeler
+- Envoyer par e-mail
+- C'est déclaré
+- « Envoyer par e-mail » prépare un message avec les photos et le constat.
+- 2
+
+## AM8. Accueil conducteur avec « Sinistre » (mobile)
+
+Capture : `docs/maquettes/ecrans/phase6-mobile-08.png`. Intention : *Sous les quatre gestes validés, une ligne rouge pour déclarer un sinistre.*
+
+### Textes dans l'ordre
+- 13:40
+- Bonjour Sara
+- Samedi 19 décembre
+- Ford Transit
+- F
+- EK-115-QP
+- 64 905 km · saisi hier à 18:42
+- Kilométrage
+- Ce soir
+- Plein
+- Litres et montant
+- Facture
+- Photo ou PDF
+- Anomalie
+- Avec photos
+- Accident, vol, bris de glace
+- Déclarer un sinistre
+- À faire
+- Visite médicale du permis C
+- Avant le 6 janvier
+- Pneus hiver
+- Mardi 22 déc. à 9 h · Norauto
+- 1
+
+## AM9. Sinistre, étape 1 (mobile)
+
+Capture : `docs/maquettes/ecrans/phase6-mobile-09.png`. Intention : *La sécurité d'abord, puis le type de sinistre.*
+
+### Textes dans l'ordre
+- 13:40
+- Accueil
+- Déclarer un sinistre
+- Ford Transit · EK-115-QP
+- Tout le monde va bien ?
+- En cas de blessé, appelez les secours avant tout. Mettez votre gilet et le triangle.
+- 112
+- 15
+- 17
+- Que s'est-il passé ?
+- Accrochage ou collision
+- Avec ou sans autre véhicule
+- Bris de glace
+- Pare-brise, vitre, rétroviseur
+- Vol
+- Du véhicule ou de son contenu
+- Vandalisme ou autre
+
+## AM10. Sinistre, étape 2 (mobile)
+
+Capture : `docs/maquettes/ecrans/phase6-mobile-10.png`. Intention : *Photos, lieu, autre véhicule, constat amiable et une phrase.*
+
+### Textes dans l'ordre
+- 13:40
+- Retour
+- Accrochage
+- Aujourd'hui · 10:40
+- Photos
+- Lieu
+- Parking Carrefour, Bobigny
+- Autre véhicule
+- Oui
+- Blessés
+- Non
+- ＋
+- Photographier le constat
+- recto et verso
+- En reculant, j'ai touché l'aile avant d'une 208 garée.
+- Envoyer à Claire
+
+## AM11. Sinistre envoyé (mobile)
+
+Capture : `docs/maquettes/ecrans/phase6-mobile-11.png`. Intention : *Le suivi se retrouve dans « Mon historique ».*
+
+### Textes dans l'ordre
+- 13:40
+- Claire est prévenue
+- Votre déclaration, 2 photos et le constat sont arrivés. Elle s'occupe de l'assureur.
+- Gardez le constat original
+- Remettez-le à Claire dès que possible.
+- Sinistre
+- Accrochage
+- Véhicule
+- Ford Transit
+- Compteur
+- 65 012 km
+- Revenir à l'accueil
+- 1
+
+## AM12. Amende désignée, côté conducteur (mobile)
+
+Capture : `docs/maquettes/ecrans/phase6-mobile-12.png`. Intention : *Ce que voit le conducteur désigné, depuis sa notification ou son historique.*
+
+### Textes dans l'ordre
+- 13:40
+- Historique
+- Amende à votre nom
+- Désignée le 15 déc. par Transports Martin
+- Vous allez recevoir l'avis
+- À votre adresse, à votre nom. Le paiement et les points sont à votre charge.
+- Infraction
+- Excès de vitesse < 20 km/h
+- Date
+- 12 déc. · 08:47
+- Lieu
+- A86 · Nanterre
+- Véhicule
+- Renault Master
+- Montant
+- 135 € · minoré 90 €
+- Une question ? Écrire à Hamdi
+- 1
+
+# Phase 7 : commercialisation et italien (validée le 20/12/2026)
+
+Source : onglet « Phase 7 » de `docs/maquettes/source/maquettes.html` (le contenu est dans `docs/maquettes/source/phase7.html`, chargé par la page ; ouvrir la page par un serveur web local, par exemple `php -S localhost:8000 -t docs/maquettes/source`). 13 écrans ordinateur, 9 écrans mobile. Priorité en cas de doute : capture > source html > ce guide. Les données sont des exemples ; les libellés fixes sont repris tels quels. Interdit d'utiliser des attributs `style` en ligne (CSP `style-src 'self'`) : classes CSS uniquement.
+
+Forfaits choisis par Hamdi : jusqu'à 5 véhicules 29 € HT par mois, jusqu'à 15 : 59 €, jusqu'à 30 : 99 €, au-delà sur devis ; toutes les fonctions dans chaque forfait ; annuel = 2 mois offerts ; montants dans la configuration, jamais dans le code. Paiement par Stripe (Checkout et espace client) : la page de paiement de Stripe n'est pas dessinée et n'est pas reproduite. Essai de 14 jours sans carte bancaire ; lecture seule à la fin de l'essai sans forfait, ou 7 jours après un paiement refusé ; données gardées 90 jours.
+
+## C1. Inscription avec l'essai gratuit (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase7-ordinateur-01.png`. Intention : *L'écran validé de la phase 1, avec la promesse de l'essai et deux champs : le pays (règles et formats) et la langue. Aucune carte bancaire demandée.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Sam. 19 déc. 13:20
+- Créer mon espace
+- Créez l'espace de votre entreprise
+- 14 jours d'essai gratuit, toutes les fonctions, sans carte bancaire.
+- Votre entreprise
+- Nom de l'entreprise
+- Transports Martin
+- Pays
+- France
+- ⌄
+- Langue
+- Français
+- ⌄
+- Vous, premier gestionnaire
+- Prénom
+- Hamdi
+- Nom
+- Souissi
+- Adresse e-mail professionnelle
+- hamdi@transports-martin.fr
+- Mot de passe
+- ●●●●●●●●●●●●●
+- Afficher
+- 12 caractères minimum
+- Au moins une lettre et un chiffre
+- Commencer l'essai gratuit
+- En continuant, vous acceptez les conditions générales et la politique de confidentialité.
+- Déjà un espace ? Se connecter
+
+## C2. Accueil pendant l'essai (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase7-ordinateur-02.png`. Intention : *Les jours restants dans la barre des menus, en bleu, et une notification à 7, 3 et 1 jour de la fin. Un clic ouvre Réglages › Abonnement.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Essai · 9 jours
+- Transports Martin
+- Sam. 19 déc. 13:02
+- Aujourd'hui
+- Échéances
+- Activité
+- Exporter
+- ＋ Ajouter
+- 2 échéances à traiter cette semaine
+- 12 véhicules et 9 conducteurs suivis. Tout le reste est à jour.
+- En retard
+- 1
+- Sous 30 jours
+- 5
+- Véhicules immobilisés
+- 1
+- Factures à vérifier
+- 3
+- Urgent
+- Contrôle technique · Renault Master
+- GE-482-KL · conduit par Karim B.
+- Dépassé de 2 j
+- Prendre RDV
+- Assurance · Peugeot Partner
+- FT-219-RB · contrat AXA Pro
+- Dans 4 jours
+- Renouveler
+- Ce mois-ci
+- Vidange · Citroën Jumpy
+- HB-730-TZ · à 30 000 km, compteur 29 410 km
+- Dans 590 km
+- Planifier
+- Permis C · Sara M.
+- Visite médicale obligatoire
+- Dans 18 jours
+- Prévenir Sara
+- Pneus hiver · Ford Transit
+- EK-115-QP · montage avant le 15 janvier
+- Dans 27 jours
+- Planifier
+- Rappels envoyés par e-mail 30, 15 et 3 jours avant chaque échéance
+- Voir les 23 échéances
+- Flotte
+- 12
+- véhicules
+- 10 en service · 1 en atelier · 1 libre
+- Ce mois · kilomètres
+- 18 240 km
+- +6 % par rapport à novembre
+- Carburant
+- 2 412 €
+- Pleins saisis
+- 41
+- Conso. moyenne
+- 8,9 L
+- Coût réel · décembre
+- Mois
+- Année
+- 4 236 €12 véhicules
+- Coût moyen 0,23 €/km
+- Le plus cher Master
+- Renault Master
+- GE-482-KL · 0,41 €/km
+- 1 180 €
+- Ford Transit
+- EK-115-QP · 0,26 €/km
+- 642 €
+- Citroën Jumpy
+- HB-730-TZ · 0,21 €/km
+- 528 €
+- Peugeot Partner
+- FT-219-RB · 0,18 €/km
+- 401 €
+- 8 autres
+- 0,17 €/km en moyenne
+- 1 485 €
+- Carburant
+- Entretien
+- Réparations
+- Essai gratuit
+- Plus que 9 jours d'essai
+- Choisissez votre forfait pour continuer sans coupure.
+- Choisir un forfait
+- il y a 4 min
+- Karim B. a envoyé une facture
+- Total Énergies · 68,40 €
+- Lue automatiquement
+- il y a 1 h
+- Anomalie signalée
+- Jumpy : voyant pression pneus, 2 photos
+- ce matin
+- Inès D. a saisi son km
+- Partner · 41 288 km
+- 2
+
+## C3. Réglages › Abonnement, pendant l'essai (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase7-ordinateur-03.png`. Intention : *Trois forfaits selon la taille de la flotte, toutes les fonctions dans chacun. Le forfait qui correspond à la flotte est déjà choisi. En annuel, deux mois sont offerts.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Essai · 9 jours
+- Transports Martin
+- Sam. 19 déc. 13:02
+- Rechercher
+- TM
+- Transports Martin
+- Hamdi · gestionnaire
+- Entreprise
+- Utilisateurs
+- Rappels et notifications
+- Types d'échéances
+- Catégories de dépenses
+- Lecture des factures
+- Application conducteur
+- Abonnement
+- Sécurité
+- ‹
+- Abonnement
+- Essai gratuit
+- Jusqu'au mardi 29 décembre · 9 jours restants
+- Essai
+- Choisir un forfait
+- Mensuel
+- Annuel · 2 mois offerts
+- Jusqu'à 5 véhicules
+- 29 €
+- HT par mois
+- Jusqu'à 15 véhicules
+- 59 €
+- HT par mois
+- Votre flotte : 12 véhicules
+- Jusqu'à 30 véhicules
+- 99 €
+- HT par mois
+- Plus de 30 véhicules
+- Sur devis
+- Nous contacter
+- Toutes les fonctions dans chaque forfait : échéances, coûts, lecture des factures, application conducteur, sinistres et amendes. Prix hors taxes.
+- Jusqu'à 15 véhicules · mensuel
+- 59 € HT, soit 70,80 € TTC par mois. Sans engagement.
+- Choisir ce forfait
+- 2
+
+## C4. Récapitulatif avant paiement (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase7-ordinateur-04.png`. Intention : *Le forfait, le prix HT et TTC, et les informations qui figureront sur les factures. Le paiement se fait ensuite sur la page sécurisée de Stripe : carte bancaire ou prélèvement SEPA.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Essai · 9 jours
+- Transports Martin
+- Sam. 19 déc. 13:02
+- Rechercher
+- TM
+- Transports Martin
+- Hamdi · gestionnaire
+- Entreprise
+- Utilisateurs
+- Rappels et notifications
+- Types d'échéances
+- Catégories de dépenses
+- Lecture des factures
+- Application conducteur
+- Abonnement
+- Sécurité
+- ‹
+- Abonnement
+- Essai gratuit
+- 9 jours restants
+- Essai
+- Jusqu'à 5 véhicules
+- 29 €
+- HT par mois
+- Jusqu'à 15 véhicules
+- 59 €
+- HT par mois
+- Votre flotte : 12 véhicules
+- Jusqu'à 30 véhicules
+- 99 €
+- HT par mois
+- Plus de 30 véhicules
+- Sur devis
+- Nous contacter
+- Forfait jusqu'à 15 véhicules
+- Mensuel · sans engagement
+- Forfait mensuel
+- 59,00 € HT
+- TVA 20 %
+- 11,80 €
+- Total par mois
+- 70,80 € TTC
+- Pour les factures
+- Raison sociale
+- Transports Martin SAS
+- SIRET
+- 812 345 678 00021
+- N° de TVA intracommunautaire
+- FR 42 812345678
+- E-mail pour les factures
+- compta@transports-martin.fr
+- Adresse de facturation
+- 18 avenue Jean Jaurès, 93000 Bobigny
+- Premier prélèvement le 29 décembre, à la fin de l'essai.
+- Annuler
+- Continuer vers le paiement
+- 2
+
+## C5. Retour après le paiement (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase7-ordinateur-05.png`. Intention : *Au retour de la page Stripe, une confirmation sobre. La barre des menus perd sa pastille d'essai. La facture arrive par e-mail.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:02
+- Aujourd'hui
+- Échéances
+- Activité
+- Exporter
+- ＋ Ajouter
+- 2 échéances à traiter cette semaine
+- 12 véhicules et 9 conducteurs suivis. Tout le reste est à jour.
+- En retard
+- 1
+- Sous 30 jours
+- 5
+- Véhicules immobilisés
+- 1
+- Factures à vérifier
+- 3
+- Urgent
+- Contrôle technique · Renault Master
+- GE-482-KL · conduit par Karim B.
+- Dépassé de 2 j
+- Prendre RDV
+- Assurance · Peugeot Partner
+- FT-219-RB · contrat AXA Pro
+- Dans 4 jours
+- Renouveler
+- Ce mois-ci
+- Vidange · Citroën Jumpy
+- HB-730-TZ · à 30 000 km, compteur 29 410 km
+- Dans 590 km
+- Planifier
+- Permis C · Sara M.
+- Visite médicale obligatoire
+- Dans 18 jours
+- Prévenir Sara
+- Pneus hiver · Ford Transit
+- EK-115-QP · montage avant le 15 janvier
+- Dans 27 jours
+- Planifier
+- Rappels envoyés par e-mail 30, 15 et 3 jours avant chaque échéance
+- Voir les 23 échéances
+- Flotte
+- 12
+- véhicules
+- 10 en service · 1 en atelier · 1 libre
+- Ce mois · kilomètres
+- 18 240 km
+- +6 % par rapport à novembre
+- Carburant
+- 2 412 €
+- Pleins saisis
+- 41
+- Conso. moyenne
+- 8,9 L
+- Coût réel · décembre
+- Mois
+- Année
+- 4 236 €12 véhicules
+- Coût moyen 0,23 €/km
+- Le plus cher Master
+- Renault Master
+- GE-482-KL · 0,41 €/km
+- 1 180 €
+- Ford Transit
+- EK-115-QP · 0,26 €/km
+- 642 €
+- Citroën Jumpy
+- HB-730-TZ · 0,21 €/km
+- 528 €
+- Peugeot Partner
+- FT-219-RB · 0,18 €/km
+- 401 €
+- 8 autres
+- 0,17 €/km en moyenne
+- 1 485 €
+- Carburant
+- Entretien
+- Réparations
+- Votre forfait est actif
+- Jusqu'à 15 véhicules, 59 € HT par mois. Le premier prélèvement aura lieu le 29 décembre, à la fin de l'essai. La facture sera envoyée à compta@transports-martin.fr.
+- Continuer
+- 2
+
+## C6. Réglages › Abonnement, forfait actif (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase7-ordinateur-06.png`. Intention : *Le forfait, l'occupation (12 véhicules sur 15), le prochain prélèvement, le moyen de paiement et les factures. Changer, passer en annuel ou résilier.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:02
+- Rechercher
+- TM
+- Transports Martin
+- Hamdi · gestionnaire
+- Entreprise
+- Utilisateurs
+- Rappels et notifications
+- Types d'échéances
+- Catégories de dépenses
+- Lecture des factures
+- Application conducteur
+- Abonnement
+- Sécurité
+- ‹
+- Abonnement
+- Forfait jusqu'à 15 véhicules
+- 59 € HT par mois · 12 véhicules sur 15
+- Actif
+- Prochain prélèvement
+- Mardi 29 décembre · 70,80 € TTC
+- Moyen de paiement
+- Prélèvement SEPA · FR76 •••• 4521
+- Modifier
+- Factures
+- 29 nov. 2026
+- Facture PF-2026-0412
+- 70,80 €
+- PDF
+- 29 oct. 2026
+- Facture PF-2026-0378
+- 70,80 €
+- PDF
+- 29 sept. 2026
+- Facture PF-2026-0301
+- 35,80 €
+- PDF
+- Changer de forfait
+- Le changement compte au prorata, dès aujourd'hui
+- Changer
+- Passer en annuel
+- 2 mois offerts : 590 € HT par an
+- Passer en annuel
+- Résilier l'abonnement
+- Effet à la fin du mois payé
+- Résilier
+- « Modifier » et les factures s'ouvrent sur l'espace client sécurisé de Stripe.
+- 2
+
+## C7. 16e véhicule : forfait supérieur (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase7-ordinateur-07.png`. Intention : *Au-delà du forfait, l'ajout d'un véhicule propose le forfait suivant, au prorata. Rien n'est facturé sans cette confirmation.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:02
+- Flotte
+- Tous les véhicules
+- 12
+- En service
+- 10
+- En atelier
+- 1
+- Sans conducteur
+- 1
+- Catégories
+- Utilitaires
+- 8
+- Voitures
+- 3
+- Poids lourds
+- 1
+- À surveiller
+- Échéance dépassée
+- 1
+- Sous 30 jours
+- 4
+- Coût au km élevé
+- 2
+- Tous les véhicules
+- ＋ Véhicule
+- Plaque, modèle, conducteur…
+- Renault Master
+- GE-482-KL · Karim B.
+- CT dépassé
+- Peugeot Partner
+- FT-219-RB · Inès D.
+- Assurance dans 4 j
+- Citroën Jumpy
+- HB-730-TZ · Julien P.
+- Vidange dans 590 km
+- Ford Transit
+- EK-115-QP · Sara M.
+- Pneus dans 27 j
+- Renault Trafic
+- GN-904-AC · Yanis K.
+- À jour
+- Renault Clio
+- FV-377-HD · Léa T.
+- À jour
+- Iveco Daily 35S
+- EZ-668-MN · Sans conducteur
+- Révision en mars
+- Peugeot 208
+- GB-512-SR · Nora B.
+- À jour
+- Modifier
+- Changer de conducteur
+- ＋ Dépense
+- Renault Master L2H2
+- F
+- GE-482-KL
+- Diesel · 2021 · 135 ch
+- Contrôle technique dépassé de 2 jours
+- En service
+- Aperçu
+- Échéances
+- Documents
+- Entretiens
+- Coûts
+- Sinistres
+- Kilométrage
+- 86 420 km
+- +1 240 km ce mois · saisi par Karim hier
+- Conducteur
+- KB
+- Karim B.
+- Permis B et C valides
+- Coût réel ce mois
+- 1 180 €
+- 0,41 €/km · moyenne flotte 0,23 €/km
+- Échéances
+- Contrôle technique
+- 17 déc., dépassé
+- Vidange
+- à 90 000 km
+- Assurance
+- 31 mars 2027
+- Révision constructeur
+- juin 2027
+- Dernières dépenses
+- Embrayage · Garage Durand
+- 520 €
+- Plein · Total Énergies
+- Facture lue
+- 92,10 €
+- Plein · Intermarché
+- Facture lue
+- 88,60 €
+- Lavage
+- 18 €
+- Documents
+- PDF
+- Carte grise
+- PDF
+- Attestation d'assurance
+- JPG
+- Contrôle technique 2024
+- JPG
+- Constat 03/11
+- ＋ Ajouter
+- Passer au forfait 30 véhicules ?
+- Le Renault Trafic serait votre 16e véhicule. Votre forfait actuel en compte 15.
+- Nouveau forfait
+- 99 € HT par mois
+- Ce mois-ci, au prorata
+- + 13,33 € HT
+- Puis chaque mois
+- 118,80 € TTC
+- Ne pas ajouter
+- Passer au forfait et ajouter
+- 2
+
+## C8. Paiement refusé (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase7-ordinateur-08.png`. Intention : *Pastille rouge dans la barre des menus et e-mail au gestionnaire. Sept jours pour régulariser ; Stripe réessaie entre-temps. Les conducteurs ne voient rien.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Paiement refusé
+- Transports Martin
+- Sam. 19 déc. 13:02
+- Rechercher
+- TM
+- Transports Martin
+- Hamdi · gestionnaire
+- Entreprise
+- Utilisateurs
+- Rappels et notifications
+- Types d'échéances
+- Catégories de dépenses
+- Lecture des factures
+- Application conducteur
+- Abonnement
+- Sécurité
+- ‹
+- Abonnement
+- Le prélèvement du 29 décembre a été refusé
+- Mettez à jour votre moyen de paiement avant le 5 janvier. Après, l'espace passe en lecture seule ; aucune donnée n'est perdue.
+- Mettre à jour le paiement
+- Réessayer le prélèvement
+- Forfait jusqu'à 15 véhicules
+- 59 € HT par mois
+- Paiement en attente
+- Moyen de paiement
+- Prélèvement SEPA · FR76 •••• 4521 · refusé
+- Modifier
+- Factures
+- 29 déc. 2026
+- Facture PF-2026-0455
+- Impayée
+- PDF
+- 29 nov. 2026
+- Facture PF-2026-0412
+- 70,80 €
+- PDF
+- 29 oct. 2026
+- Facture PF-2026-0378
+- 70,80 €
+- PDF
+- 29 sept. 2026
+- Facture PF-2026-0301
+- 35,80 €
+- PDF
+- 2
+
+## C9. Essai terminé, lecture seule (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase7-ordinateur-09.png`. Intention : *Sans forfait à la fin de l'essai (ou 7 jours après un paiement refusé) : on peut tout consulter et exporter, mais plus rien ajouter. Les rappels sont suspendus. Les données sont gardées 90 jours.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Lecture seule
+- Transports Martin
+- Sam. 19 déc. 13:02
+- Aujourd'hui
+- Échéances
+- Activité
+- Exporter
+- ＋ Ajouter
+- 2 échéances à traiter cette semaine
+- 12 véhicules et 9 conducteurs suivis. Tout le reste est à jour.
+- En retard
+- 1
+- Sous 30 jours
+- 5
+- Véhicules immobilisés
+- 1
+- Factures à vérifier
+- 3
+- Urgent
+- Contrôle technique · Renault Master
+- GE-482-KL · conduit par Karim B.
+- Dépassé de 2 j
+- Prendre RDV
+- Assurance · Peugeot Partner
+- FT-219-RB · contrat AXA Pro
+- Dans 4 jours
+- Renouveler
+- Ce mois-ci
+- Vidange · Citroën Jumpy
+- HB-730-TZ · à 30 000 km, compteur 29 410 km
+- Dans 590 km
+- Planifier
+- Permis C · Sara M.
+- Visite médicale obligatoire
+- Dans 18 jours
+- Prévenir Sara
+- Pneus hiver · Ford Transit
+- EK-115-QP · montage avant le 15 janvier
+- Dans 27 jours
+- Planifier
+- Rappels envoyés par e-mail 30, 15 et 3 jours avant chaque échéance
+- Voir les 23 échéances
+- Flotte
+- 12
+- véhicules
+- 10 en service · 1 en atelier · 1 libre
+- Ce mois · kilomètres
+- 18 240 km
+- +6 % par rapport à novembre
+- Carburant
+- 2 412 €
+- Pleins saisis
+- 41
+- Conso. moyenne
+- 8,9 L
+- Coût réel · décembre
+- Mois
+- Année
+- 4 236 €12 véhicules
+- Coût moyen 0,23 €/km
+- Le plus cher Master
+- Renault Master
+- GE-482-KL · 0,41 €/km
+- 1 180 €
+- Ford Transit
+- EK-115-QP · 0,26 €/km
+- 642 €
+- Citroën Jumpy
+- HB-730-TZ · 0,21 €/km
+- 528 €
+- Peugeot Partner
+- FT-219-RB · 0,18 €/km
+- 401 €
+- 8 autres
+- 0,17 €/km en moyenne
+- 1 485 €
+- Carburant
+- Entretien
+- Réparations
+- Votre essai est terminé
+- Vos 12 véhicules, vos conducteurs et vos documents sont gardés. Choisissez un forfait pour reprendre là où vous en étiez : rappels, saisies des conducteurs et lecture des factures repartent aussitôt.
+- Consulter en lecture seule
+- Choisir un forfait
+- Sans forfait, les données sont supprimées le 29 mars 2027. Exporter mes données
+- 2
+
+## C10. Résilier (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase7-ordinateur-10.png`. Intention : *Sans piège : la date de fin, ce qui se passe après, l'export, et une raison facultative.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:02
+- Rechercher
+- TM
+- Transports Martin
+- Hamdi · gestionnaire
+- Entreprise
+- Utilisateurs
+- Rappels et notifications
+- Types d'échéances
+- Catégories de dépenses
+- Lecture des factures
+- Application conducteur
+- Abonnement
+- Sécurité
+- ‹
+- Abonnement
+- Forfait jusqu'à 15 véhicules
+- 59 € HT par mois · 12 véhicules sur 15
+- Actif
+- Prochain prélèvement
+- Mardi 29 décembre · 70,80 € TTC
+- Moyen de paiement
+- Prélèvement SEPA · FR76 •••• 4521
+- Modifier
+- Factures
+- 29 nov. 2026
+- Facture PF-2026-0412
+- 70,80 €
+- PDF
+- 29 oct. 2026
+- Facture PF-2026-0378
+- 70,80 €
+- PDF
+- 29 sept. 2026
+- Facture PF-2026-0301
+- 35,80 €
+- PDF
+- Changer de forfait
+- Le changement compte au prorata, dès aujourd'hui
+- Changer
+- Passer en annuel
+- 2 mois offerts : 590 € HT par an
+- Passer en annuel
+- Résilier l'abonnement
+- Effet à la fin du mois payé
+- Résilier
+- « Modifier » et les factures s'ouvrent sur l'espace client sécurisé de Stripe.
+- Résilier l'abonnement
+- Votre forfait reste actif jusqu'au 28 janvier 2027, fin du mois payé. Ensuite l'espace passe en lecture seule, puis les données sont supprimées 90 jours plus tard.
+- Pourquoi partez-vous ? (facultatif)
+- Trop cher
+- Pas assez utilisé
+- Il manque une fonction
+- Autre
+- Exporter mes données
+- Véhicules, conducteurs, échéances, coûts et documents (ZIP)
+- Exporter
+- Garder mon abonnement
+- Résilier au 28 janvier
+- 2
+
+## C11. Réglages › Entreprise : pays, langue, facturation (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase7-ordinateur-11.png`. Intention : *La section « Entreprise » validée, complétée : le pays (France ou Italie) règle les délais des amendes et les formats ; la langue par défaut ; les informations des factures. En Italie : Partita IVA et Codice fiscale.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:02
+- Rechercher
+- TM
+- Transports Martin
+- Hamdi · gestionnaire
+- Entreprise
+- Utilisateurs
+- Rappels et notifications
+- Types d'échéances
+- Catégories de dépenses
+- Lecture des factures
+- Application conducteur
+- Abonnement
+- Sécurité
+- ‹
+- Entreprise
+- Nom affiché
+- Transports Martin
+- Pays
+- Règles des amendes, formats des plaques et des dates
+- France ⌄
+- Langue par défaut
+- Pour les nouveaux comptes et les e-mails
+- Français ⌄
+- Fuseau horaire
+- Europe/Paris ⌄
+- Facturation
+- Raison sociale
+- Transports Martin SAS
+- SIRET
+- 812 345 678 00021
+- N° de TVA intracommunautaire
+- FR 42 812345678
+- Adresse
+- 18 avenue Jean Jaurès, 93000 Bobigny
+- E-mail pour les factures
+- compta@transports-martin.fr
+- Chaque utilisateur peut choisir sa propre langue dans son profil : Français ou Italiano.
+- 2
+
+## C12. L'application en italien : Multe e sinistri (ordinateur)
+
+Capture : `docs/maquettes/ecrans/phase7-ordinateur-12.png`. Intention : *Toute l'application, les e-mails et l'application conducteur existent en italien. Avec le pays « Italie », les règles changent aussi : communication du conducteur sous 60 jours, montant réduit de 30 % sous 5 jours, plaques italiennes.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- File
+- Veicoli
+- Autisti
+- Scadenze
+- Costi
+- Aiuto
+- Trasporti Rossi
+- Sab 19 dic 13:12
+- Multe
+- Da comunicare
+- 2
+- Comunicate
+- 5
+- Pagate
+- 9
+- Contestate
+- 1
+- Sinistri
+- In corso
+- 1
+- Chiusi
+- 3
+- Quest'anno
+- Multe
+- 17 · 1 245 €
+- Sinistri
+- 4 · 2 180 €
+- Multe da comunicare
+- ＋ Aggiungi
+- Targa, autista, n° verbale…
+- Eccesso di velocità · 173 €
+- Fiat Ducato · 12 dic.
+- Da comunicare
+- Sosta vietata · 42 €
+- Fiat Doblò · 9 dic.
+- Da comunicare
+- Urto in parcheggio
+- Iveco Daily · Sara M. · 3 nov.
+- Dall'assicurazione
+- Semaforo rosso · 167 €
+- Fiat Scudo · Luca P.
+- Comunicata
+- Sosta vietata · 42 €
+- Fiat Panda · Giulia T.
+- Pagata
+- Rottura cristalli
+- Iveco Daily · 21 ott.
+- Chiuso · 430 €
+- Ricorso
+- Paga
+- VERBALE DI ACCERTAMENTO
+- N° 2026/4471-MI
+- Il 12/12/2026 ore 08:47
+- A1 · km 312, dir. Bologna
+- Velocità 139 km/h · limite 130
+- Veicolo GE 482 KL
+- Sanzione 173 €
+- Verbale letto automaticamente
+- Eccesso di velocità entro 10 km/h
+- I
+- GE 482 KL
+- Fiat Ducato · 12 dic. alle 08:47
+- Importo
+- 173 €
+- Ridotto (entro 5 giorni)
+- 121,10 €
+- Punti
+- 1
+- MB
+- Marco B. guidava questo veicolo
+- Assegnato al Fiat Ducato il 12 dicembre dalle 7 alle 17, secondo il planning e il suo chilometraggio.
+- Da comunicare entro il 10 febbraio
+- L'azienda deve comunicare i dati del conducente entro 60 giorni dalla notifica, altrimenti si aggiunge una sanzione.
+- Comunica Marco B.
+- Scegli un altro autista
+- Marco riceve una notifica e la multa compare nella sua scheda.
+- 2
+
+## C13. E-mail « fin de l'essai » (vu dans Mail)
+
+Capture : `docs/maquettes/ecrans/phase7-ordinateur-13.png`. Intention : *Envoyé 7, 3 et 1 jour avant la fin. Même gabarit. Les factures et les reçus de paiement sont envoyés par Stripe, en français ou en italien.*
+
+### Textes dans l'ordre
+- Mail
+- Fichier
+- Édition
+- Présentation
+- Boîte aux lettres
+- Message
+- Fenêtre
+- Aide
+- Sam. 19 déc. 13:40
+- Boîte de réception
+- 4 messages
+- Prime Fleet
+- 7:30
+- Plus que 3 jours d'essai
+- Bonjour Hamdi, votre essai de Prime Fleet se termine samedi…
+- Prime Fleet
+- 14 déc.
+- Contrôle technique du Renault Master dans 3 jours
+- Bonjour Hamdi, le contrôle technique du Renault Master est à faire…
+- Prime Fleet
+- 8 déc.
+- Assurance du Peugeot Partner dans 15 jours
+- Bonjour Hamdi, le contrat AXA Pro du Peugeot Partner arrive…
+- Prime Fleet
+- 2 déc.
+- Contrôle technique du Renault Master dans 15 jours
+- Bonjour Hamdi, le contrôle technique du Renault Master est à faire…
+- Prime Fleet
+- 26 déc. 2026 à 7:30
+- À : Hamdi
+- Plus que 3 jours d'essai
+- Prime Fleet
+- Votre essai se termine dans 3 jours
+- Choisissez un forfait avant le 29 décembre pour que les rappels et les saisies de vos conducteurs continuent sans coupure.
+- Votre flotte
+- 12 véhicules · 9 conducteurs
+- Forfait conseillé
+- Jusqu'à 15 véhicules · 59 € HT/mois
+- Ce mois-ci
+- 3 échéances rappelées · 27 factures lues
+- Choisir mon forfait
+- Sans forfait, l'espace passe en lecture seule. Vos données sont gardées 90 jours.
+- Transports Martin · Vous recevez cet e-mail parce que vous êtes gestionnaire dans Prime Fleet.
+
+## Mobile (410×864)
+
+## CM1. Accueil pendant l'essai (mobile)
+
+Capture : `docs/maquettes/ecrans/phase7-mobile-01.png`. Intention : *Un bandeau bleu discret au-dessus de la phrase du jour.*
+
+### Textes dans l'ordre
+- 13:40
+- Aujourd'hui
+- Samedi 19 décembre · Transports Martin
+- H
+- Essai · 9 jours restants
+- Choisissez votre forfait
+- Choisir
+- 2 échéances à traiter cette semaine
+- 12 véhicules et 9 conducteurs suivis. Tout le reste est à jour.
+- En retard
+- 1
+- Sous 30 jours
+- 5
+- Factures à vérifier
+- 3
+- Urgent
+- Contrôle technique
+- Renault Master · dépassé de 2 j
+- Prendre RDV
+- Assurance
+- Peugeot Partner · dans 4 jours
+- Renouveler
+- Ce mois
+- 4 236 €0,23 €/km · 12 véhicules
+- Carburant
+- Assurance
+- Entretien
+- Réparations
+- Activité des conducteurs
+- Karim B. a envoyé une facture
+- Total Énergies · 68,40 € · lue automatiquement
+- Anomalie signalée
+- Jumpy · voyant pression pneus
+- 2
+
+## CM2. Choisir un forfait (mobile)
+
+Capture : `docs/maquettes/ecrans/phase7-mobile-02.png`. Intention : *Réglages › Abonnement sur le téléphone.*
+
+### Textes dans l'ordre
+- 13:40
+- Réglages
+- Abonnement
+- Essai gratuit
+- Jusqu'au 29 déc.
+- Mensuel
+- Annuel · 2 mois offerts
+- Jusqu'à 5 véhicules
+- 29 € HT
+- Jusqu'à 15 véhicules
+- Votre flotte : 12 véhicules
+- 59 € HT
+- Jusqu'à 30 véhicules
+- 99 € HT
+- Plus de 30
+- Sur devis
+- Toutes les fonctions dans chaque forfait. Prix par mois.
+- Choisir · 70,80 € TTC/mois
+- 2
+
+## CM3. Récapitulatif (mobile)
+
+Capture : `docs/maquettes/ecrans/phase7-mobile-03.png`. Intention : *Puis la page de paiement Stripe, et le retour dans l'application.*
+
+### Textes dans l'ordre
+- 13:40
+- Abonnement
+- Récapitulatif
+- Jusqu'à 15 véhicules · mensuel
+- Forfait
+- 59,00 € HT
+- TVA 20 %
+- 11,80 €
+- Total par mois
+- 70,80 € TTC
+- Pour les factures
+- Raison sociale
+- Transports Martin SAS
+- SIRET
+- 812 345 678 00021
+- E-mail
+- compta@transports-…
+- Continuer vers le paiement
+- Carte bancaire ou prélèvement SEPA, sur la page sécurisée de Stripe. Premier prélèvement le 29 décembre.
+
+## CM4. Forfait actif (mobile)
+
+Capture : `docs/maquettes/ecrans/phase7-mobile-04.png`. Intention : *Le forfait, les factures, et les trois gestes.*
+
+### Textes dans l'ordre
+- 13:40
+- Réglages
+- Abonnement
+- Forfait
+- Jusqu'à 15 véhicules
+- Véhicules
+- 12 sur 15
+- Prochain prélèvement
+- 29 déc. · 70,80 €
+- Paiement
+- SEPA •••• 4521
+- Factures
+- Facture PF-2026-0412
+- 29 nov. · 70,80 €
+- Facture PF-2026-0378
+- 29 oct. · 70,80 €
+- Changer de forfait
+- Modifier le moyen de paiement
+- Résilier
+- 2
+
+## CM5. Paiement refusé (mobile)
+
+Capture : `docs/maquettes/ecrans/phase7-mobile-05.png`. Intention : *Le bandeau devient rouge pour les gestionnaires seulement.*
+
+### Textes dans l'ordre
+- 13:40
+- Aujourd'hui
+- Samedi 19 décembre · Transports Martin
+- H
+- Paiement refusé
+- À régulariser avant le 5 janv.
+- Régler
+- 2 échéances à traiter cette semaine
+- 12 véhicules et 9 conducteurs suivis. Tout le reste est à jour.
+- En retard
+- 1
+- Sous 30 jours
+- 5
+- Factures à vérifier
+- 3
+- Urgent
+- Contrôle technique
+- Renault Master · dépassé de 2 j
+- Prendre RDV
+- Assurance
+- Peugeot Partner · dans 4 jours
+- Renouveler
+- Ce mois
+- 4 236 €0,23 €/km · 12 véhicules
+- Carburant
+- Assurance
+- Entretien
+- Réparations
+- Activité des conducteurs
+- Karim B. a envoyé une facture
+- Total Énergies · 68,40 € · lue automatiquement
+- Anomalie signalée
+- Jumpy · voyant pression pneus
+- 2
+
+## CM6. Lecture seule, gestionnaire (mobile)
+
+Capture : `docs/maquettes/ecrans/phase7-mobile-06.png`. Intention : *À l'ouverture, tant qu'aucun forfait n'est choisi.*
+
+### Textes dans l'ordre
+- 13:40
+- Votre essai est terminé
+- Vos véhicules, conducteurs et documents sont gardés. Choisissez un forfait pour tout reprendre.
+- Choisir un forfait
+- Consulter en lecture seule
+- Sans forfait, les données sont supprimées le 29 mars 2027.
+
+## CM7. Espace en pause, conducteur (mobile)
+
+Capture : `docs/maquettes/ecrans/phase7-mobile-07.png`. Intention : *Sans parler d'argent : le conducteur voit ses informations, mais ne peut plus saisir.*
+
+### Textes dans l'ordre
+- 13:40
+- Bonjour Sara
+- Samedi 19 décembre
+- Ford Transit
+- F
+- EK-115-QP
+- 64 905 km · saisi hier à 18:42
+- Saisies en pause
+- L'espace de Transports Martin est en pause. Claire, votre gestionnaire, est prévenue.
+- Kilométrage
+- Ce soir
+- Plein
+- Litres et montant
+- Facture
+- Photo ou PDF
+- Anomalie
+- Avec photos
+- 1
+
+## CM8. Accueil conducteur en italien (mobile)
+
+Capture : `docs/maquettes/ecrans/phase7-mobile-08.png`. Intention : *La même application, en italien, pour une entreprise en Italie.*
+
+### Textes dans l'ordre
+- 13:40
+- Ciao Sara
+- Sabato 19 dicembre
+- Fiat Ducato
+- I
+- EK 115 QP
+- 64 905 km · inseriti ieri alle 18:42
+- Chilometri
+- Stasera
+- Rifornimento
+- Litri e importo
+- Fattura
+- Foto o PDF
+- Anomalia
+- Con foto
+- Incidente, furto, cristalli
+- Denuncia un sinistro
+- Da fare
+- Visita medica patente C
+- Entro il 6 gennaio
+- Gomme invernali
+- Martedì 22 dic. alle 9 · Euromaster
+- 1
+
+## CM9. Choisir sa langue (mobile)
+
+Capture : `docs/maquettes/ecrans/phase7-mobile-09.png`. Intention : *Dans les réglages de chaque utilisateur, gestionnaire ou conducteur.*
+
+### Textes dans l'ordre
+- 13:40
+- Réglages
+- Langue
+- Français
+- Italiano
+- La langue de votre compte : écrans, e-mails et notifications. Elle ne change pas celle des autres.
+- 2
