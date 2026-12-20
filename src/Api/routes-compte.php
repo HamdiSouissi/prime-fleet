@@ -77,11 +77,19 @@ $router->register('auth.signup', static function (Request $request) use ($buildA
         $auth->deconnexion($ancien, $request->ip());
     }
 
+    $langueEffective = \PrimeFleet\Support\I18n::normaliserLangue($langue);
+    $result['utilisateur']['langue'] = null;
+    $result['utilisateur']['langueEffective'] = $langueEffective;
+
     AuthService::poserCookie($result['token'], true);
     Response::success([
         'utilisateur' => $result['utilisateur'],
         'entreprise' => $result['entreprise'],
         'csrf' => $result['csrf'],
+        'i18n' => [
+            'langue' => $langueEffective,
+            'dict' => \PrimeFleet\Support\I18n::dictionnaire($langueEffective),
+        ],
     ], 201);
 });
 
@@ -103,11 +111,27 @@ $router->register('auth.login', static function (Request $request) use ($buildAu
         $auth->deconnexion($ancien, $request->ip());
     }
 
+    $pdo = \PrimeFleet\Support\Database::get(Config::all());
+    $stLang = $pdo->prepare('SELECT langue FROM utilisateurs WHERE id = ? AND entreprise_id = ? LIMIT 1');
+    $stLang->execute([(string) $result['utilisateur']['id'], (string) $result['entreprise']['id']]);
+    $userLang = $stLang->fetchColumn();
+    $langueEffective = \PrimeFleet\Support\I18n::normaliserLangue(
+        is_string($userLang) && $userLang !== ''
+            ? $userLang
+            : (string) ($result['entreprise']['langue'] ?? 'fr')
+    );
+    $result['utilisateur']['langue'] = is_string($userLang) && $userLang !== '' ? $userLang : null;
+    $result['utilisateur']['langueEffective'] = $langueEffective;
+
     AuthService::poserCookie($result['token'], $resterConnecte);
     Response::success([
         'utilisateur' => $result['utilisateur'],
         'entreprise' => $result['entreprise'],
         'csrf' => $result['csrf'],
+        'i18n' => [
+            'langue' => $langueEffective,
+            'dict' => \PrimeFleet\Support\I18n::dictionnaire($langueEffective),
+        ],
     ]);
 });
 

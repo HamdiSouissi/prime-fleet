@@ -66,7 +66,7 @@ function clearShell() {
   clearClock();
 }
 
-function handleAuthenticated(data) {
+async function handleAuthenticated(data) {
   setCsrf(data.csrf);
   state.user = data.utilisateur;
   state.entreprise = data.entreprise;
@@ -75,7 +75,10 @@ function handleAuthenticated(data) {
   if (data.i18n?.dict) {
     initI18n(langEff, data.i18n.dict);
   } else {
-    getI18nDict(langEff).then((d) => { if (d?.dict) initI18n(d.langue, d.dict); }).catch(() => {});
+    try {
+      const d = await getI18nDict(langEff);
+      if (d?.dict) initI18n(d.langue, d.dict);
+    } catch { /* ignore */ }
   }
 
   if (state.user?.role === 'conducteur') {
