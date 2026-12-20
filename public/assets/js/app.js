@@ -298,8 +298,15 @@ function mountShell() {
         Object.entries(it.payload || {}).forEach(([k, v]) => {
           if (v !== null && v !== undefined) fd.append(k, String(v));
         });
-        (it.photos || []).forEach((f) => fd.append('photos[]', f));
-        (it.constat || []).forEach((f) => fd.append('constat[]', f));
+        for (const item of it.fichiers || []) {
+          if (item && item.role === 'constat' && item.file) {
+            fd.append('constat[]', item.file);
+          } else if (item && item.file) {
+            fd.append('photos[]', item.file);
+          } else if (item instanceof Blob) {
+            fd.append('photos[]', item);
+          }
+        }
         return createSinistre(fd);
       },
     }).catch(() => {});
@@ -485,17 +492,17 @@ function mountShell() {
 
   const menuBarItems = isManager
     ? [
-      makeMenu('Fichier', [
-        { label: 'Accueil', action: () => wm.open('accueil') },
-        { label: 'Réglages', action: () => wm.open('reglages') },
+      makeMenu(t('menu.fichier'), [
+        { label: t('dock.accueil'), action: () => wm.open('accueil') },
+        { label: t('menu.reglages'), action: () => wm.open('reglages') },
         'sep',
         { label: 'Déconnexion', action: doLogout },
       ]),
-      el('button', { type: 'button', className: 'pf-mb-item', textContent: 'Véhicules', onClick: () => wm.open('vehicules') }),
-      el('button', { type: 'button', className: 'pf-mb-item', textContent: 'Conducteurs', onClick: () => wm.open('conducteurs') }),
-      el('button', { type: 'button', className: 'pf-mb-item', textContent: 'Échéances', onClick: () => wm.open('echeances') }),
-      el('button', { type: 'button', className: 'pf-mb-item', textContent: 'Coûts', onClick: () => wm.open('couts') }),
-      makeMenu('Aide', [
+      el('button', { type: 'button', className: 'pf-mb-item', textContent: t('menu.vehicules'), onClick: () => wm.open('vehicules') }),
+      el('button', { type: 'button', className: 'pf-mb-item', textContent: t('menu.conducteurs'), onClick: () => wm.open('conducteurs') }),
+      el('button', { type: 'button', className: 'pf-mb-item', textContent: t('menu.echeances'), onClick: () => wm.open('echeances') }),
+      el('button', { type: 'button', className: 'pf-mb-item', textContent: t('menu.couts'), onClick: () => wm.open('couts') }),
+      makeMenu(t('menu.aide'), [
         { label: 'Prime Fleet', action: () => wm.open('accueil') },
       ]),
       el('span', { className: 'pf-mb-spacer' }),

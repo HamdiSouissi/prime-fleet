@@ -3,7 +3,7 @@
 import { createSinistre } from '../api.js';
 import { el } from '../format.js';
 import { iconChevronLeft } from '../icons.js';
-import { enfilerHorsLigne, genererClientId } from '../offline-conducteur.js';
+import { ajouterEnAttente, genererClientId } from '../offline-conducteur.js';
 import { interrupteur } from './reglages-echeances.js';
 import { formatDateCourte, formatDateHeure, formatEuros } from './sinistres.js';
 
@@ -68,9 +68,9 @@ export function openSinistreConducteurFlow({ vehicule, gestionnaire, onDone }) {
     const fb = el('div', { className: 'pf-feedback' });
 
     const inpPhotos = el('input', { type: 'file', accept: '.jpg,.jpeg,.png', multiple: true });
-    const inpLieu = el('input', { className: 'pf-input', type: 'text', placeholder: 'Parking Carrefour, Bobigny' });
+    const inpLieu = el('input', { className: 'pf-inp', type: 'text', placeholder: 'Parking Carrefour, Bobigny' });
     const inpConstat = el('input', { type: 'file', accept: '.jpg,.jpeg,.png,.pdf', multiple: true });
-    const inpDesc = el('textarea', { className: 'pf-input', rows: 3, placeholder: 'Que s’est-il passé en une phrase ?' });
+    const inpDesc = el('textarea', { className: 'pf-inp', rows: 3, placeholder: 'Que s’est-il passé en une phrase ?' });
 
     const form = el('form', {
       onSubmit: async (ev) => {
@@ -84,8 +84,7 @@ export function openSinistreConducteurFlow({ vehicule, gestionnaire, onDone }) {
         const nowIso = new Date().toISOString().slice(0, 16);
 
         const envoyerHorsLigne = async () => {
-          await enfilerHorsLigne({
-            clientId,
+          await ajouterEnAttente({
             type: 'sinistre',
             resume: `Sinistre · ${typeLibelle}`,
             payload: {
@@ -99,8 +98,10 @@ export function openSinistreConducteurFlow({ vehicule, gestionnaire, onDone }) {
               description: inpDesc.value.trim(),
               compteur: vehicule.kilometrage || null,
             },
-            photos,
-            constat,
+            fichiers: [
+              ...photos.map((file) => ({ role: 'photo', file })),
+              ...constat.map((file) => ({ role: 'constat', file })),
+            ],
           });
           renderEtape3(photos.length, constat.length, true);
         };
@@ -135,8 +136,8 @@ export function openSinistreConducteurFlow({ vehicule, gestionnaire, onDone }) {
         }
       },
     }, [
-      el('div', { className: 'pf-field' }, [el('label', { textContent: 'Photos (jusqu’à 10)' }), inpPhotos]),
-      el('div', { className: 'pf-field' }, [el('label', { textContent: 'Lieu' }), inpLieu]),
+      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Photos (jusqu’à 10)' }), inpPhotos]),
+      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Lieu' }), inpLieu]),
       el('div', { className: 'pf-mgrp' }, [
         el('div', { className: 'pf-mrow' }, [
           el('span', { className: 'pf-mrow-body' }, [el('b', { textContent: 'Autre véhicule' })]),
@@ -147,8 +148,8 @@ export function openSinistreConducteurFlow({ vehicule, gestionnaire, onDone }) {
           interrupteur(false, (v) => { blesses = v; }, 'Blessés'),
         ]),
       ]),
-      el('div', { className: 'pf-field' }, [el('label', { textContent: 'Photographier le constat (recto et verso)' }), inpConstat]),
-      el('div', { className: 'pf-field' }, [el('label', { textContent: 'Description' }), inpDesc]),
+      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Photographier le constat (recto et verso)' }), inpConstat]),
+      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Description' }), inpDesc]),
       fb,
       el('button', { type: 'submit', className: 'pf-mcta is-primary', textContent: `Envoyer à ${nomGest}` }),
     ]);
