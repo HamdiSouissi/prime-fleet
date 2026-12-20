@@ -878,33 +878,33 @@ $router->register('amendes.contester', static function (Request $request) use (&
 
     $piecesStockees = [];
     $storage = $amendesStorage();
-    if ($isMultipart && isset($_FILES['pieces']) && is_array($_FILES['pieces'])) {
-        $f = $_FILES['pieces'];
-        if (is_array($f['name'])) {
-            $count = min(count($f['name']), 5);
-            for ($i = 0; $i < $count; $i++) {
-                if ((int) $f['error'][$i] === UPLOAD_ERR_NO_FILE) {
-                    continue;
+    try {
+        if ($isMultipart && isset($_FILES['pieces']) && is_array($_FILES['pieces'])) {
+            $f = $_FILES['pieces'];
+            if (is_array($f['name'])) {
+                $count = min(count($f['name']), 5);
+                for ($i = 0; $i < $count; $i++) {
+                    if ((int) $f['error'][$i] === UPLOAD_ERR_NO_FILE) {
+                        continue;
+                    }
+                    $unFichier = [
+                        'name' => $f['name'][$i],
+                        'type' => $f['type'][$i],
+                        'tmp_name' => $f['tmp_name'][$i],
+                        'error' => $f['error'][$i],
+                        'size' => $f['size'][$i],
+                    ];
+                    $st = $storage->storeUploadedFile($entrepriseId, $unFichier);
+                    $st['nom_affiche'] = $nomFichierUpload($unFichier, 'piece');
+                    $piecesStockees[] = $st;
                 }
-                $unFichier = [
-                    'name' => $f['name'][$i],
-                    'type' => $f['type'][$i],
-                    'tmp_name' => $f['tmp_name'][$i],
-                    'error' => $f['error'][$i],
-                    'size' => $f['size'][$i],
-                ];
-                $st = $storage->storeUploadedFile($entrepriseId, $unFichier);
-                $st['nom_affiche'] = $nomFichierUpload($unFichier, 'piece');
+            } elseif ((int) ($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+                $st = $storage->storeUploadedFile($entrepriseId, $f);
+                $st['nom_affiche'] = $nomFichierUpload($f, 'piece');
                 $piecesStockees[] = $st;
             }
-        } elseif ((int) ($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
-            $st = $storage->storeUploadedFile($entrepriseId, $f);
-            $st['nom_affiche'] = $nomFichierUpload($f, 'piece');
-            $piecesStockees[] = $st;
         }
-    }
 
-    try {
         Repository::enTransaction($pdo, static function () use ($repo, $id, $motif, $explication, $envoyeeLe, $reference, $piecesStockees, $acteurId): void {
             $repo->contester($id, [
                 'motif' => $motif,

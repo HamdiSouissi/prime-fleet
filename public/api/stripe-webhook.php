@@ -123,47 +123,58 @@ try {
                 $repo->updateEtatAbonnement($fields);
             }
         } elseif ($type === 'customer.subscription.created' || $type === 'customer.subscription.updated') {
-            $stStripe = (string) ($obj['status'] ?? '');
-            $statutLocal = match ($stStripe) {
-                'active', 'trialing' => 'actif',
-                'past_due', 'unpaid' => 'impaye',
-                'canceled', 'incomplete_expired' => 'resilie',
-                default => (string) ($entreprise['abonnement_statut'] ?? 'actif'),
-            };
-            $fields = [
-                'abonnement_statut' => $statutLocal,
-                'stripe_customer_id' => $customerId ?? $entreprise['stripe_customer_id'],
-                'stripe_subscription_id' => $subscriptionId ?? $entreprise['stripe_subscription_id'],
-            ];
-            if (!empty($obj['current_period_end']) && is_numeric($obj['current_period_end'])) {
-                $fields['periode_payee_fin'] = date('Y-m-d H:i:s', (int) $obj['current_period_end']);
-            }
-            if (!empty($obj['cancel_at_period_end']) && !empty($obj['current_period_end'])) {
-                $fields['resiliation_pour'] = date('Y-m-d H:i:s', (int) $obj['current_period_end']);
-            } else {
-                $fields['resiliation_pour'] = null;
-            }
-            $priceId = $obj['items']['data'][0]['price']['id'] ?? null;
-            if (is_string($priceId)) {
-                $match = $aboService->trouverForfaitParPriceId($priceId);
-                if ($match !== null) {
-                    $fields['forfait'] = $match['forfait'];
-                    $fields['periodicite'] = $match['periodicite'];
+            $subCourant = $entreprise['stripe_subscription_id'] !== null ? (string) $entreprise['stripe_subscription_id'] : null;
+            $ignorerAncien = $type === 'customer.subscription.updated'
+                && $subCourant !== null
+                && $subscriptionId !== null
+                && !hash_equals($subCourant, $subscriptionId);
+            if (!$ignorerAncien) {
+                $stStripe = (string) ($obj['status'] ?? '');
+                $statutLocal = match ($stStripe) {
+                    'active', 'trialing' => 'actif',
+                    'past_due', 'unpaid' => 'impaye',
+                    'canceled', 'incomplete_expired' => 'resilie',
+                    default => (string) ($entreprise['abonnement_statut'] ?? 'actif'),
+                };
+                $fields = [
+                    'abonnement_statut' => $statutLocal,
+                    'stripe_customer_id' => $customerId ?? $entreprise['stripe_customer_id'],
+                    'stripe_subscription_id' => $subscriptionId ?? $entreprise['stripe_subscription_id'],
+                ];
+                if (!empty($obj['current_period_end']) && is_numeric($obj['current_period_end'])) {
+                    $fields['periode_payee_fin'] = date('Y-m-d H:i:s', (int) $obj['current_period_end']);
                 }
+                if (!empty($obj['cancel_at_period_end']) && !empty($obj['current_period_end'])) {
+                    $fields['resiliation_pour'] = date('Y-m-d H:i:s', (int) $obj['current_period_end']);
+                } else {
+                    $fields['resiliation_pour'] = null;
+                }
+                $priceId = $obj['items']['data'][0]['price']['id'] ?? null;
+                if (is_string($priceId)) {
+                    $match = $aboService->trouverForfaitParPriceId($priceId);
+                    if ($match !== null) {
+                        $fields['forfait'] = $match['forfait'];
+                        $fields['periodicite'] = $match['periodicite'];
+                    }
+                }
+                if ($statutLocal === 'actif') {
+                    $fields['impaye_depuis'] = null;
+                    $fields['lecture_seule_le'] = null;
+                    $fields['suppression_prevue_le'] = null;
+                }
+                $repo->updateEtatAbonnement($fields);
             }
-            if ($statutLocal === 'actif') {
-                $fields['impaye_depuis'] = null;
-                $fields['lecture_seule_le'] = null;
-                $fields['suppression_prevue_le'] = null;
-            }
-            $repo->updateEtatAbonnement($fields);
         } elseif ($type === 'customer.subscription.deleted') {
-            $repo->updateEtatAbonnement([
-                'abonnement_statut' => 'resilie',
-                'lecture_seule_le' => date('Y-m-d H:i:s'),
-                'suppression_prevue_le' => date('Y-m-d', strtotime('+' . $conservationJours . ' days')),
-                'resiliation_pour' => null,
-            ]);
+            $subCourant = $entreprise['stripe_subscription_id'] !== null ? (string) $entreprise['stripe_subscription_id'] : null;
+            $memeSub = $subCourant === null || $subscriptionId === null || hash_equals($subCourant, $subscriptionId);
+            if ($memeSub) {
+                $repo->updateEtatAbonnement([
+                    'abonnement_statut' => 'resilie',
+                    'lecture_seule_le' => date('Y-m-d H:i:s'),
+                    'suppression_prevue_le' => date('Y-m-d', strtotime('+' . $conservationJours . ' days')),
+                    'resiliation_pour' => null,
+                ]);
+            }
         } elseif ($type === 'invoice.paid') {
             // Ignorer les événements tardifs sur une entreprise déjà résiliée ou un ancien abonnement.
             $subCourant = $entreprise['stripe_subscription_id'] !== null ? (string) $entreprise['stripe_subscription_id'] : null;

@@ -254,43 +254,43 @@ $router->register('sinistres.create', static function (Request $request) use (
             : null;
     }
 
-    // Stockage des fichiers avant la transaction BDD (nettoyés si la transaction échoue).
+    // Stockage des fichiers avant la transaction BDD (nettoyés si l'envoi ou la transaction échoue).
     $storage = $sinistresStorage();
     $fichiersAInserer = [];
-    if ($isMultipart) {
-        $ordre = 1;
-        foreach ($extraireFichiersUpload('photos', 10) as $f) {
-            $st = $storage->storeUploadedFile($entrepriseId, $f);
-            $st['nom_affiche'] = $nomFichierSinistre($f, 'photo');
-            $fichiersAInserer[] = ['categorie' => 'photo', 'ordre' => $ordre++, 'stored' => $st];
-        }
-        foreach ($extraireFichiersUpload('constat_recto', 1) as $f) {
-            $st = $storage->storeUploadedFile($entrepriseId, $f);
-            $st['nom_affiche'] = $nomFichierSinistre($f, 'constat-recto');
-            $fichiersAInserer[] = ['categorie' => 'constat_recto', 'ordre' => 1, 'stored' => $st];
-        }
-        foreach ($extraireFichiersUpload('constat_verso', 1) as $f) {
-            $st = $storage->storeUploadedFile($entrepriseId, $f);
-            $st['nom_affiche'] = $nomFichierSinistre($f, 'constat-verso');
-            $fichiersAInserer[] = ['categorie' => 'constat_verso', 'ordre' => 2, 'stored' => $st];
-        }
-        // Support alternatif champ unique « constat » (jusqu'à 2 fichiers : recto puis verso).
-        $idxConstat = 1;
-        foreach ($extraireFichiersUpload('constat', 2) as $f) {
-            $st = $storage->storeUploadedFile($entrepriseId, $f);
-            $st['nom_affiche'] = $nomFichierSinistre($f, 'constat');
-            $fichiersAInserer[] = [
-                'categorie' => $idxConstat === 1 ? 'constat_recto' : 'constat_verso',
-                'ordre' => $idxConstat++,
-                'stored' => $st,
-            ];
-        }
-    }
-
-    $nbPhotos = count(array_filter($fichiersAInserer, static fn (array $x): bool => $x['categorie'] === 'photo'));
-    $nbConstat = count(array_filter($fichiersAInserer, static fn (array $x): bool => str_starts_with($x['categorie'], 'constat_')));
-
     try {
+        if ($isMultipart) {
+            $ordre = 1;
+            foreach ($extraireFichiersUpload('photos', 10) as $f) {
+                $st = $storage->storeUploadedFile($entrepriseId, $f);
+                $st['nom_affiche'] = $nomFichierSinistre($f, 'photo');
+                $fichiersAInserer[] = ['categorie' => 'photo', 'ordre' => $ordre++, 'stored' => $st];
+            }
+            foreach ($extraireFichiersUpload('constat_recto', 1) as $f) {
+                $st = $storage->storeUploadedFile($entrepriseId, $f);
+                $st['nom_affiche'] = $nomFichierSinistre($f, 'constat-recto');
+                $fichiersAInserer[] = ['categorie' => 'constat_recto', 'ordre' => 1, 'stored' => $st];
+            }
+            foreach ($extraireFichiersUpload('constat_verso', 1) as $f) {
+                $st = $storage->storeUploadedFile($entrepriseId, $f);
+                $st['nom_affiche'] = $nomFichierSinistre($f, 'constat-verso');
+                $fichiersAInserer[] = ['categorie' => 'constat_verso', 'ordre' => 2, 'stored' => $st];
+            }
+            // Support alternatif champ unique « constat » (jusqu'à 2 fichiers : recto puis verso).
+            $idxConstat = 1;
+            foreach ($extraireFichiersUpload('constat', 2) as $f) {
+                $st = $storage->storeUploadedFile($entrepriseId, $f);
+                $st['nom_affiche'] = $nomFichierSinistre($f, 'constat');
+                $fichiersAInserer[] = [
+                    'categorie' => $idxConstat === 1 ? 'constat_recto' : 'constat_verso',
+                    'ordre' => $idxConstat++,
+                    'stored' => $st,
+                ];
+            }
+        }
+
+        $nbPhotos = count(array_filter($fichiersAInserer, static fn (array $x): bool => $x['categorie'] === 'photo'));
+        $nbConstat = count(array_filter($fichiersAInserer, static fn (array $x): bool => str_starts_with($x['categorie'], 'constat_')));
+
         $sinistre = Repository::enTransaction($pdo, static function () use (
             $repo,
             $vehiculeId,
@@ -596,15 +596,15 @@ $router->register('sinistres.etapes.add', static function (Request $request) use
 
     $pieces = [];
     $storage = $sinistresStorage();
-    if ($isMultipart) {
-        foreach ($extraireFichiersUpload('pieces', 5) as $f) {
-            $st = $storage->storeUploadedFile($entrepriseId, $f);
-            $st['nom_affiche'] = $nomFichierSinistre($f, 'piece');
-            $pieces[] = $st;
-        }
-    }
-
     try {
+        if ($isMultipart) {
+            foreach ($extraireFichiersUpload('pieces', 5) as $f) {
+                $st = $storage->storeUploadedFile($entrepriseId, $f);
+                $st['nom_affiche'] = $nomFichierSinistre($f, 'piece');
+                $pieces[] = $st;
+            }
+        }
+
         $etapeId = Repository::enTransaction($pdo, static function () use ($repo, $id, $libelle, $dateEtape, $note, $statut, $pieces, $acteurId): string {
             $eid = $repo->addEtape([
                 'sinistre_id' => $id,
@@ -682,15 +682,15 @@ $router->register('sinistres.clore', static function (Request $request) use (&$s
 
     $pieces = [];
     $storage = $sinistresStorage();
-    if ($isMultipart) {
-        foreach ($extraireFichiersUpload('pieces', 5) as $f) {
-            $st = $storage->storeUploadedFile($entrepriseId, $f);
-            $st['nom_affiche'] = $nomFichierSinistre($f, 'facture');
-            $pieces[] = $st;
-        }
-    }
-
     try {
+        if ($isMultipart) {
+            foreach ($extraireFichiersUpload('pieces', 5) as $f) {
+                $st = $storage->storeUploadedFile($entrepriseId, $f);
+                $st['nom_affiche'] = $nomFichierSinistre($f, 'facture');
+                $pieces[] = $st;
+            }
+        }
+
         Repository::enTransaction($pdo, static function () use (
             $pdo,
             $entrepriseId,
