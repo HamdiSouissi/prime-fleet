@@ -134,6 +134,14 @@ final class Roles
         'sinistres.etapes.add' => self::GESTION,
         'sinistres.clore' => self::GESTION,
         'sinistres_amendes.conducteur' => self::GESTION,
+        'abonnement.get' => self::TOUS,
+        'abonnement.checkout' => self::GESTION,
+        'abonnement.portail' => self::GESTION,
+        'abonnement.changer' => self::GESTION,
+        'abonnement.resilier' => self::GESTION,
+        'abonnement.reprendre' => self::GESTION,
+        'abonnement.export' => self::GESTION,
+        'abonnement.export_download' => self::GESTION,
     ];
 
     /** @var list<string> Actions modifiant l'état serveur (exigent X-CSRF-Token si authentifiées). */
@@ -194,6 +202,12 @@ final class Roles
         'sinistres.declarer_assureur',
         'sinistres.etapes.add',
         'sinistres.clore',
+        'abonnement.checkout',
+        'abonnement.portail',
+        'abonnement.changer',
+        'abonnement.resilier',
+        'abonnement.reprendre',
+        'abonnement.export',
     ];
 
     /** @var list<string> Actions exigeant multipart/form-data. */
@@ -212,6 +226,12 @@ final class Roles
         'sinistres.create',
         'sinistres.etapes.add',
         'sinistres.clore',
+        'abonnement.checkout',
+        'abonnement.portail',
+        'abonnement.changer',
+        'abonnement.resilier',
+        'abonnement.reprendre',
+        'abonnement.export',
     ];
 
     public static function estPublique(string $action): bool
@@ -244,5 +264,14 @@ final class Roles
     public static function estMultipartOptionnel(string $action): bool
     {
         return in_array($action, self::MULTIPART_OPTIONNEL, true);
+    }
+
+    /** Actions d'écriture restant autorisées même lorsque l'entreprise est en lecture seule. */
+    public static function estAutoriseeEnLectureSeule(string $action): bool
+    {
+        return str_starts_with($action, 'auth.')
+            || str_starts_with($action, 'abonnement.')
+            || $action === 'entreprise.update'
+            || $action === 'utilisateur.langue';
     }
 }
