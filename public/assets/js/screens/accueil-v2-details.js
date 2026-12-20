@@ -4,6 +4,7 @@
 
 import {
   documentDownloadUrl,
+  exportCoutsUrl,
   getAccueilDetail,
   marquerEcheanceFaite,
   prendreEnChargeAnomalie,
@@ -389,6 +390,18 @@ function renderDetailContenu(widget, data, { bodyEl, headExtraEl, footEl, titleE
     footEl.replaceChildren(
       el('span', { textContent: 'Montants TTC des factures validées et des dépenses saisies' }),
       el('span', { className: 'pf-v2-sp' }),
+      el('a', {
+        className: 'pf-btn is-secondary',
+        href: exportCoutsUrl({
+          periode: estAnnee ? 'annee' : 'mois',
+          annee: data.annee,
+          mois: data.mois,
+          contenu: 'detail',
+          format: 'csv',
+          justificatifs: false,
+        }),
+        textContent: 'Exporter',
+      }),
       btnOuvrir(t('v2.ouvrir_couts'), 'couts'),
     );
     return;

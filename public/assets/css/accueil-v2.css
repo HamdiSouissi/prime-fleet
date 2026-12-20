@@ -685,17 +685,44 @@
     grid-auto-rows: 188px;
   }
 
-  @media (max-width: 1439px) {
-    .pf-v2-grid {
-      left: 684px;
-      right: 16px;
-      grid-template-columns: repeat(2, minmax(150px, 1fr));
-      max-height: calc(100vh - 140px);
-      overflow-y: auto;
-      overflow-x: hidden;
-      padding: 2px 4px 12px 2px;
-    }
+  /* Classes utilitaires d'accueil ordinateur (segment Aujourd'hui, bouton historique, pastille véhicule) */
+  .pf-ah-seg {
+    margin-right: 4px;
   }
+
+  .pf-c5-hist-btn {
+    flex: none;
+  }
+
+  .pf-okv {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--pf-green-bg);
+    color: var(--pf-green-text);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    flex: none;
+  }
+}
+
+/* Ordinateurs portables 1000–1439 px : 2 colonnes défilantes au-dessus du dock (sans max-width pour préserver le seuil mobile unique 999px) */
+@media (min-width: 1000px) and (width < 1440px) {
+  .pf-v2-grid {
+    left: 684px;
+    right: 16px;
+    top: 16px;
+    bottom: 10px;
+    grid-template-columns: repeat(2, minmax(150px, 1fr));
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 2px 4px 14px 2px;
+  }
+}
+
+@media (min-width: 1000px) {
 
   .pf-v2-w {
     position: relative;
@@ -856,7 +883,10 @@
   border-radius: 16px;
   background: rgba(255, 255, 255, .96);
   box-shadow: 0 0 0 .5px rgba(0, 0, 0, .16), 0 40px 100px rgba(20, 20, 50, .38);
-  inset: 0;
+  top: 30px;
+  bottom: 0;
+  left: 0;
+  right: 0;
   margin: auto;
   width: min(820px, calc(100vw - 48px));
   height: min(600px, calc(100vh - 140px));
@@ -1257,6 +1287,53 @@
   .pf-v2-pop-foot {
     flex-direction: column;
     align-items: stretch;
+    gap: 8px;
     padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+  }
+
+  .pf-v2-pop-foot > span {
+    display: none;
+  }
+
+  .pf-v2-pop-foot .pf-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 44px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 13px;
+    background: var(--pf-ink);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    box-shadow: var(--pf-shadow-cta);
+  }
+
+  .pf-v2-pop-foot .pf-btn.is-secondary {
+    background: var(--pf-fill);
+    color: var(--pf-text);
+    box-shadow: none;
+  }
+
+  .pf-v2-pop .pf-v2-r .pf-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 30px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--pf-ink);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .pf-v2-pop .pf-v2-r .pf-btn.is-secondary {
+    background: var(--pf-fill);
+    color: var(--pf-text);
   }
 }
