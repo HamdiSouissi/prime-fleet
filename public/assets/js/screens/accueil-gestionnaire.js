@@ -146,10 +146,11 @@ export function renderAccueilGestionnaireDesktop(container, ctx) {
       const echeances = Array.isArray(ecData?.echeances) ? ecData.echeances : [];
       const aEcheances = echeances.length > 0 && vehicules.length > 0 && users.some((u) => u.role === 'conducteur');
       const aDeLActivite = Boolean(actData?.aDeLActivite);
-      if (aEcheances || aDeLActivite) {
+      const aFlotteOuEquipe = vehicules.length > 0 || users.some((u) => u.role === 'conducteur');
+      if (aEcheances || aDeLActivite || aFlotteOuEquipe) {
         renderHomeEcheancesDesktop(container, ctx, calculerAccueil(echeances, vehicules, users), ecData, {
           actData,
-          vueInitiale: aEcheances ? 'echeances' : 'activite',
+          vueInitiale: (!aEcheances && aDeLActivite) ? 'activite' : 'echeances',
         });
         return;
       }
@@ -296,7 +297,8 @@ export function renderAccueilGestionnaireMobile(container, ctx) {
       const echeances = Array.isArray(ecData?.echeances) ? ecData.echeances : [];
       const aEcheances = echeances.length > 0 && vehicules.length > 0 && users.some((u) => u.role === 'conducteur');
       const aDeLActivite = Boolean(actData?.aDeLActivite);
-      if (aEcheances || aDeLActivite) {
+      const aFlotteOuEquipe = vehicules.length > 0 || users.some((u) => u.role === 'conducteur');
+      if (aEcheances || aDeLActivite || aFlotteOuEquipe) {
         renderHomeEcheancesMobile(container, ctx, calculerAccueil(echeances, vehicules, users), ecData, { actData });
         return;
       }

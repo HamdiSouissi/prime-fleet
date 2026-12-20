@@ -758,3 +758,25 @@ export function reprendreAbonnement() {
 export function exporterDonneesEntreprise() {
   return apiPost('abonnement.export', {}, { write: true });
 }
+
+// ------------------------------------------------------------------ Accueil v2 : widgets & détails
+
+export function getAccueilWidgets() {
+  return apiGet('accueil.widgets');
+}
+
+export function getAccueilWidgetsConducteur() {
+  return apiGet('accueil.widgets_conducteur');
+}
+
+export function getAccueilDetail(widget, periode = null) {
+  const params = { widget };
+  if (periode) {
+    params.periode = periode;
+  }
+  return apiGet('accueil.detail', params);
+}
+
+export function relancerSaisies({ conducteurId = null, tous = false } = {}) {
+  return apiPost('saisies.relancer', tous ? { tous: true } : { conducteur_id: conducteurId }, { write: true });
+}

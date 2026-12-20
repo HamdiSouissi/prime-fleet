@@ -31,6 +31,10 @@ import { isInstallGuideDismissed, isIosSafari, isStandalone } from '../pwa.js';
 import { renderGuideInstallationMobile, renderHistoriqueConducteurMobile } from './conducteur-vues.js';
 import { heureCourte, jourLong, moisNom, parseIso, titreEcheance } from '../echeances-ui.js';
 import { tuileCategorie } from './accueil-echeances.js';
+import {
+  mountGrilleConducteurDesktop,
+  renderGrilleConducteurMobile,
+} from './accueil-v2-widgets.js';
 import { openDocumentPreviewSheet } from '../documents-ui.js';
 import {
   buildPlaque,
@@ -305,13 +309,27 @@ export function renderAccueilConducteurDesktop(container, ctx) {
 
       container.replaceChildren(root);
 
-      // Fenêtres compagnons « À faire » et « Ce mois ».
-      const aFaireListe = await aFaire;
-      if (typeof openApp === 'function' && (aFaireListe.length > 0 || (histData?.anomaliesOuvertes?.length ?? 0) > 0)) {
-        openApp('a-faire');
-      }
-      if (typeof openApp === 'function') {
-        openApp('ce-mois', { bounds: { top: 245 } });
+      // Grille de widgets conducteur Accueil v2 (H3) sur le bureau, à droite de la fenêtre.
+      const scene = container.closest('.pf-stage');
+      if (scene) {
+        const nettoyerGrille = mountGrilleConducteurDesktop(scene, ctx, {
+          onSelectWidget: (widgetKey, btnEl) => {
+            const originRect = btnEl?.getBoundingClientRect?.() ?? null;
+            if (widgetKey === 'mon_vehicule') {
+              openApp?.('mon-vehicule', { originRect });
+            } else if (widgetKey === 'mes_factures') {
+              openApp?.('factures-conducteur', { originRect });
+            } else {
+              openApp?.('historique', { originRect });
+            }
+          },
+        });
+        new MutationObserver((_, obs) => {
+          if (!container.isConnected) {
+            nettoyerGrille();
+            obs.disconnect();
+          }
+        }).observe(scene, { childList: true, subtree: true });
       }
     }).catch(() => {});
   };
@@ -506,6 +524,7 @@ export function renderAccueilConducteurMobile(container, ctx) {
         }
       }).catch(() => {});
 
+      const widgetsMobileSlot = el('div');
       const root = el('div', {}, [
         el('header', { className: 'pf-mh' }, [
           el('div', {}, [
@@ -552,9 +571,25 @@ export function renderAccueilConducteurMobile(container, ctx) {
             : el('span', { className: 'pf-c5-pill is-a', textContent: `${attente.length} en attente` }),
         ]))) : null,
         ...groupeAFaireMobile(aFaireListe),
+        el('div', { className: 'pf-mgt', textContent: 'Ce mois' }),
+        widgetsMobileSlot,
       ]);
 
       container.replaceChildren(root);
+      renderGrilleConducteurMobile(widgetsMobileSlot, ctx, {
+        onSelectWidget: (widgetKey) => {
+          if (widgetKey === 'mon_vehicule') {
+            ctx.navigate?.('mon-vehicule');
+          } else if (widgetKey === 'mes_factures') {
+            ctx.navigate?.('factures-conducteur');
+          } else {
+            renderHistoriqueConducteurMobile(container, {
+              ...ctx,
+              onBack: () => renderAccueilConducteurMobile(container, ctx),
+            });
+          }
+        },
+      });
     }).catch(() => {});
   };
 
