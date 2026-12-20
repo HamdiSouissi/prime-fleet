@@ -942,11 +942,13 @@ $router->register('conducteur.reglages.get', static function () use (&$sessionCo
     $conducteurId = (string) $sessionCourante['utilisateur']['id'];
     $pdo = Database::get(Config::all());
     $repo = new ApplicationConducteurRepository($pdo, $entrepriseId);
+    $uRepo = new \PrimeFleet\Repositories\UtilisateursRepository($pdo, $entrepriseId);
 
     Response::success([
         'preferences' => $repo->getPreferencesConducteur($conducteurId),
         'reglagesEntreprise' => $repo->getReglages(),
         'gestionnaire' => $gestionnairePrincipal($pdo, $entrepriseId),
+        'infosDesignation' => $uRepo->findInfosDesignation($conducteurId),
     ]);
 }, ['GET']);
 

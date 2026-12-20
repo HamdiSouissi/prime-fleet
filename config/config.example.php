@@ -44,6 +44,11 @@ return [
         'documents' => [
             'upload' => 20,
         ],
+        'amendes' => [
+            'upload' => 20,
+            'payer' => 20,
+            'contester' => 20,
+        ],
         'factures' => [
             'upload' => 20,
         ],
