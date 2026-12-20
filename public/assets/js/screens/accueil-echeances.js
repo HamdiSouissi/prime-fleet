@@ -321,6 +321,7 @@ export function renderHomeEcheancesDesktop(container, ctx, donnees, reponse, opt
         onOpenAnomalie: (id) => openAnomalieGestionnaireSheet(id, { onChanged: () => basculerVue('activite') }),
         onOpenCouts: () => openApp('couts'),
         onOpenVehicule: () => openApp('vehicules'),
+        onOpenSinistres: () => openApp('sinistres'),
       });
     };
     if (actDataInitiale) {

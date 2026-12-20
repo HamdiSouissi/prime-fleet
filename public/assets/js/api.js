@@ -585,3 +585,137 @@ export function saveApplicationConducteur(payload) {
 export function envoyerLienApplication(conducteurId = null) {
   return apiPost('application_conducteur.envoyer_lien', conducteurId ? { conducteur_id: conducteurId } : {}, { write: true });
 }
+
+// ------------------------------------------------------------------ Phase 6 : Amendes & Sinistres
+
+async function apiPostMultipart(action, formData) {
+  const headers = { 'X-Requested-With': 'PrimeFleet' };
+  if (csrfToken !== '') {
+    headers['X-CSRF-Token'] = csrfToken;
+  }
+  const response = await fetch(`/api/index.php?action=${encodeURIComponent(action)}`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers,
+    body: formData,
+  });
+  let payload = null;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new ApiError('INVALID_RESPONSE', 'Réponse serveur invalide.', response.status);
+  }
+  if (!response.ok || !payload || payload.ok !== true) {
+    throw new ApiError(payload?.error?.code ?? 'REQUEST_FAILED', payload?.error?.message ?? 'Erreur serveur.', response.status);
+  }
+  return payload.data;
+}
+
+export function uploadAmende(formData) {
+  return apiPostMultipart('amendes.upload', formData);
+}
+
+export function createAmende(payload) {
+  return apiPost('amendes.create', payload, { write: true });
+}
+
+export function listAmendes(params = {}) {
+  return apiGet('amendes.list', params);
+}
+
+export function getAmende(id) {
+  return apiGet('amendes.get', { id });
+}
+
+export function urlFichierAmende(id, type = 'avis', pieceId = null) {
+  const params = new URLSearchParams({ action: 'amendes.fichier', id, type });
+  if (pieceId) params.set('piece_id', pieceId);
+  return `/api/index.php?${params.toString()}`;
+}
+
+export function choisirConducteurAmende(id, conducteurId) {
+  return apiPost('amendes.choisir_conducteur', { id, conducteur_id: conducteurId }, { write: true });
+}
+
+export function preparerDesignation(id, conducteurId = null) {
+  const params = { id };
+  if (conducteurId) params.conducteur_id = conducteurId;
+  return apiGet('amendes.designation.preparer', params);
+}
+
+export function designerAmende(payload) {
+  return apiPost('amendes.designer', payload, { write: true });
+}
+
+export function payerAmende(payloadOrFormData) {
+  if (payloadOrFormData instanceof FormData) {
+    return apiPostMultipart('amendes.payer', payloadOrFormData);
+  }
+  return apiPost('amendes.payer', payloadOrFormData, { write: true });
+}
+
+export function contesterAmende(payloadOrFormData) {
+  if (payloadOrFormData instanceof FormData) {
+    return apiPostMultipart('amendes.contester', payloadOrFormData);
+  }
+  return apiPost('amendes.contester', payloadOrFormData, { write: true });
+}
+
+export function listMesAmendes() {
+  return apiGet('amendes.mine');
+}
+
+export function getReglagesSinistresAmendes() {
+  return apiGet('amendes.reglages.get');
+}
+
+export function saveReglagesSinistresAmendes(payload) {
+  return apiPost('amendes.reglages.save', payload, { write: true });
+}
+
+export function proposerConducteurSinistre(vehiculeId, date) {
+  return apiGet('sinistres.proposer_conducteur', { vehicule_id: vehiculeId, date });
+}
+
+export function createSinistre(payloadOrFormData) {
+  if (payloadOrFormData instanceof FormData) {
+    return apiPostMultipart('sinistres.create', payloadOrFormData);
+  }
+  return apiPost('sinistres.create', payloadOrFormData, { write: true });
+}
+
+export function listSinistres(params = {}) {
+  return apiGet('sinistres.list', params);
+}
+
+export function getSinistre(id) {
+  return apiGet('sinistres.get', { id });
+}
+
+export function urlFichierSinistre(id, miniature = false) {
+  const params = new URLSearchParams({ action: 'sinistres.fichier', id });
+  if (miniature) params.set('miniature', '1');
+  return `/api/index.php?${params.toString()}`;
+}
+
+export function declarerSinistreAssureur(payload) {
+  return apiPost('sinistres.declarer_assureur', payload, { write: true });
+}
+
+export function addEtapeSinistre(payloadOrFormData) {
+  if (payloadOrFormData instanceof FormData) {
+    return apiPostMultipart('sinistres.etapes.add', payloadOrFormData);
+  }
+  return apiPost('sinistres.etapes.add', payloadOrFormData, { write: true });
+}
+
+export function cloreSinistre(payloadOrFormData) {
+  if (payloadOrFormData instanceof FormData) {
+    return apiPostMultipart('sinistres.clore', payloadOrFormData);
+  }
+  return apiPost('sinistres.clore', payloadOrFormData, { write: true });
+}
+
+export function getSinistresAmendesConducteur(conducteurId) {
+  return apiGet('sinistres_amendes.conducteur', { conducteur_id: conducteurId });
+}
