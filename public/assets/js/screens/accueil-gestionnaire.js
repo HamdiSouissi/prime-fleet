@@ -1,7 +1,7 @@
 // Écrans P4 / Q15 (desktop) et PM4 / QM14 (mobile) : accueil gestionnaire.
 // P4/PM4 : démarrage. Q15/QM14 : dès qu'au moins 1 véhicule et 1 conducteur existent.
 
-import { listActivite, listEcheances, listEquipe, listVehicules } from '../api.js';
+import { getAbonnement, listActivite, listEcheances, listEquipe, listVehicules } from '../api.js';
 import { isMobileViewport } from '../breakpoints.js';
 import { el, formatLongDate, initiales, shortDriverName } from '../format.js';
 import { iconCheck } from '../icons.js';
@@ -210,6 +210,26 @@ function renderOnboardingMobile(container, ctx, vehicules, users) {
     ? `${vLabel} et ${cLabel}. Il ne manque plus que les échéances.`
     : 'Rien n’est encore enregistré : commencez par un véhicule.';
 
+  const bandeauAboMobile = el('div');
+  getAbonnement().then((aboRes) => {
+    if (ctx.signal?.aborted || !bandeauAboMobile.isConnected) return;
+    const abo = aboRes?.abonnement;
+    if (!abo || (abo.statut !== 'essai' && abo.statut !== 'impaye')) return;
+    const estImpaye = abo.statut === 'impaye';
+    bandeauAboMobile.replaceChildren(el('div', { className: `pf-mban${estImpaye ? ' is-danger' : ''}` }, [
+      el('div', {}, [
+        el('b', { textContent: estImpaye ? 'Paiement refusé' : `Essai · ${abo.joursEssaiRestants ?? 0} jours restants` }),
+        estImpaye ? 'À régulariser sous 7 jours' : 'Choisissez votre forfait',
+      ]),
+      el('button', {
+        type: 'button',
+        className: 'pf-mbtn',
+        textContent: estImpaye ? 'Régler' : 'Choisir',
+        onClick: () => navigate('reglages', { section: 'abonnement' }),
+      }),
+    ]));
+  }).catch(() => {});
+
   const root = el('div', {}, [
     el('header', { className: 'pf-mh' }, [
       el('div', {}, [
@@ -218,6 +238,7 @@ function renderOnboardingMobile(container, ctx, vehicules, users) {
       ]),
       el('div', { className: 'pf-mav', textContent: initiales(user.prenom, user.nom) }),
     ]),
+    bandeauAboMobile,
     el('div', { className: 'pf-mhero' }, [
       el('div', { className: 'pf-mbig' }, heroTitle),
       el('span', { textContent: heroSub }),

@@ -16,7 +16,7 @@ import {
   uploadAmende,
 } from '../api.js';
 import { el, initiales } from '../format.js';
-import { iconChevronLeft, iconPlus } from '../icons.js';
+import { iconChevronLeft, iconDocument, iconPlus } from '../icons.js';
 import { interrupteur } from './reglages-echeances.js';
 import { formatDateCourte, formatDateHeure, formatEuros, statutAmendeInfo, statutSinistreInfo } from './sinistres.js';
 
@@ -125,6 +125,7 @@ export function renderSinistresMobile(container, ctx) {
           const cond = a.conducteur
             ? `${a.conducteur.prenom} ${a.conducteur.nom.slice(0, 1)}.`
             : (a.conducteurPropose ? `${a.conducteurPropose.prenom} ${a.conducteurPropose.nom.slice(0, 1)}.` : 'à choisir');
+          const dateAff = a.dateLimiteDesignation ? formatDateCourte(a.dateLimiteDesignation) : formatDateCourte(a.dateInfraction);
           listWrap.appendChild(el('button', {
             type: 'button',
             className: 'pf-mrow',
@@ -135,11 +136,15 @@ export function renderSinistresMobile(container, ctx) {
               render();
             },
           }, [
+            el('span', { className: 'pf-sa-mico', 'aria-hidden': 'true' }, [iconDocument()]),
             el('span', { className: 'pf-mrow-body' }, [
               el('b', { textContent: `${a.infraction} · ${formatEuros(a.montantForfaitaireCentimes)}` }),
               el('span', { className: 'pf-mrow-sub', textContent: `${a.vehicule ? `${a.vehicule.marque} ${a.vehicule.modele}` : 'Véhicule'} · ${cond}` }),
             ]),
-            el('span', { className: 'pf-mut2', textContent: a.dateLimiteDesignation ? formatDateCourte(a.dateLimiteDesignation) : formatDateCourte(a.dateInfraction) }),
+            el('span', {
+              className: `pf-c5-pill ${a.statut === 'a_designer' ? 'is-r' : 'is-n'}`,
+              textContent: dateAff,
+            }),
           ]));
         }
       }

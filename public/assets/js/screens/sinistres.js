@@ -398,7 +398,7 @@ export function renderSinistresDesktop(container, ctx) {
         let blobUrl = null;
         if (data.amende.aAvis && data.amende.avisMime?.startsWith('image/')) {
           try {
-            const blob = await fetchBlobApi(urlFichierAmende(id, data.amende.aMiniature ? 'miniature' : 'avis'));
+            const { blob } = await fetchBlobApi(urlFichierAmende(id, data.amende.aMiniature ? 'miniature' : 'avis'));
             blobUrl = URL.createObjectURL(blob);
           } catch { /* ignore */ }
         }
@@ -640,7 +640,7 @@ export function renderSinistresDesktop(container, ctx) {
     for (const f of data.fichiers || []) {
       if (f.mime?.startsWith('image/')) {
         const img = el('img', { className: 'pf-sa-photo-thumb', alt: f.nom });
-        fetchBlobApi(urlFichierSinistre(f.id, f.aMiniature)).then((b) => { img.src = URL.createObjectURL(b); }).catch(() => {});
+        fetchBlobApi(urlFichierSinistre(f.id, f.aMiniature)).then(({ blob }) => { img.src = URL.createObjectURL(blob); }).catch(() => {});
         photosWrap.appendChild(img);
       }
     }

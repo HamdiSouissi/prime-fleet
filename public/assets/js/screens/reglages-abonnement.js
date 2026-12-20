@@ -17,9 +17,9 @@ import { formatCurrency, formatDateLocal, getLang, initI18n, t } from '../i18n.j
 async function telechargerExportZip() {
   const res = await exporterDonneesEntreprise();
   if (!res?.url) return;
-  const blob = await fetchBlobApi(res.url);
+  const { blob, nom } = await fetchBlobApi(res.url);
   const url = URL.createObjectURL(blob);
-  const a = el('a', { href: url, download: 'prime-fleet-export.zip' });
+  const a = el('a', { href: url, download: nom || 'prime-fleet-export.zip' });
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -444,8 +444,9 @@ export function afficherModaleLectureSeule(abo, { onChoisirForfait }) {
         className: 'pf-alink',
         textContent: t('abo.exporter_donnees'),
         onClick: async () => {
-          const res = await exporterDonneesEntreprise();
-          if (res?.url) window.location.href = res.url;
+          try {
+            await telechargerExportZip();
+          } catch { /* ignore */ }
         },
       }),
     ]) : null,
