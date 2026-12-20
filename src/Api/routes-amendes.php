@@ -723,7 +723,7 @@ $router->register('amendes.designer', static function (Request $request) use (&$
         $eRepo = new EntreprisesRepository($pdo, $entrepriseId);
         $ent = $eRepo->findCurrent();
         try {
-            $notif = new NotificationsConducteurService($pdo, Config::all());
+            $notif = new NotificationsConducteurService($pdo, \PrimeFleet\Services\MailerService::depuisConfig());
             $notif->envoyerAmendeDesignee(
                 $entrepriseId,
                 (string) ($ent['nom'] ?? 'Votre entreprise'),

@@ -194,6 +194,38 @@ $router->register('activite.list', static function () use (
             }
         }
     }
+
+    // Amendes à désigner et sinistres déclarés par un conducteur (notifications accueil & pastilles dock).
+    $amendesRepo = new \PrimeFleet\Repositories\AmendesRepository($pdo, $entrepriseId);
+    $sinistresRepo = new \PrimeFleet\Repositories\SinistresRepository($pdo, $entrepriseId);
+    $compteursAmendes = $amendesRepo->compteurs();
+    $compteursSinistres = $sinistresRepo->compteurs();
+
+    foreach (array_slice($amendesRepo->list(['statut' => 'a_designer']), 0, 2) as $am) {
+        $notifications[] = [
+            'type' => 'amende',
+            'id' => (string) $am['id'],
+            'date' => (string) $am['cree_le'],
+            'titre' => 'Amende à désigner',
+            'detail' => (string) $am['infraction'] . (!empty($am['v_modele']) ? ' · ' . (string) $am['v_modele'] : '') . ' · ' . number_format(((int) $am['montant_forfaitaire_centimes']) / 100, 0, ',', ' ') . ' €',
+            'sous' => 'À désigner',
+            'gravite' => 'a_voir_vite',
+        ];
+    }
+    foreach (array_slice($sinistresRepo->list(['statut' => 'declare']), 0, 2) as $sin) {
+        if ((string) $sin['declare_par_role'] === 'conducteur') {
+            $notifications[] = [
+                'type' => 'sinistre',
+                'id' => (string) $sin['id'],
+                'date' => (string) $sin['cree_le'],
+                'titre' => 'Sinistre déclaré',
+                'detail' => (string) ($sin['titre'] ?? 'Sinistre') . ' · ' . (string) ($sin['v_modele'] ?? 'Véhicule'),
+                'sous' => 'À déclarer',
+                'gravite' => 'non',
+            ];
+        }
+    }
+
     usort($notifications, static fn (array $a, array $b): int => strcmp($b['date'], $a['date']));
     $notifications = array_slice($notifications, 0, 4);
 
@@ -220,6 +252,9 @@ $router->register('activite.list', static function () use (
             'pleinsSemaine' => $pleinsRepo->countDepuis($debutSemaine),
             'facturesSemaine' => $facturesRepo->countDepuisConducteurs($debutSemaine),
             'rappelKmJours' => $reglagesApp['rappelKmJours'],
+            'amendesADesigner' => $compteursAmendes['a_designer'],
+            'sinistresADeclarer' => $compteursSinistres['declare'],
+            'sinistresEnCours' => $compteursSinistres['en_cours'],
         ],
         'aTraiter' => [
             'anomalies' => $anomaliesOuvertes,
