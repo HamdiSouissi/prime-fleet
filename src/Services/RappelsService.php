@@ -52,6 +52,16 @@ final class RappelsService
                 );
             $stats['envoyes'] += $rKm['envoyes'];
             $stats['echecs'] += $rKm['echecs'];
+
+            // Rappels amendes à désigner (30 j / 10 j) et sinistres non déclarés à l'assureur.
+            $rSa = (new RappelsSinistresAmendesService($this->pdo, $this->mailer))
+                ->envoyerEntreprise(
+                    (string) $entreprise['id'],
+                    (string) $entreprise['nom'],
+                    $this->heureEntreprise($maintenant, (string) ($entreprise['fuseau'] ?? ''), $heureLocale)
+                );
+            $stats['envoyes'] += $rSa['envoyes'];
+            $stats['echecs'] += $rSa['echecs'];
         }
 
         return $stats;
