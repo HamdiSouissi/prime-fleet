@@ -112,6 +112,19 @@ final class Roles
         'application_conducteur.get' => self::GESTION,
         'application_conducteur.save' => self::GESTION,
         'application_conducteur.envoyer_lien' => self::GESTION,
+        'amendes.upload' => self::GESTION,
+        'amendes.create' => self::GESTION,
+        'amendes.list' => self::GESTION,
+        'amendes.get' => self::GESTION,
+        'amendes.fichier' => self::GESTION,
+        'amendes.choisir_conducteur' => self::GESTION,
+        'amendes.designation.preparer' => self::GESTION,
+        'amendes.designer' => self::GESTION,
+        'amendes.payer' => self::GESTION,
+        'amendes.contester' => self::GESTION,
+        'amendes.mine' => [self::CONDUCTEUR],
+        'amendes.reglages.get' => self::GESTION,
+        'amendes.reglages.save' => self::GESTION,
     ];
 
     /** @var list<string> Actions modifiant l'état serveur (exigent X-CSRF-Token si authentifiées). */
@@ -161,6 +174,13 @@ final class Roles
         'releves.corriger',
         'application_conducteur.save',
         'application_conducteur.envoyer_lien',
+        'amendes.upload',
+        'amendes.create',
+        'amendes.choisir_conducteur',
+        'amendes.designer',
+        'amendes.payer',
+        'amendes.contester',
+        'amendes.reglages.save',
     ];
 
     /** @var list<string> Actions exigeant multipart/form-data. */
@@ -168,11 +188,14 @@ final class Roles
         'documents.upload',
         'factures.upload',
         'anomalies.create',
+        'amendes.upload',
     ];
 
     /** @var list<string> Actions POST acceptant JSON ou multipart/form-data. */
     private const MULTIPART_OPTIONNEL = [
         'releves.create',
+        'amendes.payer',
+        'amendes.contester',
     ];
 
     public static function estPublique(string $action): bool

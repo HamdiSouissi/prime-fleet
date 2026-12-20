@@ -242,6 +242,47 @@ final class NotificationsConducteurService
         return $envoyes;
     }
 
+    /**
+     * E-mail A15 au conducteur désigné pour une amende (sans lien vers les réglages).
+     *
+     * @param array<string, mixed> $conducteur
+     * @param array<string, mixed> $amende
+     */
+    public function envoyerAmendeDesignee(
+        string $entrepriseId,
+        string $nomEntreprise,
+        array $conducteur,
+        array $amende,
+        string $prenomGestionnaire
+    ): bool {
+        $email = trim((string) ($conducteur['email'] ?? ''));
+        if ($email === '') {
+            return false;
+        }
+        $sujet = 'Une amende a été désignée à votre nom';
+        $intro = $nomEntreprise . ' vous a désigné comme conducteur pour cette infraction. Vous allez recevoir l’avis à votre adresse.';
+        $dateInf = substr((string) ($amende['date_infraction'] ?? ''), 0, 16);
+        $vehicule = trim((string) ($amende['v_marque'] ?? '') . ' ' . (string) ($amende['v_modele'] ?? ''));
+        $plaque = (string) ($amende['v_plaque'] ?? $amende['plaque_lue'] ?? '');
+        $lignes = [
+            'Infraction : ' . (string) ($amende['infraction'] ?? ''),
+            'Date : ' . $dateInf,
+        ];
+        if (!empty($amende['lieu'])) {
+            $lignes[] = 'Lieu : ' . (string) $amende['lieu'];
+        }
+        if ($vehicule !== '' || $plaque !== '') {
+            $lignes[] = 'Véhicule : ' . trim($vehicule . ($plaque !== '' ? ' · ' . $plaque : ''));
+        }
+        $lignes[] = 'Une question ? Répondez à ' . $prenomGestionnaire . ' depuis l’application.';
+
+        $pied = $nomEntreprise . ' · Vous recevez cet e-mail parce que vous êtes conducteur chez ' . $nomEntreprise . '.';
+        $texte = "Bonjour " . (string) ($conducteur['prenom'] ?? '') . ",\n\n" . $intro . "\n\n" . implode("\n", $lignes) . "\n\n" . $pied . "\n";
+        $html = $this->gabarit($sujet, $this->e($intro), $lignes, 'Voir dans Prime Fleet', $this->lienPublic(), $pied);
+
+        return $this->mailer->envoyer($email, $sujet, $texte, $html);
+    }
+
     /** @return list<array{email: string, prenom: string}> */
     private function gestionnaires(string $entrepriseId): array
     {

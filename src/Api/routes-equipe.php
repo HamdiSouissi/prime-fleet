@@ -218,6 +218,39 @@ $router->register('equipe.update', static function (Request $request) use (&$ses
         ? Validator::enum($payload['disponibilite'], ['active', 'conge'], 'La disponibilité')
         : (string) ($existing['disponibilite'] ?? 'active');
 
+    $champsDesignation = ['date_naissance', 'lieu_naissance', 'adresse_postale', 'permis_numero', 'permis_delivre_le', 'permis_autorite'];
+    $modifieDesignation = false;
+    foreach ($champsDesignation as $champ) {
+        if (array_key_exists($champ, $payload)) {
+            $modifieDesignation = true;
+            break;
+        }
+    }
+    $infosDesignation = null;
+    if ($modifieDesignation) {
+        $actuelsDes = $users->findInfosDesignation($targetId) ?? [];
+        $infosDesignation = [
+            'date_naissance' => array_key_exists('date_naissance', $payload)
+                ? Validator::optionalDate($payload['date_naissance'], 'La date de naissance')
+                : ($actuelsDes['dateNaissance'] ?? null),
+            'lieu_naissance' => array_key_exists('lieu_naissance', $payload)
+                ? Validator::optionalText($payload['lieu_naissance'], 'Le lieu de naissance', 120)
+                : ($actuelsDes['lieuNaissance'] ?? null),
+            'adresse_postale' => array_key_exists('adresse_postale', $payload)
+                ? Validator::optionalText($payload['adresse_postale'], 'L’adresse postale', 255)
+                : ($actuelsDes['adressePostale'] ?? null),
+            'permis_numero' => array_key_exists('permis_numero', $payload)
+                ? Validator::optionalText($payload['permis_numero'], 'Le numéro de permis', 40)
+                : ($actuelsDes['permisNumero'] ?? null),
+            'permis_delivre_le' => array_key_exists('permis_delivre_le', $payload)
+                ? Validator::optionalDate($payload['permis_delivre_le'], 'La date de délivrance du permis')
+                : ($actuelsDes['permisDelivreLe'] ?? null),
+            'permis_autorite' => array_key_exists('permis_autorite', $payload)
+                ? Validator::optionalText($payload['permis_autorite'], 'L’autorité de délivrance', 120)
+                : ($actuelsDes['permisAutorite'] ?? null),
+        ];
+    }
+
     $updated = Repository::enTransaction($pdo, static function () use (
         $pdo,
         $entrepriseId,
@@ -227,10 +260,14 @@ $router->register('equipe.update', static function (Request $request) use (&$ses
         $nom,
         $telephone,
         $disponibilite,
+        $infosDesignation,
         $request
     ): array {
         $repo = new UtilisateursRepository($pdo, $entrepriseId);
         $repo->updateProfile($targetId, $prenom, $nom, $telephone, $disponibilite);
+        if ($infosDesignation !== null) {
+            $repo->updateInfosDesignation($targetId, $infosDesignation);
+        }
 
         $audit = new JournalAuditRepository($pdo, $entrepriseId);
         $audit->enregistrer($acteurId, 'compte_modification', 'utilisateur', $targetId, $request->ip());
