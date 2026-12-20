@@ -146,4 +146,60 @@ final class UtilisateursRepository extends Repository
 
         return $statement->fetchColumn() !== false;
     }
+
+    /**
+     * Données personnelles nécessaires à la désignation ANTAI (A5, A12).
+     * Jamais exposées par les requêtes générales, jamais écrites dans les journaux.
+     *
+     * @return array{
+     *   dateNaissance: ?string,
+     *   lieuNaissance: ?string,
+     *   adressePostale: ?string,
+     *   permisNumero: ?string,
+     *   permisDelivreLe: ?string,
+     *   permisAutorite: ?string
+     * }|null
+     */
+    public function findInfosDesignation(string $id): ?array
+    {
+        $row = $this->fetchOne(
+            'SELECT date_naissance, lieu_naissance, adresse_postale, permis_numero, permis_delivre_le, permis_autorite
+             FROM utilisateurs
+             WHERE entreprise_id = ? AND id = ?',
+            [$this->entreprise(), $id]
+        );
+        if ($row === null) {
+            return null;
+        }
+
+        return [
+            'dateNaissance' => $row['date_naissance'] !== null ? (string) $row['date_naissance'] : null,
+            'lieuNaissance' => $row['lieu_naissance'] !== null ? (string) $row['lieu_naissance'] : null,
+            'adressePostale' => $row['adresse_postale'] !== null ? (string) $row['adresse_postale'] : null,
+            'permisNumero' => $row['permis_numero'] !== null ? (string) $row['permis_numero'] : null,
+            'permisDelivreLe' => $row['permis_delivre_le'] !== null ? (string) $row['permis_delivre_le'] : null,
+            'permisAutorite' => $row['permis_autorite'] !== null ? (string) $row['permis_autorite'] : null,
+        ];
+    }
+
+    /** @param array<string, ?string> $data */
+    public function updateInfosDesignation(string $id, array $data): void
+    {
+        $this->run(
+            'UPDATE utilisateurs
+             SET date_naissance = ?, lieu_naissance = ?, adresse_postale = ?,
+                 permis_numero = ?, permis_delivre_le = ?, permis_autorite = ?
+             WHERE entreprise_id = ? AND id = ?',
+            [
+                $data['date_naissance'] ?? null,
+                $data['lieu_naissance'] ?? null,
+                $data['adresse_postale'] ?? null,
+                $data['permis_numero'] ?? null,
+                $data['permis_delivre_le'] ?? null,
+                $data['permis_autorite'] ?? null,
+                $this->entreprise(),
+                $id,
+            ]
+        );
+    }
 }
