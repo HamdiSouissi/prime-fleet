@@ -1007,6 +1007,8 @@ a.pf-mbtn {
   font-size: 11px;
   font-weight: 600;
 }
+.pf-c5-nf-ia.is-r { background: var(--pf-danger-bg); color: var(--pf-danger-deep); }
+.pf-c5-nf-ia.is-a { background: var(--pf-amber-bg); color: #8A5300; }
 
 /* Mobile : toast confirmation (SM4), bandeau hors ligne (SM5), anomalie envoyée (SM8), guide Safari (SM1) */
 .pf-c5-toast {

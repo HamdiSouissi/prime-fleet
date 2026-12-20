@@ -165,18 +165,18 @@ $router->register('activite.list', static function () use (
             }
         }
     }
-    $anomaliesNotif = $rappelsReglages['notifAnomalie']
-        ? array_slice($anomaliesOuvertes, 0, 3)
-        : array_values(array_filter($anomaliesOuvertes, static fn (array $a): bool => $a['gravite'] === 'non'));
-    foreach ($anomaliesNotif as $a) {
-        $notifications[] = [
-            'type' => 'anomalie',
-            'id' => $a['id'],
-            'date' => $a['creeLe'],
-            'titre' => 'Anomalie signalée',
-            'detail' => ($a['vehicule']['modele'] ?? 'Véhicule') . ' : ' . $a['description'] . ($a['nbPhotos'] > 0 ? ', ' . $a['nbPhotos'] . ' photo' . ($a['nbPhotos'] > 1 ? 's' : '') : ''),
-            'sous' => $a['gravite'] === 'non' ? 'Ne roule pas' : ($a['gravite'] === 'a_voir_vite' ? 'À voir vite' : null),
-        ];
+    if ($rappelsReglages['notifAnomalie']) {
+        foreach (array_slice($anomaliesOuvertes, 0, 3) as $a) {
+            $notifications[] = [
+                'type' => 'anomalie',
+                'id' => $a['id'],
+                'date' => $a['creeLe'],
+                'gravite' => $a['gravite'],
+                'titre' => 'Anomalie signalée',
+                'detail' => ($a['vehicule']['modele'] ?? 'Véhicule') . ' : ' . $a['description'] . ($a['nbPhotos'] > 0 ? ', ' . $a['nbPhotos'] . ' photo' . ($a['nbPhotos'] > 1 ? 's' : '') : ''),
+                'sous' => $a['gravite'] === 'non' ? 'Ne roule pas' : ($a['gravite'] === 'a_voir_vite' ? 'À voir vite' : null),
+            ];
+        }
     }
     if ($rappelsReglages['notifKmAbsent']) {
         foreach (array_slice($saisiesJour, 0, 2) as $s) {
