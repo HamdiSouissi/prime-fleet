@@ -410,3 +410,62 @@ Détail et textes exacts : section « Phase 5 » de `DESIGN-ECRANS.md` (S1 à S1
 4. Pas de mode sombre, pas de dégradés ou d'arrondis « maison ».
 5. Les noms de classes des maquettes ne sont pas à reprendre obligatoirement ; **les valeurs, si**.
 6. Après chaque page développée, la comparer à sa capture PNG (mêmes marges, mêmes tailles, mêmes couleurs) avant de la déclarer terminée.
+
+### Phase 6 — sinistres et amendes (validée le 20 décembre 2026)
+Détail et textes exacts : section « Phase 6 » de `DESIGN-ECRANS.md` (A1 à A15 ordinateur, AM1 à AM12 mobile). Source : `maquettes/source/maquettes.html`, onglet « Phase 6 » (fichier `phase6.html` chargé par la page, à ouvrir par un serveur web local).
+| N° | Écran | Capture |
+|---|---|---|
+| A1 | Sinistres et amendes, état vide | `phase6-ordinateur-01` |
+| A2 | Ajouter, en feuille | `phase6-ordinateur-02` |
+| A3 | Avis lu, à vérifier | `phase6-ordinateur-03` |
+| A4 | Conducteur à choisir | `phase6-ordinateur-04` |
+| A5 | Désigner le conducteur | `phase6-ordinateur-05` |
+| A6 | Amende désignée | `phase6-ordinateur-06` |
+| A7 | Payer une amende | `phase6-ordinateur-07` |
+| A8 | Contester une amende | `phase6-ordinateur-08` |
+| A9 | Déclarer un sinistre | `phase6-ordinateur-09` |
+| A10 | Sinistre en cours | `phase6-ordinateur-10` |
+| A11 | Clore le sinistre | `phase6-ordinateur-11` |
+| A12 | Fiche conducteur, onglet Amendes et sinistres | `phase6-ordinateur-12` |
+| A13 | Réglages › Amendes et sinistres | `phase6-ordinateur-13` |
+| A14 | E-mail « amendes à désigner » (vu dans Mail) | `phase6-ordinateur-14` |
+| A15 | E-mail au conducteur désigné (vu dans Mail) | `phase6-ordinateur-15` |
+| AM1 | Amendes et sinistres | `phase6-mobile-01` |
+| AM2 | Avis photographié et lu | `phase6-mobile-02` |
+| AM3 | Désigner, en feuille | `phase6-mobile-03` |
+| AM4 | Amende désignée | `phase6-mobile-04` |
+| AM5 | Payer, en feuille | `phase6-mobile-05` |
+| AM6 | Sinistre en cours | `phase6-mobile-06` |
+| AM7 | Sinistre à déclarer | `phase6-mobile-07` |
+| AM8 | Accueil conducteur avec « Sinistre » | `phase6-mobile-08` |
+| AM9 | Sinistre, étape 1 | `phase6-mobile-09` |
+| AM10 | Sinistre, étape 2 | `phase6-mobile-10` |
+| AM11 | Sinistre envoyé | `phase6-mobile-11` |
+| AM12 | Amende désignée, côté conducteur | `phase6-mobile-12` |
+
+### Phase 7 — commercialisation et italien (validée le 20 décembre 2026)
+Détail et textes exacts : section « Phase 7 » de `DESIGN-ECRANS.md` (C1 à C13 ordinateur, CM1 à CM9 mobile). Source : `maquettes/source/maquettes.html`, onglet « Phase 7 » (fichier `phase7.html` chargé par la page, à ouvrir par un serveur web local).
+| N° | Écran | Capture |
+|---|---|---|
+| C1 | Inscription avec l'essai gratuit | `phase7-ordinateur-01` |
+| C2 | Accueil pendant l'essai | `phase7-ordinateur-02` |
+| C3 | Réglages › Abonnement, pendant l'essai | `phase7-ordinateur-03` |
+| C4 | Récapitulatif avant paiement | `phase7-ordinateur-04` |
+| C5 | Retour après le paiement | `phase7-ordinateur-05` |
+| C6 | Réglages › Abonnement, forfait actif | `phase7-ordinateur-06` |
+| C7 | 16e véhicule : forfait supérieur | `phase7-ordinateur-07` |
+| C8 | Paiement refusé | `phase7-ordinateur-08` |
+| C9 | Essai terminé, lecture seule | `phase7-ordinateur-09` |
+| C10 | Résilier | `phase7-ordinateur-10` |
+| C11 | Réglages › Entreprise : pays, langue, facturation | `phase7-ordinateur-11` |
+| C12 | L'application en italien : Multe e sinistri | `phase7-ordinateur-12` |
+| C13 | E-mail « fin de l'essai » (vu dans Mail) | `phase7-ordinateur-13` |
+| CM1 | Accueil pendant l'essai | `phase7-mobile-01` |
+| CM2 | Choisir un forfait | `phase7-mobile-02` |
+| CM3 | Récapitulatif | `phase7-mobile-03` |
+| CM4 | Forfait actif | `phase7-mobile-04` |
+| CM5 | Paiement refusé | `phase7-mobile-05` |
+| CM6 | Lecture seule, gestionnaire | `phase7-mobile-06` |
+| CM7 | Espace en pause, conducteur | `phase7-mobile-07` |
+| CM8 | Accueil conducteur en italien | `phase7-mobile-08` |
+| CM9 | Choisir sa langue | `phase7-mobile-09` |
