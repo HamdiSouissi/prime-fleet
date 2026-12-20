@@ -130,8 +130,9 @@ export function getEntreprise() {
   return apiPost('entreprise.get', {}, { write: false });
 }
 
-export function updateEntreprise(nom) {
-  return apiPost('entreprise.update', { nom }, { write: true });
+export function updateEntreprise(nomOuPayload) {
+  const body = typeof nomOuPayload === 'string' ? { nom: nomOuPayload } : nomOuPayload;
+  return apiPost('entreprise.update', body, { write: true });
 }
 
 export function listVehicules(query = {}) {

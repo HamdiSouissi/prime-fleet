@@ -18,7 +18,9 @@ import { renderCoutsDesktop } from './screens/couts.js';
 import { renderCoutsMobile } from './screens/couts-mobile.js';
 import { renderSinistresDesktop } from './screens/sinistres.js';
 import { renderSinistresMobile } from './screens/sinistres-mobile.js';
-import { createSinistre, listAmendes, listEcheances, listSinistres } from './api.js';
+import { afficherModaleLectureSeule, afficherRetourPaiementC5 } from './screens/reglages-abonnement.js';
+import { initI18n, t } from './i18n.js';
+import { createSinistre, getAbonnement, getI18nDict, listAmendes, listEcheances, listSinistres } from './api.js';
 import { createWindowManager } from './window-manager.js';
 import { renderAuthScreen, renderPasswordRequiredScreen } from './screens/auth.js';
 import { renderAccueilGestionnaireDesktop, renderAccueilGestionnaireMobile } from './screens/accueil-gestionnaire.js';
@@ -68,7 +70,13 @@ function handleAuthenticated(data) {
   setCsrf(data.csrf);
   state.user = data.utilisateur;
   state.entreprise = data.entreprise;
-  setLocale(data.entreprise?.langue || 'fr');
+  const langEff = data.i18n?.langue || data.utilisateur?.langueEffective || data.entreprise?.langue || 'fr';
+  setLocale(langEff);
+  if (data.i18n?.dict) {
+    initI18n(langEff, data.i18n.dict);
+  } else {
+    getI18nDict(langEff).then((d) => { if (d?.dict) initI18n(d.langue, d.dict); }).catch(() => {});
+  }
 
   if (state.user?.role === 'conducteur') {
     sauverEtatLocal('sessionConducteur', { utilisateur: state.user, entreprise: state.entreprise }).catch(() => {});
@@ -299,6 +307,12 @@ function mountShell() {
     window.addEventListener('online', syncQueue, { signal: shellSignal });
   }
   const entrepriseNameEl = el('span', { className: 'pf-mb-meta', textContent: state.entreprise.nom });
+  const aboPillEl = el('button', {
+    type: 'button',
+    className: 'pf-abo-pill',
+    hidden: true,
+    onClick: () => wm.open('reglages', { section: 'abonnement' }),
+  });
   const clockEl = el('span', { className: 'pf-mb-meta pf-tabular', textContent: formatMenuClock() });
 
   state.clockTimer = window.setInterval(() => {
@@ -485,6 +499,7 @@ function mountShell() {
         { label: 'Prime Fleet', action: () => wm.open('accueil') },
       ]),
       el('span', { className: 'pf-mb-spacer' }),
+      aboPillEl,
       entrepriseNameEl,
       el('span', { className: 'pf-mb-meta', 'aria-hidden': 'true' }, [iconSearch()]),
       clockEl,
@@ -613,6 +628,41 @@ function mountShell() {
 
   wm.open('accueil');
   navigateMobile(state.mobileTab);
+
+  // Commercialisation : pastille barre des menus (C2/C8/C9), retour Stripe (C5), lecture seule (C9/CM6).
+  const qs = new URLSearchParams(window.location.search);
+  if (isManager && qs.get('paiement') === 'ok') {
+    afficherRetourPaiementC5();
+    window.history.replaceState({}, '', window.location.pathname);
+  }
+  if (isManager) {
+    getAbonnement().then((res) => {
+      if (shellSignal.aborted) return;
+      const abo = res?.abonnement;
+      if (!abo) return;
+      if (abo.statut === 'essai') {
+        aboPillEl.textContent = abo.joursEssaiRestants === 1
+          ? t('abo.essai_pastille_1')
+          : t('abo.essai_pastille', { jours: abo.joursEssaiRestants ?? 0 });
+        aboPillEl.className = 'pf-abo-pill';
+        aboPillEl.hidden = false;
+      } else if (abo.statut === 'impaye') {
+        aboPillEl.textContent = t('abo.paiement_refuse');
+        aboPillEl.className = 'pf-abo-pill is-danger';
+        aboPillEl.hidden = false;
+      } else if (abo.lectureSeule) {
+        aboPillEl.textContent = t('abo.lecture_seule');
+        aboPillEl.className = 'pf-abo-pill is-danger';
+        aboPillEl.hidden = false;
+        afficherModaleLectureSeule(abo, {
+          onChoisirForfait: () => {
+            wm.open('reglages', { section: 'abonnement' });
+            navigateMobile('reglages');
+          },
+        });
+      }
+    }).catch(() => {});
+  }
 }
 
 async function boot() {
