@@ -35,6 +35,7 @@ import {
   mountGrilleConducteurDesktop,
   renderGrilleConducteurMobile,
 } from './accueil-v2-widgets.js';
+import { ouvrirDetailWidget } from './accueil-v2-details.js';
 import { openDocumentPreviewSheet } from '../documents-ui.js';
 import {
   buildPlaque,
@@ -314,10 +315,12 @@ export function renderAccueilConducteurDesktop(container, ctx) {
       if (scene) {
         const nettoyerGrille = mountGrilleConducteurDesktop(scene, ctx, {
           onSelectWidget: (widgetKey, btnEl) => {
+            if (widgetKey === 'mon_vehicule' || widgetKey === 'mes_kilometres') {
+              ouvrirDetailWidget(widgetKey, btnEl, { openApp });
+              return;
+            }
             const originRect = btnEl?.getBoundingClientRect?.() ?? null;
-            if (widgetKey === 'mon_vehicule') {
-              openApp?.('mon-vehicule', { originRect });
-            } else if (widgetKey === 'mes_factures') {
+            if (widgetKey === 'mes_factures') {
               openApp?.('factures-conducteur', { originRect });
             } else {
               openApp?.('historique', { originRect });
@@ -577,10 +580,12 @@ export function renderAccueilConducteurMobile(container, ctx) {
 
       container.replaceChildren(root);
       renderGrilleConducteurMobile(widgetsMobileSlot, ctx, {
-        onSelectWidget: (widgetKey) => {
-          if (widgetKey === 'mon_vehicule') {
-            ctx.navigate?.('mon-vehicule');
-          } else if (widgetKey === 'mes_factures') {
+        onSelectWidget: (widgetKey, btnEl) => {
+          if (widgetKey === 'mon_vehicule' || widgetKey === 'mes_kilometres') {
+            ouvrirDetailWidget(widgetKey, btnEl, { navigate: ctx.navigate });
+            return;
+          }
+          if (widgetKey === 'mes_factures') {
             ctx.navigate?.('factures-conducteur');
           } else {
             renderHistoriqueConducteurMobile(container, {
