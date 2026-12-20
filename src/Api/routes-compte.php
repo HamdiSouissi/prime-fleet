@@ -123,12 +123,57 @@ $router->register('auth.me', static function () use (&$sessionCourante): void {
     if (!is_array($sessionCourante)) {
         Response::error('UNAUTHENTICATED', 'Connectez-vous pour continuer.', 401);
     }
+    $pdo = \PrimeFleet\Support\Database::get(Config::all());
+    $stLang = $pdo->prepare('SELECT langue FROM utilisateurs WHERE id = ? AND entreprise_id = ? LIMIT 1');
+    $stLang->execute([(string) $sessionCourante['utilisateur']['id'], (string) $sessionCourante['utilisateur']['entrepriseId']]);
+    $userLang = $stLang->fetchColumn();
+    $langueEffective = is_string($userLang) && $userLang !== ''
+        ? $userLang
+        : (string) ($sessionCourante['entreprise']['langue'] ?? 'fr');
+    $langueEffective = \PrimeFleet\Support\I18n::normaliserLangue($langueEffective);
+    $utilisateur = $sessionCourante['utilisateur'];
+    $utilisateur['langue'] = is_string($userLang) && $userLang !== '' ? $userLang : null;
+    $utilisateur['langueEffective'] = $langueEffective;
+
     Response::success([
-        'utilisateur' => $sessionCourante['utilisateur'],
+        'utilisateur' => $utilisateur,
         'entreprise' => $sessionCourante['entreprise'],
         'csrf' => $sessionCourante['csrf'],
+        'i18n' => [
+            'langue' => $langueEffective,
+            'dict' => \PrimeFleet\Support\I18n::dictionnaire($langueEffective),
+        ],
     ]);
 });
+
+$router->register('i18n.dict', static function (Request $request): void {
+    $lang = \PrimeFleet\Support\I18n::normaliserLangue(is_string($request->query('lang')) ? (string) $request->query('lang') : 'fr');
+    Response::success([
+        'langue' => $lang,
+        'dict' => \PrimeFleet\Support\I18n::dictionnaire($lang),
+    ]);
+}, ['GET']);
+
+$router->register('utilisateur.langue', static function (Request $request) use (&$sessionCourante): void {
+    $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $userId = (string) $sessionCourante['utilisateur']['id'];
+    $payload = $request->json();
+    $raw = $payload['langue'] ?? null;
+    $langue = ($raw === null || $raw === '')
+        ? null
+        : Validator::enum(strtolower((string) $raw), ['fr', 'it'], 'La langue');
+
+    $pdo = \PrimeFleet\Support\Database::get(Config::all());
+    $st = $pdo->prepare('UPDATE utilisateurs SET langue = ? WHERE id = ? AND entreprise_id = ?');
+    $st->execute([$langue, $userId, $entrepriseId]);
+
+    $effective = \PrimeFleet\Support\I18n::normaliserLangue($langue ?? (string) ($sessionCourante['entreprise']['langue'] ?? 'fr'));
+    Response::success([
+        'langue' => $langue,
+        'langueEffective' => $effective,
+        'dict' => \PrimeFleet\Support\I18n::dictionnaire($effective),
+    ]);
+}, ['POST']);
 
 $router->register('auth.password', static function (Request $request) use ($buildAuth, &$sessionCourante): void {
     if (!is_array($sessionCourante)) {

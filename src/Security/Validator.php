@@ -134,8 +134,8 @@ final class Validator
         return $value;
     }
 
-    /** Plaque d'immatriculation normalisée (majuscules, tirets SIV AB-123-CD quand applicable, 2 à 15 car.). */
-    public static function plaque(mixed $value): string
+    /** Plaque d'immatriculation normalisée (FR : AA-123-AA, IT : AA 123 AA, 2 à 15 car.). */
+    public static function plaque(mixed $value, string $pays = 'FR'): string
     {
         if (!is_string($value)) {
             throw new InvalidArgumentException('La plaque d’immatriculation est invalide.');
@@ -144,16 +144,17 @@ final class Validator
         $normalized = preg_replace('/[\s-]+/', '-', $normalized) ?? $normalized;
         $normalized = trim($normalized, '-');
         if (preg_match('/^([A-Z]{2})-?(\d{3})-?([A-Z]{2})$/', $normalized, $m) === 1) {
-            $normalized = $m[1] . '-' . $m[2] . '-' . $m[3];
+            $sep = strtoupper($pays) === 'IT' ? ' ' : '-';
+            $normalized = $m[1] . $sep . $m[2] . $sep . $m[3];
         }
         $canonique = self::plaqueCanonique($normalized);
         if (
             strlen($normalized) < 2
             || strlen($normalized) > 15
             || strlen($canonique) < 2
-            || preg_match('/^[A-Z0-9-]+$/', $normalized) !== 1
+            || preg_match('/^[A-Z0-9 -]+$/', $normalized) !== 1
         ) {
-            throw new InvalidArgumentException('La plaque doit contenir entre 2 et 15 caractères (lettres, chiffres et tirets).');
+            throw new InvalidArgumentException('La plaque doit contenir entre 2 et 15 caractères (lettres, chiffres, espaces et tirets).');
         }
 
         return $normalized;

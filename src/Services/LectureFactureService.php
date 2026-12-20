@@ -166,11 +166,11 @@ final class LectureFactureService
      */
     private function appelerModele(?string $texte, ?string $image): ?array
     {
-        $instruction = "Tu lis une facture ou un ticket de caisse français d'un véhicule d'entreprise (carburant, entretien, réparation, assurance). "
+        $instruction = "Tu lis une facture ou un ticket de caisse (français ou italien : fattura, ricevuta, rifornimento, manutenzione, riparazione, assicurazione) d'un véhicule d'entreprise. "
             . 'Réponds uniquement par un objet JSON. Montants en euros avec point décimal. '
             . "Date au format AAAA-MM-JJ. Mets null pour tout champ absent ou illisible, n'invente rien. "
-            . "categorie : carburant, assurance, entretien (vidange, révision, pneus, contrôle technique), reparations (pannes, carrosserie, pare-brise) ou autre. "
-            . "montant_ttc est le total payé toutes taxes comprises. litres seulement pour du carburant. kilometrage seulement s'il est imprimé. plaque : l'immatriculation si elle figure.";
+            . "categorie : carburant, assurance, entretien (vidange, révision, pneus, contrôle technique, tagliando, revisione), reparations (pannes, carrosserie, pare-brise, riparazione) ou autre. "
+            . "montant_ttc est le total payé toutes taxes comprises (Totale / Importo / TTC). litres seulement pour du carburant (litri). kilometrage seulement s'il est imprimé (km). plaque : l'immatriculation (plaque / targa) si elle figure.";
         $mime = null;
         if ($image !== null) {
             [$image, $mime] = self::preparerImage($image, (int) ($this->ia['image_cote_max'] ?? 2000));

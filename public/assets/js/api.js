@@ -719,3 +719,41 @@ export function cloreSinistre(payloadOrFormData) {
 export function getSinistresAmendesConducteur(conducteurId) {
   return apiGet('sinistres_amendes.conducteur', { conducteur_id: conducteurId });
 }
+
+// ------------------------------------------------------------------ Phase 7 : Commercialisation & Langues
+
+export function getI18nDict(lang = 'fr') {
+  return apiGet('i18n.dict', { lang });
+}
+
+export function saveUserLangue(langue) {
+  return apiPost('utilisateur.langue', { langue }, { write: true });
+}
+
+export function getAbonnement() {
+  return apiGet('abonnement.get');
+}
+
+export function createCheckoutAbonnement(payload) {
+  return apiPost('abonnement.checkout', payload, { write: true });
+}
+
+export function openPortailStripe() {
+  return apiPost('abonnement.portail', {}, { write: true });
+}
+
+export function changerForfaitAbonnement(forfait, periodicite) {
+  return apiPost('abonnement.changer', { forfait, periodicite }, { write: true });
+}
+
+export function resilierAbonnement() {
+  return apiPost('abonnement.resilier', {}, { write: true });
+}
+
+export function reprendreAbonnement() {
+  return apiPost('abonnement.reprendre', {}, { write: true });
+}
+
+export function exporterDonneesEntreprise() {
+  return apiPost('abonnement.export', {}, { write: true });
+}
