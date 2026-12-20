@@ -324,7 +324,7 @@ $router->register('abonnement.export', static function (Request $request) use (&
     );
 
     Response::success([
-        'url' => '/api/index.php?action=abonnement.export_download&token=' . rawurlencode($token),
+        'url' => 'api/index.php?action=abonnement.export_download&token=' . rawurlencode($token),
     ]);
 }, ['POST']);
 

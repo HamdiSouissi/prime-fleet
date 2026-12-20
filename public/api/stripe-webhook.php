@@ -95,26 +95,33 @@ try {
         $repo = new AbonnementsRepository($pdo, $entrepriseId);
 
         if ($type === 'checkout.session.completed') {
-            $fields = [
-                'abonnement_statut' => 'actif',
-                'impaye_depuis' => null,
-                'lecture_seule_le' => null,
-                'suppression_prevue_le' => null,
-                'resiliation_pour' => null,
-            ];
-            if ($customerId !== null) {
-                $fields['stripe_customer_id'] = $customerId;
+            $paymentStatus = (string) ($obj['payment_status'] ?? '');
+            if (in_array($paymentStatus, ['paid', 'no_payment_required'], true)) {
+                $fields = [
+                    'abonnement_statut' => 'actif',
+                    'impaye_depuis' => null,
+                    'lecture_seule_le' => null,
+                    'suppression_prevue_le' => null,
+                    'resiliation_pour' => null,
+                ];
+                if ($customerId !== null) {
+                    $fields['stripe_customer_id'] = $customerId;
+                }
+                if ($subscriptionId !== null) {
+                    $fields['stripe_subscription_id'] = $subscriptionId;
+                }
+                $forfaitsValides = array_keys($aboService->forfaits());
+                $metaForfait = isset($obj['metadata']['forfait']) && is_string($obj['metadata']['forfait'])
+                    ? trim($obj['metadata']['forfait'])
+                    : '';
+                if ($metaForfait !== '' && in_array($metaForfait, $forfaitsValides, true)) {
+                    $fields['forfait'] = $metaForfait;
+                }
+                if (!empty($obj['metadata']['periodicite']) && in_array($obj['metadata']['periodicite'], ['mensuel', 'annuel'], true)) {
+                    $fields['periodicite'] = (string) $obj['metadata']['periodicite'];
+                }
+                $repo->updateEtatAbonnement($fields);
             }
-            if ($subscriptionId !== null) {
-                $fields['stripe_subscription_id'] = $subscriptionId;
-            }
-            if (!empty($obj['metadata']['forfait'])) {
-                $fields['forfait'] = (string) $obj['metadata']['forfait'];
-            }
-            if (!empty($obj['metadata']['periodicite']) && in_array($obj['metadata']['periodicite'], ['mensuel', 'annuel'], true)) {
-                $fields['periodicite'] = (string) $obj['metadata']['periodicite'];
-            }
-            $repo->updateEtatAbonnement($fields);
         } elseif ($type === 'customer.subscription.created' || $type === 'customer.subscription.updated') {
             $stStripe = (string) ($obj['status'] ?? '');
             $statutLocal = match ($stStripe) {
@@ -158,37 +165,46 @@ try {
                 'resiliation_pour' => null,
             ]);
         } elseif ($type === 'invoice.paid') {
-            $repo->updateEtatAbonnement([
-                'abonnement_statut' => 'actif',
-                'impaye_depuis' => null,
-                'lecture_seule_le' => null,
-                'suppression_prevue_le' => null,
-            ]);
+            // Ignorer les événements tardifs sur une entreprise déjà résiliée ou un ancien abonnement.
+            $subCourant = $entreprise['stripe_subscription_id'] !== null ? (string) $entreprise['stripe_subscription_id'] : null;
+            $memeSub = $subCourant === null || $subscriptionId === null || hash_equals($subCourant, $subscriptionId);
+            if ((string) ($entreprise['abonnement_statut'] ?? '') !== 'resilie' && $memeSub) {
+                $repo->updateEtatAbonnement([
+                    'abonnement_statut' => 'actif',
+                    'impaye_depuis' => null,
+                    'lecture_seule_le' => null,
+                    'suppression_prevue_le' => null,
+                ]);
+            }
         } elseif ($type === 'invoice.payment_failed') {
-            $impayeDepuis = $entreprise['impaye_depuis'] !== null ? (string) $entreprise['impaye_depuis'] : date('Y-m-d H:i:s');
-            $repo->updateEtatAbonnement([
-                'abonnement_statut' => 'impaye',
-                'impaye_depuis' => $impayeDepuis,
-            ]);
-            // Notification e-mail paiement refusé aux gestionnaires (au plus une par jour).
-            $today = date('Y-m-d');
-            if (!$repo->rappelDejaEnvoye('paiement_refuse', $today)) {
-                try {
-                    $mailer = MailerService::depuisConfig();
-                    $stG = $pdo->prepare("SELECT email, prenom FROM utilisateurs WHERE entreprise_id = ? AND role = 'gestionnaire' AND actif = 1");
-                    $stG->execute([$entrepriseId]);
-                    $lien = rtrim((string) Config::get('app.url', 'http://localhost/prime-fleet/public/'), '/') . '/';
-                    foreach ($stG->fetchAll(\PDO::FETCH_ASSOC) as $g) {
-                        if (empty($g['email'])) {
-                            continue;
+            $subCourant = $entreprise['stripe_subscription_id'] !== null ? (string) $entreprise['stripe_subscription_id'] : null;
+            $memeSub = $subCourant === null || $subscriptionId === null || hash_equals($subCourant, $subscriptionId);
+            if ((string) ($entreprise['abonnement_statut'] ?? '') !== 'resilie' && $memeSub) {
+                $impayeDepuis = $entreprise['impaye_depuis'] !== null ? (string) $entreprise['impaye_depuis'] : date('Y-m-d H:i:s');
+                $repo->updateEtatAbonnement([
+                    'abonnement_statut' => 'impaye',
+                    'impaye_depuis' => $impayeDepuis,
+                ]);
+                // Notification e-mail paiement refusé aux gestionnaires (au plus une par jour).
+                $today = date('Y-m-d');
+                if (!$repo->rappelDejaEnvoye('paiement_refuse', $today)) {
+                    try {
+                        $mailer = MailerService::depuisConfig();
+                        $stG = $pdo->prepare("SELECT email, prenom FROM utilisateurs WHERE entreprise_id = ? AND role = 'gestionnaire' AND actif = 1");
+                        $stG->execute([$entrepriseId]);
+                        $lien = rtrim((string) Config::get('app.url', 'http://localhost/prime-fleet/public/'), '/') . '/';
+                        foreach ($stG->fetchAll(\PDO::FETCH_ASSOC) as $g) {
+                            if (empty($g['email'])) {
+                                continue;
+                            }
+                            $sujet = 'Paiement refusé sur votre abonnement Prime Fleet';
+                            $txt = "Bonjour {$g['prenom']},\n\nLe dernier prélèvement de votre abonnement Prime Fleet a été refusé.\nMettez à jour votre moyen de paiement sous 7 jours depuis Réglages > Abonnement : {$lien}\n";
+                            $mailer->envoyer((string) $g['email'], $sujet, $txt, '<p>' . nl2br(htmlspecialchars($txt, ENT_QUOTES, 'UTF-8')) . '</p>');
                         }
-                        $sujet = 'Paiement refusé sur votre abonnement Prime Fleet';
-                        $txt = "Bonjour {$g['prenom']},\n\nLe dernier prélèvement de votre abonnement Prime Fleet a été refusé.\nMettez à jour votre moyen de paiement sous 7 jours depuis Réglages > Abonnement : {$lien}\n";
-                        $mailer->envoyer((string) $g['email'], $sujet, $txt, '<p>' . nl2br(htmlspecialchars($txt, ENT_QUOTES, 'UTF-8')) . '</p>');
+                        $repo->enregistrerRappelEnvoye('paiement_refuse', $today);
+                    } catch (\Throwable) {
+                        // Ne jamais bloquer l'accusé de réception Stripe sur une erreur SMTP.
                     }
-                    $repo->enregistrerRappelEnvoye('paiement_refuse', $today);
-                } catch (\Throwable) {
-                    // Ne jamais bloquer l'accusé de réception Stripe sur une erreur SMTP.
                 }
             }
         }
