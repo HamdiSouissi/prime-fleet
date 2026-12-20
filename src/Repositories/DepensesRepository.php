@@ -401,6 +401,20 @@ final class DepensesRepository extends Repository
         return $id;
     }
 
+    /** Retourne l'id d'une catégorie personnelle par nom, en la créant si absente. */
+    public function assurerCategoriePerso(string $nom, ?string $acteur = null): string
+    {
+        $row = $this->fetchOne(
+            'SELECT id FROM categories_depense WHERE entreprise_id = ? AND nom = ? LIMIT 1',
+            [$this->entreprise(), $nom]
+        );
+        if ($row !== null) {
+            return (string) $row['id'];
+        }
+
+        return $this->creerCategoriePerso($nom, $acteur);
+    }
+
     public function modifierCategoriePerso(string $id, string $nom, bool $actif): void
     {
         $this->run(
