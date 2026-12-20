@@ -122,4 +122,48 @@ return [
         'username' => '',
         'password' => '',
     ],
+    // Commercialisation : essai gratuit, forfaits, TVA et clés Stripe (jamais dans le code ni versionnées).
+    'abonnement' => [
+        'essai_jours' => 14,
+        'essai_max_vehicules' => 30,
+        'grace_impaye_jours' => 7,
+        'conservation_jours' => 90,
+        'contact_sur_devis' => 'contact@primevisionsolutions.fr',
+        // Liens vers les documents juridiques (textes fournis par Hamdi).
+        'url_cgu' => 'https://primevisionsolutions.fr/cgu',
+        'url_confidentialite' => 'https://primevisionsolutions.fr/confidentialite',
+        // TVA : taux par défaut France 20 %. Autoliquidation si client pro UE hors FR avec n° de TVA valide.
+        'tva_fr_pourcent' => 20,
+        'stripe_tax_actif' => false,
+        // Clés Stripe (laisser vide dans config.example.php ; remplir dans config/config.php).
+        'stripe' => [
+            'secret_key' => '',        // sk_test_... ou sk_live_...
+            'webhook_secret' => '',    // whsec_...
+            'timeout_secondes' => 20,
+        ],
+        // Forfaits affichés et identifiants de prix Stripe (annuel = 10 mois = 2 mois offerts).
+        'forfaits' => [
+            'flotte_5' => [
+                'max_vehicules' => 5,
+                'prix_mensuel_ht_centimes' => 2900,
+                'prix_annuel_ht_centimes' => 29000,
+                'stripe_price_mensuel' => '',  // price_...
+                'stripe_price_annuel' => '',   // price_...
+            ],
+            'flotte_15' => [
+                'max_vehicules' => 15,
+                'prix_mensuel_ht_centimes' => 5900,
+                'prix_annuel_ht_centimes' => 59000,
+                'stripe_price_mensuel' => '',  // price_...
+                'stripe_price_annuel' => '',   // price_...
+            ],
+            'flotte_30' => [
+                'max_vehicules' => 30,
+                'prix_mensuel_ht_centimes' => 9900,
+                'prix_annuel_ht_centimes' => 99000,
+                'stripe_price_mensuel' => '',  // price_...
+                'stripe_price_annuel' => '',   // price_...
+            ],
+        ],
+    ],
 ];
