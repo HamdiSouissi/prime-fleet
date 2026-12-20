@@ -162,13 +162,29 @@ final class AbonnementsRepository extends Repository
         return null;
     }
 
-    /** Enregistre l'événement Stripe de façon idempotente. Retourne false si déjà reçu. */
+    /**
+     * Enregistre l'événement Stripe de façon idempotente.
+     * Retourne false uniquement si l'événement a déjà été traité AVEC SUCCÈS (traite_le IS NOT NULL AND erreur IS NULL).
+     * Un événement précédemment en erreur est réinitialisé et retraité lors du retry de Stripe.
+     */
     public static function enregistrerEvenementStripe(\PDO $pdo, string $eventId, string $type): bool
     {
-        $st = $pdo->prepare('INSERT IGNORE INTO stripe_evenements (id, type) VALUES (?, ?)');
-        $st->execute([$eventId, $type]);
+        $st = $pdo->prepare('SELECT traite_le, erreur FROM stripe_evenements WHERE id = ? LIMIT 1');
+        $st->execute([$eventId]);
+        $existant = $st->fetch(\PDO::FETCH_ASSOC);
+        if ($existant !== false) {
+            if ($existant['traite_le'] !== null && $existant['erreur'] === null) {
+                return false;
+            }
+            $upd = $pdo->prepare('UPDATE stripe_evenements SET traite_le = NULL, erreur = NULL WHERE id = ?');
+            $upd->execute([$eventId]);
 
-        return $st->rowCount() > 0;
+            return true;
+        }
+        $ins = $pdo->prepare('INSERT IGNORE INTO stripe_evenements (id, type) VALUES (?, ?)');
+        $ins->execute([$eventId, $type]);
+
+        return $ins->rowCount() > 0;
     }
 
     public static function marquerEvenementStripeTraite(\PDO $pdo, string $eventId, ?string $erreur = null): void

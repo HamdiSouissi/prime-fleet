@@ -1,5 +1,84 @@
 /* Prime Fleet — Phase 6 : Sinistres et amendes (bureau A1–A13 & mobile AM1–AM12) */
 
+.pf-sa-vi {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--pf-fill);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.pf-sa-vi svg {
+  width: 18px;
+  height: 18px;
+}
+
+.pf-sa-vi.is-amber { color: #FF9500; background: #FFF4E5; }
+.pf-sa-vi.is-red { color: #E8590C; background: #FDECEA; }
+
+.pf-sa-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 7px;
+  vertical-align: middle;
+}
+
+.pf-sa-dot.is-red { background: #E5202E; }
+.pf-sa-dot.is-amber { background: #F5A623; }
+
+.pf-sa-rg-inp {
+  width: 240px;
+  max-width: 55%;
+  text-align: right;
+}
+
+.pf-rg-row[hidden] {
+  display: none;
+}
+
+button.pf-rg-row {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+
+.pf-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 24px 16px;
+  border: 1.5px dashed var(--pf-grey-4, #C7C7CC);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.7);
+  text-align: center;
+  cursor: pointer;
+  margin-top: 12px;
+}
+
+.pf-mback-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.pf-mback-bar .pf-mback {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
 .pf-sa-head {
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr);
@@ -169,6 +248,42 @@
   color: #8E8E93;
   margin: 10px 0 0;
 }
+
+.pf-sa-mico {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #FF9500;
+  color: #FFFFFF;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+
+.pf-sa-mico svg {
+  width: 18px;
+  height: 18px;
+}
+
+.pf-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  background: rgba(0, 0, 0, 0.06);
+  color: #48484A;
+  white-space: nowrap;
+  flex: none;
+}
+
+.pf-pill.is-green { background: #E3F7E9; color: #197A36; }
+.pf-pill.is-red { background: #FDECEA; color: #C41E2B; }
+.pf-pill.is-amber { background: #FFF4DF; color: #8A5300; }
+.pf-pill.is-blue { background: #E5F0FF; color: #0A5FCC; }
 
 .pf-sa-pick {
   display: grid;
@@ -464,7 +579,27 @@
   margin-top: 2px;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 999px) {
+  .pf-sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 950;
+    background: rgba(0, 0, 0, 0.45);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  .pf-sheet-backdrop .pf-sheet {
+    width: 100%;
+    max-height: 92vh;
+    overflow-y: auto;
+    border-radius: 20px 20px 0 0;
+    background: #F5F5F7;
+    padding: 18px 16px 32px;
+    box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.22);
+  }
+
   .pf-sa-head,
   .pf-sa-grid2 {
     grid-template-columns: 1fr;

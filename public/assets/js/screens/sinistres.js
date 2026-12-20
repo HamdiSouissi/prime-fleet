@@ -24,7 +24,8 @@ import {
   urlFichierAmende,
   urlFichierSinistre,
 } from '../api.js';
-import { el, initiales } from '../format.js';
+import { buildPlaque, el, initiales } from '../format.js';
+import { t } from '../i18n.js';
 import { iconAlert, iconDocument, iconPlus, iconSearch } from '../icons.js';
 import { interrupteur } from './reglages-echeances.js';
 
@@ -97,23 +98,20 @@ export function respLabel(r) {
 
 function plaqueEl(plaque, pays = 'FR') {
   if (!plaque) return null;
-  return el('span', { className: 'pf-plate' }, [
-    el('i', { textContent: pays === 'IT' ? 'I' : 'F' }),
-    plaque,
-  ]);
+  return buildPlaque(plaque, pays);
 }
 
 function ouvrirFeuille(titre, sousTitre, corps, actions, large = false) {
-  const backdrop = el('div', { className: 'pf-sheet-backdrop' });
+  const backdrop = el('div', { className: 'pf-sheet-backdrop', role: 'dialog', 'aria-modal': 'true' });
   const sheet = el('div', { className: `pf-sheet${large ? ' is-wide' : ''}` }, [
-    el('div', { className: 'pf-sheet-head' }, [
+    el('div', { className: 'pf-shh' }, [
       el('div', {}, [
-        el('h3', { textContent: titre }),
+        el('h4', { textContent: titre }),
         sousTitre ? el('span', { className: 'pf-mut2', textContent: sousTitre }) : null,
       ]),
     ]),
-    el('div', { className: 'pf-sheet-body' }, Array.isArray(corps) ? corps : [corps]),
-    actions ? el('div', { className: 'pf-sheet-foot' }, actions) : null,
+    ...(Array.isArray(corps) ? corps : [corps]),
+    actions ? el('div', { className: 'pf-shf' }, actions) : null,
   ]);
   const fermer = () => { backdrop.remove(); };
   backdrop.addEventListener('click', (ev) => {
@@ -156,7 +154,7 @@ export function renderSinistresDesktop(container, ctx) {
   const sideEl = el('aside', { className: 'pf-side' });
   const midEl = el('div', { className: 'pf-mid' });
   const detEl = el('div', { className: 'pf-det' });
-  const root = el('div', { className: 'pf-split' }, [sideEl, midEl, detEl]);
+  const root = el('div', { className: 'pf-finder' }, [sideEl, midEl, detEl]);
   container.replaceChildren(root);
 
   const notifierMaj = () => window.dispatchEvent(new CustomEvent('pf:sinistres-changed'));
@@ -256,22 +254,22 @@ export function renderSinistresDesktop(container, ctx) {
         }
       },
     }, [
-      el('span', {}, [dotCls ? el('i', { className: `pf-dot ${dotCls}` }) : null, label]),
+      el('span', { className: 'pf-si-label' }, [dotCls ? el('i', { className: `pf-sa-dot ${dotCls}` }) : null, label]),
       el('b', { textContent: String(count) }),
     ]);
 
     sideEl.append(
-      el('div', { className: 'pf-sg', textContent: 'Amendes' }),
-      navItem('a_designer', 'À désigner', ca.a_designer ?? 0, 'is-red'),
-      navItem('designee', 'Désignées', ca.designee ?? 0),
-      navItem('payee', 'Payées', ca.payee ?? 0),
-      navItem('contestee', 'Contestées', ca.contestee ?? 0),
-      el('div', { className: 'pf-sg', textContent: 'Sinistres' }),
-      navItem('sinistres_en_cours', 'En cours', cs.en_cours ?? 0, 'is-amber'),
-      navItem('sinistres_clos', 'Clos', cs.clos ?? 0),
-      el('div', { className: 'pf-sg', textContent: 'Cette année' }),
-      el('div', { className: 'pf-si' }, [el('span', { textContent: 'Amendes' }), el('b', { textContent: `${ta.nb} · ${formatEuros(ta.montantCentimes)}` })]),
-      el('div', { className: 'pf-si' }, [el('span', { textContent: 'Sinistres' }), el('b', { textContent: `${ts.nb} · ${formatEuros(ts.montantCentimes)}` })]),
+      el('div', { className: 'pf-sg', textContent: t('sa.amendes') }),
+      navItem('a_designer', t('sa.a_designer'), ca.a_designer ?? 0, 'is-red'),
+      navItem('designee', t('sa.designees'), ca.designee ?? 0),
+      navItem('payee', t('sa.payees'), ca.payee ?? 0),
+      navItem('contestee', t('sa.contestees'), ca.contestee ?? 0),
+      el('div', { className: 'pf-sg', textContent: t('sa.sinistres') }),
+      navItem('sinistres_en_cours', t('sa.en_cours'), cs.en_cours ?? 0, 'is-amber'),
+      navItem('sinistres_clos', t('sa.clos'), cs.clos ?? 0),
+      el('div', { className: 'pf-sg', textContent: t('sa.cette_annee') }),
+      el('div', { className: 'pf-si' }, [el('span', { textContent: t('sa.amendes') }), el('b', { textContent: `${ta.nb} · ${formatEuros(ta.montantCentimes)}` })]),
+      el('div', { className: 'pf-si' }, [el('span', { textContent: t('sa.sinistres') }), el('b', { textContent: `${ts.nb} · ${formatEuros(ts.montantCentimes)}` })]),
     );
   }
 
@@ -284,7 +282,7 @@ export function renderSinistresDesktop(container, ctx) {
       el('button', {
         type: 'button',
         className: 'pf-btn is-primary',
-        textContent: '＋ Ajouter',
+        textContent: t('sa.ajouter'),
         onClick: () => ouvrirFeuilleAjouter('amende'),
       }),
     ]);
@@ -314,15 +312,14 @@ export function renderSinistresDesktop(container, ctx) {
 
     const inpSearch = el('input', {
       type: 'search',
-      className: 'pf-search-input',
       value: recherche,
-      placeholder: 'Plaque, conducteur, n° d’avis…',
+      placeholder: t('sa.recherche'),
       onInput: (ev) => {
         recherche = ev.target.value;
         charger();
       },
     });
-    midEl.appendChild(el('div', { className: 'pf-search' }, [iconSearch(), inpSearch]));
+    midEl.appendChild(el('div', { className: 'pf-srch' }, [iconSearch(), inpSearch]));
 
     const items = itemsFiltres();
     if (items.length === 0) {
@@ -342,19 +339,19 @@ export function renderSinistresDesktop(container, ctx) {
         const vehLabel = a.vehicule ? `${a.vehicule.marque} ${a.vehicule.modele}` : (a.plaqueLue || 'Véhicule');
         listEl.appendChild(el('button', {
           type: 'button',
-          className: `pf-vr${isSelected ? ' is-selected' : ''}`,
+          className: `pf-vr${isSelected ? ' is-active' : ''}`,
           onClick: () => {
             selection = { kind: 'amende', id: a.id };
             renderListe();
             chargerDetail('amende', a.id);
           },
         }, [
-          el('span', { className: 'pf-vi is-amber' }, [iconDocument()]),
-          el('div', { className: 'pf-vr-txt' }, [
+          el('span', { className: 'pf-sa-vi is-amber' }, [iconDocument()]),
+          el('div', {}, [
             el('b', { textContent: `${a.infraction} · ${formatEuros(a.montantForfaitaireCentimes)}` }),
-            el('span', { textContent: `${vehLabel}${condNom ? ` · ${condNom}` : ''} · ${formatDateCourte(a.dateInfraction)}` }),
+            el('span', { className: 'pf-vr-sub', textContent: `${vehLabel}${condNom ? ` · ${condNom}` : ''} · ${formatDateCourte(a.dateInfraction)}` }),
           ]),
-          el('span', { className: `pf-pill ${st.cls}`, textContent: st.label }),
+          el('span', { className: `pf-nx ${st.cls}`, textContent: st.label }),
         ]));
       } else {
         const s = it.data;
@@ -362,20 +359,20 @@ export function renderSinistresDesktop(container, ctx) {
         const condNom = s.conducteur ? `${s.conducteur.prenom} ${s.conducteur.nom.slice(0, 1)}.` : null;
         listEl.appendChild(el('button', {
           type: 'button',
-          className: `pf-vr${isSelected ? ' is-selected' : ''}`,
+          className: `pf-vr${isSelected ? ' is-active' : ''}`,
           onClick: () => {
             selection = { kind: 'sinistre', id: s.id };
             renderListe();
             chargerDetail('sinistre', s.id);
           },
         }, [
-          el('span', { className: 'pf-vi is-red' }, [iconAlert()]),
-          el('div', { className: 'pf-vr-txt' }, [
+          el('span', { className: 'pf-sa-vi is-red' }, [iconAlert()]),
+          el('div', {}, [
             el('b', { textContent: s.titre }),
-            el('span', { textContent: `${s.vehicule.marque} ${s.vehicule.modele}${condNom ? ` · ${condNom}` : ''} · ${formatDateCourte(s.dateSinistre)}` }),
+            el('span', { className: 'pf-vr-sub', textContent: `${s.vehicule.marque} ${s.vehicule.modele}${condNom ? ` · ${condNom}` : ''} · ${formatDateCourte(s.dateSinistre)}` }),
           ]),
           el('span', {
-            className: `pf-pill ${st.cls}`,
+            className: `pf-nx ${st.cls}`,
             textContent: s.statut === 'clos' && s.resteAChargeCentimes != null
               ? `Clos · ${formatEuros(s.resteAChargeCentimes)}`
               : st.label,
@@ -401,7 +398,7 @@ export function renderSinistresDesktop(container, ctx) {
         let blobUrl = null;
         if (data.amende.aAvis && data.amende.avisMime?.startsWith('image/')) {
           try {
-            const blob = await fetchBlobApi(urlFichierAmende(id, data.amende.aMiniature ? 'miniature' : 'avis'));
+            const { blob } = await fetchBlobApi(urlFichierAmende(id, data.amende.aMiniature ? 'miniature' : 'avis'));
             blobUrl = URL.createObjectURL(blob);
           } catch { /* ignore */ }
         }
@@ -541,7 +538,7 @@ export function renderSinistresDesktop(container, ctx) {
             ]),
           ]));
         } else {
-          const sel = el('select', { className: 'pf-input' }, [
+          const sel = el('select', { className: 'pf-inp' }, [
             el('option', { value: '', textContent: 'Choisir un conducteur…' }),
             ...conducteursCache.map((u) => el('option', { value: u.id, textContent: `${u.prenom} ${u.nom}` })),
           ]);
@@ -552,7 +549,7 @@ export function renderSinistresDesktop(container, ctx) {
               chargerDetail('amende', a.id);
             }
           });
-          bodyNodes.push(el('div', { className: 'pf-field' }, [
+          bodyNodes.push(el('div', { className: 'pf-fld' }, [
             el('label', { textContent: 'Aucun conducteur trouvé automatiquement — choisissez dans l’équipe' }),
             sel,
           ]));
@@ -643,12 +640,12 @@ export function renderSinistresDesktop(container, ctx) {
     for (const f of data.fichiers || []) {
       if (f.mime?.startsWith('image/')) {
         const img = el('img', { className: 'pf-sa-photo-thumb', alt: f.nom });
-        fetchBlobApi(urlFichierSinistre(f.id, f.aMiniature)).then((b) => { img.src = URL.createObjectURL(b); }).catch(() => {});
+        fetchBlobApi(urlFichierSinistre(f.id, f.aMiniature)).then(({ blob }) => { img.src = URL.createObjectURL(blob); }).catch(() => {});
         photosWrap.appendChild(img);
       }
     }
 
-    detEl.replaceChildren(
+    detEl.replaceChildren(...[
       topActions,
       el('div', { className: `pf-sa-ai-badge ${s.statut === 'clos' ? 'is-ok' : (s.statut === 'declare' ? 'is-err' : 'is-warn')}`, textContent: st.label }),
       el('h2', { className: 'pf-vn', textContent: s.titre }),
@@ -679,7 +676,7 @@ export function renderSinistresDesktop(container, ctx) {
       s.tiersInfo ? el('div', { className: 'pf-sa-info' }, [
         el('div', {}, [el('b', { textContent: 'Tiers' }), s.tiersInfo]),
       ]) : null,
-    );
+    ].filter(Boolean));
   }
 
   // ------------------------------------------------------------------ Feuilles A2 / A3 / A9
@@ -691,8 +688,8 @@ export function renderSinistresDesktop(container, ctx) {
     const renderOnglet = () => {
       corps.textContent = '';
       const segs = el('div', { className: 'pf-segs' }, [
-        el('button', { type: 'button', className: `pf-seg${onglet === 'amende' ? ' is-on' : ''}`, textContent: 'Une amende', onClick: () => { onglet = 'amende'; renderOnglet(); } }),
-        el('button', { type: 'button', className: `pf-seg${onglet === 'sinistre' ? ' is-on' : ''}`, textContent: 'Un sinistre', onClick: () => { onglet = 'sinistre'; renderOnglet(); } }),
+        el('button', { type: 'button', className: `pf-seg-btn${onglet === 'amende' ? ' is-on' : ''}`, textContent: 'Une amende', onClick: () => { onglet = 'amende'; renderOnglet(); } }),
+        el('button', { type: 'button', className: `pf-seg-btn${onglet === 'sinistre' ? ' is-on' : ''}`, textContent: 'Un sinistre', onClick: () => { onglet = 'sinistre'; renderOnglet(); } }),
       ]);
       corps.appendChild(segs);
 
@@ -719,13 +716,13 @@ export function renderSinistresDesktop(container, ctx) {
           el('div', { className: 'pf-drop', onClick: () => inpFile.click() }, [
             el('b', { textContent: 'Glissez l’avis de contravention' }),
             el('span', { textContent: 'Photo ou scan, recto. JPG, PNG ou PDF, 10 Mo au plus.' }),
-            el('span', { className: 'pf-link', textContent: 'Choisir un fichier' }),
+            el('span', { className: 'pf-alink', textContent: 'Choisir un fichier' }),
             inpFile,
           ]),
           el('p', { className: 'pf-sa-small', textContent: 'Date, lieu, infraction, montant et plaque sont lus tout seuls. Vous vérifiez avant d’enregistrer.' }),
           fb,
-          el('div', { className: 'pf-sheet-foot' }, [
-            el('button', { type: 'button', className: 'pf-link', textContent: 'Saisir à la main', onClick: () => { fermer(); ouvrirFeuilleNouvelleAmende(null); } }),
+          el('div', { className: 'pf-shf' }, [
+            el('button', { type: 'button', className: 'pf-alink', textContent: 'Saisir à la main', onClick: () => { fermer(); ouvrirFeuilleNouvelleAmende(null); } }),
             el('span', { className: 'pf-spacer' }),
             el('button', { type: 'button', className: 'pf-btn is-secondary', textContent: 'Annuler', onClick: fermer }),
           ]),
@@ -740,19 +737,19 @@ export function renderSinistresDesktop(container, ctx) {
   function ouvrirFeuilleNouvelleAmende(pre) {
     const l = pre?.lecture || {};
     const fb = el('div', { className: 'pf-feedback' });
-    const inpNum = el('input', { className: 'pf-input', type: 'text', required: true, value: l.numeroAvis || '', placeholder: '2026 1234 5678' });
-    const inpDateInf = el('input', { className: 'pf-input', type: 'datetime-local', required: true, value: l.dateInfraction ? l.dateInfraction.slice(0, 16).replace(' ', 'T') : new Date().toISOString().slice(0, 16) });
-    const inpInf = el('input', { className: 'pf-input', type: 'text', required: true, value: l.infraction || '', placeholder: 'Excès de vitesse inférieur à 20 km/h' });
-    const inpLieu = el('input', { className: 'pf-input', type: 'text', value: l.lieu || '', placeholder: 'A86 · Nanterre' });
-    const inpMontant = el('input', { className: 'pf-input', type: 'number', step: '0.01', min: '0', required: true, value: l.montantForfaitaireCentimes != null ? String(l.montantForfaitaireCentimes / 100) : '' });
-    const inpMinore = el('input', { className: 'pf-input', type: 'number', step: '0.01', min: '0', value: l.montantMinoreCentimes != null ? String(l.montantMinoreCentimes / 100) : '' });
-    const inpMajore = el('input', { className: 'pf-input', type: 'number', step: '0.01', min: '0', value: l.montantMajoreCentimes != null ? String(l.montantMajoreCentimes / 100) : '' });
-    const inpPoints = el('input', { className: 'pf-input', type: 'number', min: '0', max: '12', value: l.points != null ? String(l.points) : '0' });
-    const selVeh = el('select', { className: 'pf-input' }, [
+    const inpNum = el('input', { className: 'pf-inp', type: 'text', required: true, value: l.numeroAvis || '', placeholder: '2026 1234 5678' });
+    const inpDateInf = el('input', { className: 'pf-inp', type: 'datetime-local', required: true, value: l.dateInfraction ? l.dateInfraction.slice(0, 16).replace(' ', 'T') : new Date().toISOString().slice(0, 16) });
+    const inpInf = el('input', { className: 'pf-inp', type: 'text', required: true, value: l.infraction || '', placeholder: 'Excès de vitesse inférieur à 20 km/h' });
+    const inpLieu = el('input', { className: 'pf-inp', type: 'text', value: l.lieu || '', placeholder: 'A86 · Nanterre' });
+    const inpMontant = el('input', { className: 'pf-inp', type: 'number', step: '0.01', min: '0', required: true, value: l.montantForfaitaireCentimes != null ? String(l.montantForfaitaireCentimes / 100) : '' });
+    const inpMinore = el('input', { className: 'pf-inp', type: 'number', step: '0.01', min: '0', value: l.montantMinoreCentimes != null ? String(l.montantMinoreCentimes / 100) : '' });
+    const inpMajore = el('input', { className: 'pf-inp', type: 'number', step: '0.01', min: '0', value: l.montantMajoreCentimes != null ? String(l.montantMajoreCentimes / 100) : '' });
+    const inpPoints = el('input', { className: 'pf-inp', type: 'number', min: '0', max: '12', value: l.points != null ? String(l.points) : '0' });
+    const selVeh = el('select', { className: 'pf-inp' }, [
       el('option', { value: '', textContent: 'Choisir un véhicule…' }),
       ...vehiculesCache.map((v) => el('option', { value: v.id, textContent: `${v.marque} ${v.modele} · ${v.plaque}`, selected: pre?.vehicule?.id === v.id })),
     ]);
-    const inpDateAvis = el('input', { className: 'pf-input', type: 'date', required: true, value: l.dateAvis || new Date().toISOString().slice(0, 10) });
+    const inpDateAvis = el('input', { className: 'pf-inp', type: 'date', required: true, value: l.dateAvis || new Date().toISOString().slice(0, 10) });
 
     const form = el('form', {
       onSubmit: async (ev) => {
@@ -792,20 +789,20 @@ export function renderSinistresDesktop(container, ctx) {
       },
     }, [
       el('div', { className: 'pf-f2' }, [
-        el('div', { className: 'pf-field' }, [el('label', { textContent: 'N° de l’avis' }), inpNum]),
-        el('div', { className: 'pf-field' }, [el('label', { textContent: 'Date et heure' }), inpDateInf]),
+        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'N° de l’avis' }), inpNum]),
+        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Date et heure' }), inpDateInf]),
       ]),
-      el('div', { className: 'pf-field' }, [el('label', { textContent: 'Infraction' }), inpInf]),
-      el('div', { className: 'pf-field' }, [el('label', { textContent: 'Lieu' }), inpLieu]),
+      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Infraction' }), inpInf]),
+      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Lieu' }), inpLieu]),
       el('div', { className: 'pf-f2' }, [
-        el('div', { className: 'pf-field' }, [el('label', { textContent: 'Montant (€)' }), inpMontant]),
-        el('div', { className: 'pf-field' }, [el('label', { textContent: 'Minoré (€)' }), inpMinore]),
-        el('div', { className: 'pf-field' }, [el('label', { textContent: 'Majoré (€)' }), inpMajore]),
-        el('div', { className: 'pf-field' }, [el('label', { textContent: 'Points' }), inpPoints]),
+        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Montant (€)' }), inpMontant]),
+        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Minoré (€)' }), inpMinore]),
+        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Majoré (€)' }), inpMajore]),
+        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Points' }), inpPoints]),
       ]),
       el('div', { className: 'pf-f2' }, [
-        el('div', { className: 'pf-field' }, [el('label', { textContent: 'Véhicule' }), selVeh]),
-        el('div', { className: 'pf-field' }, [el('label', { textContent: 'Date de l’avis' }), inpDateAvis]),
+        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Véhicule' }), selVeh]),
+        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Date de l’avis' }), inpDateAvis]),
       ]),
       pre?.rapprochement?.propose ? el('div', { className: 'pf-sa-who' }, [
         el('span', { className: 'pf-av', textContent: initiales(pre.rapprochement.propose.prenom, pre.rapprochement.propose.nom) }),
@@ -815,7 +812,7 @@ export function renderSinistresDesktop(container, ctx) {
         ]),
       ]) : null,
       fb,
-      el('div', { className: 'pf-sheet-foot' }, [
+      el('div', { className: 'pf-shf' }, [
         el('button', { type: 'button', className: 'pf-btn is-secondary', textContent: 'Annuler', onClick: () => fermer() }),
         el('span', { className: 'pf-spacer' }),
         el('button', { type: 'submit', className: 'pf-btn is-primary', textContent: 'Enregistrer l’amende' }),
@@ -834,13 +831,13 @@ export function renderSinistresDesktop(container, ctx) {
     let fichiersPhotos = [];
     let fichiersConstat = [];
 
-    const inpDate = el('input', { className: 'pf-input', type: 'datetime-local', required: true, value: new Date().toISOString().slice(0, 16) });
-    const inpLieu = el('input', { className: 'pf-input', type: 'text', placeholder: 'Parking Carrefour, Bobigny' });
-    const selVeh = el('select', { className: 'pf-input', required: true }, [
+    const inpDate = el('input', { className: 'pf-inp', type: 'datetime-local', required: true, value: new Date().toISOString().slice(0, 16) });
+    const inpLieu = el('input', { className: 'pf-inp', type: 'text', placeholder: 'Parking Carrefour, Bobigny' });
+    const selVeh = el('select', { className: 'pf-inp', required: true }, [
       el('option', { value: '', textContent: 'Choisir un véhicule…' }),
       ...vehiculesCache.map((v) => el('option', { value: v.id, textContent: `${v.marque} ${v.modele} · ${v.plaque}` })),
     ]);
-    const selCond = el('select', { className: 'pf-input' }, [
+    const selCond = el('select', { className: 'pf-inp' }, [
       el('option', { value: '', textContent: 'Conducteur (facultatif)' }),
       ...conducteursCache.map((u) => el('option', { value: u.id, textContent: `${u.prenom} ${u.nom}` })),
     ]);
@@ -859,8 +856,8 @@ export function renderSinistresDesktop(container, ctx) {
     selVeh.addEventListener('change', majProposition);
     inpDate.addEventListener('change', majProposition);
 
-    const inpDesc = el('textarea', { className: 'pf-input', rows: 2, placeholder: 'Circonstances du sinistre…' });
-    const inpTiers = el('input', { className: 'pf-input', type: 'text', placeholder: 'Peugeot 208 · AB-512-QL · assuré MAAF' });
+    const inpDesc = el('textarea', { className: 'pf-inp', rows: 2, placeholder: 'Circonstances du sinistre…' });
+    const inpTiers = el('input', { className: 'pf-inp', type: 'text', placeholder: 'Peugeot 208 · AB-512-QL · assuré MAAF' });
     const inpPhotos = el('input', { type: 'file', accept: '.jpg,.jpeg,.png', multiple: true });
     inpPhotos.addEventListener('change', () => { fichiersPhotos = Array.from(inpPhotos.files || []).slice(0, 10); });
     const inpConstat = el('input', { type: 'file', accept: '.jpg,.jpeg,.png,.pdf', multiple: true });
@@ -920,29 +917,29 @@ export function renderSinistresDesktop(container, ctx) {
         }
       },
     }, [
-      el('div', { className: 'pf-field' }, [el('label', { textContent: 'Type' }), chipsType]),
+      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Type' }), chipsType]),
       el('div', { className: 'pf-f2' }, [
-        el('div', { className: 'pf-field' }, [el('label', { textContent: 'Date et heure' }), inpDate]),
-        el('div', { className: 'pf-field' }, [el('label', { textContent: 'Lieu' }), inpLieu]),
+        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Date et heure' }), inpDate]),
+        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Lieu' }), inpLieu]),
       ]),
       el('div', { className: 'pf-f2' }, [
-        el('div', { className: 'pf-field' }, [el('label', { textContent: 'Véhicule' }), selVeh]),
-        el('div', { className: 'pf-field' }, [el('label', { textContent: 'Conducteur' }), selCond, noteCond]),
+        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Véhicule' }), selVeh]),
+        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Conducteur' }), selCond, noteCond]),
       ]),
-      el('div', { className: 'pf-rg-card' }, [
+      el('div', { className: 'pf-rg-group' }, [
         el('div', { className: 'pf-rg-row' }, [el('div', { className: 'pf-rg-txt' }, [el('b', { textContent: 'Un autre véhicule est impliqué' })]), interrupteur(false, (v) => { autreVeh = v; }, 'Autre véhicule')]),
         el('div', { className: 'pf-rg-row' }, [el('div', { className: 'pf-rg-txt' }, [el('b', { textContent: 'Des blessés' })]), interrupteur(false, (v) => { blesses = v; }, 'Blessés')]),
       ]),
-      el('div', { className: 'pf-field' }, [el('label', { textContent: 'Responsabilité' }), chipsResp]),
-      el('div', { className: 'pf-field' }, [el('label', { textContent: 'Tiers (facultatif)' }), inpTiers]),
-      el('div', { className: 'pf-field' }, [el('label', { textContent: 'Description (facultatif)' }), inpDesc]),
+      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Responsabilité' }), chipsResp]),
+      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Tiers (facultatif)' }), inpTiers]),
+      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Description (facultatif)' }), inpDesc]),
       el('div', { className: 'pf-f2' }, [
-        el('div', { className: 'pf-field' }, [el('label', { textContent: 'Photos (jusqu’à 10)' }), inpPhotos]),
-        el('div', { className: 'pf-field' }, [el('label', { textContent: 'Constat amiable (recto / verso)' }), inpConstat]),
+        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Photos (jusqu’à 10)' }), inpPhotos]),
+        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Constat amiable (recto / verso)' }), inpConstat]),
       ]),
       el('p', { className: 'pf-sa-small', textContent: 'À déclarer à l’assureur sous 5 jours ouvrés (2 pour un vol).' }),
       fb,
-      el('div', { className: 'pf-sheet-foot' }, [
+      el('div', { className: 'pf-shf' }, [
         el('button', { type: 'button', className: 'pf-btn is-secondary', textContent: 'Annuler', onClick: fermer }),
         el('span', { className: 'pf-spacer' }),
         el('button', { type: 'submit', className: 'pf-btn is-primary', textContent: 'Déclarer' }),
@@ -952,7 +949,7 @@ export function renderSinistresDesktop(container, ctx) {
   }
 
   function ouvrirFeuilleChoisirConducteur(amende) {
-    const sel = el('select', { className: 'pf-input' }, [
+    const sel = el('select', { className: 'pf-inp' }, [
       el('option', { value: '', textContent: 'Choisir un conducteur…' }),
       ...conducteursCache.map((u) => el('option', { value: u.id, textContent: `${u.prenom} ${u.nom}` })),
     ]);
@@ -1096,7 +1093,7 @@ export function renderSinistresDesktop(container, ctx) {
             `Elles ne sont visibles que par les gestionnaires, et ${c.prenom} les voit dans ses réglages.`,
           ]),
         ]),
-        el('div', { className: 'pf-rg-card' }, [
+        el('div', { className: 'pf-rg-group' }, [
           el('div', { className: 'pf-rg-row' }, [
             el('div', { className: 'pf-rg-txt' }, [
               el('b', { textContent: `J’ai désigné ${c.prenom} ${c.nom.slice(0, 1)}. sur ${data.regles.libelleSiteDesignation}` }),
@@ -1113,7 +1110,7 @@ export function renderSinistresDesktop(container, ctx) {
           ]),
         ]),
         fb,
-        el('div', { className: 'pf-sheet-foot' }, [
+        el('div', { className: 'pf-shf' }, [
           el('button', { type: 'button', className: 'pf-btn is-secondary', textContent: 'Plus tard', onClick: fermer }),
           el('span', { className: 'pf-spacer' }),
           btnConfirm,
@@ -1130,9 +1127,9 @@ export function renderSinistresDesktop(container, ctx) {
     let ajouterCouts = true;
     const fb = el('div', { className: 'pf-feedback' });
 
-    const inpMontant = el('input', { className: 'pf-input', type: 'number', step: '0.01', min: '0', value: String(montantCentimes / 100) });
-    const inpDate = el('input', { className: 'pf-input', type: 'date', value: new Date().toISOString().slice(0, 10) });
-    const inpMoyen = el('input', { className: 'pf-input', type: 'text', value: 'Carte bancaire de l’entreprise' });
+    const inpMontant = el('input', { className: 'pf-inp', type: 'number', step: '0.01', min: '0', value: String(montantCentimes / 100) });
+    const inpDate = el('input', { className: 'pf-inp', type: 'date', value: new Date().toISOString().slice(0, 10) });
+    const inpMoyen = el('input', { className: 'pf-inp', type: 'text', value: 'Carte bancaire de l’entreprise' });
     const inpJustif = el('input', { type: 'file', accept: '.jpg,.jpeg,.png,.pdf' });
 
     const choix = [
@@ -1182,14 +1179,14 @@ export function renderSinistresDesktop(container, ctx) {
         }
       },
     }, [
-      el('div', { className: 'pf-field' }, [el('label', { textContent: 'Montant payé' }), chips, inpMontant]),
+      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Montant payé' }), chips, inpMontant]),
       amende.dateLimiteMinore ? el('p', { className: 'pf-sa-small', textContent: `Le montant minoré s’applique jusqu’au ${formatDateCourte(amende.dateLimiteMinore)}.` }) : null,
       el('div', { className: 'pf-f2' }, [
-        el('div', { className: 'pf-field' }, [el('label', { textContent: 'Date du paiement' }), inpDate]),
-        el('div', { className: 'pf-field' }, [el('label', { textContent: 'Moyen' }), inpMoyen]),
+        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Date du paiement' }), inpDate]),
+        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Moyen' }), inpMoyen]),
       ]),
-      el('div', { className: 'pf-field' }, [el('label', { textContent: 'Justificatif (facultatif)' }), inpJustif]),
-      el('div', { className: 'pf-rg-card' }, [
+      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Justificatif (facultatif)' }), inpJustif]),
+      el('div', { className: 'pf-rg-group' }, [
         el('div', { className: 'pf-rg-row' }, [
           el('div', { className: 'pf-rg-txt' }, [
             el('b', { textContent: `Ajouter aux coûts du ${amende.vehicule ? `${amende.vehicule.marque} ${amende.vehicule.modele}` : 'véhicule'}` }),
@@ -1205,8 +1202,8 @@ export function renderSinistresDesktop(container, ctx) {
         ]),
       ]),
       fb,
-      el('div', { className: 'pf-sheet-foot' }, [
-        el('a', { className: 'pf-link', href: amende.regles?.urlPaiement || 'https://www.amendes.gouv.fr', target: '_blank', rel: 'noopener noreferrer', textContent: `Ouvrir ${amende.regles?.libelleSitePaiement || 'amendes.gouv.fr'}` }),
+      el('div', { className: 'pf-shf' }, [
+        el('a', { className: 'pf-alink', href: amende.regles?.urlPaiement || 'https://www.amendes.gouv.fr', target: '_blank', rel: 'noopener noreferrer', textContent: `Ouvrir ${amende.regles?.libelleSitePaiement || 'amendes.gouv.fr'}` }),
         el('span', { className: 'pf-spacer' }),
         el('button', { type: 'button', className: 'pf-btn is-secondary', textContent: 'Annuler', onClick: () => fermer() }),
         el('button', { type: 'submit', className: 'pf-btn is-primary', textContent: 'Enregistrer' }),
@@ -1220,9 +1217,9 @@ export function renderSinistresDesktop(container, ctx) {
   function ouvrirFeuilleContester(amende) {
     let motif = 'autre';
     const fb = el('div', { className: 'pf-feedback' });
-    const inpExp = el('textarea', { className: 'pf-input', rows: 3, placeholder: 'Explication…' });
-    const inpDate = el('input', { className: 'pf-input', type: 'date', value: new Date().toISOString().slice(0, 10) });
-    const inpRef = el('input', { className: 'pf-input', type: 'text', placeholder: 'CT-2026-449102' });
+    const inpExp = el('textarea', { className: 'pf-inp', rows: 3, placeholder: 'Explication…' });
+    const inpDate = el('input', { className: 'pf-inp', type: 'date', value: new Date().toISOString().slice(0, 10) });
+    const inpRef = el('input', { className: 'pf-inp', type: 'text', placeholder: 'CT-2026-449102' });
     const inpPieces = el('input', { type: 'file', accept: '.jpg,.jpeg,.png,.pdf', multiple: true });
 
     const chips = el('div', { className: 'pf-rg-chips' });
@@ -1261,16 +1258,16 @@ export function renderSinistresDesktop(container, ctx) {
         }
       },
     }, [
-      el('div', { className: 'pf-field' }, [el('label', { textContent: 'Motif' }), chips]),
-      el('div', { className: 'pf-field' }, [el('label', { textContent: 'Explication' }), inpExp]),
+      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Motif' }), chips]),
+      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Explication' }), inpExp]),
       el('div', { className: 'pf-f2' }, [
-        el('div', { className: 'pf-field' }, [el('label', { textContent: 'Envoyée le' }), inpDate]),
-        el('div', { className: 'pf-field' }, [el('label', { textContent: 'Référence de la contestation' }), inpRef]),
+        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Envoyée le' }), inpDate]),
+        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Référence de la contestation' }), inpRef]),
       ]),
-      el('div', { className: 'pf-field' }, [el('label', { textContent: 'Pièces envoyées (facultatif)' }), inpPieces]),
+      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Pièces envoyées (facultatif)' }), inpPieces]),
       fb,
-      el('div', { className: 'pf-sheet-foot' }, [
-        el('a', { className: 'pf-link', href: amende.regles?.urlDesignation || 'https://www.antai.gouv.fr', target: '_blank', rel: 'noopener noreferrer', textContent: `Ouvrir ${amende.regles?.libelleSiteDesignation || 'antai.gouv.fr'}` }),
+      el('div', { className: 'pf-shf' }, [
+        el('a', { className: 'pf-alink', href: amende.regles?.urlDesignation || 'https://www.antai.gouv.fr', target: '_blank', rel: 'noopener noreferrer', textContent: `Ouvrir ${amende.regles?.libelleSiteDesignation || 'antai.gouv.fr'}` }),
         el('span', { className: 'pf-spacer' }),
         el('button', { type: 'button', className: 'pf-btn is-secondary', textContent: 'Annuler', onClick: () => fermer() }),
         el('button', { type: 'submit', className: 'pf-btn is-primary', textContent: 'Enregistrer la contestation' }),
@@ -1282,8 +1279,8 @@ export function renderSinistresDesktop(container, ctx) {
   // ------------------------------------------------------------------ Feuilles Sinistres (déclarer assureur, étape, clore A11)
   function ouvrirFeuilleDeclarerAssureur(sinistre, assureur) {
     const fb = el('div', { className: 'pf-feedback' });
-    const inpDate = el('input', { className: 'pf-input', type: 'date', value: new Date().toISOString().slice(0, 10) });
-    const inpDossier = el('input', { className: 'pf-input', type: 'text', placeholder: 'AX-2611-0042' });
+    const inpDate = el('input', { className: 'pf-inp', type: 'date', value: new Date().toISOString().slice(0, 10) });
+    const inpDossier = el('input', { className: 'pf-inp', type: 'text', placeholder: 'AX-2611-0042' });
     const form = el('form', {
       onSubmit: async (ev) => {
         ev.preventDefault();
@@ -1299,10 +1296,10 @@ export function renderSinistresDesktop(container, ctx) {
       },
     }, [
       assureur?.nom ? el('p', { className: 'pf-sa-small', textContent: `Assureur : ${assureur.nom}${assureur.contrat ? ` · contrat ${assureur.contrat}` : ''}` }) : null,
-      el('div', { className: 'pf-field' }, [el('label', { textContent: 'Date de déclaration' }), inpDate]),
-      el('div', { className: 'pf-field' }, [el('label', { textContent: 'N° de dossier (facultatif)' }), inpDossier]),
+      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Date de déclaration' }), inpDate]),
+      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'N° de dossier (facultatif)' }), inpDossier]),
       fb,
-      el('div', { className: 'pf-sheet-foot' }, [
+      el('div', { className: 'pf-shf' }, [
         el('button', { type: 'button', className: 'pf-btn is-secondary', textContent: 'Annuler', onClick: () => fermer() }),
         el('span', { className: 'pf-spacer' }),
         el('button', { type: 'submit', className: 'pf-btn is-primary', textContent: 'C’est déclaré' }),
@@ -1313,9 +1310,9 @@ export function renderSinistresDesktop(container, ctx) {
 
   function ouvrirFeuilleAjouterEtape(sinistre) {
     const fb = el('div', { className: 'pf-feedback' });
-    const inpLib = el('input', { className: 'pf-input', type: 'text', required: true, placeholder: 'Expertise, Réparation…' });
-    const inpDate = el('input', { className: 'pf-input', type: 'date', value: new Date().toISOString().slice(0, 10) });
-    const inpNote = el('input', { className: 'pf-input', type: 'text', placeholder: 'Expert M. Leroy, garage…' });
+    const inpLib = el('input', { className: 'pf-inp', type: 'text', required: true, placeholder: 'Expertise, Réparation…' });
+    const inpDate = el('input', { className: 'pf-inp', type: 'date', value: new Date().toISOString().slice(0, 10) });
+    const inpNote = el('input', { className: 'pf-inp', type: 'text', placeholder: 'Expert M. Leroy, garage…' });
     const inpPieces = el('input', { type: 'file', accept: '.jpg,.jpeg,.png,.pdf', multiple: true });
 
     const form = el('form', {
@@ -1337,12 +1334,12 @@ export function renderSinistresDesktop(container, ctx) {
         }
       },
     }, [
-      el('div', { className: 'pf-field' }, [el('label', { textContent: 'Étape' }), inpLib]),
-      el('div', { className: 'pf-field' }, [el('label', { textContent: 'Date' }), inpDate]),
-      el('div', { className: 'pf-field' }, [el('label', { textContent: 'Note (facultatif)' }), inpNote]),
-      el('div', { className: 'pf-field' }, [el('label', { textContent: 'Pièces (facultatif)' }), inpPieces]),
+      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Étape' }), inpLib]),
+      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Date' }), inpDate]),
+      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Note (facultatif)' }), inpNote]),
+      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Pièces (facultatif)' }), inpPieces]),
       fb,
-      el('div', { className: 'pf-sheet-foot' }, [
+      el('div', { className: 'pf-shf' }, [
         el('button', { type: 'button', className: 'pf-btn is-secondary', textContent: 'Annuler', onClick: () => fermer() }),
         el('span', { className: 'pf-spacer' }),
         el('button', { type: 'submit', className: 'pf-btn is-primary', textContent: 'Ajouter' }),
@@ -1354,10 +1351,10 @@ export function renderSinistresDesktop(container, ctx) {
   function ouvrirFeuilleCloreSinistre(sinistre) {
     let ajouterCouts = true;
     const fb = el('div', { className: 'pf-feedback' });
-    const inpCout = el('input', { className: 'pf-input', type: 'number', step: '0.01', min: '0', value: sinistre.devisCentimes != null ? String(sinistre.devisCentimes / 100) : '0' });
-    const inpRemb = el('input', { className: 'pf-input', type: 'number', step: '0.01', min: '0', value: '0' });
-    const inpFran = el('input', { className: 'pf-input', type: 'number', step: '0.01', min: '0', value: sinistre.franchiseCentimes != null ? String(sinistre.franchiseCentimes / 100) : '' });
-    const inpDate = el('input', { className: 'pf-input', type: 'date', value: new Date().toISOString().slice(0, 10) });
+    const inpCout = el('input', { className: 'pf-inp', type: 'number', step: '0.01', min: '0', value: sinistre.devisCentimes != null ? String(sinistre.devisCentimes / 100) : '0' });
+    const inpRemb = el('input', { className: 'pf-inp', type: 'number', step: '0.01', min: '0', value: '0' });
+    const inpFran = el('input', { className: 'pf-inp', type: 'number', step: '0.01', min: '0', value: sinistre.franchiseCentimes != null ? String(sinistre.franchiseCentimes / 100) : '' });
+    const inpDate = el('input', { className: 'pf-inp', type: 'date', value: new Date().toISOString().slice(0, 10) });
     const inpPieces = el('input', { type: 'file', accept: '.jpg,.jpeg,.png,.pdf', multiple: true });
 
     const bRep = el('b', { textContent: '0 €' });
@@ -1403,27 +1400,27 @@ export function renderSinistresDesktop(container, ctx) {
       },
     }, [
       el('div', { className: 'pf-f2' }, [
-        el('div', { className: 'pf-field' }, [el('label', { textContent: 'Coût total des réparations (€)' }), inpCout]),
-        el('div', { className: 'pf-field' }, [el('label', { textContent: 'Remboursé par l’assureur (€)' }), inpRemb]),
+        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Coût total des réparations (€)' }), inpCout]),
+        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Remboursé par l’assureur (€)' }), inpRemb]),
       ]),
       el('div', { className: 'pf-f2' }, [
-        el('div', { className: 'pf-field' }, [el('label', { textContent: 'Franchise payée (€)' }), inpFran]),
-        el('div', { className: 'pf-field' }, [el('label', { textContent: 'Date de clôture' }), inpDate]),
+        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Franchise payée (€)' }), inpFran]),
+        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Date de clôture' }), inpDate]),
       ]),
       el('div', { className: 'pf-sa-sum' }, [
         el('div', {}, [el('small', { textContent: 'Réparations' }), bRep]),
         el('div', {}, [el('small', { textContent: 'Assureur' }), bAss]),
         el('div', { className: 'is-total' }, [el('small', { textContent: 'Reste à charge' }), bReste]),
       ]),
-      el('div', { className: 'pf-field' }, [el('label', { textContent: 'Factures et courrier de l’assureur (facultatif)' }), inpPieces]),
-      el('div', { className: 'pf-rg-card' }, [
+      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Factures et courrier de l’assureur (facultatif)' }), inpPieces]),
+      el('div', { className: 'pf-rg-group' }, [
         el('div', { className: 'pf-rg-row' }, [
           el('div', { className: 'pf-rg-txt' }, [lblAjout, el('span', { textContent: 'Catégorie « Sinistres »' })]),
           interrupteur(true, (v) => { ajouterCouts = v; }, 'Ajouter aux coûts'),
         ]),
       ]),
       fb,
-      el('div', { className: 'pf-sheet-foot' }, [
+      el('div', { className: 'pf-shf' }, [
         el('button', { type: 'button', className: 'pf-btn is-secondary', textContent: 'Annuler', onClick: () => fermer() }),
         el('span', { className: 'pf-spacer' }),
         el('button', { type: 'submit', className: 'pf-btn is-primary', textContent: 'Clore le sinistre' }),

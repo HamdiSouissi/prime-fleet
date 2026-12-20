@@ -34,21 +34,22 @@ export function renderSectionSinistresAmendes(host, { signal }) {
       }
     };
 
-    const inpNom = el('input', { className: 'pf-input', type: 'text', value: r.assureurNom || '', placeholder: 'AXA Entreprises' });
-    const inpContrat = el('input', { className: 'pf-input', type: 'text', value: r.assureurContrat || '', placeholder: 'FL-88213' });
-    const inpTel = el('input', { className: 'pf-input', type: 'tel', value: r.assureurTelephone || '', placeholder: '01 55 92 00 00' });
-    const inpEmail = el('input', { className: 'pf-input', type: 'email', value: r.assureurEmail || '', placeholder: 'sinistres@assureur.fr' });
+    const inpNom = el('input', { className: 'pf-inp pf-sa-rg-inp', type: 'text', value: r.assureurNom || '', placeholder: 'AXA Entreprises', 'aria-label': 'Assureur' });
+    const inpContrat = el('input', { className: 'pf-inp pf-sa-rg-inp', type: 'text', value: r.assureurContrat || '', placeholder: 'FL-88213', 'aria-label': 'N° de contrat' });
+    const inpTel = el('input', { className: 'pf-inp pf-sa-rg-inp', type: 'tel', value: r.assureurTelephone || '', placeholder: '01 55 92 00 00', 'aria-label': 'Téléphone sinistres' });
+    const inpEmail = el('input', { className: 'pf-inp pf-sa-rg-inp', type: 'email', value: r.assureurEmail || '', placeholder: 'sinistres@assureur.fr', 'aria-label': 'E-mail sinistres' });
     const inpFranchise = el('input', {
-      className: 'pf-input',
+      className: 'pf-inp pf-sa-rg-inp',
       type: 'number',
       min: '0',
       step: '1',
       value: r.franchiseCentimes != null ? String(Math.round(r.franchiseCentimes / 100)) : '',
       placeholder: '300',
+      'aria-label': 'Franchise habituelle',
     });
 
     const formAssureur = el('form', {
-      className: 'pf-rg-card',
+      className: 'pf-rg-group',
       onSubmit: (ev) => {
         ev.preventDefault();
         const fVal = inpFranchise.value.trim();
@@ -61,18 +62,19 @@ export function renderSectionSinistresAmendes(host, { signal }) {
         });
       },
     }, [
-      el('div', { className: 'pf-field' }, [el('label', { textContent: 'Assureur' }), inpNom]),
-      el('div', { className: 'pf-field' }, [el('label', { textContent: 'N° de contrat' }), inpContrat]),
-      el('div', { className: 'pf-field' }, [el('label', { textContent: 'Téléphone sinistres' }), inpTel]),
-      el('div', { className: 'pf-field' }, [el('label', { textContent: 'E-mail sinistres' }), inpEmail]),
-      el('div', { className: 'pf-field' }, [el('label', { textContent: 'Franchise habituelle (€)' }), inpFranchise]),
-      el('div', { className: 'pf-form-actions' }, [
-        el('button', { type: 'submit', className: 'pf-btn is-primary', textContent: 'Enregistrer' }),
+      ligne('Assureur', null, inpNom),
+      ligne('N° de contrat', null, inpContrat),
+      ligne('Téléphone sinistres', null, inpTel),
+      ligne('E-mail sinistres', null, inpEmail),
+      ligne('Franchise habituelle (€)', null, inpFranchise),
+      el('div', { className: 'pf-rg-row' }, [
+        el('span', { className: 'pf-rg-txt' }),
+        el('button', { type: 'submit', className: 'pf-btn', textContent: 'Enregistrer' }),
       ]),
     ]);
 
     host.replaceChildren(
-      el('div', { className: 'pf-rg-card' }, [
+      el('div', { className: 'pf-rg-group' }, [
         ligne(
           'Rappeler les amendes à désigner',
           'Aux gestionnaires, 30 jours puis 10 jours avant la fin du délai de 45 jours',
@@ -89,10 +91,10 @@ export function renderSectionSinistresAmendes(host, { signal }) {
           interrupteur(r.prevenirConducteur !== false, (v) => enregistrer({ prevenir_conducteur: v }), 'Prévenir le conducteur désigné'),
         ),
       ]),
-      el('div', { className: 'pf-rg-sub', textContent: 'Assureur de la flotte' }),
+      el('div', { className: 'pf-rg-title', textContent: 'Assureur de la flotte' }),
       formAssureur,
-      el('div', { className: 'pf-rg-sub', textContent: 'Lecture des avis' }),
-      el('div', { className: 'pf-rg-card' }, [
+      el('div', { className: 'pf-rg-title', textContent: 'Lecture des avis' }),
+      el('div', { className: 'pf-rg-group' }, [
         ligne(
           'Lire les avis de contravention automatiquement',
           'Avec les mêmes IA gratuites que les factures (Réglages › Lecture des factures)',

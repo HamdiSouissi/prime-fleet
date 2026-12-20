@@ -472,7 +472,7 @@ $router->register('anomalies.prendre_en_charge', static function (Request $reque
     if ($message !== null) {
         try {
             $mailConf = is_array(Config::get('mail')) ? Config::get('mail') : [];
-            (new NotificationsConducteurService($pdo, new MailerService($mailConf)))
+            (new NotificationsConducteurService($pdo, MailerService::depuisConfig()))
                 ->envoyerReponseAnomalie($entrepriseId, $maj, $acteurPrenom, $message);
         } catch (\Throwable $e) {
             error_log('[notif-anomalie] ' . $e->getMessage());
@@ -510,7 +510,7 @@ $router->register('anomalies.repondre', static function (Request $request) use (
     $maj = $repo->findById($id) ?? $a;
     try {
         $mailConf = is_array(Config::get('mail')) ? Config::get('mail') : [];
-        (new NotificationsConducteurService($pdo, new MailerService($mailConf)))
+        (new NotificationsConducteurService($pdo, MailerService::depuisConfig()))
             ->envoyerReponseAnomalie($entrepriseId, $maj, $acteurPrenom, $message);
     } catch (\Throwable $e) {
         error_log('[notif-anomalie] ' . $e->getMessage());
@@ -608,7 +608,7 @@ $router->register('anomalies.regler', static function (Request $request) use (&$
     if ($prevenir) {
         try {
             $mailConf = is_array(Config::get('mail')) ? Config::get('mail') : [];
-            (new NotificationsConducteurService($pdo, new MailerService($mailConf)))
+            (new NotificationsConducteurService($pdo, MailerService::depuisConfig()))
                 ->envoyerAnomalieReglee($entrepriseId, $maj, $acteurPrenom, $note);
         } catch (\Throwable $e) {
             error_log('[notif-anomalie] ' . $e->getMessage());
@@ -704,7 +704,7 @@ $router->register('activite.relancer_km', static function (Request $request) use
     $vehicule = (new VehiculesRepository($pdo, $entrepriseId))->findActiveForConducteur($conducteurId);
     $reglages = $appRepo->getReglages();
     $mailConf = is_array(Config::get('mail')) ? Config::get('mail') : [];
-    $ok = (new NotificationsConducteurService($pdo, new MailerService($mailConf)))->envoyerRappelKm(
+    $ok = (new NotificationsConducteurService($pdo, MailerService::depuisConfig()))->envoyerRappelKm(
         $entrepriseId,
         [
             'conducteur_id' => $conducteurId,
@@ -821,7 +821,7 @@ $router->register('application_conducteur.envoyer_lien', static function (Reques
     }
 
     $mailConf = is_array(Config::get('mail')) ? Config::get('mail') : [];
-    $envoyes = (new NotificationsConducteurService($pdo, new MailerService($mailConf)))
+    $envoyes = (new NotificationsConducteurService($pdo, MailerService::depuisConfig()))
         ->envoyerLienInstallation($entrepriseId, $cibles, $publique . '/');
 
     (new JournalAuditRepository($pdo, $entrepriseId))

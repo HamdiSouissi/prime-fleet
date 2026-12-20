@@ -252,13 +252,15 @@ $router->register('vehicules.create', static function (Request $request) use (
     $acteurId = (string) $sessionCourante['utilisateur']['id'];
     $payload = $request->json();
 
+    $paysEntreprise = strtoupper((string) ($sessionCourante['entreprise']['pays'] ?? 'FR'));
+    $paysPlaque = Validator::paysCode($payload['pays_plaque'] ?? $paysEntreprise, $paysEntreprise);
     $data = [
         'marque' => Validator::text($payload['marque'] ?? null, 'La marque', 60, 1),
         'modele' => Validator::text($payload['modele'] ?? null, 'Le modèle', 80, 1),
         'version' => Validator::optionalText($payload['version'] ?? null, 'La version', 80),
         'numero_serie' => Validator::optionalText($payload['numero_serie'] ?? null, 'Le numéro de série', 40),
-        'plaque' => Validator::plaque($payload['plaque'] ?? null),
-        'pays_plaque' => Validator::paysCode($payload['pays_plaque'] ?? 'FR'),
+        'plaque' => Validator::plaque($payload['plaque'] ?? null, $paysPlaque),
+        'pays_plaque' => $paysPlaque,
         'categorie' => Validator::enum($payload['categorie'] ?? 'utilitaire', $categoriesVehicule, 'La catégorie'),
         'energie' => Validator::enum($payload['energie'] ?? 'diesel', $energiesVehicule, 'L’énergie'),
         'annee' => Validator::optionalYear($payload['annee'] ?? null),
@@ -368,6 +370,9 @@ $router->register('vehicules.update', static function (Request $request) use (
         ? Validator::optionalDate($payload['date_releve_km'], 'La date du relevé kilométrique')
         : ($nouveauKm !== $ancienKm ? date('Y-m-d') : ($existing['date_releve_km'] !== null ? (string) $existing['date_releve_km'] : null));
 
+    $paysPlaqueMaj = array_key_exists('pays_plaque', $payload)
+        ? Validator::paysCode($payload['pays_plaque'], (string) $existing['pays_plaque'])
+        : (string) $existing['pays_plaque'];
     $data = [
         'marque' => array_key_exists('marque', $payload)
             ? Validator::text($payload['marque'], 'La marque', 60, 1)
@@ -382,11 +387,9 @@ $router->register('vehicules.update', static function (Request $request) use (
             ? Validator::optionalText($payload['numero_serie'], 'Le numéro de série', 40)
             : (($existing['numero_serie'] ?? null) !== null ? (string) $existing['numero_serie'] : null),
         'plaque' => array_key_exists('plaque', $payload)
-            ? Validator::plaque($payload['plaque'])
+            ? Validator::plaque($payload['plaque'], $paysPlaqueMaj)
             : (string) $existing['plaque'],
-        'pays_plaque' => array_key_exists('pays_plaque', $payload)
-            ? Validator::paysCode($payload['pays_plaque'])
-            : (string) $existing['pays_plaque'],
+        'pays_plaque' => $paysPlaqueMaj,
         'categorie' => array_key_exists('categorie', $payload)
             ? Validator::enum($payload['categorie'], $categoriesVehicule, 'La catégorie')
             : (string) $existing['categorie'],

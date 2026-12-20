@@ -113,6 +113,13 @@ $formaterSinistre = static function (array $row, bool $vueConducteur = false) us
     return $base;
 };
 
+$nomFichierSinistre = static function (array $file, string $defaut = 'document'): string {
+    $base = basename((string) ($file['name'] ?? $defaut));
+    $clean = trim(preg_replace('/[\x00-\x1F\x7F]+/', '', $base) ?? '');
+
+    return $clean === '' ? $defaut : mb_substr($clean, 0, 120, 'UTF-8');
+};
+
 $extraireFichiersUpload = static function (string $cle, int $max): array {
     if (!isset($_FILES[$cle]) || !is_array($_FILES[$cle])) {
         return [];
@@ -162,6 +169,7 @@ $router->register('sinistres.create', static function (Request $request) use (
     $sinistresStorage,
     $formaterSinistre,
     $extraireFichiersUpload,
+    $nomFichierSinistre,
     $libelleTypeSinistre
 ): void {
     $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
@@ -246,120 +254,132 @@ $router->register('sinistres.create', static function (Request $request) use (
             : null;
     }
 
-    // Stockage des fichiers avant la transaction BDD.
+    // Stockage des fichiers avant la transaction BDD (nettoyés si l'envoi ou la transaction échoue).
     $storage = $sinistresStorage();
     $fichiersAInserer = [];
-    if ($isMultipart) {
-        $ordre = 1;
-        foreach ($extraireFichiersUpload('photos', 10) as $f) {
-            $st = $storage->storeUploadedFile($entrepriseId, $f);
-            $fichiersAInserer[] = ['categorie' => 'photo', 'ordre' => $ordre++, 'stored' => $st];
+    try {
+        if ($isMultipart) {
+            $ordre = 1;
+            foreach ($extraireFichiersUpload('photos', 10) as $f) {
+                $st = $storage->storeUploadedFile($entrepriseId, $f);
+                $st['nom_affiche'] = $nomFichierSinistre($f, 'photo');
+                $fichiersAInserer[] = ['categorie' => 'photo', 'ordre' => $ordre++, 'stored' => $st];
+            }
+            foreach ($extraireFichiersUpload('constat_recto', 1) as $f) {
+                $st = $storage->storeUploadedFile($entrepriseId, $f);
+                $st['nom_affiche'] = $nomFichierSinistre($f, 'constat-recto');
+                $fichiersAInserer[] = ['categorie' => 'constat_recto', 'ordre' => 1, 'stored' => $st];
+            }
+            foreach ($extraireFichiersUpload('constat_verso', 1) as $f) {
+                $st = $storage->storeUploadedFile($entrepriseId, $f);
+                $st['nom_affiche'] = $nomFichierSinistre($f, 'constat-verso');
+                $fichiersAInserer[] = ['categorie' => 'constat_verso', 'ordre' => 2, 'stored' => $st];
+            }
+            // Support alternatif champ unique « constat » (jusqu'à 2 fichiers : recto puis verso).
+            $idxConstat = 1;
+            foreach ($extraireFichiersUpload('constat', 2) as $f) {
+                $st = $storage->storeUploadedFile($entrepriseId, $f);
+                $st['nom_affiche'] = $nomFichierSinistre($f, 'constat');
+                $fichiersAInserer[] = [
+                    'categorie' => $idxConstat === 1 ? 'constat_recto' : 'constat_verso',
+                    'ordre' => $idxConstat++,
+                    'stored' => $st,
+                ];
+            }
         }
-        foreach ($extraireFichiersUpload('constat_recto', 1) as $f) {
-            $st = $storage->storeUploadedFile($entrepriseId, $f);
-            $fichiersAInserer[] = ['categorie' => 'constat_recto', 'ordre' => 1, 'stored' => $st];
-        }
-        foreach ($extraireFichiersUpload('constat_verso', 1) as $f) {
-            $st = $storage->storeUploadedFile($entrepriseId, $f);
-            $fichiersAInserer[] = ['categorie' => 'constat_verso', 'ordre' => 2, 'stored' => $st];
-        }
-        // Support alternatif champ unique « constat » (jusqu'à 2 fichiers : recto puis verso).
-        $idxConstat = 1;
-        foreach ($extraireFichiersUpload('constat', 2) as $f) {
-            $st = $storage->storeUploadedFile($entrepriseId, $f);
-            $fichiersAInserer[] = [
-                'categorie' => $idxConstat === 1 ? 'constat_recto' : 'constat_verso',
-                'ordre' => $idxConstat++,
-                'stored' => $st,
-            ];
-        }
-    }
 
-    $nbPhotos = count(array_filter($fichiersAInserer, static fn (array $x): bool => $x['categorie'] === 'photo'));
-    $nbConstat = count(array_filter($fichiersAInserer, static fn (array $x): bool => str_starts_with($x['categorie'], 'constat_')));
+        $nbPhotos = count(array_filter($fichiersAInserer, static fn (array $x): bool => $x['categorie'] === 'photo'));
+        $nbConstat = count(array_filter($fichiersAInserer, static fn (array $x): bool => str_starts_with($x['categorie'], 'constat_')));
 
-    $sinistre = Repository::enTransaction($pdo, static function () use (
-        $repo,
-        $vehiculeId,
-        $conducteurId,
-        $acteurId,
-        $acteurPrenom,
-        $estConducteur,
-        $type,
-        $titre,
-        $dateSinistre,
-        $lieu,
-        $compteur,
-        $autreVehicule,
-        $tiersInfo,
-        $blesses,
-        $responsabilite,
-        $description,
-        $franchise,
-        $devis,
-        $clientId,
-        $fichiersAInserer,
-        $nbPhotos,
-        $nbConstat
-    ): array {
-        $row = $repo->create([
-            'vehicule_id' => $vehiculeId,
-            'conducteur_id' => $conducteurId,
-            'declare_par' => $acteurId,
-            'declare_par_role' => $estConducteur ? 'conducteur' : 'gestionnaire',
-            'type' => $type,
-            'titre' => $titre,
-            'date_sinistre' => $dateSinistre,
-            'lieu' => $lieu,
-            'compteur' => $compteur,
-            'autre_vehicule' => $autreVehicule,
-            'tiers_info' => $tiersInfo,
-            'blesses' => $blesses,
-            'responsabilite' => $responsabilite,
-            'description' => $description,
-            'franchise_centimes' => $franchise,
-            'devis_centimes' => $devis,
-            'client_id' => $clientId,
-        ]);
+        $sinistre = Repository::enTransaction($pdo, static function () use (
+            $repo,
+            $vehiculeId,
+            $conducteurId,
+            $acteurId,
+            $acteurPrenom,
+            $estConducteur,
+            $type,
+            $titre,
+            $dateSinistre,
+            $lieu,
+            $compteur,
+            $autreVehicule,
+            $tiersInfo,
+            $blesses,
+            $responsabilite,
+            $description,
+            $franchise,
+            $devis,
+            $clientId,
+            $fichiersAInserer,
+            $nbPhotos,
+            $nbConstat
+        ): array {
+            $row = $repo->create([
+                'vehicule_id' => $vehiculeId,
+                'conducteur_id' => $conducteurId,
+                'declare_par' => $acteurId,
+                'declare_par_role' => $estConducteur ? 'conducteur' : 'gestionnaire',
+                'type' => $type,
+                'titre' => $titre,
+                'date_sinistre' => $dateSinistre,
+                'lieu' => $lieu,
+                'compteur' => $compteur,
+                'autre_vehicule' => $autreVehicule,
+                'tiers_info' => $tiersInfo,
+                'blesses' => $blesses,
+                'responsabilite' => $responsabilite,
+                'description' => $description,
+                'franchise_centimes' => $franchise,
+                'devis_centimes' => $devis,
+                'client_id' => $clientId,
+            ]);
 
+            foreach ($fichiersAInserer as $item) {
+                $st = $item['stored'];
+                $repo->addFichier([
+                    'sinistre_id' => (string) $row['id'],
+                    'categorie' => $item['categorie'],
+                    'nom_affiche' => $st['nom_affiche'],
+                    'chemin_stockage' => $st['chemin_stockage'],
+                    'chemin_miniature' => $st['chemin_miniature'],
+                    'mime' => $st['mime'],
+                    'taille' => $st['taille'],
+                    'sha256' => $st['sha256'],
+                    'ordre' => $item['ordre'],
+                    'cree_par' => $acteurId,
+                ]);
+            }
+
+            $details = [];
+            if ($nbPhotos > 0) {
+                $details[] = $nbPhotos . ' photo' . ($nbPhotos > 1 ? 's' : '');
+            }
+            if ($nbConstat > 0) {
+                $details[] = 'le constat';
+            }
+            $libelleEtape = $estConducteur
+                ? 'Déclaré par ' . $acteurPrenom . ' depuis son téléphone'
+                : 'Sinistre déclaré par ' . $acteurPrenom;
+
+            $repo->addEtape([
+                'sinistre_id' => (string) $row['id'],
+                'libelle' => $libelleEtape,
+                'date_etape' => substr($dateSinistre, 0, 10),
+                'note' => $details !== [] ? implode(' et ', $details) : null,
+                'statut' => 'fait',
+                'auteur_id' => $acteurId,
+            ]);
+
+            return $repo->findById((string) $row['id']) ?? $row;
+        });
+    } catch (\Throwable $e) {
         foreach ($fichiersAInserer as $item) {
             $st = $item['stored'];
-            $repo->addFichier([
-                'sinistre_id' => (string) $row['id'],
-                'categorie' => $item['categorie'],
-                'nom_affiche' => $st['nomAffiche'],
-                'chemin_stockage' => $st['relativePath'],
-                'chemin_miniature' => $st['relativeThumb'],
-                'mime' => $st['mime'],
-                'taille' => $st['taille'],
-                'sha256' => $st['sha256'],
-                'ordre' => $item['ordre'],
-                'cree_par' => $acteurId,
-            ]);
+            $storage->deleteStoredFiles($entrepriseId, $st['chemin_stockage'], $st['chemin_miniature']);
         }
-
-        $details = [];
-        if ($nbPhotos > 0) {
-            $details[] = $nbPhotos . ' photo' . ($nbPhotos > 1 ? 's' : '');
-        }
-        if ($nbConstat > 0) {
-            $details[] = 'le constat';
-        }
-        $libelleEtape = $estConducteur
-            ? 'Déclaré par ' . $acteurPrenom . ' depuis son téléphone'
-            : 'Sinistre déclaré par ' . $acteurPrenom;
-
-        $repo->addEtape([
-            'sinistre_id' => (string) $row['id'],
-            'libelle' => $libelleEtape,
-            'date_etape' => substr($dateSinistre, 0, 10),
-            'note' => $details !== [] ? implode(' et ', $details) : null,
-            'statut' => 'fait',
-            'auteur_id' => $acteurId,
-        ]);
-
-        return $repo->findById((string) $row['id']) ?? $row;
-    });
+        throw $e;
+    }
 
     (new JournalAuditRepository($pdo, $entrepriseId))->enregistrer(
         $acteurId,
@@ -551,7 +571,7 @@ $router->register('sinistres.declarer_assureur', static function (Request $reque
 }, ['POST']);
 
 // ------------------------------------------------------------------ sinistres.etapes.add
-$router->register('sinistres.etapes.add', static function (Request $request) use (&$sessionCourante, $sinistresStorage, $extraireFichiersUpload): void {
+$router->register('sinistres.etapes.add', static function (Request $request) use (&$sessionCourante, $sinistresStorage, $extraireFichiersUpload, $nomFichierSinistre): void {
     $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
     $acteurId = (string) $sessionCourante['utilisateur']['id'];
 
@@ -575,41 +595,50 @@ $router->register('sinistres.etapes.add', static function (Request $request) use
     }
 
     $pieces = [];
-    if ($isMultipart) {
-        $storage = $sinistresStorage();
-        foreach ($extraireFichiersUpload('pieces', 5) as $f) {
-            $pieces[] = $storage->storeUploadedFile($entrepriseId, $f);
+    $storage = $sinistresStorage();
+    try {
+        if ($isMultipart) {
+            foreach ($extraireFichiersUpload('pieces', 5) as $f) {
+                $st = $storage->storeUploadedFile($entrepriseId, $f);
+                $st['nom_affiche'] = $nomFichierSinistre($f, 'piece');
+                $pieces[] = $st;
+            }
         }
-    }
 
-    $etapeId = Repository::enTransaction($pdo, static function () use ($repo, $id, $libelle, $dateEtape, $note, $statut, $pieces, $acteurId): string {
-        $eid = $repo->addEtape([
-            'sinistre_id' => $id,
-            'libelle' => $libelle,
-            'date_etape' => $dateEtape,
-            'note' => $note,
-            'statut' => $statut,
-            'auteur_id' => $acteurId,
-        ]);
-        $ordre = 1;
-        foreach ($pieces as $p) {
-            $repo->addFichier([
+        $etapeId = Repository::enTransaction($pdo, static function () use ($repo, $id, $libelle, $dateEtape, $note, $statut, $pieces, $acteurId): string {
+            $eid = $repo->addEtape([
                 'sinistre_id' => $id,
-                'etape_id' => $eid,
-                'categorie' => 'autre',
-                'nom_affiche' => $p['nomAffiche'],
-                'chemin_stockage' => $p['relativePath'],
-                'chemin_miniature' => $p['relativeThumb'],
-                'mime' => $p['mime'],
-                'taille' => $p['taille'],
-                'sha256' => $p['sha256'],
-                'ordre' => $ordre++,
-                'cree_par' => $acteurId,
+                'libelle' => $libelle,
+                'date_etape' => $dateEtape,
+                'note' => $note,
+                'statut' => $statut,
+                'auteur_id' => $acteurId,
             ]);
-        }
+            $ordre = 1;
+            foreach ($pieces as $p) {
+                $repo->addFichier([
+                    'sinistre_id' => $id,
+                    'etape_id' => $eid,
+                    'categorie' => 'autre',
+                    'nom_affiche' => $p['nom_affiche'],
+                    'chemin_stockage' => $p['chemin_stockage'],
+                    'chemin_miniature' => $p['chemin_miniature'],
+                    'mime' => $p['mime'],
+                    'taille' => $p['taille'],
+                    'sha256' => $p['sha256'],
+                    'ordre' => $ordre++,
+                    'cree_par' => $acteurId,
+                ]);
+            }
 
-        return $eid;
-    });
+            return $eid;
+        });
+    } catch (\Throwable $e) {
+        foreach ($pieces as $p) {
+            $storage->deleteStoredFiles($entrepriseId, $p['chemin_stockage'], $p['chemin_miniature']);
+        }
+        throw $e;
+    }
 
     (new JournalAuditRepository($pdo, $entrepriseId))->enregistrer(
         $acteurId,
@@ -623,7 +652,7 @@ $router->register('sinistres.etapes.add', static function (Request $request) use
 }, ['POST']);
 
 // ------------------------------------------------------------------ sinistres.clore (A11)
-$router->register('sinistres.clore', static function (Request $request) use (&$sessionCourante, $sinistresStorage, $extraireFichiersUpload, $formaterSinistre): void {
+$router->register('sinistres.clore', static function (Request $request) use (&$sessionCourante, $sinistresStorage, $extraireFichiersUpload, $nomFichierSinistre, $formaterSinistre): void {
     $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
     $acteurId = (string) $sessionCourante['utilisateur']['id'];
 
@@ -652,81 +681,93 @@ $router->register('sinistres.clore', static function (Request $request) use (&$s
     }
 
     $pieces = [];
-    if ($isMultipart) {
-        $storage = $sinistresStorage();
-        foreach ($extraireFichiersUpload('pieces', 5) as $f) {
-            $pieces[] = $storage->storeUploadedFile($entrepriseId, $f);
+    $storage = $sinistresStorage();
+    try {
+        if ($isMultipart) {
+            foreach ($extraireFichiersUpload('pieces', 5) as $f) {
+                $st = $storage->storeUploadedFile($entrepriseId, $f);
+                $st['nom_affiche'] = $nomFichierSinistre($f, 'facture');
+                $pieces[] = $st;
+            }
         }
-    }
 
-    Repository::enTransaction($pdo, static function () use (
-        $pdo,
-        $entrepriseId,
-        $repo,
-        $row,
-        $id,
-        $coutReparations,
-        $remboursement,
-        $franchise,
-        $resteACharge,
-        $clotureLe,
-        $ajouterCouts,
-        $pieces,
-        $acteurId
-    ): void {
-        $depenseId = null;
-        if ($ajouterCouts && $resteACharge > 0) {
-            $depRepo = new DepensesRepository($pdo, $entrepriseId);
-            $catId = $depRepo->assurerCategoriePerso('Sinistres', $acteurId);
-            $dep = $depRepo->creer([
-                'vehicule_id' => (string) $row['vehicule_id'],
-                'conducteur_id' => $row['conducteur_id'],
-                'categorie' => 'autre',
-                'categorie_perso_id' => $catId,
-                'libelle' => mb_substr((string) ($row['titre'] ?? 'Sinistre'), 0, 120, 'UTF-8'),
-                'date_depense' => $clotureLe,
-                'montant_centimes' => $resteACharge,
-                'fournisseur' => 'Sinistre',
-                'note' => !empty($row['numero_dossier']) ? 'Dossier n° ' . (string) $row['numero_dossier'] : null,
-                'cree_par' => $acteurId,
+        Repository::enTransaction($pdo, static function () use (
+            $pdo,
+            $entrepriseId,
+            $repo,
+            $row,
+            $id,
+            $coutReparations,
+            $remboursement,
+            $franchise,
+            $resteACharge,
+            $clotureLe,
+            $ajouterCouts,
+            $pieces,
+            $acteurId
+        ): void {
+            $depenseId = null;
+            if ($ajouterCouts && $resteACharge > 0) {
+                $depRepo = new DepensesRepository($pdo, $entrepriseId);
+                $catId = $depRepo->assurerCategoriePerso('Sinistres', $acteurId);
+                $depenseId = $depRepo->creer([
+                    'vehicule_id' => (string) $row['vehicule_id'],
+                    'conducteur_id' => $row['conducteur_id'],
+                    'categorie' => 'autre',
+                    'categorie_perso_id' => $catId,
+                    'libelle' => mb_substr((string) ($row['titre'] ?? 'Sinistre'), 0, 120, 'UTF-8'),
+                    'date_depense' => $clotureLe,
+                    'montant_centimes' => $resteACharge,
+                    'tva_centimes' => null,
+                    'fournisseur' => 'Sinistre',
+                    'note' => !empty($row['numero_dossier']) ? 'Dossier n° ' . (string) $row['numero_dossier'] : null,
+                    'km' => null,
+                    'litres' => null,
+                    'facture_id' => null,
+                    'cree_par' => $acteurId,
+                ]);
+            }
+
+            $repo->clore($id, [
+                'cout_reparations_centimes' => $coutReparations,
+                'remboursement_centimes' => $remboursement,
+                'franchise_centimes' => $franchise,
+                'reste_a_charge_centimes' => $resteACharge,
+                'cloture_le' => $clotureLe,
+                'depense_id' => $depenseId,
             ]);
-            $depenseId = isset($dep['id']) ? (string) $dep['id'] : null;
-        }
 
-        $repo->clore($id, [
-            'cout_reparations_centimes' => $coutReparations,
-            'remboursement_centimes' => $remboursement,
-            'franchise_centimes' => $franchise,
-            'reste_a_charge_centimes' => $resteACharge,
-            'cloture_le' => $clotureLe,
-            'depense_id' => $depenseId,
-        ]);
+            $ordre = 1;
+            foreach ($pieces as $p) {
+                $repo->addFichier([
+                    'sinistre_id' => $id,
+                    'categorie' => 'facture',
+                    'nom_affiche' => $p['nom_affiche'],
+                    'chemin_stockage' => $p['chemin_stockage'],
+                    'chemin_miniature' => $p['chemin_miniature'],
+                    'mime' => $p['mime'],
+                    'taille' => $p['taille'],
+                    'sha256' => $p['sha256'],
+                    'ordre' => $ordre++,
+                    'cree_par' => $acteurId,
+                ]);
+            }
 
-        $ordre = 1;
-        foreach ($pieces as $p) {
-            $repo->addFichier([
+            $repo->addEtape([
                 'sinistre_id' => $id,
-                'categorie' => 'facture',
-                'nom_affiche' => $p['nomAffiche'],
-                'chemin_stockage' => $p['relativePath'],
-                'chemin_miniature' => $p['relativeThumb'],
-                'mime' => $p['mime'],
-                'taille' => $p['taille'],
-                'sha256' => $p['sha256'],
-                'ordre' => $ordre++,
-                'cree_par' => $acteurId,
+                'libelle' => 'Indemnisation et clôture',
+                'date_etape' => $clotureLe,
+                'note' => 'Reste à charge : ' . number_format($resteACharge / 100, 2, ',', ' ') . ' €',
+                'statut' => 'fait',
+                'auteur_id' => $acteurId,
             ]);
+        });
+    } catch (\Throwable $e) {
+        foreach ($pieces as $p) {
+            $storage->deleteStoredFiles($entrepriseId, $p['chemin_stockage'], $p['chemin_miniature']);
         }
-
-        $repo->addEtape([
-            'sinistre_id' => $id,
-            'libelle' => 'Indemnisation et clôture',
-            'date_etape' => $clotureLe,
-            'note' => 'Reste à charge : ' . number_format($resteACharge / 100, 2, ',', ' ') . ' €',
-            'statut' => 'fait',
-            'auteur_id' => $acteurId,
-        ]);
-    });
+        throw $e;
+    }
 
     (new JournalAuditRepository($pdo, $entrepriseId))->enregistrer(
         $acteurId,
