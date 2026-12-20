@@ -11,6 +11,8 @@ import {
   listMesEcheances,
 } from '../api.js';
 import { openSinistreConducteurFlow } from './sinistre-conducteur.js';
+import { getAbonnement } from '../api.js';
+import { t } from '../i18n.js';
 import {
   openAnomalieSheet,
   openFactureConducteurSheet,
@@ -463,10 +465,51 @@ export function renderAccueilConducteurMobile(container, ctx) {
         el('small', { textContent: sous }),
       ]);
 
+      const pauseSlot = el('div');
+      const gridActions = el('div', { className: 'pf-c4' }, [
+        tile('pf-icon-grad-vehicles', iconSpeedometer(), t('cond.kilometrage'), t('cond.ce_soir'), reglages.autoriserKm, () => openReleveKmSheet({
+          vehicule: v, gestionnaire, mobile: true, seuilEcartKm: reglages.seuilEcartKm, onSaved: charger,
+        })),
+        tile('pf-sic-dark', iconFuel(), t('cond.plein'), t('cond.litres_montant'), reglages.autoriserPlein, () => openPleinSheet({
+          vehicule: v, mobile: true, onSaved: charger,
+        })),
+        tile('pf-icon-grad-invoices', iconInvoice(), t('cond.facture'), t('cond.photo_pdf'), reglages.autoriserFacture, () => openFactureConducteurSheet({
+          gestionnaire, mobile: true, onSaved: charger,
+        })),
+        tile('pf-icon-grad-incidents', iconAlert(), t('cond.anomalie'), t('cond.avec_photos'), reglages.autoriserAnomalie, () => openAnomalieSheet({
+          vehicule: v, gestionnaire, mobile: true, onSaved: charger,
+        })),
+      ]);
+      const btnSinistre = el('button', {
+        type: 'button',
+        className: 'pf-sa-acc',
+        onClick: () => openSinistreConducteurFlow({ vehicule: v, gestionnaire, onDone: charger }),
+      }, [
+        el('span', { className: 'pf-mic pf-icon-grad-incidents' }, [iconAlert()]),
+        el('div', {}, [
+          el('b', { textContent: t('cond.declarer_sinistre') }),
+          el('span', { textContent: t('cond.sinistre_sous') }),
+        ]),
+      ]);
+
+      getAbonnement().then((aboRes) => {
+        if (aboRes?.lectureSeule && pauseSlot.isConnected) {
+          pauseSlot.replaceChildren(el('div', { className: 'pf-pause-card' }, [
+            el('b', { textContent: t('abo.saisies_en_pause') }),
+            t('abo.saisies_en_pause_desc', {
+              entreprise: entreprise?.nom || 'Prime Fleet',
+              gestionnaire: gestionnaire?.prenom || 'Votre gestionnaire',
+            }),
+          ]));
+          gridActions.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+          btnSinistre.disabled = true;
+        }
+      }).catch(() => {});
+
       const root = el('div', {}, [
         el('header', { className: 'pf-mh' }, [
           el('div', {}, [
-            el('h2', { textContent: `Bonjour ${user.prenom}` }),
+            el('h2', { textContent: t('cond.bonjour', { prenom: user.prenom }) }),
             el('span', { textContent: formatLongDate() }),
           ]),
           el('button', {
@@ -495,31 +538,9 @@ export function renderAccueilConducteurMobile(container, ctx) {
             el('small', { textContent: kmSubMobile }),
           ]),
         ]),
-        el('div', { className: 'pf-c4' }, [
-          tile('pf-icon-grad-vehicles', iconSpeedometer(), 'Kilométrage', 'Ce soir', reglages.autoriserKm, () => openReleveKmSheet({
-            vehicule: v, gestionnaire, mobile: true, seuilEcartKm: reglages.seuilEcartKm, onSaved: charger,
-          })),
-          tile('pf-sic-dark', iconFuel(), 'Plein', 'Litres et montant', reglages.autoriserPlein, () => openPleinSheet({
-            vehicule: v, mobile: true, onSaved: charger,
-          })),
-          tile('pf-icon-grad-invoices', iconInvoice(), 'Facture', 'Photo ou PDF', reglages.autoriserFacture, () => openFactureConducteurSheet({
-            gestionnaire, mobile: true, onSaved: charger,
-          })),
-          tile('pf-icon-grad-incidents', iconAlert(), 'Anomalie', 'Avec photos', reglages.autoriserAnomalie, () => openAnomalieSheet({
-            vehicule: v, gestionnaire, mobile: true, onSaved: charger,
-          })),
-        ]),
-        el('button', {
-          type: 'button',
-          className: 'pf-sa-acc',
-          onClick: () => openSinistreConducteurFlow({ vehicule: v, gestionnaire, onDone: charger }),
-        }, [
-          el('span', { className: 'pf-mic pf-icon-grad-incidents' }, [iconAlert()]),
-          el('div', {}, [
-            el('b', { textContent: 'Déclarer un sinistre' }),
-            el('span', { textContent: 'Accident, vol, bris de glace' }),
-          ]),
-        ]),
+        pauseSlot,
+        gridActions,
+        btnSinistre,
         attente.length > 0 ? el('div', { className: 'pf-mgt', textContent: 'En attente d’envoi' }) : null,
         attente.length > 0 ? el('div', { className: 'pf-mgrp' }, attente.map((it) => el('div', { className: 'pf-mrow' }, [
           el('div', { className: 'pf-mrow-txt' }, [

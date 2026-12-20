@@ -18,6 +18,7 @@ import {
 } from '../api.js';
 import { chipEl, frequenceLibelle, heureCourte, jourMoisAnnee, jourMoisCourt, statutChip, titreEcheance } from '../echeances-ui.js';
 import { openAddDocumentSheet, openDocumentPreviewSheet } from '../documents-ui.js';
+import { ouvrirFeuilleForfaitDepasse } from './reglages-abonnement.js';
 import { blocCoutsVehiculeMobile } from './couts-mobile.js';
 import { renderOngletCoutsVehicule } from './couts.js';
 import { renderOngletActiviteVehicule } from './activite-gestionnaire.js';
@@ -504,7 +505,9 @@ export function renderVehiculesDesktop(container, ctx) {
           emitVehiculesChanged();
           await load();
         } catch (err) {
-          if (err.code === 'PLAQUE_ARCHIVED' || err.code === 'PLAQUE_TAKEN') {
+          if (err.code === 'FORFAIT_DEPASSE' && err.details) {
+            ouvrirFeuilleForfaitDepasse(err.details, { onUpgraded: () => form.requestSubmit() });
+          } else if (err.code === 'PLAQUE_ARCHIVED' || err.code === 'PLAQUE_TAKEN') {
             plaqueErrEl.textContent = err.message;
             plaqueErrEl.hidden = false;
             plaqueInput.focus();
@@ -628,7 +631,9 @@ export function renderVehiculesDesktop(container, ctx) {
           emitVehiculesChanged();
           await load();
         } catch (err) {
-          if (err.code === 'PLAQUE_ARCHIVED' || err.code === 'PLAQUE_TAKEN') {
+          if (err.code === 'FORFAIT_DEPASSE' && err.details) {
+            ouvrirFeuilleForfaitDepasse(err.details, { onUpgraded: () => form.requestSubmit() });
+          } else if (err.code === 'PLAQUE_ARCHIVED' || err.code === 'PLAQUE_TAKEN') {
             plaqueErrEl.textContent = err.message;
             plaqueErrEl.hidden = false;
             plaqueInput.focus();
@@ -1547,7 +1552,9 @@ export function renderVehiculesMobile(container, ctx) {
               await loadDetail(selectedId);
             }
           } catch (err) {
-            if (err.code === 'PLAQUE_ARCHIVED' || err.code === 'PLAQUE_TAKEN') {
+            if (err.code === 'FORFAIT_DEPASSE' && err.details) {
+            ouvrirFeuilleForfaitDepasse(err.details, { onUpgraded: () => form.requestSubmit() });
+          } else if (err.code === 'PLAQUE_ARCHIVED' || err.code === 'PLAQUE_TAKEN') {
               plaqueErrEl.textContent = err.message;
               plaqueErrEl.hidden = false;
             } else {
@@ -1647,7 +1654,9 @@ export function renderVehiculesMobile(container, ctx) {
             emitVehiculesChanged();
             await loadDetail(vehicule.id);
           } catch (err) {
-            if (err.code === 'PLAQUE_ARCHIVED' || err.code === 'PLAQUE_TAKEN') {
+            if (err.code === 'FORFAIT_DEPASSE' && err.details) {
+            ouvrirFeuilleForfaitDepasse(err.details, { onUpgraded: () => form.requestSubmit() });
+          } else if (err.code === 'PLAQUE_ARCHIVED' || err.code === 'PLAQUE_TAKEN') {
               plaqueErrEl.textContent = err.message;
               plaqueErrEl.hidden = false;
             } else if (err.code === 'KM_DECREASE_CONFIRMATION_REQUIRED') {
