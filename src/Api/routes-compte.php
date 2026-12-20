@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+use PrimeFleet\Config;
 use PrimeFleet\Http\Request;
 use PrimeFleet\Http\Response;
 use PrimeFleet\Security\Validator;

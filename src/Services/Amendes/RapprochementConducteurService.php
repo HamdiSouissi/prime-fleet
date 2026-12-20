@@ -186,8 +186,8 @@ final class RapprochementConducteurService
 
     private function formaterCreneau(string $debut, ?string $fin, string $jour): string
     {
-        $debutJour = substr($debut, 0, 10) === $jour ? substr($debut, 11, 5) : null;
-        $finJour = $fin !== null && substr($fin, 0, 10) === $jour ? substr($fin, 11, 5) : null;
+        $debutJour = (substr($debut, 0, 10) === $jour && strlen($debut) >= 16) ? substr($debut, 11, 5) : null;
+        $finJour = ($fin !== null && substr($fin, 0, 10) === $jour && strlen($fin) >= 16) ? substr($fin, 11, 5) : null;
 
         if ($debutJour !== null && $finJour !== null) {
             return sprintf('De %s à %s', $debutJour, $finJour);

@@ -704,7 +704,7 @@ $router->register('anomalies.create', static function (Request $request) use (
     if ($gravite === 'non') {
         try {
             $mailConf = is_array(Config::get('mail')) ? Config::get('mail') : [];
-            $notif = new NotificationsConducteurService($pdo, new MailerService($mailConf));
+            $notif = new NotificationsConducteurService($pdo, MailerService::depuisConfig());
             $notif->envoyerAlerteNeRoulePas($entrepriseId, $resultat['anomalie'], count($resultat['photos']));
         } catch (\Throwable $e) {
             error_log('[alerte-anomalie] ' . $e->getMessage());

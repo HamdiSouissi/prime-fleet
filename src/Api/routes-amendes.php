@@ -35,9 +35,16 @@ $amendesStorage = static function (): DocumentStorageService {
 
 $amendesReglesPays = static function (\PDO $pdo, string $entrepriseId): \PrimeFleet\Services\Amendes\ReglesPaysInterface {
     $eRepo = new EntreprisesRepository($pdo, $entrepriseId);
-    $ent = $eRepo->findCurrent();
+    $ent = $eRepo->find();
 
     return ReglesPaysFactory::pourPays(isset($ent['pays']) ? (string) $ent['pays'] : 'FR');
+};
+
+$nomFichierUpload = static function (array $file, string $defaut = 'document'): string {
+    $base = basename((string) ($file['name'] ?? $defaut));
+    $clean = trim(preg_replace('/[\x00-\x1F\x7F]+/', '', $base) ?? '');
+
+    return $clean === '' ? $defaut : mb_substr($clean, 0, 120, 'UTF-8');
 };
 
 $formaterAmende = static function (array $row, \PrimeFleet\Services\Amendes\ReglesPaysInterface $regles, bool $vueConducteur = false): array {
@@ -140,7 +147,7 @@ $parseDateTime = static function (mixed $v, string $champ): string {
 };
 
 // ------------------------------------------------------------------ amendes.upload
-$router->register('amendes.upload', static function (Request $request) use (&$sessionCourante, $amendesStorage, $amendesReglesPays): void {
+$router->register('amendes.upload', static function (Request $request) use (&$sessionCourante, $amendesStorage, $amendesReglesPays, $nomFichierUpload): void {
     $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
     $acteurId = (string) $sessionCourante['utilisateur']['id'];
 
@@ -150,6 +157,7 @@ $router->register('amendes.upload', static function (Request $request) use (&$se
 
     $storage = $amendesStorage();
     $stored = $storage->storeUploadedFile($entrepriseId, $_FILES['fichier']);
+    $nomAffiche = $nomFichierUpload($_FILES['fichier'], 'avis');
 
     $pdo = Database::get(Config::all());
     $reglagesRepo = new SinistresAmendesReglagesRepository($pdo, $entrepriseId);
@@ -158,7 +166,7 @@ $router->register('amendes.upload', static function (Request $request) use (&$se
 
     $lecture = null;
     if ($reglages['lectureAutoAvis']) {
-        $cheminAbsolu = $storage->resolvePath($entrepriseId, $stored['relativePath']);
+        $cheminAbsolu = $storage->resolvePath($entrepriseId, $stored['chemin_stockage']);
         if ($cheminAbsolu !== null) {
             $iaConfig = Config::get('ia', []);
             $lecteur = new LectureAvisService($pdo, is_array($iaConfig) ? $iaConfig : []);
@@ -199,9 +207,9 @@ $router->register('amendes.upload', static function (Request $request) use (&$se
 
     Response::success([
         'fichier' => [
-            'nom' => $stored['nomAffiche'],
-            'chemin' => $stored['relativePath'],
-            'miniature' => $stored['relativeThumb'],
+            'nom' => $nomAffiche,
+            'chemin' => $stored['chemin_stockage'],
+            'miniature' => $stored['chemin_miniature'],
             'mime' => $stored['mime'],
             'taille' => $stored['taille'],
             'sha256' => $stored['sha256'],
@@ -600,7 +608,7 @@ $router->register('amendes.designation.preparer', static function (Request $requ
 
     $qRepo = new QualificationsRepository($pdo, $entrepriseId);
     $categoriesPermis = [];
-    foreach ($qRepo->listByConducteur($conducteurId) as $q) {
+    foreach ($qRepo->listForConducteur($conducteurId) as $q) {
         if (str_starts_with((string) $q['type'], 'permis_')) {
             $categoriesPermis[] = strtoupper(substr((string) $q['type'], 7));
         }
@@ -695,7 +703,7 @@ $router->register('amendes.designer', static function (Request $request) use (&$
     $regles = $amendesReglesPays($pdo, $entrepriseId);
     $nomCourt = trim((string) $conducteur['prenom'] . ' ' . mb_substr((string) $conducteur['nom'], 0, 1, 'UTF-8') . '.');
 
-    Repository::enTransaction($pdo, static function () use ($repo, $id, $conducteurId, $designeeLe, $acteurId, $acteurPrenom, $prevenir, $nomCourt, $regles): void {
+    Repository::enTransaction($pdo, static function () use ($repo, $id, $conducteurId, $conducteur, $designeeLe, $acteurId, $acteurPrenom, $prevenir, $nomCourt, $regles): void {
         $repo->designer($id, $conducteurId, $designeeLe, $acteurId, $prevenir);
         $repo->addEvenement(
             $id,
@@ -721,7 +729,7 @@ $router->register('amendes.designer', static function (Request $request) use (&$
 
     if ($prevenir && !empty($conducteur['email'])) {
         $eRepo = new EntreprisesRepository($pdo, $entrepriseId);
-        $ent = $eRepo->findCurrent();
+        $ent = $eRepo->find();
         try {
             $notif = new NotificationsConducteurService($pdo, \PrimeFleet\Services\MailerService::depuisConfig());
             $notif->envoyerAmendeDesignee(
@@ -748,7 +756,7 @@ $router->register('amendes.designer', static function (Request $request) use (&$
 }, ['POST']);
 
 // ------------------------------------------------------------------ amendes.payer
-$router->register('amendes.payer', static function (Request $request) use (&$sessionCourante, $amendesStorage, $amendesReglesPays, $formaterAmende): void {
+$router->register('amendes.payer', static function (Request $request) use (&$sessionCourante, $amendesStorage, $amendesReglesPays, $formaterAmende, $nomFichierUpload): void {
     $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
     $acteurId = (string) $sessionCourante['utilisateur']['id'];
 
@@ -772,53 +780,66 @@ $router->register('amendes.payer', static function (Request $request) use (&$ses
     }
 
     $justif = null;
+    $justifNom = null;
+    $storage = $amendesStorage();
     if ($isMultipart && isset($_FILES['justificatif']) && is_array($_FILES['justificatif']) && (int) ($_FILES['justificatif']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
-        $justif = $amendesStorage()->storeUploadedFile($entrepriseId, $_FILES['justificatif']);
+        $justif = $storage->storeUploadedFile($entrepriseId, $_FILES['justificatif']);
+        $justifNom = $nomFichierUpload($_FILES['justificatif'], 'justificatif');
     }
 
-    $depenseId = Repository::enTransaction($pdo, static function () use ($pdo, $entrepriseId, $repo, $row, $id, $montant, $payeeLe, $moyen, $justif, $ajouterCouts, $acteurId): ?string {
-        $depId = null;
-        if ($ajouterCouts && $montant > 0) {
-            $depRepo = new DepensesRepository($pdo, $entrepriseId);
-            $catId = $depRepo->assurerCategoriePerso('Amendes', $acteurId);
-            $dep = $depRepo->creer([
-                'vehicule_id' => $row['vehicule_id'],
-                'conducteur_id' => $row['conducteur_id'],
-                'categorie' => 'autre',
-                'categorie_perso_id' => $catId,
-                'libelle' => mb_substr((string) $row['infraction'], 0, 120, 'UTF-8'),
-                'date_depense' => $payeeLe,
-                'montant_centimes' => $montant,
-                'fournisseur' => 'Amendes',
-                'note' => 'Avis n° ' . (string) $row['numero_avis'],
-                'cree_par' => $acteurId,
+    try {
+        $depenseId = Repository::enTransaction($pdo, static function () use ($pdo, $entrepriseId, $repo, $row, $id, $montant, $payeeLe, $moyen, $justif, $justifNom, $ajouterCouts, $acteurId): ?string {
+            $depId = null;
+            if ($ajouterCouts && $montant > 0) {
+                $depRepo = new DepensesRepository($pdo, $entrepriseId);
+                $catId = $depRepo->assurerCategoriePerso('Amendes', $acteurId);
+                $depId = $depRepo->creer([
+                    'vehicule_id' => $row['vehicule_id'],
+                    'conducteur_id' => $row['conducteur_id'],
+                    'categorie' => 'autre',
+                    'categorie_perso_id' => $catId,
+                    'libelle' => mb_substr((string) $row['infraction'], 0, 120, 'UTF-8'),
+                    'date_depense' => $payeeLe,
+                    'montant_centimes' => $montant,
+                    'tva_centimes' => null,
+                    'fournisseur' => 'Amendes',
+                    'note' => 'Avis n° ' . (string) $row['numero_avis'],
+                    'km' => null,
+                    'litres' => null,
+                    'facture_id' => null,
+                    'cree_par' => $acteurId,
+                ]);
+            }
+
+            $repo->payer($id, [
+                'payee_montant_centimes' => $montant,
+                'payee_le' => $payeeLe,
+                'payee_moyen' => $moyen,
+                'justificatif_nom' => $justifNom,
+                'justificatif_chemin' => $justif['chemin_stockage'] ?? null,
+                'justificatif_mime' => $justif['mime'] ?? null,
+                'justificatif_taille' => $justif['taille'] ?? null,
+                'justificatif_sha256' => $justif['sha256'] ?? null,
+                'depense_id' => $depId,
             ]);
-            $depId = isset($dep['id']) ? (string) $dep['id'] : null;
+
+            $repo->addEvenement(
+                $id,
+                'paiement',
+                'Paiement enregistré (' . number_format($montant / 100, 2, ',', ' ') . ' €)',
+                $moyen,
+                $acteurId,
+                $payeeLe . ' ' . date('H:i:s')
+            );
+
+            return $depId;
+        });
+    } catch (\Throwable $e) {
+        if ($justif !== null) {
+            $storage->deleteStoredFiles($entrepriseId, $justif['chemin_stockage'], $justif['chemin_miniature']);
         }
-
-        $repo->payer($id, [
-            'payee_montant_centimes' => $montant,
-            'payee_le' => $payeeLe,
-            'payee_moyen' => $moyen,
-            'justificatif_nom' => $justif['nomAffiche'] ?? null,
-            'justificatif_chemin' => $justif['relativePath'] ?? null,
-            'justificatif_mime' => $justif['mime'] ?? null,
-            'justificatif_taille' => $justif['taille'] ?? null,
-            'justificatif_sha256' => $justif['sha256'] ?? null,
-            'depense_id' => $depId,
-        ]);
-
-        $repo->addEvenement(
-            $id,
-            'paiement',
-            'Paiement enregistré (' . number_format($montant / 100, 2, ',', ' ') . ' €)',
-            $moyen,
-            $acteurId,
-            $payeeLe . ' ' . date('H:i:s')
-        );
-
-        return $depId;
-    });
+        throw $e;
+    }
 
     (new JournalAuditRepository($pdo, $entrepriseId))->enregistrer(
         $acteurId,
@@ -833,7 +854,7 @@ $router->register('amendes.payer', static function (Request $request) use (&$ses
 }, ['POST']);
 
 // ------------------------------------------------------------------ amendes.contester
-$router->register('amendes.contester', static function (Request $request) use (&$sessionCourante, $amendesStorage, $amendesReglesPays, $formaterAmende): void {
+$router->register('amendes.contester', static function (Request $request) use (&$sessionCourante, $amendesStorage, $amendesReglesPays, $formaterAmende, $nomFichierUpload): void {
     $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
     $acteurId = (string) $sessionCourante['utilisateur']['id'];
 
@@ -856,8 +877,8 @@ $router->register('amendes.contester', static function (Request $request) use (&
     }
 
     $piecesStockees = [];
+    $storage = $amendesStorage();
     if ($isMultipart && isset($_FILES['pieces']) && is_array($_FILES['pieces'])) {
-        $storage = $amendesStorage();
         $f = $_FILES['pieces'];
         if (is_array($f['name'])) {
             $count = min(count($f['name']), 5);
@@ -865,46 +886,58 @@ $router->register('amendes.contester', static function (Request $request) use (&
                 if ((int) $f['error'][$i] === UPLOAD_ERR_NO_FILE) {
                     continue;
                 }
-                $piecesStockees[] = $storage->storeUploadedFile($entrepriseId, [
+                $unFichier = [
                     'name' => $f['name'][$i],
                     'type' => $f['type'][$i],
                     'tmp_name' => $f['tmp_name'][$i],
                     'error' => $f['error'][$i],
                     'size' => $f['size'][$i],
-                ]);
+                ];
+                $st = $storage->storeUploadedFile($entrepriseId, $unFichier);
+                $st['nom_affiche'] = $nomFichierUpload($unFichier, 'piece');
+                $piecesStockees[] = $st;
             }
         } elseif ((int) ($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
-            $piecesStockees[] = $storage->storeUploadedFile($entrepriseId, $f);
+            $st = $storage->storeUploadedFile($entrepriseId, $f);
+            $st['nom_affiche'] = $nomFichierUpload($f, 'piece');
+            $piecesStockees[] = $st;
         }
     }
 
-    Repository::enTransaction($pdo, static function () use ($repo, $id, $motif, $explication, $envoyeeLe, $reference, $piecesStockees, $acteurId): void {
-        $repo->contester($id, [
-            'motif' => $motif,
-            'explication' => $explication,
-            'envoyee_le' => $envoyeeLe,
-            'reference' => $reference,
-        ]);
-        foreach ($piecesStockees as $p) {
-            $repo->addPiece([
-                'amende_id' => $id,
-                'nom_affiche' => $p['nomAffiche'],
-                'chemin_stockage' => $p['relativePath'],
-                'mime' => $p['mime'],
-                'taille' => $p['taille'],
-                'sha256' => $p['sha256'],
-                'cree_par' => $acteurId,
+    try {
+        Repository::enTransaction($pdo, static function () use ($repo, $id, $motif, $explication, $envoyeeLe, $reference, $piecesStockees, $acteurId): void {
+            $repo->contester($id, [
+                'motif' => $motif,
+                'explication' => $explication,
+                'envoyee_le' => $envoyeeLe,
+                'reference' => $reference,
             ]);
+            foreach ($piecesStockees as $p) {
+                $repo->addPiece([
+                    'amende_id' => $id,
+                    'nom_affiche' => $p['nom_affiche'],
+                    'chemin_stockage' => $p['chemin_stockage'],
+                    'mime' => $p['mime'],
+                    'taille' => $p['taille'],
+                    'sha256' => $p['sha256'],
+                    'cree_par' => $acteurId,
+                ]);
+            }
+            $repo->addEvenement(
+                $id,
+                'contestation',
+                'Contestation enregistrée',
+                $reference !== null ? 'Réf. ' . $reference : null,
+                $acteurId,
+                $envoyeeLe . ' ' . date('H:i:s')
+            );
+        });
+    } catch (\Throwable $e) {
+        foreach ($piecesStockees as $p) {
+            $storage->deleteStoredFiles($entrepriseId, $p['chemin_stockage'], $p['chemin_miniature']);
         }
-        $repo->addEvenement(
-            $id,
-            'contestation',
-            'Contestation enregistrée',
-            $reference !== null ? 'Réf. ' . $reference : null,
-            $acteurId,
-            $envoyeeLe . ' ' . date('H:i:s')
-        );
-    });
+        throw $e;
+    }
 
     (new JournalAuditRepository($pdo, $entrepriseId))->enregistrer(
         $acteurId,
