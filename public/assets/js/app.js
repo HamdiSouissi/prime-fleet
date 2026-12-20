@@ -10,13 +10,15 @@ import {
   setCsrf,
 } from './api.js';
 import { el, formatMenuClock, setLocale } from './format.js';
-import { iconCalendar, iconCoins, iconInvoice, iconLogo, iconMiniLogo, iconSearch, iconSettings, iconUsers, iconVehicle } from './icons.js';
+import { iconAlert, iconCalendar, iconCoins, iconInvoice, iconLogo, iconMiniLogo, iconSearch, iconSettings, iconUsers, iconVehicle } from './icons.js';
 import { isStandalone, initPwa } from './pwa.js';
 import { lireEtatLocal, sauverEtatLocal, synchroniserFileAttente } from './offline-conducteur.js';
 import { renderEcheancesDesktop, renderEcheancesMobile } from './screens/echeances.js';
 import { renderCoutsDesktop } from './screens/couts.js';
 import { renderCoutsMobile } from './screens/couts-mobile.js';
-import { listEcheances } from './api.js';
+import { renderSinistresDesktop } from './screens/sinistres.js';
+import { renderSinistresMobile } from './screens/sinistres-mobile.js';
+import { createSinistre, listAmendes, listEcheances, listSinistres } from './api.js';
 import { createWindowManager } from './window-manager.js';
 import { renderAuthScreen, renderPasswordRequiredScreen } from './screens/auth.js';
 import { renderAccueilGestionnaireDesktop, renderAccueilGestionnaireMobile } from './screens/accueil-gestionnaire.js';
@@ -158,6 +160,17 @@ function buildAppDefs(isManager, ctx) {
         renderMobile: (body, navCtx) => renderCoutsMobile(body, { ...ctx, ...navCtx }),
       },
       {
+        id: 'sinistres',
+        title: 'Sinistres et amendes',
+        dockClass: 'pf-icon-grad-incidents',
+        icon: iconAlert,
+        frameless: true,
+        badge: true,
+        defaultBounds: { left: 40, top: 20, width: 1360, height: 740 },
+        renderDesktop: (body, winCtx) => renderSinistresDesktop(body, { ...ctx, ...winCtx }),
+        renderMobile: (body, navCtx) => renderSinistresMobile(body, { ...ctx, ...navCtx }),
+      },
+      {
         id: 'reglages',
         title: 'Réglages',
         dockClass: 'pf-icon-grad-settings',
@@ -272,6 +285,15 @@ function mountShell() {
       kilometrage: (it) => createReleveKm(it.payload, it.fichiers?.[0] || null),
       plein: (it) => createPlein(it.payload),
       anomalie: (it) => createAnomalie(it.payload, it.fichiers || []),
+      sinistre: (it) => {
+        const fd = new FormData();
+        Object.entries(it.payload || {}).forEach(([k, v]) => {
+          if (v !== null && v !== undefined) fd.append(k, String(v));
+        });
+        (it.photos || []).forEach((f) => fd.append('photos[]', f));
+        (it.constat || []).forEach((f) => fd.append('constat[]', f));
+        return createSinistre(fd);
+      },
     }).catch(() => {});
     syncQueue();
     window.addEventListener('online', syncQueue, { signal: shellSignal });
@@ -551,13 +573,17 @@ function mountShell() {
   appRoot.appendChild(desktopRoot);
   appRoot.appendChild(mobileRoot);
 
-  // Pastille rouge du dock : échéances en retard.
+  // Pastilles rouges du dock : échéances urgentes + amendes à désigner / sinistres à déclarer.
   async function majBadges() {
     if (!isManager) {
       return;
     }
     try {
-      const data = await listEcheances();
+      const [data, aData, sData] = await Promise.all([
+        listEcheances().catch(() => null),
+        listAmendes().catch(() => null),
+        listSinistres().catch(() => null),
+      ]);
       // À traiter : en retard ou à faire sous 7 jours (sans rendez-vous déjà pris).
       const n = (Array.isArray(data?.echeances) ? data.echeances : []).filter((e) => e.statut === 'a_faire'
         && (e.urgence === 'retard' || (e.mode === 'date' && e.jours !== null && e.jours <= 7))).length;
@@ -568,12 +594,21 @@ function mountShell() {
           badge.hidden = n === 0;
         }
       }
+      const nSa = (aData?.compteurs?.a_designer ?? 0) + (sData?.compteurs?.declare ?? 0);
+      for (const btn of [dockButtons.get('sinistres'), mobileButtons.get('sinistres')]) {
+        const badge = btn?.querySelector('.pf-dock-badge, .pf-mapp-badge');
+        if (badge) {
+          badge.textContent = String(nSa);
+          badge.hidden = nSa === 0;
+        }
+      }
     } catch {
       // Le badge est facultatif.
     }
   }
   window.addEventListener('pf:echeances-changed', majBadges, { signal: shellSignal });
   window.addEventListener('pf:vehicules-changed', majBadges, { signal: shellSignal });
+  window.addEventListener('pf:sinistres-changed', majBadges, { signal: shellSignal });
   majBadges();
 
   wm.open('accueil');

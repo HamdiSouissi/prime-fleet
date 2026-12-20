@@ -53,6 +53,7 @@ import {
   triggerAndroidInstall,
 } from '../pwa.js';
 import { interrupteur } from './reglages-echeances.js';
+import { openAmendeConducteurModal } from './sinistre-conducteur.js';
 
 const CAT_ANOMALIE = {
   voyant: 'Voyant',
@@ -127,6 +128,21 @@ function resumeEntree(e) {
   if (e.type === 'facture') {
     const pill = STATUT_FACTURE[d.statut] || { label: 'À vérifier', cls: 'is-a' };
     return { titre: `Facture · ${d.fournisseur || 'Facture'} · ${euros(d.montantCentimes)}`, sous: h, pill };
+  }
+  if (e.type === 'sinistre') {
+    const label = d.statut === 'clos' ? 'Clos' : (d.statut === 'chez_assureur' ? 'Chez l’assureur' : 'Déclaré');
+    return {
+      titre: `Sinistre · ${d.titre || d.type}`,
+      sous: `${h}${d.lieu ? ` · ${d.lieu}` : ''}`,
+      pill: { label, cls: d.statut === 'clos' ? '' : 'is-a' },
+    };
+  }
+  if (e.type === 'amende') {
+    return {
+      titre: `Amende · ${d.infraction}`,
+      sous: `${h}${d.lieu ? ` · ${d.lieu}` : ''}`,
+      pill: { label: 'À votre nom', cls: 'is-r' },
+    };
   }
   const pill = STATUT_ANOMALIE[d.statut] || { label: 'Envoyée', cls: 'is-a' };
   return {
@@ -523,6 +539,7 @@ export function renderHistoriqueConducteurMobile(container, ctx) {
           className: 'pf-mrow pf-mrow-btn',
           onClick: () => {
             if (e.type === 'anomalie') afficherSuiviAnomalie(e.donnees.id);
+            else if (e.type === 'amende') openAmendeConducteurModal(e.donnees, ctx?.entreprise?.nom, gestionnaire);
           },
         }, [
           iconeType(e.type),

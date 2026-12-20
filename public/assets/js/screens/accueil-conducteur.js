@@ -10,6 +10,7 @@ import {
   listHistoriqueMine,
   listMesEcheances,
 } from '../api.js';
+import { openSinistreConducteurFlow } from './sinistre-conducteur.js';
 import {
   openAnomalieSheet,
   openFactureConducteurSheet,
@@ -507,6 +508,17 @@ export function renderAccueilConducteurMobile(container, ctx) {
           tile('pf-icon-grad-incidents', iconAlert(), 'Anomalie', 'Avec photos', reglages.autoriserAnomalie, () => openAnomalieSheet({
             vehicule: v, gestionnaire, mobile: true, onSaved: charger,
           })),
+        ]),
+        el('button', {
+          type: 'button',
+          className: 'pf-sa-acc',
+          onClick: () => openSinistreConducteurFlow({ vehicule: v, gestionnaire, onDone: charger }),
+        }, [
+          el('span', { className: 'pf-mic pf-icon-grad-incidents' }, [iconAlert()]),
+          el('div', {}, [
+            el('b', { textContent: 'Déclarer un sinistre' }),
+            el('span', { textContent: 'Accident, vol, bris de glace' }),
+          ]),
         ]),
         attente.length > 0 ? el('div', { className: 'pf-mgt', textContent: 'En attente d’envoi' }) : null,
         attente.length > 0 ? el('div', { className: 'pf-mgrp' }, attente.map((it) => el('div', { className: 'pf-mrow' }, [

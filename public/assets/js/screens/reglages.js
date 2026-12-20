@@ -2,10 +2,11 @@
 
 import { getEntreprise, listEquipe, logout, updateEntreprise } from '../api.js';
 import { el, initiales, initialesEntreprise, roleLabel } from '../format.js';
-import { iconBuilding, iconCalendar, iconCoins, iconInvoice, iconChevronLeft, iconChevronRight, iconLock, iconPhone, iconTeam } from '../icons.js';
+import { iconAlert, iconBuilding, iconCalendar, iconCoins, iconInvoice, iconChevronLeft, iconChevronRight, iconLock, iconPhone, iconTeam } from '../icons.js';
 import { renderSectionRappels, renderSectionTypes } from './reglages-echeances.js';
 import { renderSectionCategories, renderSectionLecture } from './reglages-couts.js';
 import { renderSectionApplicationConducteur } from './activite-gestionnaire.js';
+import { renderSectionSinistresAmendes } from './reglages-sinistres.js';
 
 // Rubriques des Réglages rendues par un module dédié : [titre, fonction de rendu].
 const RUBRIQUES = {
@@ -13,6 +14,7 @@ const RUBRIQUES = {
   types: ['Types d’échéances', renderSectionTypes],
   categories: ['Catégories de dépenses', renderSectionCategories],
   lecture: ['Lecture des factures', renderSectionLecture],
+  sinistres_amendes: ['Amendes et sinistres', renderSectionSinistresAmendes],
   application: ['Application conducteur', renderSectionApplicationConducteur],
 };
 
@@ -36,6 +38,7 @@ export function renderReglagesDesktop(container, ctx) {
       { id: 'types', label: 'Types d’échéances', sic: 'pf-sic-indigo', icon: iconCalendar },
       { id: 'categories', label: 'Catégories de dépenses', sic: 'pf-sic-green', icon: iconCoins },
       { id: 'lecture', label: 'Lecture des factures', sic: 'pf-sic-amber', icon: iconInvoice },
+      { id: 'sinistres_amendes', label: 'Amendes et sinistres', sic: 'pf-sic-red', icon: iconAlert },
       { id: 'application', label: 'Application conducteur', sic: 'pf-sic-blue', icon: iconPhone },
     ] : []),
     { id: 'securite', label: 'Sécurité', sic: 'pf-sic-dark', icon: iconLock },
@@ -426,6 +429,13 @@ export function renderReglagesMobile(container, ctx) {
           ? el('button', { type: 'button', className: 'pf-mrow', onClick: () => { activeSection = 'lecture'; render(); } }, [
             el('span', { className: 'pf-mic pf-sic-amber' }, [iconInvoice()]),
             el('span', { className: 'pf-mrow-body' }, [el('b', { textContent: 'Lecture des factures' })]),
+            el('span', {}, [iconChevronRight()]),
+          ])
+          : null,
+        isManager
+          ? el('button', { type: 'button', className: 'pf-mrow', onClick: () => { activeSection = 'sinistres_amendes'; render(); } }, [
+            el('span', { className: 'pf-mic pf-sic-red' }, [iconAlert()]),
+            el('span', { className: 'pf-mrow-body' }, [el('b', { textContent: 'Amendes et sinistres' })]),
             el('span', {}, [iconChevronRight()]),
           ])
           : null,

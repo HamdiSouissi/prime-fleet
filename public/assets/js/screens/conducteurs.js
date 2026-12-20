@@ -10,6 +10,7 @@ import {
   deleteQualification,
   disableMembre,
   enableMembre,
+  getSinistresAmendesConducteur,
   historyAffectations,
   listDocuments,
   listEcheances,
@@ -21,6 +22,7 @@ import {
 } from '../api.js';
 import { openAddDocumentSheet, openDocumentPreviewSheet } from '../documents-ui.js';
 import { renderOngletActiviteConducteur } from './activite-gestionnaire.js';
+import { formatDateCourte, formatEuros, statutAmendeInfo, statutSinistreInfo } from './sinistres.js';
 import { jourLong, jourMoisAnnee } from '../echeances-ui.js';
 import {
   buildPlaque,
@@ -545,6 +547,23 @@ export function renderConducteursDesktop(container, ctx) {
 
     renderQualsEditor();
 
+    const dateNaissInput = el('input', { id: 'pf-ed-dnaiss', className: 'pf-input', type: 'date' });
+    const lieuNaissInput = el('input', { id: 'pf-ed-lnaiss', className: 'pf-input', type: 'text', placeholder: 'Bobigny (93)' });
+    const adresseInput = el('input', { id: 'pf-ed-adr', className: 'pf-input', type: 'text', placeholder: '12 rue des Lilas, 93000 Bobigny' });
+    const permisNumInput = el('input', { id: 'pf-ed-pnum', className: 'pf-input', type: 'text', placeholder: '880393201447' });
+    const permisDelivInput = el('input', { id: 'pf-ed-pdeliv', className: 'pf-input', type: 'date' });
+    const permisAutInput = el('input', { id: 'pf-ed-paut', className: 'pf-input', type: 'text', placeholder: 'Préfecture 93' });
+
+    getSinistresAmendesConducteur(user.id).then((d) => {
+      const inf = d?.infosDesignation || {};
+      if (inf.dateNaissance) dateNaissInput.value = inf.dateNaissance;
+      if (inf.lieuNaissance) lieuNaissInput.value = inf.lieuNaissance;
+      if (inf.adressePostale) adresseInput.value = inf.adressePostale;
+      if (inf.permisNumero) permisNumInput.value = inf.permisNumero;
+      if (inf.permisDelivreLe) permisDelivInput.value = inf.permisDelivreLe;
+      if (inf.permisAutorite) permisAutInput.value = inf.permisAutorite;
+    }).catch(() => {});
+
     const submitBtn = el('button', { type: 'submit', className: 'pf-btn', textContent: 'Enregistrer' });
     const form = el('form', {
       onSubmit: async (event) => {
@@ -558,6 +577,12 @@ export function renderConducteursDesktop(container, ctx) {
             nom: lastInput.value.trim(),
             telephone: phoneInput.value.trim(),
             disponibilite: dispo,
+            date_naissance: dateNaissInput.value || null,
+            lieu_naissance: lieuNaissInput.value.trim() || null,
+            adresse_postale: adresseInput.value.trim() || null,
+            permis_numero: permisNumInput.value.trim() || null,
+            permis_delivre_le: permisDelivInput.value || null,
+            permis_autorite: permisAutInput.value.trim() || null,
           });
           closeSheet();
           emitEquipeChanged();
@@ -588,6 +613,16 @@ export function renderConducteursDesktop(container, ctx) {
         qualsListBox,
         addQualRow,
       ]),
+      el('div', { className: 'pf-f2' }, [
+        el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-ed-dnaiss', textContent: 'Date de naissance' }), dateNaissInput]),
+        el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-ed-lnaiss', textContent: 'Lieu de naissance' }), lieuNaissInput]),
+      ]),
+      el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-ed-adr', textContent: 'Adresse postale' }), adresseInput]),
+      el('div', { className: 'pf-f2' }, [
+        el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-ed-pnum', textContent: 'N° de permis' }), permisNumInput]),
+        el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-ed-pdeliv', textContent: 'Permis délivré le' }), permisDelivInput]),
+      ]),
+      el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-ed-paut', textContent: 'Autorité de délivrance' }), permisAutInput]),
       errEl,
       el('div', { className: 'pf-shf' }, [
         isSelf ? null : el('button', {
@@ -849,6 +884,7 @@ export function renderConducteursDesktop(container, ctx) {
       { id: 'permis', label: 'Permis et qualifications' },
       { id: 'documents', label: 'Documents' },
       { id: 'affectations', label: 'Affectations' },
+      { id: 'sinistres_amendes', label: 'Amendes et sinistres' },
       ...(user.role === 'conducteur' ? [{ id: 'activite', label: 'Activité' }] : []),
     ].map((t) => el('button', {
       type: 'button',
@@ -1011,6 +1047,69 @@ export function renderConducteursDesktop(container, ctx) {
           ]);
         })
         : [el('p', { className: 'pf-mut2', textContent: 'Aucun document joint à ce conducteur.' })]));
+    } else if (activeTab === 'sinistres_amendes') {
+      const hostSa = el('div', {}, [el('p', { className: 'pf-mut2', textContent: 'Chargement…' })]);
+      body.appendChild(hostSa);
+      getSinistresAmendesConducteur(user.id).then((d) => {
+        if (signal?.aborted || !hostSa.isConnected) return;
+        const st = d.stats || {};
+        const inf = d.infosDesignation || {};
+        const dossiers = [
+          ...(d.sinistres || []).map((s) => ({
+            date: s.dateSinistre,
+            titre: s.titre,
+            sous: `${s.vehicule.marque} ${s.vehicule.modele}`,
+            montant: formatEuros(s.resteAChargeCentimes ?? s.devisCentimes),
+            badge: statutSinistreInfo(s.statut),
+          })),
+          ...(d.amendes || []).map((a) => ({
+            date: a.dateInfraction,
+            titre: a.infraction,
+            sous: `${a.vehicule || ''}${a.points ? ` · ${a.points} point${a.points > 1 ? 's' : ''}` : ''}`,
+            montant: formatEuros(a.montantForfaitaireCentimes),
+            badge: statutAmendeInfo(a.statut),
+          })),
+        ].sort((x, y) => String(y.date).localeCompare(String(x.date)));
+
+        hostSa.replaceChildren(
+          el('div', { className: 'pf-sa-kpis3' }, [
+            el('div', {}, [
+              el('small', { textContent: 'Amendes cette année' }),
+              el('b', { textContent: `${st.amendesAnneeNb ?? 0} · ${formatEuros(st.amendesAnneeMontantCentimes ?? 0)}` }),
+              el('small', { textContent: 'désignées à son nom' }),
+            ]),
+            el('div', {}, [
+              el('small', { textContent: 'Points retirés' }),
+              el('b', { textContent: String(st.pointsRetiresEstimation ?? 0) }),
+              el('small', { textContent: 'estimation d’après les avis' }),
+            ]),
+            el('div', {}, [
+              el('small', { textContent: 'Sinistres' }),
+              el('b', { textContent: String(st.sinistresNb ?? 0) }),
+            ]),
+          ]),
+          el('h4', { textContent: `Dossiers de ${user.prenom}` }),
+          el('div', { className: 'pf-card' }, dossiers.length > 0
+            ? dossiers.map((it) => el('div', { className: 'pf-ln' }, [
+              el('span', { textContent: `${formatDateCourte(it.date)} · ${it.titre}${it.sous ? ` (${it.sous})` : ''}` }),
+              el('span', {}, [
+                el('b', { textContent: it.montant }),
+                ' ',
+                el('span', { className: `pf-pill ${it.badge.cls}`, textContent: it.badge.label }),
+              ]),
+            ]))
+            : [el('p', { className: 'pf-mut2', textContent: 'Aucune amende ni sinistre.' })]),
+          el('h4', { textContent: `Pour désigner ${user.prenom}` }),
+          el('div', { className: 'pf-card' }, [
+            el('div', { className: 'pf-ln' }, [el('span', { textContent: 'Date et lieu de naissance' }), el('b', { textContent: [inf.dateNaissance, inf.lieuNaissance].filter(Boolean).join(' · ') || 'Non renseigné' })]),
+            el('div', { className: 'pf-ln' }, [el('span', { textContent: 'Adresse' }), el('b', { textContent: inf.adressePostale || 'Non renseignée' })]),
+            el('div', { className: 'pf-ln' }, [el('span', { textContent: 'N° de permis' }), el('b', { textContent: [inf.permisNumero, inf.permisDelivreLe ? `délivré le ${inf.permisDelivreLe}` : null].filter(Boolean).join(' · ') || 'Non renseigné' })]),
+          ]),
+          el('p', { className: 'pf-sa-small', textContent: 'Le solde de points officiel se consulte sur le site de l’ANTAI ; Prime Fleet n’en donne qu’une estimation.' }),
+        );
+      }).catch(() => {
+        hostSa.replaceChildren(el('p', { className: 'pf-mut2', textContent: 'Impossible de charger les amendes et sinistres.' }));
+      });
     } else if (activeTab === 'activite') {
       renderOngletActiviteConducteur(body, user, { signal });
     } else {

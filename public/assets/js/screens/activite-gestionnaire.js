@@ -608,13 +608,13 @@ export function renderWidgetKmMois(host, ceMoisKm) {
   );
 }
 
-export function renderNotificationsPanel(host, notifications, { onOpenAnomalie, onOpenCouts, onOpenVehicule }) {
+export function renderNotificationsPanel(host, notifications, { onOpenAnomalie, onOpenCouts, onOpenVehicule, onOpenSinistres }) {
   if (!Array.isArray(notifications) || notifications.length === 0) {
     host.replaceChildren();
     return;
   }
   host.replaceChildren(...notifications.map((n) => {
-    const ic = n.type === 'facture' ? iconInvoice() : (n.type === 'anomalie' ? iconAlert() : iconSpeedometer());
+    const ic = n.type === 'facture' ? iconInvoice() : (n.type === 'anomalie' || n.type === 'sinistre' || n.type === 'amende' ? iconAlert() : iconSpeedometer());
     return el('button', {
       type: 'button',
       className: 'pf-c5-nf',
@@ -622,6 +622,7 @@ export function renderNotificationsPanel(host, notifications, { onOpenAnomalie, 
         if (n.type === 'anomalie' && onOpenAnomalie) onOpenAnomalie(n.id);
         else if (n.type === 'facture' && onOpenCouts) onOpenCouts();
         else if (n.type === 'kilometrage' && onOpenVehicule) onOpenVehicule(n.vehiculeId);
+        else if ((n.type === 'amende' || n.type === 'sinistre') && onOpenSinistres) onOpenSinistres();
       },
     }, [
       el('div', { className: 'pf-c5-nf-h' }, [ic, el('span', { textContent: String(n.date || '').slice(11, 16) })]),
