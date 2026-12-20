@@ -627,7 +627,10 @@ export function renderNotificationsPanel(host, notifications, { onOpenAnomalie, 
       el('div', { className: 'pf-c5-nf-h' }, [ic, el('span', { textContent: String(n.date || '').slice(11, 16) })]),
       el('b', { textContent: n.titre }),
       el('span', { textContent: n.detail }),
-      n.sous ? el('span', { className: 'pf-c5-nf-ia', textContent: n.sous }) : null,
+      n.sous ? el('span', {
+        className: `pf-c5-nf-ia${n.gravite === 'non' ? ' is-r' : (n.gravite === 'a_voir_vite' ? ' is-a' : '')}`,
+        textContent: n.sous,
+      }) : null,
     ]);
   }));
 }
