@@ -798,7 +798,7 @@ $router->register('historique.mine', static function (Request $request) use (
     $conducteurId = (string) $sessionCourante['utilisateur']['id'];
     $rawFiltre = $request->query('filtre');
     $filtre = is_string($rawFiltre) && $rawFiltre !== ''
-        ? Validator::enum($rawFiltre, ['tout', 'kilometrage', 'pleins', 'factures', 'anomalies'], 'Le filtre')
+        ? Validator::enum($rawFiltre, ['tout', 'kilometrage', 'pleins', 'factures', 'anomalies', 'sinistres', 'amendes'], 'Le filtre')
         : 'tout';
 
     $pdo = Database::get(Config::all());
@@ -868,6 +868,55 @@ $router->register('historique.mine', static function (Request $request) use (
                 'type' => 'anomalie',
                 'date' => (string) $a['cree_le'],
                 'donnees' => $formatAnomalie($a),
+            ];
+        }
+    }
+
+    if ($filtre === 'tout' || $filtre === 'sinistres') {
+        $sinistresRepo = new \PrimeFleet\Repositories\SinistresRepository($pdo, $entrepriseId);
+        foreach ($sinistresRepo->listPourConducteur($conducteurId) as $s) {
+            // Aucun montant n'est exposé au conducteur.
+            $entrees[] = [
+                'type' => 'sinistre',
+                'date' => (string) $s['date_sinistre'],
+                'donnees' => [
+                    'id' => (string) $s['id'],
+                    'type' => (string) $s['type'],
+                    'titre' => $s['titre'] !== null ? (string) $s['titre'] : (string) $s['type'],
+                    'statut' => (string) $s['statut'],
+                    'lieu' => $s['lieu'] !== null ? (string) $s['lieu'] : null,
+                    'nbPhotos' => (int) ($s['nb_photos'] ?? 0),
+                    'nbConstat' => (int) ($s['nb_constat'] ?? 0),
+                    'vehicule' => [
+                        'marque' => (string) ($s['v_marque'] ?? ''),
+                        'modele' => (string) ($s['v_modele'] ?? ''),
+                        'plaque' => (string) ($s['v_plaque'] ?? ''),
+                    ],
+                ],
+            ];
+        }
+    }
+
+    if ($filtre === 'tout' || $filtre === 'amendes') {
+        $amendesRepo = new \PrimeFleet\Repositories\AmendesRepository($pdo, $entrepriseId);
+        foreach ($amendesRepo->listPourConducteur($conducteurId) as $am) {
+            $entrees[] = [
+                'type' => 'amende',
+                'date' => (string) $am['date_infraction'],
+                'donnees' => [
+                    'id' => (string) $am['id'],
+                    'infraction' => (string) $am['infraction'],
+                    'lieu' => $am['lieu'] !== null ? (string) $am['lieu'] : null,
+                    'designeeLe' => $am['designee_le'] !== null ? (string) $am['designee_le'] : null,
+                    'montantForfaitaireCentimes' => (int) $am['montant_forfaitaire_centimes'],
+                    'montantMinoreCentimes' => $am['montant_minore_centimes'] !== null ? (int) $am['montant_minore_centimes'] : null,
+                    'points' => (int) $am['points'],
+                    'vehicule' => $am['vehicule_id'] !== null ? [
+                        'marque' => (string) ($am['v_marque'] ?? ''),
+                        'modele' => (string) ($am['v_modele'] ?? ''),
+                        'plaque' => (string) ($am['v_plaque'] ?? ''),
+                    ] : null,
+                ],
             ];
         }
     }

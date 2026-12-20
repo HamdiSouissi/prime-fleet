@@ -49,6 +49,9 @@ return [
             'payer' => 20,
             'contester' => 20,
         ],
+        'sinistres' => [
+            'create' => 20,
+        ],
         'factures' => [
             'upload' => 20,
         ],

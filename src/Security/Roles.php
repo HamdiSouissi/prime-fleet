@@ -125,6 +125,15 @@ final class Roles
         'amendes.mine' => [self::CONDUCTEUR],
         'amendes.reglages.get' => self::GESTION,
         'amendes.reglages.save' => self::GESTION,
+        'sinistres.proposer_conducteur' => self::GESTION,
+        'sinistres.create' => self::TOUS,
+        'sinistres.list' => self::GESTION,
+        'sinistres.get' => self::TOUS,
+        'sinistres.fichier' => self::TOUS,
+        'sinistres.declarer_assureur' => self::GESTION,
+        'sinistres.etapes.add' => self::GESTION,
+        'sinistres.clore' => self::GESTION,
+        'sinistres_amendes.conducteur' => self::GESTION,
     ];
 
     /** @var list<string> Actions modifiant l'état serveur (exigent X-CSRF-Token si authentifiées). */
@@ -181,6 +190,10 @@ final class Roles
         'amendes.payer',
         'amendes.contester',
         'amendes.reglages.save',
+        'sinistres.create',
+        'sinistres.declarer_assureur',
+        'sinistres.etapes.add',
+        'sinistres.clore',
     ];
 
     /** @var list<string> Actions exigeant multipart/form-data. */
@@ -196,6 +209,9 @@ final class Roles
         'releves.create',
         'amendes.payer',
         'amendes.contester',
+        'sinistres.create',
+        'sinistres.etapes.add',
+        'sinistres.clore',
     ];
 
     public static function estPublique(string $action): bool
