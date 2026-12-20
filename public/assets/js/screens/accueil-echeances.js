@@ -219,10 +219,15 @@ export function renderHomeEcheancesDesktop(container, ctx, donnees, reponse, opt
   ]);
   const moisListe = donnees.moisCourant.slice(0, Math.max(6 - donnees.urgentes.slice(0, 3).length, 3));
 
+  const subDesktop = el('div', {
+    className: 'pf-sub',
+    textContent: `${suivis} ${n === 0 ? 'Tout est à jour.' : 'Tout le reste est à jour.'}`,
+  });
+
   const fenetre = el('div', { className: 'pf-ah' }, [
     el('div', { className: 'pf-home-hero' }, [
       titre,
-      el('div', { className: 'pf-sub', textContent: `${suivis} ${n === 0 ? 'Tout est à jour.' : 'Tout le reste est à jour.'}` }),
+      subDesktop,
     ]),
     el('div', { className: 'pf-kpis' }, [
       el('div', { className: 'pf-kpi' }, [el('small', { textContent: 'En retard' }), el('b', { className: 'is-red', textContent: String(compteurs.retard ?? 0) })]),
@@ -305,6 +310,12 @@ export function renderHomeEcheancesDesktop(container, ctx, donnees, reponse, opt
 
     const appliquerActWidgets = (actData) => {
       if (!actData || ctx.signal?.aborted || !widgetKm.isConnected) return;
+      if (n === 0) {
+        const nbCritiques = (actData.aTraiter?.anomalies || []).filter((a) => a.gravite === 'non').length;
+        if (nbCritiques > 0) {
+          subDesktop.textContent = `${suivis} ${nbCritiques} anomalie${nbCritiques > 1 ? 's' : ''} « Ne roule pas » à traiter.`;
+        }
+      }
       renderWidgetKmMois(widgetKm, actData.ceMoisKm);
       renderNotificationsPanel(notifsWrap, actData.notifications, {
         onOpenAnomalie: (id) => openAnomalieGestionnaireSheet(id, { onChanged: () => basculerVue('activite') }),
@@ -364,6 +375,10 @@ export function renderHomeEcheancesMobile(container, ctx, donnees, reponse, opti
     : [el('em', { className: 'is-ok', textContent: 'Aucune échéance' }), ' à traiter cette semaine'];
   const suivis = `${donnees.vehiculesSuivis} véhicule${donnees.vehiculesSuivis > 1 ? 's' : ''} et ${donnees.conducteursSuivis} conducteur${donnees.conducteursSuivis > 1 ? 's' : ''} suivis.`;
 
+  const subMobile = el('span', {
+    textContent: `${suivis} ${n === 0 ? 'Tout est à jour.' : 'Tout le reste est à jour.'}`,
+  });
+
   const root = el('div', {}, [
     el('header', { className: 'pf-mh' }, [
       el('div', {}, [
@@ -374,7 +389,7 @@ export function renderHomeEcheancesMobile(container, ctx, donnees, reponse, opti
     ]),
     el('div', { className: 'pf-mhero' }, [
       el('div', { className: 'pf-mbig' }, titre),
-      el('span', { textContent: `${suivis} ${n === 0 ? 'Tout est à jour.' : 'Tout le reste est à jour.'}` }),
+      subMobile,
     ]),
     el('div', { className: 'pf-mk3' }, [
       el('div', {}, [el('small', { textContent: 'En retard' }), el('b', { className: 'is-red', textContent: String(compteurs.retard ?? 0) })]),
@@ -406,7 +421,11 @@ export function renderHomeEcheancesMobile(container, ctx, donnees, reponse, opti
     if (!actData || ctx.signal?.aborted || !root.isConnected) return;
     const c = actData.compteurs;
     const totalTraiter = (c.anomaliesOuvertes || 0) + (c.aVerifier || 0);
-    const anomalieCritique = (actData.aTraiter?.anomalies || []).find((a) => a.gravite === 'non');
+    const anomaliesCritiques = (actData.aTraiter?.anomalies || []).filter((a) => a.gravite === 'non');
+    const anomalieCritique = anomaliesCritiques[0] || null;
+    if (n === 0 && anomaliesCritiques.length > 0) {
+      subMobile.textContent = `${suivis} ${anomaliesCritiques.length} anomalie${anomaliesCritiques.length > 1 ? 's' : ''} « Ne roule pas » à traiter.`;
+    }
     const badge = anomalieCritique
       ? el('span', { className: 'pf-c5-pill is-r', textContent: 'Ne roule pas' })
       : (totalTraiter > 0 ? el('span', { className: 'pf-c5-pill is-a', textContent: `${totalTraiter} à traiter` }) : null);
