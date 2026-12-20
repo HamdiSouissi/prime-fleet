@@ -165,17 +165,18 @@ $router->register('activite.list', static function () use (
             }
         }
     }
-    if ($rappelsReglages['notifAnomalie']) {
-        foreach (array_slice($anomaliesOuvertes, 0, 3) as $a) {
-            $notifications[] = [
-                'type' => 'anomalie',
-                'id' => $a['id'],
-                'date' => $a['creeLe'],
-                'titre' => 'Anomalie signalée',
-                'detail' => ($a['vehicule']['modele'] ?? 'Véhicule') . ' : ' . $a['description'] . ($a['nbPhotos'] > 0 ? ', ' . $a['nbPhotos'] . ' photo' . ($a['nbPhotos'] > 1 ? 's' : '') : ''),
-                'sous' => $a['gravite'] === 'non' ? 'Ne roule pas' : ($a['gravite'] === 'a_voir_vite' ? 'À voir vite' : null),
-            ];
-        }
+    $anomaliesNotif = $rappelsReglages['notifAnomalie']
+        ? array_slice($anomaliesOuvertes, 0, 3)
+        : array_values(array_filter($anomaliesOuvertes, static fn (array $a): bool => $a['gravite'] === 'non'));
+    foreach ($anomaliesNotif as $a) {
+        $notifications[] = [
+            'type' => 'anomalie',
+            'id' => $a['id'],
+            'date' => $a['creeLe'],
+            'titre' => 'Anomalie signalée',
+            'detail' => ($a['vehicule']['modele'] ?? 'Véhicule') . ' : ' . $a['description'] . ($a['nbPhotos'] > 0 ? ', ' . $a['nbPhotos'] . ' photo' . ($a['nbPhotos'] > 1 ? 's' : '') : ''),
+            'sous' => $a['gravite'] === 'non' ? 'Ne roule pas' : ($a['gravite'] === 'a_voir_vite' ? 'À voir vite' : null),
+        ];
     }
     if ($rappelsReglages['notifKmAbsent']) {
         foreach (array_slice($saisiesJour, 0, 2) as $s) {
@@ -196,7 +197,18 @@ $router->register('activite.list', static function () use (
     usort($notifications, static fn (array $a, array $b): int => strcmp($b['date'], $a['date']));
     $notifications = array_slice($notifications, 0, 4);
 
+    $stHasAct = $pdo->prepare(
+        'SELECT (
+            EXISTS(SELECT 1 FROM anomalies WHERE entreprise_id = ?)
+            OR EXISTS(SELECT 1 FROM releves_km WHERE entreprise_id = ?)
+            OR EXISTS(SELECT 1 FROM pleins WHERE entreprise_id = ?)
+        )'
+    );
+    $stHasAct->execute([$entrepriseId, $entrepriseId, $entrepriseId]);
+    $aDeLActivite = (bool) $stHasAct->fetchColumn();
+
     Response::success([
+        'aDeLActivite' => $aDeLActivite,
         'compteurs' => [
             'anomaliesOuvertes' => $anomaliesRepo->countOuvertes(),
             'anomaliesAujourdhui' => $anomaliesRepo->countAujourdhui($aujourdhui),

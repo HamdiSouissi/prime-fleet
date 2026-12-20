@@ -1,7 +1,7 @@
 // Écrans P4 / Q15 (desktop) et PM4 / QM14 (mobile) : accueil gestionnaire.
 // P4/PM4 : démarrage. Q15/QM14 : dès qu'au moins 1 véhicule et 1 conducteur existent.
 
-import { listEcheances, listEquipe, listVehicules } from '../api.js';
+import { listActivite, listEcheances, listEquipe, listVehicules } from '../api.js';
 import { isMobileViewport } from '../breakpoints.js';
 import { el, formatLongDate, initiales, shortDriverName } from '../format.js';
 import { iconCheck } from '../icons.js';
@@ -136,15 +136,21 @@ export function renderAccueilGestionnaireDesktop(container, ctx) {
       listVehicules().catch(() => ({ vehicules: [] })),
       listEquipe().catch(() => ({ utilisateurs: [] })),
       listEcheances().catch(() => ({ echeances: [] })),
-    ]).then(([vehData, eqData, ecData]) => {
+      listActivite().catch(() => null),
+    ]).then(([vehData, eqData, ecData, actData]) => {
       if (signal?.aborted || !container.isConnected) {
         return;
       }
       const vehicules = Array.isArray(vehData?.vehicules) ? vehData.vehicules : [];
       const users = Array.isArray(eqData?.utilisateurs) ? eqData.utilisateurs : [];
       const echeances = Array.isArray(ecData?.echeances) ? ecData.echeances : [];
-      if (echeances.length > 0 && vehicules.length > 0 && users.some((u) => u.role === 'conducteur')) {
-        renderHomeEcheancesDesktop(container, ctx, calculerAccueil(echeances, vehicules, users), ecData);
+      const aEcheances = echeances.length > 0 && vehicules.length > 0 && users.some((u) => u.role === 'conducteur');
+      const aDeLActivite = Boolean(actData?.aDeLActivite);
+      if (aEcheances || aDeLActivite) {
+        renderHomeEcheancesDesktop(container, ctx, calculerAccueil(echeances, vehicules, users), ecData, {
+          actData,
+          vueInitiale: aEcheances ? 'echeances' : 'activite',
+        });
         return;
       }
       renderOnboardingDesktop(container, ctx, vehicules, users);
@@ -259,15 +265,18 @@ export function renderAccueilGestionnaireMobile(container, ctx) {
       listVehicules().catch(() => ({ vehicules: [] })),
       listEquipe().catch(() => ({ utilisateurs: [] })),
       listEcheances().catch(() => ({ echeances: [] })),
-    ]).then(([vehData, eqData, ecData]) => {
+      listActivite().catch(() => null),
+    ]).then(([vehData, eqData, ecData, actData]) => {
       if (signal?.aborted || !container.isConnected) {
         return;
       }
       const vehicules = Array.isArray(vehData?.vehicules) ? vehData.vehicules : [];
       const users = Array.isArray(eqData?.utilisateurs) ? eqData.utilisateurs : [];
       const echeances = Array.isArray(ecData?.echeances) ? ecData.echeances : [];
-      if (echeances.length > 0 && vehicules.length > 0 && users.some((u) => u.role === 'conducteur')) {
-        renderHomeEcheancesMobile(container, ctx, calculerAccueil(echeances, vehicules, users), ecData);
+      const aEcheances = echeances.length > 0 && vehicules.length > 0 && users.some((u) => u.role === 'conducteur');
+      const aDeLActivite = Boolean(actData?.aDeLActivite);
+      if (aEcheances || aDeLActivite) {
+        renderHomeEcheancesMobile(container, ctx, calculerAccueil(echeances, vehicules, users), ecData, { actData });
         return;
       }
       renderOnboardingMobile(container, ctx, vehicules, users);
