@@ -856,9 +856,8 @@
   border-radius: 16px;
   background: rgba(255, 255, 255, .96);
   box-shadow: 0 0 0 .5px rgba(0, 0, 0, .16), 0 40px 100px rgba(20, 20, 50, .38);
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
+  inset: 0;
+  margin: auto;
   width: min(820px, calc(100vw - 48px));
   height: min(600px, calc(100vh - 140px));
   transform-origin: 50% 50%;
@@ -1200,15 +1199,13 @@
   .pf-v2-pop,
   .pf-v2-pop.is-medium {
     inset: 0;
-    left: 0;
-    top: 0;
-    transform: none;
+    margin: 0;
     width: 100vw;
     height: 100dvh;
     max-width: none;
     max-height: none;
     border-radius: 0;
-    background: rgba(242, 242, 247, .98);
+    background: #F2F2F7;
     box-shadow: none;
   }
 
