@@ -123,30 +123,32 @@ export function renderReglagesDesktop(container, ctx) {
     }
 
     if (activeSection === 'entreprise' && isManager) {
-      const nomInput = el('input', { type: 'text', className: 'pf-inp', value: entreprise.nom, maxLength: '120', 'aria-label': 'Nom affiché' });
-      const paysSel = el('select', { className: 'pf-inp' }, [
+      const nomInput = el('input', { type: 'text', className: 'pf-inp pf-sa-rg-inp', value: entreprise.nom, maxLength: '120', 'aria-label': 'Nom affiché' });
+      const paysSel = el('select', { className: 'pf-inp pf-sa-rg-inp', 'aria-label': 'Pays' }, [
         el('option', { value: 'FR', textContent: 'France', selected: (entreprise.pays || 'FR') === 'FR' }),
         el('option', { value: 'IT', textContent: 'Italie', selected: entreprise.pays === 'IT' }),
       ]);
-      const langSel = el('select', { className: 'pf-inp' }, [
+      const langSel = el('select', { className: 'pf-inp pf-sa-rg-inp', 'aria-label': 'Langue par défaut' }, [
         el('option', { value: 'fr', textContent: 'Français', selected: (entreprise.langue || 'fr') === 'fr' }),
         el('option', { value: 'it', textContent: 'Italiano', selected: entreprise.langue === 'it' }),
       ]);
-      const fuseauInput = el('input', { type: 'text', className: 'pf-inp', value: entreprise.fuseau || 'Europe/Paris' });
-      const raisonInput = el('input', { type: 'text', className: 'pf-inp', value: entreprise.raisonSociale || '' });
-      const siretLabel = el('label', { textContent: entreprise.pays === 'IT' ? 'Partita IVA' : 'SIRET' });
-      const siretInput = el('input', { type: 'text', className: 'pf-inp', value: entreprise.siret || '' });
-      const cfField = el('div', { className: 'pf-field', hidden: entreprise.pays !== 'IT' });
-      const cfInput = el('input', { type: 'text', className: 'pf-inp', value: entreprise.codiceFiscale || '' });
-      cfField.append(el('label', { textContent: 'Codice fiscale' }), cfInput);
-      const tvaInput = el('input', { type: 'text', className: 'pf-inp', value: entreprise.numeroTva || '' });
-      const adrInput = el('input', { type: 'text', className: 'pf-inp', value: entreprise.adresseFacturation || '' });
-      const emailFactInput = el('input', { type: 'email', className: 'pf-inp', value: entreprise.emailFacturation || '' });
+      const fuseauInput = el('input', { type: 'text', className: 'pf-inp pf-sa-rg-inp', value: entreprise.fuseau || 'Europe/Paris', 'aria-label': 'Fuseau horaire' });
+      const raisonInput = el('input', { type: 'text', className: 'pf-inp pf-sa-rg-inp', value: entreprise.raisonSociale || '', 'aria-label': 'Raison sociale' });
+      const siretLabel = el('b', { textContent: entreprise.pays === 'IT' ? 'Partita IVA' : 'SIRET' });
+      const siretInput = el('input', { type: 'text', className: 'pf-inp pf-sa-rg-inp', value: entreprise.siret || '', 'aria-label': 'SIRET / Partita IVA' });
+      const cfInput = el('input', { type: 'text', className: 'pf-inp pf-sa-rg-inp', value: entreprise.codiceFiscale || '', 'aria-label': 'Codice fiscale' });
+      const cfRow = el('div', { className: 'pf-rg-row', hidden: entreprise.pays !== 'IT' }, [
+        el('div', { className: 'pf-rg-txt' }, [el('b', { textContent: 'Codice fiscale' })]),
+        cfInput,
+      ]);
+      const tvaInput = el('input', { type: 'text', className: 'pf-inp pf-sa-rg-inp', value: entreprise.numeroTva || '', 'aria-label': 'N° de TVA intracommunautaire' });
+      const adrInput = el('input', { type: 'text', className: 'pf-inp pf-sa-rg-inp', value: entreprise.adresseFacturation || '', 'aria-label': 'Adresse' });
+      const emailFactInput = el('input', { type: 'email', className: 'pf-inp pf-sa-rg-inp', value: entreprise.emailFacturation || '', 'aria-label': 'E-mail pour les factures' });
 
       paysSel.addEventListener('change', () => {
         const it = paysSel.value === 'IT';
         siretLabel.textContent = it ? 'Partita IVA' : 'SIRET';
-        cfField.hidden = !it;
+        cfRow.hidden = !it;
       });
 
       getEntreprise().then((d) => {
@@ -163,14 +165,22 @@ export function renderReglagesDesktop(container, ctx) {
         adrInput.value = e.adresseFacturation || '';
         emailFactInput.value = e.emailFacturation || '';
         siretLabel.textContent = e.pays === 'IT' ? 'Partita IVA' : 'SIRET';
-        cfField.hidden = e.pays !== 'IT';
+        cfRow.hidden = e.pays !== 'IT';
       }).catch(() => {});
 
       const feedback = el('div', { className: 'pf-feedback', role: 'status' });
       const saveBtn = el('button', { type: 'submit', className: 'pf-btn', textContent: 'Enregistrer' });
 
+      const rgLigne = (titre, sous, ctrl) => el('div', { className: 'pf-rg-row' }, [
+        el('div', { className: 'pf-rg-txt' }, [
+          typeof titre === 'string' ? el('b', { textContent: titre }) : titre,
+          sous ? el('span', { textContent: sous }) : null,
+        ]),
+        ctrl,
+      ]);
+
       const form = el('form', {
-        className: 'pf-rg-card',
+        className: 'pf-rg',
         onSubmit: async (event) => {
           event.preventDefault();
           feedback.textContent = '';
@@ -206,24 +216,24 @@ export function renderReglagesDesktop(container, ctx) {
           }
         },
       }, [
-        el('div', { className: 'pf-field' }, [el('label', { textContent: 'Nom affiché' }), nomInput]),
-        el('div', { className: 'pf-f2' }, [
-          el('div', { className: 'pf-field' }, [el('label', { textContent: 'Pays' }), paysSel]),
-          el('div', { className: 'pf-field' }, [el('label', { textContent: 'Langue par défaut' }), langSel]),
+        el('div', { className: 'pf-rg-group' }, [
+          rgLigne('Nom affiché', null, nomInput),
+          rgLigne('Pays', 'Règles des amendes, formats des plaques et des dates', paysSel),
+          rgLigne('Langue par défaut', 'Pour les nouveaux comptes et les e-mails', langSel),
+          rgLigne('Fuseau horaire', null, fuseauInput),
         ]),
-        el('div', { className: 'pf-field' }, [el('label', { textContent: 'Fuseau horaire' }), fuseauInput]),
-        el('div', { className: 'pf-rg-sub', textContent: 'Facturation' }),
-        el('div', { className: 'pf-field' }, [el('label', { textContent: 'Raison sociale' }), raisonInput]),
-        el('div', { className: 'pf-f2' }, [
-          el('div', { className: 'pf-field' }, [siretLabel, siretInput]),
-          el('div', { className: 'pf-field' }, [el('label', { textContent: 'N° de TVA intracommunautaire' }), tvaInput]),
+        el('div', { className: 'pf-rg-title', textContent: 'Facturation' }),
+        el('div', { className: 'pf-rg-group' }, [
+          rgLigne('Raison sociale', null, raisonInput),
+          rgLigne(siretLabel, null, siretInput),
+          cfRow,
+          rgLigne('N° de TVA intracommunautaire', null, tvaInput),
+          rgLigne('Adresse', null, adrInput),
+          rgLigne('E-mail pour les factures', null, emailFactInput),
+          el('div', { className: 'pf-rg-row' }, [el('span', { className: 'pf-rg-txt' }), saveBtn]),
         ]),
-        cfField,
-        el('div', { className: 'pf-field' }, [el('label', { textContent: 'Adresse' }), adrInput]),
-        el('div', { className: 'pf-field' }, [el('label', { textContent: 'E-mail pour les factures' }), emailFactInput]),
-        el('div', { className: 'pf-form-actions' }, [saveBtn]),
         feedback,
-        el('p', { className: 'pf-sa-small', textContent: 'Chaque utilisateur peut choisir sa propre langue dans son profil : Français ou Italiano.' }),
+        el('p', { className: 'pf-rg-note', textContent: 'Chaque utilisateur peut choisir sa propre langue dans son profil : Français ou Italiano.' }),
       ]);
       contentEl.appendChild(form);
       return;

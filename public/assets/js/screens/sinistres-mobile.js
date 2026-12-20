@@ -83,7 +83,7 @@ export function renderSinistresMobile(container, ctx) {
     const header = el('header', { className: 'pf-mh' }, [
       el('div', {}, [
         el('h2', { textContent: 'Amendes et sinistres' }),
-        el('span', { textContent: `Cette année : ${amendesData.totauxAnnee?.nb ?? 0} amendes, ${sinistresData.totauxAnnee?.nb ?? 0} sinistres` }),
+        el('span', { textContent: `Cette année : ${amendesData.totauxAnnee?.nb ?? 0} amende${(amendesData.totauxAnnee?.nb ?? 0) > 1 ? 's' : ''}, ${sinistresData.totauxAnnee?.nb ?? 0} sinistre${(sinistresData.totauxAnnee?.nb ?? 0) > 1 ? 's' : ''}` }),
       ]),
       el('button', {
         type: 'button',
@@ -95,8 +95,8 @@ export function renderSinistresMobile(container, ctx) {
     ]);
 
     const segs = el('div', { className: 'pf-segs' }, [
-      el('button', { type: 'button', className: `pf-seg${onglet === 'amendes' ? ' is-on' : ''}`, textContent: 'Amendes', onClick: () => { onglet = 'amendes'; render(); } }),
-      el('button', { type: 'button', className: `pf-seg${onglet === 'sinistres' ? ' is-on' : ''}`, textContent: 'Sinistres', onClick: () => { onglet = 'sinistres'; render(); } }),
+      el('button', { type: 'button', className: `pf-seg-btn${onglet === 'amendes' ? ' is-on' : ''}`, textContent: 'Amendes', onClick: () => { onglet = 'amendes'; render(); } }),
+      el('button', { type: 'button', className: `pf-seg-btn${onglet === 'sinistres' ? ' is-on' : ''}`, textContent: 'Sinistres', onClick: () => { onglet = 'sinistres'; render(); } }),
     ]);
 
     const chips = el('div', { className: 'pf-c5-chips' });
@@ -197,12 +197,12 @@ export function renderSinistresMobile(container, ctx) {
   function renderNouvelleAmendeMobile() {
     const l = preUpload?.lecture || {};
     const fb = el('div', { className: 'pf-feedback' });
-    const inpNum = el('input', { className: 'pf-input', type: 'text', required: true, value: l.numeroAvis || '', placeholder: '2026 1234 5678' });
-    const inpInf = el('input', { className: 'pf-input', type: 'text', required: true, value: l.infraction || '', placeholder: 'Excès de vitesse' });
-    const inpDate = el('input', { className: 'pf-input', type: 'datetime-local', required: true, value: l.dateInfraction ? l.dateInfraction.slice(0, 16).replace(' ', 'T') : new Date().toISOString().slice(0, 16) });
-    const inpMontant = el('input', { className: 'pf-input', type: 'number', step: '0.01', required: true, value: l.montantForfaitaireCentimes != null ? String(l.montantForfaitaireCentimes / 100) : '' });
-    const inpPoints = el('input', { className: 'pf-input', type: 'number', min: '0', max: '12', value: l.points != null ? String(l.points) : '0' });
-    const selVeh = el('select', { className: 'pf-input' }, [
+    const inpNum = el('input', { className: 'pf-inp', type: 'text', required: true, value: l.numeroAvis || '', placeholder: '2026 1234 5678' });
+    const inpInf = el('input', { className: 'pf-inp', type: 'text', required: true, value: l.infraction || '', placeholder: 'Excès de vitesse' });
+    const inpDate = el('input', { className: 'pf-inp', type: 'datetime-local', required: true, value: l.dateInfraction ? l.dateInfraction.slice(0, 16).replace(' ', 'T') : new Date().toISOString().slice(0, 16) });
+    const inpMontant = el('input', { className: 'pf-inp', type: 'number', step: '0.01', required: true, value: l.montantForfaitaireCentimes != null ? String(l.montantForfaitaireCentimes / 100) : '' });
+    const inpPoints = el('input', { className: 'pf-inp', type: 'number', min: '0', max: '12', value: l.points != null ? String(l.points) : '0' });
+    const selVeh = el('select', { className: 'pf-inp' }, [
       el('option', { value: '', textContent: 'Choisir un véhicule…' }),
       ...vehicules.map((v) => el('option', { value: v.id, textContent: `${v.marque} ${v.modele} · ${v.plaque}`, selected: preUpload?.vehicule?.id === v.id })),
     ]);
@@ -241,12 +241,12 @@ export function renderSinistresMobile(container, ctx) {
       },
     }, [
       preUpload?.lueAutomatiquement ? el('div', { className: 'pf-sa-ai-badge', textContent: 'Avis lu automatiquement' }) : null,
-      el('div', { className: 'pf-field' }, [el('label', { textContent: 'N° de l’avis' }), inpNum]),
-      el('div', { className: 'pf-field' }, [el('label', { textContent: 'Infraction' }), inpInf]),
-      el('div', { className: 'pf-field' }, [el('label', { textContent: 'Date' }), inpDate]),
-      el('div', { className: 'pf-field' }, [el('label', { textContent: 'Montant (€)' }), inpMontant]),
-      el('div', { className: 'pf-field' }, [el('label', { textContent: 'Points' }), inpPoints]),
-      el('div', { className: 'pf-field' }, [el('label', { textContent: 'Véhicule' }), selVeh]),
+      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'N° de l’avis' }), inpNum]),
+      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Infraction' }), inpInf]),
+      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Date' }), inpDate]),
+      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Montant (€)' }), inpMontant]),
+      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Points' }), inpPoints]),
+      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Véhicule' }), selVeh]),
       preUpload?.rapprochement?.propose ? el('div', { className: 'pf-sa-who' }, [
         el('span', { className: 'pf-av', textContent: initiales(preUpload.rapprochement.propose.prenom, preUpload.rapprochement.propose.nom) }),
         el('div', {}, [
@@ -398,8 +398,8 @@ export function renderSinistresMobile(container, ctx) {
   function renderPayerMobile(data) {
     const a = data.amende;
     let ajouterCouts = true;
-    const inpMontant = el('input', { className: 'pf-input', type: 'number', step: '0.01', value: String((a.montantMinoreCentimes ?? a.montantForfaitaireCentimes) / 100) });
-    const inpDate = el('input', { className: 'pf-input', type: 'date', value: new Date().toISOString().slice(0, 10) });
+    const inpMontant = el('input', { className: 'pf-inp', type: 'number', step: '0.01', value: String((a.montantMinoreCentimes ?? a.montantForfaitaireCentimes) / 100) });
+    const inpDate = el('input', { className: 'pf-inp', type: 'date', value: new Date().toISOString().slice(0, 10) });
     const inpJustif = el('input', { type: 'file', accept: '.jpg,.jpeg,.png,.pdf' });
 
     const form = el('form', {
@@ -418,9 +418,9 @@ export function renderSinistresMobile(container, ctx) {
         charger();
       },
     }, [
-      el('div', { className: 'pf-field' }, [el('label', { textContent: 'Montant (€)' }), inpMontant]),
-      el('div', { className: 'pf-field' }, [el('label', { textContent: 'Date' }), inpDate]),
-      el('div', { className: 'pf-field' }, [el('label', { textContent: 'Joindre la confirmation (facultatif)' }), inpJustif]),
+      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Montant (€)' }), inpMontant]),
+      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Date' }), inpDate]),
+      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Joindre la confirmation (facultatif)' }), inpJustif]),
       el('div', { className: 'pf-mgrp' }, [
         el('div', { className: 'pf-mrow' }, [
           el('span', { className: 'pf-mrow-body' }, [el('b', { textContent: 'Ajouter aux coûts' }), el('span', { className: 'pf-mrow-sub', textContent: 'Catégorie « Amendes »' })]),

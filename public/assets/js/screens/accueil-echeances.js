@@ -3,7 +3,7 @@
 
 import { completerAccueilCouts } from './accueil-couts.js';
 import { completerAccueilCoutsMobile } from './couts-mobile.js';
-import { getRappels, listActivite } from '../api.js';
+import { getAbonnement, getRappels, listActivite } from '../api.js';
 import {
   openAnomalieGestionnaireSheet,
   renderActiviteMobile,
@@ -323,6 +323,24 @@ export function renderHomeEcheancesDesktop(container, ctx, donnees, reponse, opt
         onOpenVehicule: () => openApp('vehicules'),
         onOpenSinistres: () => openApp('sinistres'),
       });
+      // Carte de notification « Essai gratuit » / « Paiement refusé » à droite (C2).
+      getAbonnement().then((aboRes) => {
+        if (ctx.signal?.aborted || !notifsWrap.isConnected) return;
+        const abo = aboRes?.abonnement;
+        if (!abo || (abo.statut !== 'essai' && abo.statut !== 'impaye')) return;
+        const estImpaye = abo.statut === 'impaye';
+        const carteEssai = el('button', {
+          type: 'button',
+          className: 'pf-c5-nf',
+          onClick: () => openApp('reglages', { section: 'abonnement' }),
+        }, [
+          el('div', { className: 'pf-c5-nf-h' }, [el('span', { textContent: estImpaye ? 'Paiement refusé' : 'Essai gratuit' })]),
+          el('b', { textContent: estImpaye ? 'Prélèvement refusé' : `Plus que ${abo.joursEssaiRestants ?? 0} jours d’essai` }),
+          el('span', { textContent: estImpaye ? 'Mettez à jour votre moyen de paiement.' : 'Choisissez votre forfait pour continuer sans coupure.' }),
+          el('span', { className: `pf-c5-nf-ia${estImpaye ? ' is-r' : ''}`, textContent: estImpaye ? 'Régler' : 'Choisir un forfait' }),
+        ]);
+        notifsWrap.prepend(carteEssai);
+      }).catch(() => {});
     };
     if (actDataInitiale) {
       appliquerActWidgets(actDataInitiale);
@@ -379,6 +397,26 @@ export function renderHomeEcheancesMobile(container, ctx, donnees, reponse, opti
   const subMobile = el('span', {
     textContent: `${suivis} ${n === 0 ? 'Tout est à jour.' : 'Tout le reste est à jour.'}`,
   });
+  const bandeauAboMobile = el('div');
+
+  getAbonnement().then((aboRes) => {
+    if (ctx.signal?.aborted || !bandeauAboMobile.isConnected) return;
+    const abo = aboRes?.abonnement;
+    if (!abo || (abo.statut !== 'essai' && abo.statut !== 'impaye')) return;
+    const estImpaye = abo.statut === 'impaye';
+    bandeauAboMobile.replaceChildren(el('div', { className: `pf-mban${estImpaye ? ' is-danger' : ''}` }, [
+      el('div', {}, [
+        el('b', { textContent: estImpaye ? 'Paiement refusé' : `Essai · ${abo.joursEssaiRestants ?? 0} jours restants` }),
+        estImpaye ? 'À régulariser sous 7 jours' : 'Choisissez votre forfait',
+      ]),
+      el('button', {
+        type: 'button',
+        className: 'pf-mbtn',
+        textContent: estImpaye ? 'Régler' : 'Choisir',
+        onClick: () => navigate('reglages', { section: 'abonnement' }),
+      }),
+    ]));
+  }).catch(() => {});
 
   const root = el('div', {}, [
     el('header', { className: 'pf-mh' }, [
@@ -388,6 +426,7 @@ export function renderHomeEcheancesMobile(container, ctx, donnees, reponse, opti
       ]),
       el('div', { className: 'pf-mav', textContent: initiales(user.prenom, user.nom) }),
     ]),
+    bandeauAboMobile,
     el('div', { className: 'pf-mhero' }, [
       el('div', { className: 'pf-mbig' }, titre),
       subMobile,

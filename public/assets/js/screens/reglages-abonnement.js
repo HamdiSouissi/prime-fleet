@@ -4,6 +4,7 @@ import {
   changerForfaitAbonnement,
   createCheckoutAbonnement,
   exporterDonneesEntreprise,
+  fetchBlobApi,
   getAbonnement,
   openPortailStripe,
   reprendreAbonnement,
@@ -13,16 +14,28 @@ import {
 import { el } from '../format.js';
 import { formatCurrency, formatDateLocal, getLang, initI18n, t } from '../i18n.js';
 
+async function telechargerExportZip() {
+  const res = await exporterDonneesEntreprise();
+  if (!res?.url) return;
+  const blob = await fetchBlobApi(res.url);
+  const url = URL.createObjectURL(blob);
+  const a = el('a', { href: url, download: 'prime-fleet-export.zip' });
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
 function ouvrirModale(titre, sousTitre, corps) {
   const backdrop = el('div', { className: 'pf-sheet-backdrop', role: 'dialog', 'aria-modal': 'true' });
   const sheet = el('div', { className: 'pf-sheet' }, [
-    el('div', { className: 'pf-sheet-head' }, [
+    el('div', { className: 'pf-shh' }, [
       el('div', {}, [
-        el('h3', { textContent: titre }),
+        el('h4', { textContent: titre }),
         sousTitre ? el('span', { className: 'pf-mut2', textContent: sousTitre }) : null,
       ]),
     ]),
-    el('div', { className: 'pf-sheet-body' }, Array.isArray(corps) ? corps : [corps]),
+    ...(Array.isArray(corps) ? corps : [corps]),
   ]);
   const fermer = () => { backdrop.remove(); };
   backdrop.addEventListener('click', (ev) => {
@@ -89,8 +102,7 @@ export function renderSectionAbonnement(host, { signal }) {
               className: 'pf-btn is-secondary',
               textContent: t('abo.exporter_donnees'),
               onClick: async () => {
-                const res = await exporterDonneesEntreprise();
-                if (res?.url) window.location.href = res.url;
+                await telechargerExportZip();
               },
             }),
           ]));
@@ -101,7 +113,7 @@ export function renderSectionAbonnement(host, { signal }) {
             ? (abo.periodicite === 'annuel' ? fActuel.prixAnnuelHtCentimes : fActuel.prixMensuelHtCentimes)
             : null;
           nodes.push(
-            el('div', { className: 'pf-rg-card' }, [
+            el('div', { className: 'pf-rg-group' }, [
               el('div', { className: 'pf-rg-row' }, [
                 el('div', { className: 'pf-rg-txt' }, [
                   el('b', { textContent: fActuel ? t('abo.jusqua_vehicules', { max: fActuel.maxVehicules }) : 'Forfait actif' }),
@@ -135,8 +147,8 @@ export function renderSectionAbonnement(host, { signal }) {
 
           if (factures.length > 0) {
             nodes.push(
-              el('div', { className: 'pf-rg-sub', textContent: t('abo.factures') }),
-              el('div', { className: 'pf-rg-card' }, factures.map((inv) => el('div', { className: 'pf-inv-row' }, [
+              el('div', { className: 'pf-rg-title', textContent: t('abo.factures') }),
+              el('div', { className: 'pf-rg-group' }, factures.map((inv) => el('div', { className: 'pf-inv-row' }, [
                 el('span', { textContent: formatDateLocal(inv.date) }),
                 el('b', { textContent: `Facture ${inv.numero}` }),
                 el('span', { textContent: formatCurrency(inv.montantCentimes) }),
@@ -146,7 +158,7 @@ export function renderSectionAbonnement(host, { signal }) {
           }
 
           nodes.push(
-            el('div', { className: 'pf-rg-card' }, [
+            el('div', { className: 'pf-rg-group' }, [
               abo.periodicite === 'mensuel' && fActuel ? el('div', { className: 'pf-rg-row' }, [
                 el('div', { className: 'pf-rg-txt' }, [
                   el('b', { textContent: t('abo.passer_annuel') }),
@@ -194,8 +206,8 @@ export function renderSectionAbonnement(host, { signal }) {
         // Grille des forfaits (C3 / CM2) : affichée en essai, lecture seule, ou changement de forfait
         if (abo.statut !== 'actif') {
           const segs = el('div', { className: 'pf-segs' }, [
-            el('button', { type: 'button', className: `pf-seg${periodicite === 'mensuel' ? ' is-on' : ''}`, textContent: t('abo.mensuel'), onClick: () => { periodicite = 'mensuel'; render(); } }),
-            el('button', { type: 'button', className: `pf-seg${periodicite === 'annuel' ? ' is-on' : ''}`, textContent: t('abo.annuel_offre'), onClick: () => { periodicite = 'annuel'; render(); } }),
+            el('button', { type: 'button', className: `pf-seg-btn${periodicite === 'mensuel' ? ' is-on' : ''}`, textContent: t('abo.mensuel'), onClick: () => { periodicite = 'mensuel'; render(); } }),
+            el('button', { type: 'button', className: `pf-seg-btn${periodicite === 'annuel' ? ' is-on' : ''}`, textContent: t('abo.annuel_offre'), onClick: () => { periodicite = 'annuel'; render(); } }),
           ]);
 
           const grid = el('div', { className: 'pf-plan-grid' }, [
@@ -229,11 +241,11 @@ export function renderSectionAbonnement(host, { signal }) {
           const prixTtc = Math.round(prixHt * (100 + (abo.tauxTvaPourcent ?? 20)) / 100);
 
           nodes.push(
-            el('div', { className: 'pf-rg-sub', textContent: t('abo.choisir_forfait') }),
+            el('div', { className: 'pf-rg-title', textContent: t('abo.choisir_forfait') }),
             segs,
             grid,
             el('p', { className: 'pf-sa-small', textContent: t('abo.toutes_fonctions') }),
-            sel ? el('div', { className: 'pf-rg-card' }, [
+            sel ? el('div', { className: 'pf-rg-group' }, [
               el('div', { className: 'pf-rg-row' }, [
                 el('div', { className: 'pf-rg-txt' }, [
                   el('b', { textContent: `${t('abo.jusqua_vehicules', { max: sel.maxVehicules })} · ${periodicite === 'annuel' ? t('abo.annuel_offre') : t('abo.mensuel')}` }),
@@ -272,12 +284,12 @@ function ouvrirRecapitulatifC4(forfait, periodicite, abo, fact) {
   const ttc = prixHt + tva;
   const estIt = (fact.pays || 'FR').toUpperCase() === 'IT';
 
-  const inpRaison = el('input', { className: 'pf-input', type: 'text', value: fact.raisonSociale || '' });
-  const inpSiret = el('input', { className: 'pf-input', type: 'text', value: fact.siret || '' });
-  const inpCf = el('input', { className: 'pf-input', type: 'text', value: fact.codiceFiscale || '' });
-  const inpTva = el('input', { className: 'pf-input', type: 'text', value: fact.numeroTva || '' });
-  const inpEmail = el('input', { className: 'pf-input', type: 'email', value: fact.email || '' });
-  const inpAdr = el('input', { className: 'pf-input', type: 'text', value: fact.adresse || '' });
+  const inpRaison = el('input', { className: 'pf-inp', type: 'text', value: fact.raisonSociale || '' });
+  const inpSiret = el('input', { className: 'pf-inp', type: 'text', value: fact.siret || '' });
+  const inpCf = el('input', { className: 'pf-inp', type: 'text', value: fact.codiceFiscale || '' });
+  const inpTva = el('input', { className: 'pf-inp', type: 'text', value: fact.numeroTva || '' });
+  const inpEmail = el('input', { className: 'pf-inp', type: 'email', value: fact.email || '' });
+  const inpAdr = el('input', { className: 'pf-inp', type: 'text', value: fact.adresse || '' });
   const fb = el('div', { className: 'pf-feedback' });
 
   const form = el('form', {
@@ -307,25 +319,25 @@ function ouvrirRecapitulatifC4(forfait, periodicite, abo, fact) {
       }
     },
   }, [
-    el('div', { className: 'pf-rg-card' }, [
+    el('div', { className: 'pf-rg-group' }, [
       el('div', { className: 'pf-abo-tot' }, [el('span', { textContent: periodicite === 'annuel' ? 'Forfait annuel' : 'Forfait mensuel' }), el('b', { textContent: `${formatCurrency(prixHt)} HT` })]),
       el('div', { className: 'pf-abo-tot' }, [el('span', { textContent: abo.autoliquidation ? 'TVA (autoliquidation)' : `TVA ${taux} %` }), el('b', { textContent: formatCurrency(tva) })]),
       el('div', { className: 'pf-abo-tot is-strong' }, [el('span', { textContent: periodicite === 'annuel' ? 'Total par an' : 'Total par mois' }), el('b', { textContent: `${formatCurrency(ttc)} TTC` })]),
     ]),
-    el('div', { className: 'pf-rg-sub', textContent: 'Pour les factures' }),
-    el('div', { className: 'pf-field' }, [el('label', { textContent: t('reg.raison_sociale') }), inpRaison]),
+    el('div', { className: 'pf-rg-title', textContent: 'Pour les factures' }),
+    el('div', { className: 'pf-fld' }, [el('label', { textContent: t('reg.raison_sociale') }), inpRaison]),
     el('div', { className: 'pf-f2' }, [
-      el('div', { className: 'pf-field' }, [el('label', { textContent: estIt ? t('reg.partita_iva') : t('reg.siret') }), inpSiret]),
-      el('div', { className: 'pf-field' }, [el('label', { textContent: t('reg.tva') }), inpTva]),
+      el('div', { className: 'pf-fld' }, [el('label', { textContent: estIt ? t('reg.partita_iva') : t('reg.siret') }), inpSiret]),
+      el('div', { className: 'pf-fld' }, [el('label', { textContent: t('reg.tva') }), inpTva]),
     ]),
-    estIt ? el('div', { className: 'pf-field' }, [el('label', { textContent: t('reg.codice_fiscale') }), inpCf]) : null,
-    el('div', { className: 'pf-field' }, [el('label', { textContent: t('reg.email_factures') }), inpEmail]),
-    el('div', { className: 'pf-field' }, [el('label', { textContent: t('reg.adresse') }), inpAdr]),
+    estIt ? el('div', { className: 'pf-fld' }, [el('label', { textContent: t('reg.codice_fiscale') }), inpCf]) : null,
+    el('div', { className: 'pf-fld' }, [el('label', { textContent: t('reg.email_factures') }), inpEmail]),
+    el('div', { className: 'pf-fld' }, [el('label', { textContent: t('reg.adresse') }), inpAdr]),
     abo.statut === 'essai' && abo.essaiJusquau
       ? el('p', { className: 'pf-sa-small', textContent: `Premier prélèvement le ${formatDateLocal(abo.essaiJusquau)}, à la fin de l’essai.` })
       : null,
     fb,
-    el('div', { className: 'pf-sheet-foot' }, [
+    el('div', { className: 'pf-shf' }, [
       el('button', { type: 'button', className: 'pf-btn is-secondary', textContent: 'Annuler', onClick: () => fermer() }),
       el('span', { className: 'pf-spacer' }),
       el('button', { type: 'submit', className: 'pf-btn is-primary', textContent: t('abo.continuer_paiement') }),
@@ -340,7 +352,7 @@ function ouvrirFeuilleResilier(abo, onDone) {
   const fb = el('div', { className: 'pf-feedback' });
   const corps = [
     el('p', { textContent: `Votre forfait reste actif jusqu’au ${formatDateLocal(abo.periodePayeeFin)}, fin de la période payée. Ensuite l’espace passe en lecture seule, puis les données sont supprimées 90 jours plus tard.` }),
-    el('div', { className: 'pf-rg-card' }, [
+    el('div', { className: 'pf-rg-group' }, [
       el('div', { className: 'pf-rg-row' }, [
         el('div', { className: 'pf-rg-txt' }, [
           el('b', { textContent: t('abo.exporter_donnees') }),
@@ -351,14 +363,13 @@ function ouvrirFeuilleResilier(abo, onDone) {
           className: 'pf-btn is-secondary',
           textContent: 'Exporter',
           onClick: async () => {
-            const res = await exporterDonneesEntreprise();
-            if (res?.url) window.location.href = res.url;
+            await telechargerExportZip();
           },
         }),
       ]),
     ]),
     fb,
-    el('div', { className: 'pf-sheet-foot' }, [
+    el('div', { className: 'pf-shf' }, [
       el('button', { type: 'button', className: 'pf-btn is-secondary', textContent: t('abo.reprendre'), onClick: () => fermer() }),
       el('span', { className: 'pf-spacer' }),
       el('button', {
@@ -388,12 +399,12 @@ export function ouvrirFeuilleForfaitDepasse(dep, { onUpgraded }) {
     el('p', { textContent: `Votre flotte compte déjà ${dep.vehiculesActifs} véhicules. Votre forfait actuel en compte ${dep.maxActuel}.` }),
     dep.surDevis
       ? el('p', { textContent: `Au-delà de ${dep.maxActuel} véhicules, contactez-nous à ${dep.contactSurDevis}.` })
-      : el('div', { className: 'pf-rg-card' }, [
+      : el('div', { className: 'pf-rg-group' }, [
         el('div', { className: 'pf-abo-tot' }, [el('span', { textContent: 'Nouveau forfait' }), el('b', { textContent: `${formatCurrency(dep.prixHtCentimes)} HT` })]),
         el('div', { className: 'pf-abo-tot is-strong' }, [el('span', { textContent: 'TTC' }), el('b', { textContent: `${formatCurrency(dep.prixTtcCentimes)} TTC` })]),
       ]),
     fb,
-    el('div', { className: 'pf-sheet-foot' }, [
+    el('div', { className: 'pf-shf' }, [
       el('button', { type: 'button', className: 'pf-btn is-secondary', textContent: t('abo.ne_pas_ajouter'), onClick: () => fermer() }),
       el('span', { className: 'pf-spacer' }),
       !dep.surDevis ? el('button', {
@@ -430,7 +441,7 @@ export function afficherModaleLectureSeule(abo, { onChoisirForfait }) {
       `${t('abo.suppression_prevue', { date: formatDateLocal(abo.suppressionPrevueLe) })} `,
       el('button', {
         type: 'button',
-        className: 'pf-link',
+        className: 'pf-alink',
         textContent: t('abo.exporter_donnees'),
         onClick: async () => {
           const res = await exporterDonneesEntreprise();
@@ -478,7 +489,7 @@ export function renderSectionLangue(host, { onLangueChanged }) {
   };
 
   host.replaceChildren(
-    el('div', { className: 'pf-rg-card' }, [
+    el('div', { className: 'pf-rg-group' }, [
       el('button', {
         type: 'button',
         className: 'pf-rg-row',
