@@ -5,7 +5,7 @@
 import {
   documentDownloadUrl,
   getAccueilDetail,
-  markEcheanceDone,
+  marquerEcheanceFaite,
   prendreEnChargeAnomalie,
   reglerAnomalie,
   relancerSaisies,
@@ -407,7 +407,7 @@ function renderDetailContenu(widget, data, { bodyEl, headExtraEl, footEl, titleE
         onClick: async () => {
           btnFait.disabled = true;
           try {
-            await markEcheanceDone({ id: it.id, fait_le: new Date().toISOString().slice(0, 10) });
+            await marquerEcheanceFaite({ id: it.id, fait_le: new Date().toISOString().slice(0, 10) });
             emettreChangement('pf:echeances-changed');
             recharger();
           } catch {
