@@ -81,6 +81,33 @@
   --pf-grad-costs: linear-gradient(#4CD964, #248A3D);
   --pf-grad-invoices: linear-gradient(#FFD36B, #F5A623);
   --pf-grad-incidents: linear-gradient(#FF9F7A, #E8590C);
+
+  /* Courbes et durées d'animation macOS / iOS (docs/ANIMATIONS.md §3 à §5) */
+  --pf-ease-decel: cubic-bezier(.2, .8, .2, 1);
+  --pf-ease-accel: cubic-bezier(.4, 0, 1, 1);
+  --pf-ease-min: cubic-bezier(.5, 0, .75, 0);
+  --pf-ease-flip-in: cubic-bezier(.2, .9, .25, 1);
+  --pf-ease-flip-out: cubic-bezier(.4, 0, .6, 1);
+  --pf-ease-spring: cubic-bezier(.32, .72, 0, 1);
+  --pf-ease-bounce: cubic-bezier(.3, .6, .4, 1);
+
+  --pf-dur-press: 90ms;
+  --pf-dur-reduced: 120ms;
+  --pf-dur-menu: 120ms;
+  --pf-dur-focus-win: 150ms;
+  --pf-dur-hover: 160ms;
+  --pf-dur-close: 180ms;
+  --pf-dur-dock-reset: 200ms;
+  --pf-dur-sheet-out-m: 220ms;
+  --pf-dur-sheet-in: 240ms;
+  --pf-dur-zoom: 260ms;
+  --pf-dur-flip-out: 280ms;
+  --pf-dur-open: 300ms;
+  --pf-dur-in: 320ms;
+  --pf-dur-min: 340ms;
+  --pf-dur-flip-in: 360ms;
+  --pf-dur-bounce: 620ms;
+  --pf-dur-stagger: 30ms;
 }
 
 *,
