@@ -47,7 +47,7 @@ final class AffectationsRepository extends Repository
         return $this->fetchOne(
             'SELECT a.id, a.vehicule_id, a.conducteur_id, a.debut, a.fin,
                     v.marque AS vehicule_marque, v.modele AS vehicule_modele, v.version AS vehicule_version,
-                    v.plaque AS vehicule_plaque, v.pays_plaque AS vehicule_pays_plaque
+                    v.plaque AS vehicule_plaque, v.pays_plaque AS vehicule_pays_plaque, v.departement AS vehicule_departement
              FROM affectations a
              INNER JOIN vehicules v
                 ON v.entreprise_id = a.entreprise_id
@@ -67,7 +67,7 @@ final class AffectationsRepository extends Repository
     {
         $rows = $this->fetchAll(
             'SELECT a.id AS affectation_id, a.conducteur_id, a.vehicule_id, a.debut,
-                    v.marque, v.modele, v.version, v.plaque, v.pays_plaque, v.statut
+                    v.marque, v.modele, v.version, v.plaque, v.pays_plaque, v.departement, v.statut
              FROM affectations a
              INNER JOIN vehicules v
                 ON v.entreprise_id = a.entreprise_id
@@ -313,7 +313,7 @@ final class AffectationsRepository extends Repository
         return $this->fetchAll(
             'SELECT a.id, a.vehicule_id, a.conducteur_id, a.debut, a.fin, a.cree_le,
                     v.marque AS vehicule_marque, v.modele AS vehicule_modele, v.version AS vehicule_version,
-                    v.plaque AS vehicule_plaque, v.pays_plaque AS vehicule_pays_plaque
+                    v.plaque AS vehicule_plaque, v.pays_plaque AS vehicule_pays_plaque, v.departement AS vehicule_departement
              FROM affectations a
              INNER JOIN vehicules v
                 ON v.entreprise_id = a.entreprise_id
@@ -322,5 +322,28 @@ final class AffectationsRepository extends Repository
              ORDER BY a.fin IS NULL DESC, a.debut DESC, a.cree_le DESC',
             [$this->entreprise(), $conducteurId]
         );
+    }
+
+    /** Rouvre l'affectation d'un véhicule terminée aujourd'hui, si le conducteur est toujours libre. */
+    public function rouvrir(string $id, string $vehiculeId): bool
+    {
+        $affectation = $this->fetchOne(
+            'SELECT a.conducteur_id FROM affectations a
+             INNER JOIN utilisateurs u ON u.entreprise_id = a.entreprise_id AND u.id = a.conducteur_id AND u.actif = 1
+             WHERE a.entreprise_id = ? AND a.id = ? AND a.vehicule_id = ? AND a.fin = CURDATE()
+             FOR UPDATE',
+            [$this->entreprise(), $id, $vehiculeId]
+        );
+        if ($affectation === null
+            || $this->findOpenForVehicule($vehiculeId) !== null
+            || $this->findOpenForConducteur((string) $affectation['conducteur_id']) !== null) {
+            return false;
+        }
+        $this->run(
+            'UPDATE affectations SET fin = NULL WHERE entreprise_id = ? AND id = ?',
+            [$this->entreprise(), $id]
+        );
+
+        return true;
     }
 }

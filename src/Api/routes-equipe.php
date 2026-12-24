@@ -63,6 +63,7 @@ $router->register('equipe.list', static function () use (&$sessionCourante): voi
                     'version' => $open['version'] !== null ? (string) $open['version'] : null,
                     'plaque' => (string) $open['plaque'],
                     'paysPlaque' => (string) $open['pays_plaque'],
+                    'departement' => $open['departement'] ?? null,
                     'statut' => (string) $open['statut'],
                     'depuis' => (string) $open['debut'],
                 ] : null,
@@ -156,6 +157,7 @@ $router->register('equipe.create', static function (Request $request) use (&$ses
                     'version' => $vehicule['version'] !== null ? (string) $vehicule['version'] : null,
                     'plaque' => (string) $vehicule['plaque'],
                     'paysPlaque' => (string) $vehicule['pays_plaque'],
+                    'departement' => $vehicule['departement'] ?? null,
                     'statut' => (string) $vehicule['statut'],
                     'depuis' => $debut,
                 ];

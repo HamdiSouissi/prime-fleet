@@ -163,6 +163,7 @@ final class AccueilWidgetsService
             'modele' => (string) $vehicule['modele'],
             'plaque' => (string) $vehicule['plaque'],
             'paysPlaque' => (string) ($vehicule['pays_plaque'] ?? 'FR'),
+            'departement' => $vehicule['departement'] ?? null,
             'kilometrage' => (int) $vehicule['kilometrage'],
             'dateReleveKm' => $vehicule['date_releve_km'] !== null ? (string) $vehicule['date_releve_km'] : null,
             'affecteDepuis' => isset($vehicule['affectation_debut']) ? (string) $vehicule['affectation_debut'] : null,
@@ -977,7 +978,7 @@ final class AccueilWidgetsService
     private function detailFlotte(string $entrepriseId, bool $lectureSeule): array
     {
         $st = $this->pdo->prepare(
-            "SELECT v.id, v.marque, v.modele, v.plaque, v.pays_plaque, v.kilometrage, v.statut, v.mis_a_jour_le,
+            "SELECT v.id, v.marque, v.modele, v.plaque, v.pays_plaque, v.departement, v.kilometrage, v.statut, v.mis_a_jour_le,
                     u.id AS c_id, u.prenom AS c_prenom, u.nom AS c_nom,
                     (SELECT CONCAT(t.nom, '|', COALESCE(e.date_echeance, ''), '|', COALESCE(e.km_echeance, ''), '|', e.statut, '|', COALESCE(e.rdv_le, ''))
                      FROM echeances e
@@ -1024,6 +1025,7 @@ final class AccueilWidgetsService
                 'modele' => (string) $r['modele'],
                 'plaque' => (string) $r['plaque'],
                 'paysPlaque' => (string) ($r['pays_plaque'] ?? 'FR'),
+                'departement' => $r['departement'] ?? null,
                 'kilometrage' => $km,
                 'conducteur' => $r['c_prenom'] !== null ? $this->nomCourt((string) $r['c_prenom'], (string) ($r['c_nom'] ?? '')) : null,
                 'prochaineEcheance' => $ech,
@@ -1581,6 +1583,7 @@ final class AccueilWidgetsService
                 'modele' => (string) $vehicule['modele'],
                 'plaque' => (string) $vehicule['plaque'],
                 'paysPlaque' => (string) ($vehicule['pays_plaque'] ?? 'FR'),
+                'departement' => $vehicule['departement'] ?? null,
                 'kilometrage' => (int) $vehicule['kilometrage'],
                 'kmMois' => (int) ($kmMois['km'] ?? 0),
                 'consoL100' => $conso !== false && $conso !== null ? round((float) $conso, 1) : null,

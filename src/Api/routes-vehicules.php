@@ -28,6 +28,7 @@ $formatVehicule = static function (array $row): array {
         'numeroSerie' => ($row['numero_serie'] ?? null) !== null ? (string) $row['numero_serie'] : null,
         'plaque' => (string) $row['plaque'],
         'paysPlaque' => (string) $row['pays_plaque'],
+        'departement' => $row['departement'] ?? null,
         'categorie' => (string) $row['categorie'],
         'energie' => (string) $row['energie'],
         'annee' => $row['annee'] !== null ? (int) $row['annee'] : null,
@@ -482,14 +483,19 @@ $router->register('vehicules.archive', static function (Request $request) use (&
 $router->register('vehicules.restore', static function (Request $request) use (&$sessionCourante, $formatVehicule): void {
     $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
     $acteurId = (string) $sessionCourante['utilisateur']['id'];
-    $id = Validator::uuid($request->json()['id'] ?? null, 'L’identifiant du véhicule');
+    $payload = $request->json();
+    $id = Validator::uuid($payload['id'] ?? null, 'L’identifiant du véhicule');
+    // « Annuler » juste après un archivage : l'affectation terminée le jour même est rouverte.
+    $aRouvrir = !empty($payload['affectation_id'])
+        ? Validator::uuid($payload['affectation_id'], 'L’identifiant de l’affectation')
+        : null;
 
     $pdo = Database::get(Config::all());
     $depassement = (new \PrimeFleet\Services\AbonnementService($pdo))->verifierCapaciteVehicule($entrepriseId);
     if ($depassement !== null) {
         Response::error('FORFAIT_DEPASSE', 'Votre forfait actuel est atteint. Passez au forfait supérieur pour restaurer ce véhicule.', 402, $depassement);
     }
-    $resultat = Repository::enTransaction($pdo, static function () use ($pdo, $entrepriseId, $acteurId, $id, $request): array|string {
+    $resultat = Repository::enTransaction($pdo, static function () use ($pdo, $entrepriseId, $acteurId, $id, $aRouvrir, $request): array|string {
         $vehicules = new VehiculesRepository($pdo, $entrepriseId);
         $vehicule = $vehicules->findByIdForUpdate($id);
         if ($vehicule === null) {
@@ -508,8 +514,11 @@ $router->register('vehicules.restore', static function (Request $request) use (&
             ]];
         }
         $vehicules->restaurer($id);
-        (new JournalAuditRepository($pdo, $entrepriseId))
-            ->enregistrer($acteurId, 'vehicule_restauration', 'vehicule', $id, $request->ip());
+        $audit = new JournalAuditRepository($pdo, $entrepriseId);
+        $audit->enregistrer($acteurId, 'vehicule_restauration', 'vehicule', $id, $request->ip());
+        if ($aRouvrir !== null && (new AffectationsRepository($pdo, $entrepriseId))->rouvrir($aRouvrir, $id)) {
+            $audit->enregistrer($acteurId, 'affectation_creation', 'affectation', $aRouvrir, $request->ip());
+        }
 
         return $vehicules->findById($id) ?? [];
     });
@@ -550,6 +559,7 @@ $router->register('vehicules.mine', static function () use (&$sessionCourante, $
             'numeroSerie' => ($row['numero_serie'] ?? null) !== null ? (string) $row['numero_serie'] : null,
             'plaque' => (string) $row['plaque'],
             'paysPlaque' => (string) $row['pays_plaque'],
+            'departement' => $row['departement'] ?? null,
             'categorie' => (string) $row['categorie'],
             'energie' => (string) $row['energie'],
             'annee' => $row['annee'] !== null ? (int) $row['annee'] : null,
