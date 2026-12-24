@@ -47,6 +47,7 @@ $formaterAmende = static function (array $row, ReglesFrance $regles, bool $vueCo
         'modele' => (string) ($row['v_modele'] ?? ''),
         'plaque' => (string) ($row['v_plaque'] ?? ''),
         'paysPlaque' => (string) ($row['v_pays_plaque'] ?? 'FR'),
+        'departement' => $row['v_departement'] ?? null,
     ] : null;
 
     if ($vueConducteur) {
@@ -178,6 +179,7 @@ $router->register('amendes.upload', static function (Request $request) use (&$se
                 'modele' => (string) $v['modele'],
                 'plaque' => (string) $v['plaque'],
                 'paysPlaque' => (string) ($v['pays_plaque'] ?? 'FR'),
+                'departement' => $v['departement'] ?? null,
             ];
             if (!empty($lecture['dateInfraction'])) {
                 $rap = new RapprochementConducteurService($pdo, $entrepriseId);

@@ -13,7 +13,7 @@ final class AmendesRepository extends Repository
     public const MOTIFS_CONTESTATION = ['plaque_usurpee', 'vehicule_vendu', 'vehicule_vole', 'autre'];
 
     private const SELECT_BASE = 'SELECT a.*,
-            v.marque AS v_marque, v.modele AS v_modele, v.plaque AS v_plaque, v.pays_plaque AS v_pays_plaque,
+            v.marque AS v_marque, v.modele AS v_modele, v.plaque AS v_plaque, v.pays_plaque AS v_pays_plaque, v.departement AS v_departement,
             c.prenom AS c_prenom, c.nom AS c_nom, c.email AS c_email,
             cp.prenom AS cp_prenom, cp.nom AS cp_nom,
             dp.prenom AS dp_prenom, dp.nom AS dp_nom

@@ -287,8 +287,8 @@ export function documentDownloadUrl(id, { miniature = false, telecharger = false
 
 // ---- Échéances et rappels (phase 3) ----
 
-export function restoreVehicule(id) {
-  return apiPost('vehicules.restore', { id }, { write: true });
+export function restoreVehicule(id, affectationId = null) {
+  return apiPost('vehicules.restore', affectationId ? { id, affectation_id: affectationId } : { id }, { write: true });
 }
 
 export function listEcheances(query = {}) {

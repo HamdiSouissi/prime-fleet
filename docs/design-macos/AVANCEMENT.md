@@ -73,7 +73,7 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 2 | Identité et accès | `feature/design-macos-lot-2` | terminé |
 | 3 | Accueils du gestionnaire, activité, essai, page Plus | `feature/design-macos-lot-3` | terminé |
 | 4 | Fenêtres de détail des widgets | `feature/design-macos-lot-4` | terminé |
-| 5 | Véhicules | `feature/design-macos-lot-5` | à faire |
+| 5 | Véhicules | `feature/design-macos-lot-5` | terminé |
 | 6 | Conducteurs | `feature/design-macos-lot-6` | à faire |
 | 7 | Échéances | `feature/design-macos-lot-7` | à faire |
 | 8 | Coûts et factures | `feature/design-macos-lot-8` | à faire |
@@ -90,20 +90,20 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | N° | Écran | Support | Lot | Conforme | Écart restant |
 |---|---|---|---|---|---|
 | 001 | Accueil gestionnaire | Ordinateur | 3 | oui |  |
-| 002 | Véhicules | Ordinateur | 5 | non vérifié | à faire |
+| 002 | Véhicules | Ordinateur | 5 | oui |  |
 | 003 | Échéances | Ordinateur | 7 | non vérifié | à faire |
 | 004 | Coûts | Ordinateur | 8 | non vérifié | à faire |
 | 005 | Accueil conducteur | Ordinateur | 11 | non vérifié | à faire |
 | 006 | Accueil | Téléphone | 3 | oui |  |
-| 007 | Fiche véhicule | Téléphone | 5 | non vérifié | à faire |
+| 007 | Fiche véhicule | Téléphone | 5 | oui |  |
 | 008 | Échéances | Téléphone | 7 | non vérifié | à faire |
 | 009 | Accueil conducteur | Téléphone | 11 | non vérifié | à faire |
 | 010 | Kilométrage | Téléphone | 11 | non vérifié | à faire |
 | 011 | Feuille, prendre rendez-vous | Ordinateur | 1, 7 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
-| 012 | Feuille, nouveau véhicule | Ordinateur | 1, 5 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
-| 013 | Alerte, archiver | Ordinateur | 1, 5 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
+| 012 | Feuille, nouveau véhicule | Ordinateur | 1, 5 | oui |  |
+| 013 | Alerte, archiver | Ordinateur | 1, 5 | oui |  |
 | 014 | Les autres alertes | Ordinateur | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
-| 015 | Menu contextuel et panneau | Ordinateur | 1, 5 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
+| 015 | Menu contextuel et panneau | Ordinateur | 1, 5 | oui |  |
 | 016 | Feuille mobile | Téléphone | 1, 7 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
 | 017 | Alerte mobile | Téléphone | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
 | 018 | Bannières | Ordinateur | 1 | oui |  |
@@ -128,36 +128,36 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 037 | Loader rapide | Ordinateur | 2 | oui |  |
 | 038 | Loader complet, mobile | Téléphone | 2 | oui |  |
 | 039 | Loader rapide, mobile | Téléphone | 2 | oui |  |
-| 040 | Véhicules, liste vide | Ordinateur | 5 | non vérifié | à faire |
-| 041 | Modifier le véhicule | Ordinateur | 5 | non vérifié | à faire |
-| 042 | Fiche, échéances | Ordinateur | 5 | non vérifié | à faire |
-| 043 | Fiche, documents | Ordinateur | 5 | non vérifié | à faire |
-| 044 | Fiche, coûts | Ordinateur | 5 | non vérifié | à faire |
-| 045 | Fiche, activité | Ordinateur | 5 | non vérifié | à faire |
-| 046 | Fiche, affectations | Ordinateur | 5 | non vérifié | à faire |
-| 047 | Changer de conducteur | Ordinateur | 5 | non vérifié | à faire |
-| 048 | Ajouter un document | Ordinateur | 5 | non vérifié | à faire |
-| 049 | Document, envoi en cours | Ordinateur | 5 | non vérifié | à faire |
-| 050 | Document, fichier refusé | Ordinateur | 5 | non vérifié | à faire |
-| 051 | Aperçu d'un document | Ordinateur | 5 | non vérifié | à faire |
-| 052 | Véhicules archivés | Ordinateur | 5 | non vérifié | à faire |
-| 053 | Restaurer | Ordinateur | 5 | non vérifié | à faire |
-| 054 | Restauration impossible | Ordinateur | 5 | non vérifié | à faire |
-| 055 | Plaque déjà archivée | Ordinateur | 5 | non vérifié | à faire |
-| 056 | Véhicules | Téléphone | 5 | non vérifié | à faire |
-| 057 | Liste vide | Téléphone | 5 | non vérifié | à faire |
-| 058 | Nouveau véhicule | Téléphone | 5 | non vérifié | à faire |
-| 059 | Modifier | Téléphone | 5 | non vérifié | à faire |
-| 060 | Documents | Téléphone | 5 | non vérifié | à faire |
-| 061 | Format refusé | Téléphone | 5 | non vérifié | à faire |
-| 062 | Envoi en cours | Téléphone | 5 | non vérifié | à faire |
-| 063 | Aperçu | Téléphone | 5 | non vérifié | à faire |
-| 064 | Fiche, coûts | Téléphone | 5 | non vérifié | à faire |
-| 065 | Fiche, activité | Téléphone | 5 | non vérifié | à faire |
-| 066 | Archivés | Téléphone | 5 | non vérifié | à faire |
-| 067 | Fiche archivée | Téléphone | 5 | non vérifié | à faire |
-| 068 | Restaurer | Téléphone | 5 | non vérifié | à faire |
-| 069 | Plaque déjà archivée | Téléphone | 5 | non vérifié | à faire |
+| 040 | Véhicules, liste vide | Ordinateur | 5 | oui |  |
+| 041 | Modifier le véhicule | Ordinateur | 5 | oui |  |
+| 042 | Fiche, échéances | Ordinateur | 5 | oui |  |
+| 043 | Fiche, documents | Ordinateur | 5 | oui |  |
+| 044 | Fiche, coûts | Ordinateur | 5 | oui |  |
+| 045 | Fiche, activité | Ordinateur | 5 | oui |  |
+| 046 | Fiche, affectations | Ordinateur | 5 | oui |  |
+| 047 | Changer de conducteur | Ordinateur | 5 | oui |  |
+| 048 | Ajouter un document | Ordinateur | 5 | oui |  |
+| 049 | Document, envoi en cours | Ordinateur | 5 | oui |  |
+| 050 | Document, fichier refusé | Ordinateur | 5 | oui |  |
+| 051 | Aperçu d'un document | Ordinateur | 5 | oui |  |
+| 052 | Véhicules archivés | Ordinateur | 5 | oui |  |
+| 053 | Restaurer | Ordinateur | 5 | oui |  |
+| 054 | Restauration impossible | Ordinateur | 5 | oui |  |
+| 055 | Plaque déjà archivée | Ordinateur | 5 | oui |  |
+| 056 | Véhicules | Téléphone | 5 | oui |  |
+| 057 | Liste vide | Téléphone | 5 | oui |  |
+| 058 | Nouveau véhicule | Téléphone | 5 | oui |  |
+| 059 | Modifier | Téléphone | 5 | oui |  |
+| 060 | Documents | Téléphone | 5 | oui |  |
+| 061 | Format refusé | Téléphone | 5 | oui |  |
+| 062 | Envoi en cours | Téléphone | 5 | oui |  |
+| 063 | Aperçu | Téléphone | 5 | oui |  |
+| 064 | Fiche, coûts | Téléphone | 5 | oui |  |
+| 065 | Fiche, activité | Téléphone | 5 | oui |  |
+| 066 | Archivés | Téléphone | 5 | oui |  |
+| 067 | Fiche archivée | Téléphone | 5 | oui |  |
+| 068 | Restaurer | Téléphone | 5 | oui |  |
+| 069 | Plaque déjà archivée | Téléphone | 5 | oui |  |
 | 070 | Conducteurs, liste vide | Ordinateur | 6 | non vérifié | à faire |
 | 071 | Filtre En congé | Ordinateur | 6 | non vérifié | à faire |
 | 072 | Modifier le conducteur | Ordinateur | 6 | non vérifié | à faire |

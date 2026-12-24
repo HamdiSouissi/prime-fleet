@@ -1,5 +1,5 @@
 // Listes partagées entre les écrans : une lecture par session, relue après chaque modification.
-import { getAbonnement, getAccueilWidgets, getRappels, listActivite, listAmendes, listEcheances, listEquipe, listFactures, listSinistres, listVehicules } from './api.js';
+import { getAbonnement, getAccueilWidgets, getCouts, getRappels, listActivite, listAmendes, listEcheances, listEquipe, listFactures, listSinistres, listVehicules } from './api.js';
 
 const caches = new Map();
 const lire = (cle, charger) => async (frais = false) => {
@@ -12,6 +12,9 @@ const lire = (cle, charger) => async (frais = false) => {
 
 export const donnees = {
   vehicules: lire('vehicules', async () => (await listVehicules()).vehicules || []),
+  archives: lire('archives', async () => (await listVehicules({ filtre: 'archives' })).vehicules || []),
+  coutsMois: lire('coutsMois', () => getCouts()),
+  coutsAnnee: lire('coutsAnnee', () => getCouts({ periode: 'annee', annee: new Date().getFullYear() })),
   equipe: lire('equipe', async () => (await listEquipe()).utilisateurs || []),
   echeances: lire('echeances', () => listEcheances()),
   factures: lire('factures', () => listFactures()),
@@ -25,12 +28,12 @@ export const donnees = {
 };
 
 const SUITES = {
-  'pf:vehicules-changed': ['vehicules', 'equipe', 'echeances', 'abonnement', 'accueil', 'activite'],
+  'pf:vehicules-changed': ['vehicules', 'archives', 'coutsMois', 'coutsAnnee', 'equipe', 'echeances', 'abonnement', 'accueil', 'activite'],
   'pf:conducteurs-changed': ['equipe', 'vehicules', 'echeances', 'accueil', 'activite'],
   'pf:echeances-changed': ['echeances', 'vehicules', 'equipe', 'accueil'],
-  'pf:couts-changed': ['factures', 'vehicules', 'accueil', 'activite'],
+  'pf:couts-changed': ['coutsMois', 'coutsAnnee', 'factures', 'vehicules', 'accueil', 'activite'],
   'pf:sinistres-changed': ['amendes', 'sinistres', 'echeances', 'accueil'],
-  'pf:activite-changed': ['activite', 'accueil', 'vehicules', 'echeances', 'factures'],
+  'pf:activite-changed': ['coutsMois', 'coutsAnnee', 'activite', 'accueil', 'vehicules', 'echeances', 'factures'],
   'pf:rappels-changed': ['rappels'],
   'pf:abonnement-changed': ['abonnement', 'accueil'],
 };

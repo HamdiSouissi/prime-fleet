@@ -107,7 +107,7 @@ function renderPasswordRequired() {
 function appsGestionnaire() {
   return [
     { id: 'accueil', title: 'Accueil', dock: 'a-pf', icone: 'logo-volant', mac: true, defaultBounds: boundsAccueil, renderDesktop: renderAccueilDesktop, renderMobile: renderAccueilMobile },
-    { id: 'vehicules', title: 'Véhicules', dock: 'a-veh', icone: 'app-vehicules', frameless: true, defaultBounds: boundsPleines, renderDesktop: renderVehiculesDesktop, renderMobile: renderVehiculesMobile },
+    { id: 'vehicules', title: 'Véhicules', dock: 'a-veh', icone: 'app-vehicules', mac: true, defaultBounds: boundsPleines, renderDesktop: renderVehiculesDesktop, renderMobile: renderVehiculesMobile },
     { id: 'conducteurs', title: 'Conducteurs', dock: 'a-con', icone: 'app-conducteurs', frameless: true, defaultBounds: boundsPleines, renderDesktop: renderConducteursDesktop, renderMobile: renderConducteursMobile },
     { id: 'echeances', title: 'Échéances', dock: 'a-ech', icone: 'app-echeances', frameless: true, defaultBounds: boundsPleines, renderDesktop: renderEcheancesDesktop, renderMobile: renderEcheancesMobile },
     { id: 'couts', title: 'Coûts', dock: 'a-cou', icone: 'app-couts', frameless: true, defaultBounds: boundsPleines, horsPoche: true, parent: 'plus', renderDesktop: renderCoutsDesktop, renderMobile: renderCoutsMobile },

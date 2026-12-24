@@ -165,6 +165,23 @@ final class Validator
         return strtoupper(preg_replace('/[^A-Z0-9]/i', '', $plaque) ?? '');
     }
 
+    /** Département facultatif de la plaque : 01 à 95, 2A, 2B, 971 à 976. */
+    public static function departement(mixed $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+        $code = is_string($value) || is_int($value) ? strtoupper(trim((string) $value)) : '';
+        if (preg_match('/^[1-9]$/', $code) === 1) {
+            $code = '0' . $code;
+        }
+        if (preg_match('/^(0[1-9]|[1-8]\d|9[0-5]|2[AB]|97[1-6])$/', $code) !== 1 || $code === '20') {
+            throw new InvalidArgumentException('Le département est incorrect, par exemple 93.');
+        }
+
+        return $code;
+    }
+
     /** Code pays ISO 3166-1 alpha-2 en majuscules. */
     public static function paysCode(mixed $value, string $default = 'FR'): string
     {

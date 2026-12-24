@@ -92,6 +92,7 @@ $formaterSinistre = static function (array $row, bool $vueConducteur = false) us
             'modele' => (string) ($row['v_modele'] ?? ''),
             'plaque' => (string) ($row['v_plaque'] ?? ''),
             'paysPlaque' => (string) ($row['v_pays_plaque'] ?? 'FR'),
+            'departement' => $row['v_departement'] ?? null,
         ],
         'conducteur' => $row['conducteur_id'] !== null ? [
             'id' => (string) $row['conducteur_id'],
