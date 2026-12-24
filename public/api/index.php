@@ -124,6 +124,8 @@ $defaultLimit = Roles::ecrit($action)
     ? (int) Config::get('rate_limit.default_write', 60)
     : (int) Config::get('rate_limit.default_read', 240);
 $configuredLimit = Config::get('rate_limit.' . $action);
+// Nouveau mot de passe : plafond bas même si la configuration locale ne le précise pas.
+$defaultLimit = ['auth.forgot' => 5, 'auth.reset' => 15][$action] ?? $defaultLimit;
 $limit = is_int($configuredLimit) || (is_string($configuredLimit) && ctype_digit($configuredLimit))
     ? (int) $configuredLimit
     : $defaultLimit;

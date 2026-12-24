@@ -38,9 +38,9 @@ export function ouvrirRecherche(aller, { conducteur = false } = {}) {
     if (!mots.length || !sources) return;
     const trouve = (...textes) => { const t = simplifier(textes.join(' ')); const colle = t.replace(/[\s-]/g, ''); return mots.every((m) => t.includes(m) || colle.includes(m.replace(/-/g, ''))); };
     const groupes = [
-      ['Conducteurs', sources.equipe.filter((m) => m.role === 'conducteur' && trouve(m.prenom, m.nom, m.email, m.telephone, m.vehicule?.plaque, m.vehicule?.modele)).map((m) => ({
+      ['Conducteurs', sources.equipe.filter((m) => m.role === 'conducteur' && trouve(m.prenom, m.nom, m.email, m.telephone, m.vehiculeActuel?.plaque, m.vehiculeActuel?.modele)).map((m) => ({
         image: avatar(m, 'w-36 h-36 fs-13'), titre: `${m.prenom} ${m.nom}`,
-        detail: m.vehicule ? `${m.vehicule.marque} ${m.vehicule.modele} · ${m.vehicule.plaque}` : 'Sans véhicule', action: () => aller('conducteurs', { id: m.id }),
+        detail: m.vehiculeActuel ? `${m.vehiculeActuel.marque} ${m.vehiculeActuel.modele} · ${m.vehiculeActuel.plaque}` : 'Sans véhicule', action: () => aller('conducteurs', { id: m.id }),
       }))],
       ['Véhicules', sources.vehicules.filter((v) => trouve(v.marque, v.modele, v.version, v.plaque, v.conducteur?.prenom, v.conducteur?.nom)).map((v) => ({
         image: app('sm a-veh w-36 h-36 r-12', 'app-vehicules'), titre: `${v.marque} ${v.modele}`,

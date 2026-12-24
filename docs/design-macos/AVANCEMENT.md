@@ -70,7 +70,7 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | Lot | Contenu | Branche | Statut |
 |---|---|---|---|
 | 1 | Socle | `feature/design-macos-lot-1` | terminé le 24 décembre 2026 ; composants vérifiés avec les données réelles dans les lots suivants |
-| 2 | Identité et accès | `feature/design-macos-lot-2` | à faire |
+| 2 | Identité et accès | `feature/design-macos-lot-2` | terminé |
 | 3 | Accueils du gestionnaire, activité, essai, page Plus | `feature/design-macos-lot-3` | à faire |
 | 4 | Fenêtres de détail des widgets | `feature/design-macos-lot-4` | à faire |
 | 5 | Véhicules | `feature/design-macos-lot-5` | à faire |
@@ -116,18 +116,18 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 025 | Feuille, nouveau conducteur | Ordinateur | 6 | non vérifié | à faire |
 | 026 | Plaque et téléphone | Ordinateur | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
 | 027 | Fiche conducteur | Téléphone | 6 | non vérifié | à faire |
-| 028 | Connexion | Ordinateur | 2 | non vérifié | à faire |
-| 029 | Inscription | Ordinateur | 2 | non vérifié | à faire |
-| 030 | Connexion, erreur | Ordinateur | 2 | non vérifié | à faire |
-| 031 | Mot de passe oublié | Ordinateur | 2 | non vérifié | à faire |
-| 032 | Connexion mobile | Téléphone | 2 | non vérifié | à faire |
-| 033 | Inscription mobile | Téléphone | 2 | non vérifié | à faire |
-| 034 | Logo retenu | Ordinateur | 2 | non vérifié | à faire |
-| 035 | Icône d'installation | Ordinateur | 2 | non vérifié | à faire |
-| 036 | Loader complet | Ordinateur | 2 | non vérifié | à faire |
-| 037 | Loader rapide | Ordinateur | 2 | non vérifié | à faire |
-| 038 | Loader complet, mobile | Téléphone | 2 | non vérifié | à faire |
-| 039 | Loader rapide, mobile | Téléphone | 2 | non vérifié | à faire |
+| 028 | Connexion | Ordinateur | 2 | oui |  |
+| 029 | Inscription | Ordinateur | 2 | oui |  |
+| 030 | Connexion, erreur | Ordinateur | 2 | oui |  |
+| 031 | Mot de passe oublié | Ordinateur | 2 | oui |  |
+| 032 | Connexion mobile | Téléphone | 2 | oui |  |
+| 033 | Inscription mobile | Téléphone | 2 | oui |  |
+| 034 | Logo retenu | Ordinateur | 2 | oui |  |
+| 035 | Icône d'installation | Ordinateur | 2 | oui |  |
+| 036 | Loader complet | Ordinateur | 2 | oui |  |
+| 037 | Loader rapide | Ordinateur | 2 | oui |  |
+| 038 | Loader complet, mobile | Téléphone | 2 | oui |  |
+| 039 | Loader rapide, mobile | Téléphone | 2 | oui |  |
 | 040 | Véhicules, liste vide | Ordinateur | 5 | non vérifié | à faire |
 | 041 | Modifier le véhicule | Ordinateur | 5 | non vérifié | à faire |
 | 042 | Fiche, échéances | Ordinateur | 5 | non vérifié | à faire |
@@ -273,7 +273,7 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 182 | Conducteur désigné | Ordinateur | 12 | non vérifié | à faire |
 | 183 | Fin de l'essai | Ordinateur | 12 | non vérifié | à faire |
 | 184 | Rappel au conducteur | Téléphone | 12 | non vérifié | à faire |
-| 185 | Premier mot de passe | Ordinateur | 2 | non vérifié | à faire |
+| 185 | Premier mot de passe | Ordinateur | 2 | oui |  |
 | 186 | Accueil sans véhicule | Ordinateur | 11 | non vérifié | à faire |
 | 187 | Saisir le kilométrage | Ordinateur | 11 | non vérifié | à faire |
 | 188 | Kilométrage à vérifier | Ordinateur | 11 | non vérifié | à faire |
@@ -291,7 +291,7 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 200 | Suivi d'une anomalie | Ordinateur | 11 | non vérifié | à faire |
 | 201 | Mon véhicule | Ordinateur | 11 | non vérifié | à faire |
 | 202 | Réglages | Ordinateur | 11 | non vérifié | à faire |
-| 203 | Premier mot de passe | Téléphone | 2 | non vérifié | à faire |
+| 203 | Premier mot de passe | Téléphone | 2 | oui |  |
 | 204 | Installer l'application | Téléphone | 11 | non vérifié | à faire |
 | 205 | Icône sur l'écran | Téléphone | 11 | non vérifié | à faire |
 | 206 | Sans véhicule | Téléphone | 11 | non vérifié | à faire |
@@ -363,12 +363,12 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 272 | Nouveau type d'échéance | Ordinateur | 10 | non vérifié | à faire |
 | 273 | Nouvelle catégorie | Ordinateur | 10 | non vérifié | à faire |
 | 274 | Vérifier le kilométrage | Ordinateur | 3 | non vérifié | à faire |
-| 275 | Lien envoyé | Ordinateur | 2 | non vérifié | à faire |
-| 276 | Nouveau mot de passe | Ordinateur | 2 | non vérifié | à faire |
+| 275 | Lien envoyé | Ordinateur | 2 | oui |  |
+| 276 | Nouveau mot de passe | Ordinateur | 2 | oui |  |
 | 277 | Changer mon mot de passe | Ordinateur | 11 | non vérifié | à faire |
 | 278 | Chargement d'une page | Ordinateur | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
 | 279 | Page impossible à charger | Ordinateur | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
-| 280 | E-mail, nouveau mot de passe | Ordinateur | 2, 12 | non vérifié | à faire |
+| 280 | E-mail, nouveau mot de passe | Ordinateur | 2, 12 | oui | Carte de l'e-mail ; fenêtre de messagerie = décor de la maquette |
 | 281 | Plus | Téléphone | 3 | oui |  |
 | 282 | Ajouter une amende ou un sinistre | Téléphone | 9 | non vérifié | à faire |
 | 283 | Actions sur un conducteur | Téléphone | 6 | non vérifié | à faire |
@@ -378,7 +378,7 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 287 | Contester l'amende | Téléphone | 9 | non vérifié | à faire |
 | 288 | Vérifier le kilométrage | Téléphone | 3 | non vérifié | à faire |
 | 289 | Modifier un réglage | Téléphone | 10 | non vérifié | à faire |
-| 290 | Lien envoyé | Téléphone | 2 | non vérifié | à faire |
-| 291 | Nouveau mot de passe | Téléphone | 2 | non vérifié | à faire |
+| 290 | Lien envoyé | Téléphone | 2 | oui |  |
+| 291 | Nouveau mot de passe | Téléphone | 2 | oui |  |
 | 292 | Changer mon mot de passe | Téléphone | 11 | non vérifié | à faire |
 | 293 | Chargement | Téléphone | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |

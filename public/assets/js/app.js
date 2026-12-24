@@ -5,6 +5,7 @@ import { boundsAccueil, boundsLarges, boundsPleines, creerBureau } from './burea
 import { donnees, suivre } from './donnees.js';
 import { initTextes, t } from './i18n.js';
 import { lireEtatLocal, sauverEtatLocal, synchroniserFileAttente } from './offline-conducteur.js';
+import { finirVersApplication, finirVersConnexion, image, suivreChargement } from './chargement.js';
 import { creerPoche } from './poche.js';
 import { initPwa, isStandalone } from './pwa.js';
 import { h } from './ui.js';
@@ -269,22 +270,48 @@ function suivreAbonnement({ bureau, poche, aboEl, signal }) {
   suivre(['vehicules', 'abonnement'], maj, signal);
 }
 
+/** Lien « Choisir mon mot de passe » de l'e-mail 280 ; retiré aussitôt de la barre d'adresse. */
+function lireLienMotDePasse() {
+  const m = /^#nouveau-mot-de-passe=([0-9a-f]{64})$/i.exec(location.hash);
+  if (!m) return null;
+  history.replaceState(null, '', location.pathname + location.search);
+  return m[1];
+}
+
 async function boot() {
+  const jeton = lireLienMotDePasse();
+  const session = jeton ? Promise.reject(new Error('lien')) : fetchMe();
+  suivreChargement([
+    document.fonts?.ready,
+    image('/assets/brand/prime-fleet-symbole.svg'),
+    image('/assets/icons/icones.svg'),
+    image(matchMedia('(max-width: 999px)').matches ? '/assets/icons/fond-mobile.svg' : '/assets/icons/fond-ordinateur.svg'),
+    session,
+  ]);
   try {
-    const data = await fetchMe();
-    handleAuthenticated(data);
+    await handleAuthenticated(await session);
+    finirVersApplication();
   } catch (err) {
     // Hors ligne : un conducteur déjà connecté peut rouvrir la coquille en cache et saisir.
-    if (!navigator.onLine || typeof err?.status !== 'number') {
+    if (!jeton && (!navigator.onLine || typeof err?.status !== 'number')) {
       const snap = await lireEtatLocal('sessionConducteur').catch(() => null);
       if (snap?.utilisateur?.role === 'conducteur' && snap?.entreprise) {
-        handleAuthenticated({ csrf: '', utilisateur: snap.utilisateur, entreprise: snap.entreprise });
+        await handleAuthenticated({ csrf: '', utilisateur: snap.utilisateur, entreprise: snap.entreprise });
+        finirVersApplication();
         return;
       }
     }
-    renderAuthScreen(appRoot, { onAuthenticated: handleAuthenticated });
+    await renderAuthScreen(appRoot, { onAuthenticated: handleAuthenticated, initialMode: jeton ? 'reset' : 'login', jeton });
+    finirVersConnexion();
   }
 }
+
+window.addEventListener('hashchange', () => {
+  const jeton = lireLienMotDePasse();
+  if (!jeton) return;
+  clearShell();
+  renderAuthScreen(appRoot, { onAuthenticated: handleAuthenticated, initialMode: 'reset', jeton });
+});
 
 initPwa();
 boot();

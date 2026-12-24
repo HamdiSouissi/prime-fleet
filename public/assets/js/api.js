@@ -23,7 +23,37 @@ export class ApiError extends Error {
   }
 }
 
-async function request(action, body = null, { write = false, method = 'POST', query = null } = {}) {
+let enCours = 0;
+let attentes = [];
+
+/** Se résout quand plus aucune requête n'est en cours. */
+export function apiAuRepos() {
+  return new Promise((fin) => {
+    attentes.push(fin);
+    verifierRepos();
+  });
+}
+
+function verifierRepos() {
+  // Laisse le temps à l'écran qui vient de recevoir ses données d'en demander d'autres.
+  setTimeout(() => {
+    if (enCours > 0) return;
+    attentes.forEach((fin) => fin());
+    attentes = [];
+  }, 60);
+}
+
+async function request(...args) {
+  enCours += 1;
+  try {
+    return await envoyer(...args);
+  } finally {
+    enCours -= 1;
+    if (attentes.length) verifierRepos();
+  }
+}
+
+async function envoyer(action, body = null, { write = false, method = 'POST', query = null } = {}) {
   const headers = {
     'X-Requested-With': 'PrimeFleet',
   };
@@ -85,6 +115,20 @@ export function signup(payload) {
 
 export function login(email, password, resterConnecte = true) {
   return apiPost('auth.login', { email, password, rester_connecte: resterConnecte }, { write: false });
+}
+
+/** Demande un lien de nouveau mot de passe (réponse identique que le compte existe ou non). */
+export function forgotPassword(email) {
+  return apiPost('auth.forgot', { email });
+}
+
+/** Contrôle le lien reçu par e-mail : { email }. */
+export function readResetLink(jeton) {
+  return apiPost('auth.reset', { jeton });
+}
+
+export function resetPassword(jeton, password) {
+  return apiPost('auth.reset', { jeton, password });
 }
 
 export function changePassword(currentPassword, newPassword) {
