@@ -145,6 +145,10 @@ final class Roles
         'abonnement.reprendre' => self::GESTION,
         'abonnement.export' => self::GESTION,
         'abonnement.export_download' => self::GESTION,
+        'accueil.widgets' => self::GESTION,
+        'accueil.widgets_conducteur' => [self::CONDUCTEUR],
+        'accueil.detail' => self::TOUS,
+        'saisies.relancer' => self::GESTION,
     ];
 
     /** @var list<string> Actions modifiant l'état serveur (exigent X-CSRF-Token si authentifiées). */
@@ -212,6 +216,7 @@ final class Roles
         'abonnement.reprendre',
         'abonnement.export',
         'utilisateur.langue',
+        'saisies.relancer',
     ];
 
     /** @var list<string> Actions exigeant multipart/form-data. */
@@ -237,6 +242,7 @@ final class Roles
         'abonnement.reprendre',
         'abonnement.export',
         'utilisateur.langue',
+        'saisies.relancer',
     ];
 
     public static function estPublique(string $action): bool
