@@ -670,9 +670,12 @@
 
 @media (min-width: 1000px) {
   .pf-v2-grid {
+    /* La grille défile sous le dock flottant ; ses marges internes laissent la dernière rangée
+       remonter au-dessus et évitent de couper l'ombre des widgets. */
     position: absolute;
-    left: 692px;
-    top: 16px;
+    inset: 0 0 0 612px;
+    padding: 16px 10px calc(var(--pf-dock-zone) + 10px) 80px;
+    overflow: hidden auto;
     display: grid;
     grid-template-columns: repeat(4, 170px);
     grid-auto-rows: 170px;
@@ -708,17 +711,12 @@
   }
 }
 
-/* Ordinateurs portables 1000–1439 px : 2 colonnes défilantes au-dessus du dock (sans max-width pour préserver le seuil mobile unique 999px) */
+/* Ordinateurs portables 1000–1439 px : 2 colonnes défilantes (sans max-width pour préserver le seuil mobile unique 999px) */
 @media (min-width: 1000px) and (width < 1440px) {
   .pf-v2-grid {
-    left: 684px;
-    right: 16px;
-    top: 16px;
-    bottom: 10px;
+    left: 606px;
+    padding-right: 20px;
     grid-template-columns: repeat(2, minmax(150px, 1fr));
-    overflow-y: auto;
-    overflow-x: hidden;
-    padding: 2px 4px 14px 2px;
   }
 }
 

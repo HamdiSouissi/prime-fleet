@@ -11,6 +11,9 @@ import {
 } from './animations.js';
 import { el } from './format.js';
 
+/** Marge minimale autour d'une fenêtre (bords de l'écran, barre de menus, dock). */
+const MARGE = 12;
+
 export function createWindowManager(stageEl, { onStateChange, signal, getOriginRect } = {}) {
   const apps = new Map();
   const instances = new Map();
@@ -183,14 +186,17 @@ export function createWindowManager(stageEl, { onStateChange, signal, getOriginR
       const startY = event.clientY;
       const rect = winEl.getBoundingClientRect();
       const stageRect = stageEl.getBoundingClientRect();
+      const maxTop = Math.max(0, zoneUtile().height - rect.height - MARGE);
       const offsetX = startX - rect.left;
       const offsetY = startY - rect.top;
 
       const onMove = (moveEvent) => {
         const nextLeft = Math.max(0, Math.min(stageRect.width - 120, moveEvent.clientX - stageRect.left - offsetX));
-        const nextTop = Math.max(0, Math.min(stageRect.height - 60, moveEvent.clientY - stageRect.top - offsetY));
-        winEl.style.left = `${Math.round(nextLeft)}px`;
-        winEl.style.top = `${Math.round(nextTop)}px`;
+        const nextTop = Math.max(0, Math.min(maxTop, moveEvent.clientY - stageRect.top - offsetY));
+        inst.bounds.left = Math.round(nextLeft);
+        inst.bounds.top = Math.round(nextTop);
+        winEl.style.left = `${inst.bounds.left}px`;
+        winEl.style.top = `${inst.bounds.top}px`;
       };
 
       const onUp = () => {
@@ -203,15 +209,31 @@ export function createWindowManager(stageEl, { onStateChange, signal, getOriginR
     });
   }
 
+  /** Place offerte aux fenêtres : le bureau moins la hauteur réservée au dock. */
+  function zoneUtile() {
+    const { width, height } = stageEl.getBoundingClientRect();
+    const dock = parseFloat(getComputedStyle(stageEl).getPropertyValue('--pf-dock-zone')) || 0;
+    return { width, height: height - dock };
+  }
+
   function clampBounds(bounds) {
-    const stageRect = stageEl.getBoundingClientRect();
-    const maxW = Math.max(360, stageRect.width - 32);
-    const maxH = Math.max(320, stageRect.height - 24);
+    const zone = zoneUtile();
+    const maxW = Math.max(360, zone.width - 32);
+    const maxH = Math.max(200, zone.height - 2 * MARGE);
     const width = Math.min(bounds.width ?? 960, maxW);
     const height = Math.min(bounds.height ?? 680, maxH);
-    const left = Math.max(12, Math.min(bounds.left ?? Math.round((stageRect.width - width) / 2), stageRect.width - width - 12));
-    const top = Math.max(12, Math.min(bounds.top ?? Math.round((stageRect.height - height) / 2), stageRect.height - height - 12));
+    const left = Math.max(MARGE, Math.min(bounds.left ?? Math.round((zone.width - width) / 2), zone.width - width - MARGE));
+    const top = Math.max(MARGE, Math.min(bounds.top ?? Math.round((zone.height - height) / 2), zone.height - height - MARGE));
     return { left, top, width, height };
+  }
+
+  /** Place une fenêtre selon les dimensions souhaitées, ramenées à la zone utile du moment. */
+  function placer(inst) {
+    const { left, top, width, height } = clampBounds(inst.bounds);
+    inst.el.style.left = `${left}px`;
+    inst.el.style.top = `${top}px`;
+    inst.el.style.width = `${width}px`;
+    inst.el.style.height = `${height}px`;
   }
 
   function makeWindowDots(appDef) {
@@ -275,15 +297,11 @@ export function createWindowManager(stageEl, { onStateChange, signal, getOriginR
       },
     }, barEl ? [barEl, bodyEl] : [bodyEl]);
 
-    const bounds = clampBounds({ ...(appDef.defaultBounds ?? {}), ...(options.bounds ?? {}) });
-    winEl.style.left = `${bounds.left}px`;
-    winEl.style.top = `${bounds.top}px`;
-    winEl.style.width = `${bounds.width}px`;
-    winEl.style.height = `${bounds.height}px`;
-
     const controller = new AbortController();
-    const inst = { id, el: winEl, controller, minimized: false, maximized: false, closing: false };
+    const bounds = { ...(appDef.defaultBounds ?? {}), ...(options.bounds ?? {}) };
+    const inst = { id, el: winEl, bounds, controller, minimized: false, maximized: false, closing: false };
     instances.set(id, inst);
+    placer(inst);
     if (barEl) {
       attachDrag(winEl, barEl, inst);
     }
@@ -329,8 +347,17 @@ export function createWindowManager(stageEl, { onStateChange, signal, getOriginR
     }
   }, signal ? { signal } : undefined);
 
+  // Écran rétréci ou agrandi : les fenêtres ouvertes restent entières au-dessus du dock.
+  const observateurBureau = new ResizeObserver(() => {
+    if (stageEl.clientWidth > 0) {
+      instances.forEach(placer);
+    }
+  });
+  observateurBureau.observe(stageEl);
+
   if (signal) {
     signal.addEventListener('abort', () => {
+      observateurBureau.disconnect();
       for (const inst of instances.values()) {
         annulerAnimation(inst.el);
         inst.controller.abort();

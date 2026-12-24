@@ -1,0 +1,222 @@
+// Suite Playwright : le dock flotte sur le bureau et aucune fenêtre n'est coupée à sa hauteur.
+// Gestionnaire puis conducteur, toutes les applications du dock, plusieurs hauteurs d'écran.
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+
+const APP_URL = process.env.PF_APP_URL ?? 'http://127.0.0.1:8110/';
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Z]:)/i, '$1')), '..');
+const TAILLES = [[1440, 1080], [1440, 900], [1920, 800], [1536, 700], [1280, 640], [1024, 560]];
+
+function nettoyer(prefix) {
+  const php = `
+    $cfg = require ${JSON.stringify(path.join(ROOT, 'tests', 'support', 'config-test.php'))};
+    $pdo = new PDO("mysql:host={$cfg['db']['host']};port={$cfg['db']['port']};dbname={$cfg['db']['name']};charset=utf8mb4", $cfg['db']['user'], $cfg['db']['password'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $st = $pdo->prepare('SELECT DISTINCT entreprise_id FROM utilisateurs WHERE email LIKE ?');
+    $st->execute([${JSON.stringify(`${prefix}%`)}]);
+    foreach ($st->fetchAll(PDO::FETCH_COLUMN) as $id) {
+      $pdo->prepare('DELETE FROM entreprises WHERE id = ?')->execute([$id]);
+    }
+  `;
+  execFileSync('php', ['-r', php], { stdio: 'inherit' });
+}
+
+async function api(page, action, body, csrf = '') {
+  const r = await page.evaluate(async ({ action, body, csrf }) => {
+    const res = await fetch(`/api/index.php?action=${action}`, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'X-Requested-With': 'PrimeFleet',
+        'Content-Type': 'application/json',
+        ...(csrf ? { 'X-CSRF-Token': csrf } : {}),
+      },
+      body: JSON.stringify(body),
+    });
+    return { status: res.status, json: await res.json() };
+  }, { action, body, csrf });
+  assert.ok(r.status < 300, `${action} : ${JSON.stringify(r.json)}`);
+  return r.json.data;
+}
+
+/** Laisse finir les animations d'ouverture et le recalage au redimensionnement. */
+async function stabiliser(page) {
+  await page.evaluate(async () => {
+    const deuxImages = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    await deuxImages();
+    await Promise.allSettled([...document.querySelectorAll('.pf-window')].flatMap((w) => w.getAnimations().map((a) => a.finished)));
+    await deuxImages();
+  });
+}
+
+/** Relève tout ce qui serait coupé ou caché au niveau du dock. */
+async function defauts(page) {
+  return page.evaluate(() => {
+    const res = [];
+    const dockHaut = document.querySelector('.pf-dock').getBoundingClientRect().top;
+    const scene = document.querySelector('.pf-stage').getBoundingClientRect();
+    if (Math.abs(scene.bottom - window.innerHeight) > 1) {
+      res.push(`bande derrière le dock : le bureau s'arrête à ${scene.bottom} px sur ${window.innerHeight}`);
+    }
+    for (const w of document.querySelectorAll('.pf-window:not(.is-hidden)')) {
+      const nom = w.getAttribute('aria-label');
+      const r = w.getBoundingClientRect();
+      if (r.bottom > dockHaut) res.push(`${nom} : bas à ${r.bottom} px, dock à ${dockHaut} px`);
+      if (r.top < 30) res.push(`${nom} : barre de titre sous la barre de menus (${r.top} px)`);
+      // Une zone défilante qui dépasse de sa fenêtre, sans parent défilant, cache la fin de son contenu.
+      const defile = (e) => /auto|scroll/.test(getComputedStyle(e).overflowY);
+      for (const e of w.querySelectorAll('*')) {
+        if (!defile(e) || e.clientHeight === 0 || e.getBoundingClientRect().bottom <= r.bottom + 1) continue;
+        let parent = e.parentElement;
+        while (parent !== w && !defile(parent)) parent = parent.parentElement;
+        if (parent === w) res.push(`${nom} : zone .${e.className} coupée en bas`);
+      }
+    }
+    const grille = document.querySelector('.pf-v2-grid');
+    if (grille) {
+      grille.scrollTop = grille.scrollHeight;
+      const bas = Math.max(...[...grille.children].map((c) => c.getBoundingClientRect().bottom));
+      if (bas > dockHaut) res.push(`widgets : la dernière rangée reste cachée (${bas} > ${dockHaut})`);
+      grille.scrollTop = 0;
+    }
+    return res;
+  });
+}
+
+async function glisser(page, fenetre, dx, dy) {
+  const b = await fenetre.boundingBox();
+  // Zone libre de la barre, juste à droite des trois boutons.
+  const x = b.x + 80;
+  const y = b.y + 8;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + dx, y + dy, { steps: 4 });
+  await page.mouse.up();
+}
+
+async function verifierTaille(page, [width, height], applications) {
+  const erreurs = [];
+  const controler = async (etape) => {
+    await stabiliser(page);
+    erreurs.push(...(await defauts(page)).map((d) => `[${width}×${height} ${etape}] ${d}`));
+  };
+  await page.setViewportSize({ width, height });
+  await page.reload({ waitUntil: 'networkidle' });
+  await controler('accueil');
+  for (const nom of applications) {
+    await page.click(`.pf-dock-app[aria-label="${nom}"]`);
+    const fenetre = page.locator(`.pf-window[aria-label="${nom}"]`);
+    await fenetre.waitFor();
+    await page.waitForLoadState('networkidle');
+    await controler(nom);
+    await glisser(page, fenetre, 60, height);
+    await controler(`${nom} glissée en bas`);
+    const agrandir = fenetre.locator('.pf-dot-btn.is-max');
+    // Certaines fenêtres du conducteur n'ont que des pastilles décoratives.
+    if (await agrandir.count() > 0) {
+      await agrandir.click();
+      await controler(`${nom} agrandie`);
+      await agrandir.click();
+      await stabiliser(page);
+    }
+    if (nom !== 'Prime Fleet') await page.keyboard.press('Escape');
+    await page.waitForTimeout(220);
+  }
+  return erreurs;
+}
+
+async function verifierRedimensionnement(page, applications) {
+  // Fenêtres déjà ouvertes quand l'écran rétrécit puis s'agrandit.
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.click(`.pf-dock-app[aria-label="${applications[1]}"]`);
+  await stabiliser(page);
+  const fenetre = page.locator(`.pf-window[aria-label="${applications[1]}"]`);
+  const avant = await fenetre.boundingBox();
+  await page.setViewportSize({ width: 1100, height: 600 });
+  await stabiliser(page);
+  const erreurs = (await defauts(page)).map((d) => `[écran rétréci] ${d}`);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await stabiliser(page);
+  assert.deepEqual(await fenetre.boundingBox(), avant, 'la fenêtre retrouve sa taille quand l’écran s’agrandit');
+  return erreurs;
+}
+
+/** Formulaire plus haut que la fenêtre : il doit défiler jusqu'à ses boutons. */
+async function verifierFormulaire(page) {
+  await page.setViewportSize({ width: 1280, height: 640 });
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.click('.pf-dock-app[aria-label="Véhicules"]');
+  const fenetre = page.locator('.pf-window[aria-label="Véhicules"]');
+  await fenetre.locator('button.pf-btn', { hasText: /^Modifier/ }).first().click();
+  const bouton = fenetre.locator('.pf-sheet .pf-shf button').last();
+  await bouton.waitFor();
+  await stabiliser(page);
+  // Molette et non défilement par script : une zone `overflow: hidden` ne compterait pas.
+  await fenetre.locator('.pf-sheet').hover({ position: { x: 100, y: 20 } });
+  await page.mouse.wheel(0, 2000);
+  await page.waitForTimeout(300);
+  const b = await bouton.boundingBox();
+  const f = await fenetre.boundingBox();
+  assert.ok(b.y + b.height <= f.y + f.height, 'les boutons du formulaire restent atteignables');
+}
+
+/** Une page par taille, en parallèle, dans la session déjà ouverte de `page`. */
+async function verifierRole(page, applications, autres = []) {
+  const enPage = async (verifier) => {
+    const p = await page.context().newPage();
+    await p.goto(APP_URL, { waitUntil: 'networkidle' });
+    try { return await verifier(p); } finally { await p.close(); }
+  };
+  const resultats = await Promise.all([
+    ...TAILLES.map((taille) => enPage((p) => verifierTaille(p, taille, applications))),
+    enPage((p) => verifierRedimensionnement(p, applications)),
+    ...autres.map(async (verifier) => { await enPage(verifier); return []; }),
+  ]);
+  assert.deepEqual(resultats.flat(), []);
+}
+
+test('Dock flottant : aucune fenêtre coupée, gestionnaire et conducteur', async (t) => {
+  const prefix = `dock.${Date.now()}.`;
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await (await browser.newContext()).newPage();
+    await page.goto(APP_URL, { waitUntil: 'networkidle' });
+    const { csrf } = await api(page, 'auth.signup', {
+      entreprise_nom: 'Transports Martin', prenom: 'Hamdi', nom: 'Martin', email: `${prefix}g@pftest.local`,
+      password: 'PasswordDock2026', cgu_acceptees: true, form_opened_at: Math.floor(Date.now() / 1000) - 5,
+    });
+    const vehicules = [];
+    for (let i = 0; i < 14; i += 1) {
+      const v = await api(page, 'vehicules.create', {
+        marque: 'Renault', modele: `Master ${i + 1}`, plaque: `GE-${482 + i}-KL`, categorie: 'utilitaire',
+        energie: 'diesel', annee: 2021, kilometrage: 86420 + i,
+      }, csrf);
+      vehicules.push(v.vehicule.id);
+    }
+    const mail = `${prefix}c@pftest.local`;
+    const cree = await api(page, 'equipe.create', { prenom: 'Karim', nom: 'Benali', email: mail, permis_categories: ['B'] }, csrf);
+    await api(page, 'affectations.assign', { vehicule_id: vehicules[0], conducteur_id: cree.utilisateur.id, debut: '2025-03-04' }, csrf);
+
+    await t.test('gestionnaire', () => verifierRole(page, [
+      'Prime Fleet', 'Véhicules', 'Conducteurs', 'Échéances', 'Coûts', 'Sinistres et amendes', 'Réglages',
+    ], [verifierFormulaire]));
+
+    await api(page, 'auth.logout', {}, csrf);
+    const temporaire = cree.mot_de_passe_temporaire;
+    const session = await api(page, 'auth.login', { email: mail, password: temporaire, rester_connecte: false });
+    await api(page, 'auth.password', { current_password: temporaire, new_password: 'KarimDock2026x' }, session.csrf);
+    await t.test('conducteur', () => verifierRole(page, [
+      'Prime Fleet', 'Mon véhicule', 'Mes factures', 'Réglages',
+    ]));
+  } finally {
+    await browser.close();
+    nettoyer(prefix);
+  }
+});

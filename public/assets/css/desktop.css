@@ -124,10 +124,12 @@
     height: 16px;
   }
 
-  /* Espace des fenêtres */
+  /* Bureau : descend jusqu'en bas de l'écran, sous le dock flottant.
+     --pf-dock-zone : hauteur gardée libre pour le dock, lue aussi par window-manager.js. */
   .pf-stage {
+    --pf-dock-zone: 96px;
     position: fixed;
-    inset: 30px 0 96px 0;
+    inset: 30px 0 0 0;
     overflow: hidden;
   }
 
@@ -142,8 +144,6 @@
     border-radius: 14px;
     box-shadow: var(--pf-shadow-glass);
     overflow: hidden;
-    max-width: calc(100vw - 32px);
-    max-height: calc(100vh - 140px);
     transition: box-shadow var(--pf-dur-focus-win) var(--pf-ease-decel);
   }
 
@@ -164,8 +164,8 @@
   .pf-window.is-maximized {
     left: 16px !important;
     top: 12px !important;
-    width: calc(100vw - 32px) !important;
-    height: calc(100vh - 134px) !important;
+    width: calc(100% - 32px) !important;
+    height: calc(100% - var(--pf-dock-zone) - 24px) !important;
   }
 
   .pf-wbar {
@@ -1585,7 +1585,10 @@
     background: rgba(240, 240, 245, .55);
     display: grid;
     place-items: start center;
-    padding-top: 66px;
+    align-content: start;
+    padding: 66px 0 16px;
+    /* Formulaire plus haut que la fenêtre : il défile jusqu'à ses boutons. */
+    overflow: hidden auto;
     z-index: 50;
   }
 
