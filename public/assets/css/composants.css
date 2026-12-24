@@ -548,50 +548,31 @@
   0%,100% { transform:rotate(-16deg) }
   50% { transform:rotate(16deg) }
 }
-.pf-pfl-full .pf-pfl-ring { stroke-dasharray: 100 110; animation: pf-pfl-ring 5s infinite; }
-@keyframes pf-pfl-ring {
-  0%,6% { stroke-dashoffset:100;animation-timing-function:cubic-bezier(.3,0,.3,1) }
-  22% { stroke-dashoffset:62;animation-timing-function:cubic-bezier(.5,0,.3,1) }
-  34% { stroke-dashoffset:34;animation-timing-function:cubic-bezier(.4,0,.2,1) }
-  46%,100% { stroke-dashoffset:0 }
-}
-.pf-pfl-full .pf-pfl-bar { animation: pf-pfl-bar 5s infinite; }
-@keyframes pf-pfl-bar {
-  0%,46% { transform:scaleX(0);animation-timing-function:cubic-bezier(.2,.8,.2,1) }
-  53%,100% { transform:scaleX(1) }
-}
-.pf-pfl-full .pf-pfl-wheel { animation: pf-pfl-turn 5s ease-in-out infinite; }
+/* Vraie progression : --pf-charge va de 0 à 1 ; .is-pret joue la fin (branche, coup de volant, « Tout est prêt »). */
+.pf-pfl-full .pf-pfl-ring { stroke-dasharray: 100 110; stroke-dashoffset: calc(100px * (1 - var(--pf-charge, 0))); transition: stroke-dashoffset 420ms cubic-bezier(.4,0,.2,1); }
+.pf-pfl-full .pf-pfl-bar { transform: scaleX(0); }
+.is-pret .pf-pfl-full .pf-pfl-bar { transform: scaleX(1); transition: transform 350ms cubic-bezier(.2,.8,.2,1); }
+.is-pret .pf-pfl-full .pf-pfl-wheel { animation: pf-pfl-turn 950ms 250ms ease-in-out; }
 @keyframes pf-pfl-turn {
-  0%,51% { transform:rotate(0) }
-  57% { transform:rotate(-20deg) }
-  64% { transform:rotate(10deg) }
-  70%,100% { transform:rotate(0) }
+  0%,100% { transform:rotate(0) }
+  32% { transform:rotate(-20deg) }
+  68% { transform:rotate(10deg) }
 }
-.pf-pfl-full .pf-pfl-road { animation: pf-pfl-road 5s infinite; }
+.pf-pfl-full .pf-pfl-road { animation: pf-pfl-road 400ms cubic-bezier(.2,.8,.2,1); }
 @keyframes pf-pfl-road {
-  0% { clip-path:inset(100% 0 0 0);animation-timing-function:cubic-bezier(.2,.8,.2,1) }
-  8%,100% { clip-path:inset(0) }
+  0% { clip-path:inset(100% 0 0 0) }
+  100% { clip-path:inset(0) }
 }
-.pf-pfl-scene { animation: pf-pfl-scene 5s infinite; }
-@keyframes pf-pfl-scene {
-  0% { opacity:0 }
-  4%,94% { opacity:1 }
-  100% { opacity:0 }
-}
-.pf-pfl-a, .pf-pfl-b { grid-area: 1/1; animation: pf-pfl-a 5s infinite; }
-.pf-pfl-b { animation-name: pf-pfl-b; }
-@keyframes pf-pfl-a {
-  0%,46% { opacity:1 }
-  50%,100% { opacity:0 }
-}
-@keyframes pf-pfl-b {
-  0%,48% { opacity:0 }
-  53%,100% { opacity:1 }
-}
+.pf-pfl-a, .pf-pfl-b { grid-area: 1/1; transition: opacity 200ms ease-out; }
+.pf-pfl-b { opacity: 0; }
+.is-pret .pf-pfl-a { opacity: 0; }
+.is-pret .pf-pfl-b { opacity: 1; }
+.pf-pfl-dash:nth-child(2) { animation-delay: -.42s; }
+.pf-pfl-dash:nth-child(3) { animation-delay: -.84s; }
+.pf-pfl-dash:nth-child(4) { animation-delay: -1.26s; }
 @media (prefers-reduced-motion:reduce) {
-  .pf-pfl *, .pf-pfl-scene, .pf-pfl-a, .pf-pfl-b { animation: none!important; }
+  .pf-pfl * { animation: none!important; transition: none!important; }
   .pf-pfl-dash { display: none; }
-  .pf-pfl-a { opacity: 0; }
 }
 .pf-a-pf { background: linear-gradient(180deg,#FFFFFF,#E9EDF2); }
 
@@ -733,6 +714,9 @@ textarea {
 .pf-mac button { -webkit-tap-highlight-color: transparent; }
 .pf-mac :is(input, select, textarea):focus-visible { outline: none; box-shadow: none; }
 .pf-mac .pf-fl :is(input, select, textarea):focus { box-shadow: 0 0 0 1.5px #0A6CFF, 0 0 0 5px rgba(10,108,255,.2); }
+.pf-mac .pf-gf input:focus { box-shadow: 0 0 0 1.5px #0A6CFF, 0 0 0 5px rgba(10,108,255,.2); }
+.pf-mac .pf-gf input[type=checkbox]:focus-visible, .pf-mac input[type=checkbox]:focus-visible { outline: 3px solid rgba(10,108,255,.55); outline-offset: 2px; }
+.pf-mac .pf-gf input[aria-invalid=true]:focus { box-shadow: 0 0 0 1.5px #C31522, 0 0 0 5px rgba(195,21,34,.14); }
 .pf-mac .pf-tel input:focus { box-shadow: none; }
 .pf-mac .pf-fl :is(input, select, textarea)[aria-invalid=true], .pf-sl[aria-invalid=true] { box-shadow: 0 0 0 1.5px #C31522, 0 0 0 5px rgba(195,21,34,.14); }
 .pf-mac .pf-fl :is(input, select, textarea).pf-w { box-shadow: 0 0 0 1.5px #D98200, 0 0 0 5px rgba(217,130,0,.16); }

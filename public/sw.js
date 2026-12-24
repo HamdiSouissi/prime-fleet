@@ -1,5 +1,5 @@
 /* Prime Fleet — Service worker (coquille versionnée, API jamais mise en cache). */
-const ASSET_VERSION = '26';
+const ASSET_VERSION = '27';
 const CACHE_NAME = `pf-shell-v${ASSET_VERSION}`;
 
 const SHELL_ASSETS = [
@@ -32,6 +32,7 @@ const SHELL_ASSETS = [
   `/assets/js/api.js`,
   `/assets/js/breakpoints.js`,
   `/assets/js/bureau.js`,
+  `/assets/js/chargement.js`,
   `/assets/js/donnees.js`,
   `/assets/js/plaque.js`,
   `/assets/js/poche.js`,
@@ -72,11 +73,11 @@ const SHELL_ASSETS = [
   `/assets/js/screens/sinistre-conducteur.js`,
   `/assets/js/screens/reglages-sinistres.js`,
   `/assets/js/screens/reglages-abonnement.js`,
-  `/assets/brand/compteur-icone.svg?v=${ASSET_VERSION}`,
-  `/assets/icons/compteur-apple-touch-180.png?v=${ASSET_VERSION}`,
-  '/assets/icons/compteur-icone-192.png',
-  '/assets/icons/compteur-icone-512.png',
-  '/assets/icons/compteur-icone-maskable-512.png',
+  `/assets/brand/favicon.svg?v=${ASSET_VERSION}`,
+  `/assets/icons/apple-touch-icon-180.png?v=${ASSET_VERSION}`,
+  '/assets/icons/icone-192.png',
+  '/assets/icons/icone-512.png',
+  '/assets/icons/icone-maskable-512.png',
 ];
 
 self.addEventListener('install', (event) => {

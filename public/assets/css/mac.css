@@ -71,3 +71,45 @@
 /* Pages du téléphone empilées pendant la transition */
 .pf-pages { position: relative; overflow-x: clip; }
 .pf-page-sort { position: absolute !important; left: 0; right: 0; }
+
+/* ------------------------------------------------- Chargement (036 à 039) */
+.pf-charge { position: fixed; inset: 0; z-index: 3000; display: flex; align-items: center; justify-content: center; color: #16171A; font-size: 14px; transition: opacity 200ms ease-out; }
+.pf-charge.is-parti { opacity: 0; pointer-events: none; }
+.pf-mur { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pf-charge-carte { position: relative; width: 260px; padding: 30px 20px 26px; border-radius: 26px; background: linear-gradient(165deg,rgba(255,255,255,.96),rgba(243,247,252,.92)); box-shadow: 0 0 0 .5px rgba(10,20,40,.14),inset 0 1px 0 #fff,0 24px 60px rgba(14,28,56,.24); display: flex; flex-direction: column; align-items: center; animation: pf-charge-entree 200ms ease-out; }
+.pf-charge-carte .pf-pfl { width: 112px; height: 112px; display: block; }
+.pf-charge-carte > b { font-size: 21px; font-weight: 700; letter-spacing: -.025em; margin-top: 18px; }
+.pf-charge-texte { display: grid; justify-items: center; font-size: 13.5px; color: #3F4756; margin-top: 5px; }
+@keyframes pf-charge-entree { from { opacity: 0; } }
+/* Rapide : le fond seul pendant 150 ms, puis le carré de verre ; l'application arrive floutée derrière. */
+.pf-charge.is-rapide > .pf-fond { position: absolute; z-index: auto; }
+.pf-charge.is-rapide.is-monte > .pf-fond { display: none; }
+.pf-charge-voile { position: absolute; inset: 0; }
+.is-monte > .pf-charge-voile { background: rgba(255,255,255,.28); }
+.pf-charge-carre { position: relative; width: 96px; height: 96px; border-radius: 23px; display: flex; align-items: center; justify-content: center; animation: pf-charge-entree 200ms 150ms ease-out backwards; }
+.pf-charge-carre .pf-pfl { width: 65px; height: 65px; display: block; }
+#app.is-flou { position: fixed; inset: 0; overflow: hidden; filter: blur(14px) saturate(1.1); transform: scale(1.04); }
+@media (max-width: 999px) {
+  .pf-charge-carte { width: 232px; }
+  .pf-charge-carte .pf-pfl { width: 100px; height: 100px; }
+  .pf-charge-carre { width: 88px; height: 88px; border-radius: 21px; }
+  .pf-charge-carre .pf-pfl { width: 60px; height: 60px; }
+}
+@media (prefers-reduced-motion: reduce) { .pf-charge, .pf-charge * { animation-duration: 1ms; } }
+
+/* ------------------------------------------------- Connexion (028 à 033, 185, 203, 275, 276, 290, 291) */
+.pf-entree { position: fixed; inset: 0; z-index: 1; overflow-y: auto; display: flex; padding: 40px 20px 12px; }
+.pf-entree > .pf-gcard { position: relative; flex: none; width: 420px; max-width: 100%; margin: auto; padding: 34px 34px 26px; }
+.pf-entree > .pf-gcard-l { width: 440px; }
+.pf-entree > .pf-gcard-s { padding: 28px 34px 22px; }
+.pf-entree .pf-er:empty { display: none; }
+.pf-entree-barre { position: relative; z-index: 2; }
+@media (max-width: 999px) {
+  .pf-entree-barre { display: none; }
+  .pf-entree { padding: 14px; }
+  .pf-entree > .pf-gcard { padding: 28px 20px 22px; }
+  .pf-entree > .pf-gcard-s { padding: 26px 20px 20px; }
+}
+.pf-lecteur { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pf-entree .pf-lk:disabled { color: #5F626A; text-decoration: none; cursor: default; }
+@media (max-width: 999px) { .pf-entree > .pf-gcard-l:not(.pf-gcard-s) .pf-a-pf { width: 64px; height: 64px; border-radius: 17px; } }
