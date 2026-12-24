@@ -13,7 +13,7 @@ import {
 import { el } from '../format.js';
 import { formatCurrency, formatDateLocal, t } from '../i18n.js';
 
-async function telechargerExportZip() {
+export async function telechargerExportZip() {
   const res = await exporterDonneesEntreprise();
   if (!res?.url) return;
   const { blob, nom } = await fetchBlobApi(res.url);

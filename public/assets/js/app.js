@@ -3,21 +3,25 @@
 import { createAnomalie, createPlein, createReleveKm, createSinistre, fetchMe, getTextes, logout, saveConducteurReglages, setCsrf } from './api.js';
 import { boundsAccueil, boundsLarges, boundsPleines, creerBureau } from './bureau.js';
 import { donnees, suivre } from './donnees.js';
-import { initTextes, t } from './i18n.js';
+import { initTextes } from './i18n.js';
+import { isMobileViewport } from './breakpoints.js';
 import { lireEtatLocal, sauverEtatLocal, synchroniserFileAttente } from './offline-conducteur.js';
 import { finirVersApplication, finirVersConnexion, image, suivreChargement } from './chargement.js';
 import { creerPoche } from './poche.js';
 import { initPwa, isStandalone } from './pwa.js';
 import { h } from './ui.js';
 import { renderAuthScreen, renderPasswordRequiredScreen } from './screens/auth.js';
-import { renderAccueilGestionnaireDesktop, renderAccueilGestionnaireMobile } from './screens/accueil-gestionnaire.js';
+import { renderAccueilDesktop, renderAccueilMobile } from './screens/accueil.js';
+import { monterWidgets } from './screens/accueil-widgets.js';
 import { renderConducteursDesktop, renderConducteursMobile } from './screens/conducteurs.js';
 import { renderCoutsDesktop } from './screens/couts.js';
 import { renderCoutsMobile } from './screens/couts-mobile.js';
 import { renderEcheancesDesktop, renderEcheancesMobile } from './screens/echeances.js';
 import { renderPlusMobile } from './screens/plus.js';
 import { renderReglagesDesktop, renderReglagesMobile } from './screens/reglages.js';
-import { afficherModaleLectureSeule, afficherRetourPaiementC5 } from './screens/reglages-abonnement.js';
+import { ouvrirEssaiTermine } from './screens/essai.js';
+import { ouvrirCentre, surveillerNotifications } from './screens/notifications.js';
+import { afficherRetourPaiementC5 } from './screens/reglages-abonnement.js';
 import { renderSinistresDesktop } from './screens/sinistres.js';
 import { renderSinistresMobile } from './screens/sinistres-mobile.js';
 import { renderVehiculesDesktop, renderVehiculesMobile } from './screens/vehicules.js';
@@ -102,7 +106,7 @@ function renderPasswordRequired() {
 /** Applications du gestionnaire. dock : couleur de l'icône ; horsPoche : absente du Dock du téléphone. */
 function appsGestionnaire() {
   return [
-    { id: 'accueil', title: 'Accueil', dock: 'a-pf', icone: 'logo-volant', defaultBounds: boundsAccueil, renderDesktop: renderAccueilGestionnaireDesktop, renderMobile: renderAccueilGestionnaireMobile },
+    { id: 'accueil', title: 'Accueil', dock: 'a-pf', icone: 'logo-volant', mac: true, defaultBounds: boundsAccueil, renderDesktop: renderAccueilDesktop, renderMobile: renderAccueilMobile },
     { id: 'vehicules', title: 'Véhicules', dock: 'a-veh', icone: 'app-vehicules', frameless: true, defaultBounds: boundsPleines, renderDesktop: renderVehiculesDesktop, renderMobile: renderVehiculesMobile },
     { id: 'conducteurs', title: 'Conducteurs', dock: 'a-con', icone: 'app-conducteurs', frameless: true, defaultBounds: boundsPleines, renderDesktop: renderConducteursDesktop, renderMobile: renderConducteursMobile },
     { id: 'echeances', title: 'Échéances', dock: 'a-ech', icone: 'app-echeances', frameless: true, defaultBounds: boundsPleines, renderDesktop: renderEcheancesDesktop, renderMobile: renderEcheancesMobile },
@@ -169,7 +173,7 @@ function mountShell() {
   }
 
   const nomEl = h('span', gestionnaire ? state.entreprise.nom : `${state.user.prenom} ${state.user.nom}`);
-  const aboEl = h('button blu fw-600', { hidden: true, onClick: () => bureau.aller('reglages', { section: 'abonnement' }) });
+  const lectureEl = h('span abs x-50pc y-3 tf-centre h-24 r-12 bg-16171A c-fff fx ac p-0-13 fs-12_5 fw-600 nw z-5', { hidden: true }, 'Lecture seule');
   const seDeconnecter = async () => {
     try {
       await logout();
@@ -204,7 +208,7 @@ function mountShell() {
     { label: 'Aide', entrees: [{ label: 'Mon historique', action: () => aller('historique') }, { label: 'Réglages', action: () => aller('reglages') }] },
   ]);
 
-  const bureau = creerBureau({ defs: defs.filter((d) => !d.pocheSeule), menus, droite: [aboEl, nomEl], ctx, signal, conducteur: !gestionnaire });
+  const bureau = creerBureau({ defs: defs.filter((d) => !d.pocheSeule), menus, droite: [nomEl], centre: gestionnaire ? lectureEl : null, onHeure: gestionnaire ? (b) => ouvrirCentre(b, bureau.aller) : null, ctx, signal, conducteur: !gestionnaire });
   const poche = creerPoche({ defs, ctx, signal });
   appRoot.append(h('div fond', { 'aria-hidden': 'true' }), bureau.el, poche.el);
 
@@ -230,43 +234,35 @@ function mountShell() {
     }
   }
   if (gestionnaire) {
-    suivre(['echeances', 'vehicules', 'couts', 'sinistres'], majBadges, signal);
+    suivre(['echeances', 'vehicules', 'couts', 'sinistres', 'activite'], majBadges, signal);
     majBadges();
   }
 
   bureau.aller('accueil');
   poche.aller('accueil', { initial: true });
-  if (gestionnaire) suivreAbonnement({ bureau, poche, aboEl, signal });
+  if (gestionnaire) {
+    monterWidgets(bureau.widgets, { aller: bureau.aller, signal });
+    suivreAbonnement({ bureau, poche, lectureEl, signal });
+    surveillerNotifications((id, o) => (isMobileViewport() ? poche : bureau).aller(id, o), signal);
+  }
 }
 
 /** Essai, paiement refusé, lecture seule et retour de Stripe. */
-function suivreAbonnement({ bureau, poche, aboEl, signal }) {
+function suivreAbonnement({ bureau, poche, lectureEl, signal }) {
   const qs = new URLSearchParams(window.location.search);
   if (qs.get('paiement') === 'ok') {
     afficherRetourPaiementC5();
     window.history.replaceState({}, '', window.location.pathname);
   }
-  const maj = () => donnees.abonnement().then((abo) => {
-    if (signal.aborted || !abo) return;
-    const texte = abo.statut === 'essai'
-      ? (abo.joursEssaiRestants === 1 ? t('abo.essai_pastille_1') : t('abo.essai_pastille', { jours: abo.joursEssaiRestants ?? 0 }))
-      : abo.statut === 'impaye' ? t('abo.paiement_refuse') : abo.lectureSeule ? t('abo.lecture_seule') : null;
-    aboEl.textContent = texte || '';
-    aboEl.hidden = !texte;
-    aboEl.classList.toggle('pf-red', abo.statut !== 'essai');
-    aboEl.classList.toggle('pf-blu', abo.statut === 'essai');
-    return abo;
-  }).catch(() => null);
-  maj().then((abo) => {
-    if (abo?.lectureSeule && abo.statut !== 'impaye') {
-      afficherModaleLectureSeule(abo, {
-        onChoisirForfait: () => {
-          bureau.aller('reglages', { section: 'abonnement' });
-          poche.aller('reglages', { section: 'abonnement' });
-        },
-      });
-    }
-  });
+  let abo = null;
+  const maj = () => donnees.abonnement().then((a) => {
+    if (signal.aborted) return;
+    abo = a;
+    lectureEl.hidden = !a?.lectureSeule;
+  }).catch(() => {});
+  const essaiTermine = () => ouvrirEssaiTermine(abo, () => (isMobileViewport() ? poche : bureau).aller('reglages', { section: 'abonnement' }));
+  maj().then(() => { if (abo?.lectureSeule && abo.statut !== 'impaye') essaiTermine(); });
+  window.addEventListener('pf:lecture-seule', () => { donnees.vider('abonnement'); maj().then(essaiTermine); }, { signal });
   suivre(['vehicules', 'abonnement'], maj, signal);
 }
 

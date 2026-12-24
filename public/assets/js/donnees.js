@@ -1,5 +1,5 @@
 // Listes partagées entre les écrans : une lecture par session, relue après chaque modification.
-import { getAbonnement, listAmendes, listEcheances, listEquipe, listFactures, listSinistres, listVehicules } from './api.js';
+import { getAbonnement, getAccueilWidgets, getRappels, listActivite, listAmendes, listEcheances, listEquipe, listFactures, listSinistres, listVehicules } from './api.js';
 
 const caches = new Map();
 const lire = (cle, charger) => async (frais = false) => {
@@ -18,19 +18,25 @@ export const donnees = {
   amendes: lire('amendes', () => listAmendes()),
   sinistres: lire('sinistres', () => listSinistres()),
   abonnement: lire('abonnement', async () => (await getAbonnement()).abonnement || null),
+  accueil: lire('accueil', () => getAccueilWidgets()),
+  activite: lire('activite', () => listActivite()),
+  rappels: lire('rappels', () => getRappels()),
   vider: (...cles) => (cles.length ? cles : [...caches.keys()]).forEach((c) => caches.delete(c)),
 };
 
 const SUITES = {
-  'pf:vehicules-changed': ['vehicules', 'equipe', 'echeances', 'abonnement'],
-  'pf:conducteurs-changed': ['equipe', 'vehicules', 'echeances'],
-  'pf:echeances-changed': ['echeances', 'vehicules', 'equipe'],
-  'pf:couts-changed': ['factures', 'vehicules'],
-  'pf:sinistres-changed': ['amendes', 'sinistres', 'echeances'],
+  'pf:vehicules-changed': ['vehicules', 'equipe', 'echeances', 'abonnement', 'accueil', 'activite'],
+  'pf:conducteurs-changed': ['equipe', 'vehicules', 'echeances', 'accueil', 'activite'],
+  'pf:echeances-changed': ['echeances', 'vehicules', 'equipe', 'accueil'],
+  'pf:couts-changed': ['factures', 'vehicules', 'accueil', 'activite'],
+  'pf:sinistres-changed': ['amendes', 'sinistres', 'echeances', 'accueil'],
+  'pf:activite-changed': ['activite', 'accueil', 'vehicules', 'echeances', 'factures'],
+  'pf:rappels-changed': ['rappels'],
+  'pf:abonnement-changed': ['abonnement', 'accueil'],
 };
 Object.entries(SUITES).forEach(([evt, cles]) => window.addEventListener(evt, () => donnees.vider(...cles)));
 
-/** Signale une modification à tous les écrans ouverts : « vehicules », « conducteurs », « echeances », « couts », « sinistres ». */
+/** Signale une modification à tous les écrans ouverts : « vehicules », « conducteurs », « echeances », « couts », « sinistres », « activite », « rappels », « abonnement ». */
 export function signaler(...sujets) {
   sujets.forEach((s) => window.dispatchEvent(new CustomEvent(`pf:${s}-changed`)));
 }

@@ -35,8 +35,8 @@ export function menuAjouter(ancre, aller) {
 }
 
 /** Barre de menus. menus : [{ label, action } | { label, entrees }] ; droite : textes ou éléments. */
-export function barreDeMenus({ menus = [], droite = [], onLogo = null, onRecherche = null, signal = null }) {
-  const horloge = h('span', horlogeMenu());
+export function barreDeMenus({ menus = [], droite = [], onLogo = null, onRecherche = null, onHeure = null, centre = null, signal = null }) {
+  const horloge = onHeure ? h('button', { 'aria-haspopup': 'dialog', 'aria-expanded': 'false', title: 'Notifications', onClick: () => onHeure(horloge) }, horlogeMenu()) : h('span', horlogeMenu());
   const minuteur = setInterval(() => { horloge.textContent = horlogeMenu(); }, 10000);
   signal?.addEventListener('abort', () => clearInterval(minuteur), { once: true });
   const boutons = menus.map((m) => {
@@ -50,7 +50,7 @@ export function barreDeMenus({ menus = [], droite = [], onLogo = null, onRecherc
     return b;
   });
   const logo = [ico('logo-volant', 17), h('b ml-n10', 'Prime Fleet')];
-  return h('header mb mac', onLogo ? h('button fx ac gap-20', { onClick: onLogo, 'aria-label': 'Prime Fleet, accueil' }, logo) : logo, boutons, h('span mla'), droite,
+  return h('header mb mac', onLogo ? h('button fx ac gap-20', { onClick: onLogo, 'aria-label': 'Prime Fleet, accueil' }, logo) : logo, boutons, centre, h('span mla'), droite,
     onRecherche ? h('button fx ac', { 'aria-label': 'Rechercher', onClick: onRecherche }, ico('loupe', 16, 2.3)) : ico('loupe', 16, 2.3), horloge);
 }
 
@@ -68,9 +68,9 @@ export function iconeDock(def, onClick) {
 
 /**
  * Monte le bureau. defs : applications { id, title, dock, icone, mac, defaultBounds, renderDesktop, trait, horsDock, ouvre }.
- * Renvoie { el, wm, aller, pastille, fondWidgets }.
+ * Renvoie { el, wm, aller, widgets, pastille }.
  */
-export function creerBureau({ defs, menus, droite, ctx, signal, conducteur = false }) {
+export function creerBureau({ defs, menus, droite, centre = null, onHeure = null, ctx, signal, conducteur = false }) {
   const scene = h('main scene', { 'aria-label': 'Bureau' });
   const widgets = h('div widgets');
   scene.appendChild(widgets);
@@ -126,7 +126,7 @@ export function creerBureau({ defs, menus, droite, ctx, signal, conducteur = fal
   });
   signal.addEventListener('abort', attacherDockMagnification(dock, { selecteurItems: '.pf-app', tooltipEl: nom }), { once: true });
 
-  const barre = barreDeMenus({ menus: menus(aller), droite, signal, onLogo: () => aller('accueil'), onRecherche: () => ouvrirRecherche(aller, { conducteur }) });
+  const barre = barreDeMenus({ menus: menus(aller), droite, centre, onHeure, signal, onLogo: () => aller('accueil'), onRecherche: () => ouvrirRecherche(aller, { conducteur }) });
   return { el: h('div bureau mac', scene, barre, dock, nom), wm, aller, widgets, pastille: (id, n, quoi) => icones.get(id)?.pastille(n, quoi) };
 }
 
