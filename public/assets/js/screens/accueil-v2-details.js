@@ -4,11 +4,13 @@
 
 import {
   documentDownloadUrl,
+  exportCoutsUrl,
   getAccueilDetail,
   marquerEcheanceFaite,
   prendreEnChargeAnomalie,
   reglerAnomalie,
   relancerSaisies,
+  telechargerApi,
   validerFacture,
 } from '../api.js';
 import {
@@ -386,9 +388,33 @@ function renderDetailContenu(widget, data, { bodyEl, headExtraEl, footEl, titleE
         ]),
       ]),
     );
+    // Téléchargement par fetch (en-tête X-Requested-With) : une navigation directe serait refusée (ORIGIN_REFUSED).
+    const btnExporter = el('button', {
+      type: 'button',
+      className: 'pf-btn is-secondary',
+      textContent: 'Exporter',
+      onClick: async () => {
+        btnExporter.disabled = true;
+        try {
+          await telechargerApi(exportCoutsUrl({
+            periode: estAnnee ? 'annee' : 'mois',
+            annee: data.annee,
+            mois: estAnnee ? null : data.mois,
+            contenu: 'depenses',
+            format: 'csv',
+            justificatifs: false,
+          }), 'export-couts.csv');
+        } catch {
+          // L'échec est sans effet sur la fenêtre : le bouton redevient utilisable.
+        } finally {
+          btnExporter.disabled = false;
+        }
+      },
+    });
     footEl.replaceChildren(
       el('span', { textContent: 'Montants TTC des factures validées et des dépenses saisies' }),
       el('span', { className: 'pf-v2-sp' }),
+      btnExporter,
       btnOuvrir(t('v2.ouvrir_couts'), 'couts'),
     );
     return;

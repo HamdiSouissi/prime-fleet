@@ -1561,7 +1561,7 @@ final class AccueilWidgetsService
         $conso = $stConso->fetchColumn();
 
         $echeances = $this->echeancesActivesCible($entrepriseId, 'vehicule', $vehiculeId, (int) $vehicule['kilometrage']);
-        $docs = (new DocumentsRepository($this->pdo, $entrepriseId))->listForTarget('vehicule', $vehiculeId);
+        $docs = (new DocumentsRepository($this->pdo, $entrepriseId))->listForCible('vehicule', $vehiculeId);
 
         return [
             'widget' => 'mon_vehicule',

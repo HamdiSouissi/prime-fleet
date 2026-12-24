@@ -34,6 +34,13 @@ Aucun test n'a été créé, modifié, lancé ni supprimé pendant ce chantier. 
 - **Lot 5 — Rapport et recette (`docs/rapport-accueil-v2`, PR #55)** :
   - Rédaction de `docs/RAPPORT-Accueil-v2.md` et ajout des captures navigateur dans `docs/captures/accueil-v2/`.
 
+- **Revue (`fix/revue-accueil-v2`)** :
+  - Correction de `DocumentsRepository::listForCible()` dans `AccueilWidgetsService::detailMonVehicule()` (W12/WM3).
+  - Mise à jour de `public/sw.js` (`ASSET_VERSION = '19'` + ajout de `animations.js`, `accueil-v2.css`, `accueil-v2-widgets.js`, `accueil-v2-details.js` dans `SHELL_ASSETS`).
+  - Définition des classes CSS `.pf-ah-seg`, `.pf-c5-hist-btn` et `.pf-okv` dans `accueil-v2.css`.
+  - Adaptation 1000–1439 px écrite en `@media (min-width: 1000px) and (width < 1440px)` (sans `max-width`, pour conserver `999px` comme unique seuil mobile) avec `bottom: 10px` dans `.pf-stage` pour ne jamais passer sous le dock à 1280×800.
+  - Boutons plein largeur noirs arrondis (`.pf-v2-pop-foot .pf-btn`) sur mobile (`WM1`–`WM3`), bouton « Exporter » ajouté dans le pied de W3 Coût réel, et centrage de `.pf-v2-pop` sous la barre des menus (`top: 30px; bottom: 0;`).
+
 ## 3. Fichiers créés et modifiés
 
 - **Créés** :
