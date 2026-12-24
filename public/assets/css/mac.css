@@ -36,6 +36,7 @@
 .pf-voile > .pf-dim { z-index: 0; }
 .pf-voile > :is(.pf-feuille, .pf-al) { position: relative; z-index: 1; max-width: 100%; max-height: 100%; }
 .pf-voile > .pf-feuille { display: flex; flex-direction: column; }
+.pf-voile > .pf-feuille:focus { outline: none; }
 .pf-voile > .pf-feuille > .pf-corps { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .pf-voile > .pf-al { width: 430px; overflow-y: auto; }
 .pf-couche { position: fixed; inset: 0; z-index: 1400; }
@@ -119,6 +120,7 @@
 .pf-grille-widgets { position: absolute; left: 672px; top: 44px; width: min(900px, calc(100% - 696px)); height: calc(100% - 156px); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(174px, 1fr)); gap: 16px; }
 .pf-grille-widgets > .pf-wd { contain: layout paint; min-width: 0; cursor: pointer; }
 .pf-bg-barre { background: linear-gradient(180deg, #3FC46C, #13803B) !important; }
+.pf-bg-barre-bleue { background: linear-gradient(180deg, #3C94FF, #0A5BDB) !important; }
 .pf-defile-libre, .pf-defile-x { scrollbar-width: none; overscroll-behavior: contain; }
 .pf-defile-libre { overflow-y: auto; margin: 0 -16px; padding: 0 16px 6px; }
 .pf-defile-x { overflow-x: auto; }
@@ -147,4 +149,5 @@
 @media (max-width: 999px) {
   .pf-voile > .pf-haute-514 { min-height: min(514px, calc(100dvh - 60px)); }
   .pf-voile > .pf-haute-704 { min-height: min(704px, calc(100dvh - 60px)); }
+  .pf-voile > .pf-haute-780 { min-height: min(780px, calc(100dvh - 60px)); }
 }
