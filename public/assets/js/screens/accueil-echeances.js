@@ -201,6 +201,36 @@ function widgets(donnees) {
   return rdv ? [flotte, rdv] : [flotte];
 }
 
+import {
+  mountGrilleGestionnaireDesktop,
+  renderACompleterH2,
+  renderGrilleGestionnaireMobile,
+} from './accueil-v2-widgets.js';
+
+function ouvrirEspacePourWidgetGestionnaire(widgetKey, openApp, navigate, btnEl) {
+  const originRect = btnEl?.getBoundingClientRect?.() ?? null;
+  const map = {
+    flotte: 'vehicules',
+    conducteurs: 'conducteurs',
+    cout: 'couts',
+    rendez_vous: 'echeances',
+    kilometres: 'vehicules',
+    factures: 'couts',
+    activite: 'accueil',
+    anomalies: 'accueil',
+    amendes_sinistres: 'sinistres',
+    saisies: 'conducteurs',
+    abonnement: 'reglages',
+  };
+  const cible = map[widgetKey] || 'accueil';
+  const opts = widgetKey === 'abonnement' ? { section: 'abonnement', originRect } : { originRect };
+  if (typeof openApp === 'function') {
+    openApp(cible, opts);
+  } else if (typeof navigate === 'function') {
+    navigate(cible, opts);
+  }
+}
+
 export function renderHomeEcheancesDesktop(container, ctx, donnees, reponse, options = {}) {
   const { openApp } = ctx;
   const { actData: actDataInitiale = null, vueInitiale = 'echeances' } = options;
@@ -224,6 +254,12 @@ export function renderHomeEcheancesDesktop(container, ctx, donnees, reponse, opt
     textContent: `${suivis} ${n === 0 ? 'Tout est à jour.' : 'Tout le reste est à jour.'}`,
   });
 
+  const listEl = el('div', { className: 'pf-list' }, [
+    ...groupe('Urgent', donnees.urgentes.slice(0, 3)),
+    ...groupe('Ce mois-ci', moisListe),
+  ]);
+  const kpiFacturesVal = el('b', { textContent: String(actDataInitiale?.compteurs?.facturesAVerifier ?? 0) });
+
   const fenetre = el('div', { className: 'pf-ah' }, [
     el('div', { className: 'pf-home-hero' }, [
       titre,
@@ -233,12 +269,9 @@ export function renderHomeEcheancesDesktop(container, ctx, donnees, reponse, opt
       el('div', { className: 'pf-kpi' }, [el('small', { textContent: 'En retard' }), el('b', { className: 'is-red', textContent: String(compteurs.retard ?? 0) })]),
       el('div', { className: 'pf-kpi' }, [el('small', { textContent: 'Sous 30 jours' }), el('b', { className: 'is-amber', textContent: String(compteurs.bientot ?? 0) })]),
       el('div', { className: 'pf-kpi' }, [el('small', { textContent: 'Véhicules en atelier' }), el('b', { textContent: String(compteurs.enAtelier ?? donnees.enAtelier) })]),
-      el('div', { className: 'pf-kpi' }, [el('small', { textContent: 'Faites ce mois' }), el('b', { textContent: String(compteurs.faitesMois ?? 0) })]),
+      el('div', { className: 'pf-kpi' }, [el('small', { textContent: 'Factures à vérifier' }), kpiFacturesVal]),
     ]),
-    el('div', { className: 'pf-list' }, [
-      ...groupe('Urgent', donnees.urgentes.slice(0, 3)),
-      ...groupe('Ce mois-ci', moisListe),
-    ]),
+    listEl,
     el('div', { className: 'pf-wfoot' }, [
       rappelsEl,
       el('span', { className: 'pf-spacer' }),
@@ -298,66 +331,43 @@ export function renderHomeEcheancesDesktop(container, ctx, donnees, reponse, opt
     ajusterBarreAccueil(container, { avecEcheances: true, openApp, vueActive: 'echeances', onSwitchVue: basculerVue });
   }
 
-  // Widgets posés sur le bureau, à droite de la fenêtre (retirés avec elle).
+  // Grille de widgets Accueil v2 posée sur le bureau, à droite de la fenêtre (retirée avec elle).
   const scene = container.closest('.pf-stage');
-  scene?.querySelectorAll('.pf-ah-widget, .pf-c5-notifs-wrap').forEach((w) => w.remove());
+  scene?.querySelectorAll('.pf-ah-widget, .pf-c5-notifs-wrap, .pf-cout-home, .pf-v2-grid').forEach((w) => w.remove());
   if (scene) {
-    const lot = widgets(donnees);
-    const widgetKm = el('section', { className: 'pf-ah-widget pf-ah-wkm', 'aria-label': 'Ce mois · kilomètres', hidden: true });
-    const notifsWrap = el('div', { className: 'pf-c5-notifs pf-c5-notifs-wrap' });
-    lot.push(widgetKm, notifsWrap);
-    scene.append(...lot);
-
-    const appliquerActWidgets = (actData) => {
-      if (!actData || ctx.signal?.aborted || !widgetKm.isConnected) return;
-      if (n === 0) {
-        const nbCritiques = (actData.aTraiter?.anomalies || []).filter((a) => a.gravite === 'non').length;
-        if (nbCritiques > 0) {
-          subDesktop.textContent = `${suivis} ${nbCritiques} anomalie${nbCritiques > 1 ? 's' : ''} « Ne roule pas » à traiter.`;
+    const nettoyerGrille = mountGrilleGestionnaireDesktop(scene, ctx, {
+      onDataLoaded: (v2Data) => {
+        if (kpiFacturesVal.isConnected && v2Data?.widgets?.factures) {
+          kpiFacturesVal.textContent = String(v2Data.widgets.factures.aVerifier ?? 0);
         }
-      }
-      renderWidgetKmMois(widgetKm, actData.ceMoisKm);
-      renderNotificationsPanel(notifsWrap, actData.notifications, {
-        onOpenAnomalie: (id) => openAnomalieGestionnaireSheet(id, { onChanged: () => basculerVue('activite') }),
-        onOpenCouts: () => openApp('couts'),
-        onOpenVehicule: () => openApp('vehicules'),
-        onOpenSinistres: () => openApp('sinistres'),
-      });
-      // Carte de notification « Essai gratuit » / « Paiement refusé » à droite (C2).
-      getAbonnement().then((aboRes) => {
-        if (ctx.signal?.aborted || !notifsWrap.isConnected) return;
-        const abo = aboRes?.abonnement;
-        if (!abo || (abo.statut !== 'essai' && abo.statut !== 'impaye')) return;
-        const estImpaye = abo.statut === 'impaye';
-        const carteEssai = el('button', {
-          type: 'button',
-          className: 'pf-c5-nf',
-          onClick: () => openApp('reglages', { section: 'abonnement' }),
-        }, [
-          el('div', { className: 'pf-c5-nf-h' }, [el('span', { textContent: estImpaye ? 'Paiement refusé' : 'Essai gratuit' })]),
-          el('b', { textContent: estImpaye ? 'Prélèvement refusé' : `Plus que ${abo.joursEssaiRestants ?? 0} jours d’essai` }),
-          el('span', { textContent: estImpaye ? 'Mettez à jour votre moyen de paiement.' : 'Choisissez votre forfait pour continuer sans coupure.' }),
-          el('span', { className: `pf-c5-nf-ia${estImpaye ? ' is-r' : ''}`, textContent: estImpaye ? 'Régler' : 'Choisir un forfait' }),
-        ]);
-        notifsWrap.prepend(carteEssai);
-      }).catch(() => {});
-    };
-    if (actDataInitiale) {
-      appliquerActWidgets(actDataInitiale);
-    } else {
-      listActivite().then(appliquerActWidgets).catch(() => {});
-    }
-
-    const nettoyer = () => lot.forEach((w) => w.remove());
-    ctx.signal?.addEventListener('abort', nettoyer, { once: true });
+        // État H2 : quand rien n'est à traiter, afficher « À compléter » + encart rappels.
+        if (donnees.urgentes.length === 0 && moisListe.length === 0 && listEl.isConnected) {
+          listEl.replaceChildren(renderACompleterH2(v2Data?.aCompleter || [], { openApp }));
+          const nbComp = (v2Data?.aCompleter || []).length;
+          if (nbComp > 0 && subDesktop.isConnected) {
+            subDesktop.textContent = `${suivis} Il reste ${nbComp} date${nbComp > 1 ? 's' : ''} à compléter.`;
+          }
+        }
+      },
+      onSelectWidget: (widgetKey, btnEl, v2Data) => {
+        if (typeof options.onSelectWidget === 'function') {
+          options.onSelectWidget(widgetKey, btnEl, v2Data);
+          return;
+        }
+        if (widgetKey === 'activite' || widgetKey === 'anomalies') {
+          basculerVue('activite');
+          return;
+        }
+        ouvrirEspacePourWidgetGestionnaire(widgetKey, openApp, null, btnEl);
+      },
+    });
     new MutationObserver((_, obs) => {
       if (!container.isConnected) {
-        nettoyer();
+        nettoyerGrille();
         obs.disconnect();
       }
     }).observe(scene, { childList: true, subtree: true });
   }
-  completerAccueilCouts(container, scene, ctx);
 }
 
 // ================================================================= MOBILE
@@ -418,6 +428,7 @@ export function renderHomeEcheancesMobile(container, ctx, donnees, reponse, opti
     ]));
   }).catch(() => {});
 
+  const widgetsSlot = el('div');
   const root = el('div', {}, [
     el('header', { className: 'pf-mh' }, [
       el('div', {}, [
@@ -431,74 +442,31 @@ export function renderHomeEcheancesMobile(container, ctx, donnees, reponse, opti
       el('div', { className: 'pf-mbig' }, titre),
       subMobile,
     ]),
-    el('div', { className: 'pf-mk3' }, [
-      el('div', {}, [el('small', { textContent: 'En retard' }), el('b', { className: 'is-red', textContent: String(compteurs.retard ?? 0) })]),
-      el('div', {}, [el('small', { textContent: 'Sous 30 jours' }), el('b', { className: 'is-amber', textContent: String(compteurs.bientot ?? 0) })]),
-      el('div', {}, [el('small', { textContent: 'Faites ce mois' }), el('b', { textContent: String(compteurs.faitesMois ?? 0) })]),
-    ]),
     ...(n > 0 ? [
       el('div', { className: 'pf-mgt', textContent: 'Urgent' }),
       el('div', { className: 'pf-mgrp' }, donnees.urgentes.slice(0, 3).map((e) => ligneMobile(e, aAgir))),
     ] : []),
-    ...(rdvListe.length > 0 ? [
-      el('div', { className: 'pf-mgt', textContent: 'Rendez-vous pris' }),
-      el('div', { className: 'pf-mgrp' }, rdvListe.map((e) => el('div', { className: 'pf-mrow pf-ah-mrow' }, [
-        tuileCategorie(e.type.categorie),
-        el('span', { className: 'pf-mrow-body' }, [
-          el('b', { textContent: titreEcheance(e) }),
-          el('span', { className: 'pf-mrow-sub', textContent: `${nomCible(e)} · ${dateRdv(e)}` }),
-        ]),
-      ]))),
-    ] : []),
+    el('div', { className: 'pf-mgt', textContent: 'Ce mois' }),
+    widgetsSlot,
   ]);
   container.textContent = '';
   container.appendChild(root);
-  completerAccueilCoutsMobile(root, ctx);
 
-  // Carte « Activité des conducteurs » sur l'accueil mobile (M1 -> SM14).
-  const carteAct = el('div', { className: 'pf-mgrp' });
-  const afficherCarteAct = (actData) => {
-    if (!actData || ctx.signal?.aborted || !root.isConnected) return;
-    const c = actData.compteurs;
-    const totalTraiter = (c.anomaliesOuvertes || 0) + (c.aVerifier || 0);
-    const anomaliesCritiques = (actData.aTraiter?.anomalies || []).filter((a) => a.gravite === 'non');
-    const anomalieCritique = anomaliesCritiques[0] || null;
-    if (n === 0 && anomaliesCritiques.length > 0) {
-      subMobile.textContent = `${suivis} ${anomaliesCritiques.length} anomalie${anomaliesCritiques.length > 1 ? 's' : ''} « Ne roule pas » à traiter.`;
-    }
-    const badge = anomalieCritique
-      ? el('span', { className: 'pf-c5-pill is-r', textContent: 'Ne roule pas' })
-      : (totalTraiter > 0 ? el('span', { className: 'pf-c5-pill is-a', textContent: `${totalTraiter} à traiter` }) : null);
-    carteAct.replaceChildren(el('button', {
-      type: 'button',
-      className: 'pf-mrow pf-mrow-btn',
-      onClick: () => renderActiviteMobile(container, {
-        signal: ctx.signal,
-        onBack: () => renderHomeEcheancesMobile(container, ctx, donnees, reponse),
-        onOpenCouts: () => navigate('couts'),
-      }),
-    }, [
-      el('div', { className: 'pf-mrow-txt' }, [
-        el('b', { textContent: 'Activité des conducteurs' }),
-        el('span', {
-          textContent: anomalieCritique
-            ? `${anomalieCritique.vehicule?.modele || 'Véhicule'} · ${anomalieCritique.description}`
-            : `${c.kmSaisisAujourdhui}/${c.conducteursActifs} km aujourd’hui · ${c.anomaliesOuvertes} anomalie${c.anomaliesOuvertes > 1 ? 's' : ''}`,
-        }),
-      ]),
-      badge,
-    ]));
-    const titreSection = el('div', { className: 'pf-mgt', textContent: 'Activité des conducteurs' });
-    const kpiBar = root.querySelector('.pf-mk3');
-    if ((anomalieCritique || donnees.ouvertes.length === 0) && kpiBar) {
-      kpiBar.after(titreSection, carteAct);
-    } else {
-      root.append(titreSection, carteAct);
-    }
-  };
-  if (actDataInitiale) {
-    afficherCarteAct(actDataInitiale);
-  } else {
-    listActivite().then(afficherCarteAct).catch(() => {});
-  }
+  renderGrilleGestionnaireMobile(widgetsSlot, ctx, {
+    onSelectWidget: (widgetKey, btnEl, v2Data) => {
+      if (typeof options.onSelectWidget === 'function') {
+        options.onSelectWidget(widgetKey, btnEl, v2Data);
+        return;
+      }
+      if (widgetKey === 'activite' || widgetKey === 'anomalies') {
+        renderActiviteMobile(container, {
+          signal: ctx.signal,
+          onBack: () => renderHomeEcheancesMobile(container, ctx, donnees, reponse),
+          onOpenCouts: () => navigate('couts'),
+        });
+        return;
+      }
+      ouvrirEspacePourWidgetGestionnaire(widgetKey, null, navigate, btnEl);
+    },
+  });
 }
