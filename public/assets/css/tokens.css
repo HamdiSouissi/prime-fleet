@@ -115,6 +115,9 @@
   --pf-dur-open: 300ms;
   --pf-dur-in: 320ms;
   --pf-dur-min: 340ms;
+  --pf-dur-close-win: 220ms;
+  --pf-dur-open-win: 380ms;
+  --pf-dur-genie: 520ms;
   --pf-dur-flip-in: 360ms;
   --pf-dur-bounce: 620ms;
   --pf-dur-stagger: 30ms;

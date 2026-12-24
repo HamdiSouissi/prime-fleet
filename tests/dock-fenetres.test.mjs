@@ -48,6 +48,7 @@ async function api(page, action, body, csrf = '') {
 
 /** Laisse finir les animations d'ouverture et le recalage au redimensionnement. */
 async function stabiliser(page) {
+  await page.waitForFunction(() => !document.querySelector('.pf-window.is-animating'));
   await page.evaluate(async () => {
     const deuxImages = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     await deuxImages();
@@ -226,6 +227,21 @@ async function verifierPlusieursFenetres(page, applications) {
   const revenue = await fenetreDe(deuxieme).evaluate((w) => ({
     largeur: Math.round(w.getBoundingClientRect().width), voulue: w.offsetWidth, opacite: getComputedStyle(w).opacity,
   }));
+  // Réduire puis rouvrir avant la fin : le génie repart en sens inverse, sans laisser de copie.
+  await fenetreDe(deuxieme).locator('.pf-dot-btn.is-min').click();
+  assert.equal(await page.locator('.pf-genie').count(), 1, 'effet génie en cours');
+  await page.waitForTimeout(150);
+  await page.click(`.pf-dock-app[aria-label="${deuxieme}"]`);
+  await stabiliser(page);
+  assert.equal(await page.locator('.pf-genie').count(), 0, 'copie retirée');
+  assert.equal(await fenetreDe(deuxieme).evaluate((w) => getComputedStyle(w).opacity), '1', `${deuxieme} revient après interruption`);
+
+  // Animations réduites par le système : simple fondu, aucun génie.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await fenetreDe(deuxieme).locator('.pf-dot-btn.is-min').click();
+  assert.equal(await page.locator('.pf-genie').count(), 0, 'pas de génie en animations réduites');
+  await fenetreDe(deuxieme).waitFor({ state: 'hidden', timeout: 5000 });
+
   assert.deepEqual(revenue, { largeur: revenue.voulue, voulue: revenue.voulue, opacite: '1' }, `${deuxieme} revient du dock`);
 }
 

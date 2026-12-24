@@ -360,7 +360,8 @@ function mountShell() {
 
   const wm = createWindowManager(stageEl, {
     signal: shellSignal,
-    getOriginRect: (id) => dockButtons.get(id)?.getBoundingClientRect() ?? null,
+    // Une fenêtre sans icône dans le dock part de celle de l'accueil.
+    getOriginRect: (id) => (dockButtons.get(id) ?? dockButtons.get('accueil'))?.getBoundingClientRect() ?? null,
     onStateChange: (snapshot) => {
       const openIds = new Set(snapshot.map((s) => s.id));
       for (const [id, btn] of dockButtons.entries()) {
@@ -659,7 +660,7 @@ function mountShell() {
   window.addEventListener('pf:sinistres-changed', majBadges, { signal: shellSignal });
   majBadges();
 
-  wm.open('accueil', { animate: false });
+  wm.open('accueil');
   navigateMobile(state.mobileTab, { initial: true });
 
   // Commercialisation : pastille barre des menus (C2/C8/C9), retour Stripe (C5), lecture seule (C9/CM6).

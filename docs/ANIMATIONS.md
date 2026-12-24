@@ -24,9 +24,9 @@ Référence jouable : onglets « Accueil v2 » et « Fenêtres de détail des wi
 |---|---|---|
 | Dock · survol | L'icône sous la souris grossit ×1,6 ; les voisines suivent une courbe cosinus sur ~150 px (≈ ×1,35 puis ×1,12) ; base alignée en bas ; le dock s'élargit (marges) au lieu de se chevaucher. Nom de l'app au-dessus (fondu 120 ms). Seulement avec `(hover: hover) and (pointer: fine)`. | suit la souris (rAF) ; retour 200 ms `cubic-bezier(.2,.8,.2,1)` |
 | Dock · clic | Rebond de l'icône (deux sauts, −22 px puis −9 px) quand elle ouvre une fenêtre qui n'était pas ouverte ; point dessous. | 620 ms |
-| Fenêtre · ouverture | Part de l'icône du dock (position et petite taille), grandit jusqu'à sa place, fondu entrant. | 300 ms `cubic-bezier(.2,.8,.2,1)` |
-| Fenêtre · fermeture (rouge) | Réduction à 92 % + fondu. | 180 ms `cubic-bezier(.4,0,1,1)` |
-| Fenêtre · réduction (jaune) | Rétrécit et file vers son icône du dock (génie simplifié : translation + échelle). | 340 ms `cubic-bezier(.5,0,.75,0)` |
+| Fenêtre · ouverture | Part de l'icône du dock (position et petite taille), grandit jusqu'à sa place, opaque dès le premier tiers. | 380 ms `cubic-bezier(.2,.8,.2,1)` |
+| Fenêtre · fermeture (rouge) | Réduction à 88 % + fondu. | 220 ms `cubic-bezier(.4,0,1,1)` |
+| Fenêtre · réduction (jaune) | Effet génie de macOS : le bas est aspiré par l'icône du dock, les côtés se courbent en entonnoir, le haut suit. Mouvement inverse à la réouverture ; un clic pendant l'animation repart de la position en cours. | 520 ms |
 | Fenêtre · agrandir (vert) | S'étire jusqu'au bureau, puis revient. | 260 ms |
 | Fenêtre · premier plan | Passe devant, ombre plus marquée. | 150 ms |
 | Feuille (formulaire) | Descend de la barre de titre, fond assombri en fondu ; remonte à la fermeture. | 240 ms / 180 ms |

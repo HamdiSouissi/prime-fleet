@@ -163,6 +163,34 @@
     background: rgba(255, 255, 255, .94);
   }
 
+  /* Effet génie (animations.js) : copie de la fenêtre découpée en bandes, à la place de l'original. */
+  .pf-window.is-genie {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .pf-genie {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .pf-genie-bande {
+    position: absolute;
+    left: 0;
+    top: 0;
+    overflow: hidden;
+    contain: strict;
+    transform-origin: 0 0;
+    will-change: transform;
+  }
+
+  .pf-genie-bande > .pf-window {
+    background: #fff;
+    box-shadow: none;
+    transition: none;
+  }
+
   .pf-window.is-hidden {
     display: none;
   }

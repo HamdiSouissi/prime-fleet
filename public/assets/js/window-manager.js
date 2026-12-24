@@ -8,6 +8,7 @@ import {
   ouvrirDepuisRect,
   premierPlanFenetre,
   reduireVersDock,
+  restaurerDepuisDock,
 } from './animations.js';
 import { el } from './format.js';
 
@@ -83,7 +84,7 @@ export function createWindowManager(stageEl, { onStateChange, signal, getOriginR
 
     if (etaitMinimisee && animateRestore) {
       inst.el.classList.add('is-animating');
-      ouvrirDepuisRect(inst.el, originRectFor(id)).finally(() => {
+      restaurerDepuisDock(inst.el, originRectFor(id)).finally(() => {
         inst.el.classList.remove('is-animating');
       });
     } else if (etaitArrierePlan && impulsion) {

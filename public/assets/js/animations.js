@@ -335,7 +335,7 @@ export function ouvrirDepuisRect(el, sourceRect, opts = {}) {
   if (!el) {
     return Promise.resolve();
   }
-  const duree = lireDureeMs(opts.dureeVar || '--pf-dur-open', opts.dureeSecours || 300);
+  const duree = lireDureeMs(opts.dureeVar || '--pf-dur-open-win', opts.dureeSecours || 380);
   const courbe = lireCourbe(opts.courbeVar || '--pf-ease-decel', opts.courbeSecours || 'cubic-bezier(.2, .8, .2, 1)');
   const departOpacite = opts.departOpacite ?? 0;
 
@@ -355,6 +355,8 @@ export function ouvrirDepuisRect(el, sourceRect, opts = {}) {
     el,
     [
       { opacity: departOpacite, transform: fromTransform },
+      // Opaque dès le premier tiers : on voit la fenêtre grandir, pas seulement apparaître.
+      { opacity: 1, offset: 0.3 },
       { opacity: 1, transform: 'none' },
     ],
     { duration: duree, easing: courbe },
@@ -397,16 +399,16 @@ export function fermerVersRect(el, cibleRect, opts = {}) {
   );
 }
 
-/** Fermeture standard d'une fenêtre (bouton rouge) : réduction 92 % + fondu, 180 ms. */
+/** Fermeture standard d'une fenêtre (bouton rouge) : réduction 88 % + fondu, 220 ms. */
 export function fermerFenetre(el) {
   return lancerAnimation(
     el,
     [
       { opacity: 1, transform: 'scale(1)' },
-      { opacity: 0, transform: 'scale(0.92)' },
+      { opacity: 0, transform: 'scale(0.88)' },
     ],
     {
-      duration: lireDureeMs('--pf-dur-close', 180),
+      duration: lireDureeMs('--pf-dur-close-win', 220),
       easing: lireCourbe('--pf-ease-accel', 'cubic-bezier(.4, 0, 1, 1)'),
       fill: 'forwards',
     },
@@ -415,15 +417,188 @@ export function fermerFenetre(el) {
   );
 }
 
-/** Réduction d'une fenêtre vers son icône du dock (bouton jaune) : 340 ms. */
-export function reduireVersDock(el, iconeRect) {
-  return fermerVersRect(el, iconeRect, {
-    dureeVar: '--pf-dur-min',
-    dureeSecours: 340,
-    courbeVar: '--pf-ease-min',
-    courbeSecours: 'cubic-bezier(.5, 0, .75, 0)',
-    echelleMin: 0.08,
+/** Nombre de bandes de l'effet génie : les bords étant raccordés, 14 suffisent à une courbe lisse. */
+const BANDES_GENIE = 14;
+/** Avancement d'un génie interrompu, repris par l'animation inverse lancée dans la foulée. */
+const genieInterrompu = new WeakMap();
+
+const lisser = (t) => {
+  const x = Math.max(0, Math.min(1, t));
+  return x * x * (3 - 2 * x);
+};
+const melanger = (de, vers, t) => de + (vers - de) * t;
+
+/** Copie inerte d'une fenêtre, avec ses saisies. */
+function copierFenetre(el) {
+  const copie = el.cloneNode(true);
+  copie.classList.remove('is-focused', 'is-genie');
+  copie.classList.add('is-animating');
+  ['role', 'aria-label', 'tabindex'].forEach((nom) => copie.removeAttribute(nom));
+  copie.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+  const champs = copie.querySelectorAll('input, select, textarea');
+  el.querySelectorAll('input, select, textarea').forEach((source, i) => {
+    // Sans nom, un bouton radio copié ne décoche pas l'original.
+    champs[i].removeAttribute('name');
+    if (source.type !== 'file') {
+      champs[i].value = source.value;
+    }
+    if ('checked' in source) {
+      champs[i].checked = source.checked;
+    }
   });
+  return copie;
+}
+
+/** Découpe la copie d'une fenêtre en bandes horizontales, à poser sur l'original. */
+function construireBandes(el) {
+  const largeur = el.offsetWidth;
+  const hauteur = el.offsetHeight;
+  const pas = hauteur / BANDES_GENIE;
+  const defiles = [];
+  const zones = [];
+  el.querySelectorAll('*').forEach((n, i) => {
+    if (n.scrollHeight > n.clientHeight && /auto|scroll/.test(getComputedStyle(n).overflowY)) {
+      zones.push(i);
+    }
+    if (n.scrollTop > 0 || n.scrollLeft > 0) {
+      defiles.push([i, n.scrollTop, n.scrollLeft]);
+    }
+  });
+
+  const modele = copierFenetre(el);
+  Object.assign(modele.style, { left: '0', width: `${largeur}px`, height: `${hauteur}px`, willChange: 'auto' });
+  // Sans barre de défilement, le navigateur ne crée pas un calque par zone et par bande.
+  const noeudsModele = modele.querySelectorAll('*');
+  zones.forEach((i) => { noeudsModele[i].style.overflow = 'hidden'; });
+
+  const fantome = document.createElement('div');
+  fantome.className = 'pf-genie';
+  fantome.setAttribute('aria-hidden', 'true');
+  fantome.inert = true;
+  fantome.style.zIndex = el.style.zIndex;
+  const bandes = [];
+  for (let i = 0; i < BANDES_GENIE; i += 1) {
+    const bande = document.createElement('div');
+    bande.className = 'pf-genie-bande';
+    bande.style.width = `${largeur}px`;
+    // 1 px de recouvrement : aucune ligne claire entre deux bandes.
+    bande.style.height = `${pas + 1}px`;
+    const contenu = modele.cloneNode(true);
+    contenu.style.top = `${-i * pas}px`;
+    bande.append(contenu);
+    fantome.append(bande);
+    bandes.push(bande);
+  }
+  el.after(fantome);
+  if (defiles.length > 0) {
+    bandes.forEach((bande) => {
+      const noeuds = bande.firstElementChild.querySelectorAll('*');
+      defiles.forEach(([i, haut, gauche]) => {
+        noeuds[i].scrollTop = haut;
+        noeuds[i].scrollLeft = gauche;
+      });
+    });
+  }
+  return { fantome, bandes, largeur, pas };
+}
+
+/**
+ * Effet génie de macOS : le bas de la fenêtre est aspiré vers l'icône du dock, ses côtés se courbent
+ * en entonnoir, puis le haut suit. `ouvrir` joue le mouvement inverse.
+ */
+function animerGenie(el, iconeRect, { ouvrir }) {
+  annulerAnimation(el);
+  const repris = genieInterrompu.get(el);
+  genieInterrompu.delete(el);
+  const repere = el.offsetParent.getBoundingClientRect();
+  const gauche = el.offsetLeft;
+  const droite = gauche + el.offsetWidth;
+  const haut = el.offsetTop;
+  const bas = haut + el.offsetHeight;
+  const cibleGauche = iconeRect.left - repere.left;
+  const cibleDroite = iconeRect.right - repere.left;
+  const cibleY = iconeRect.top - repere.top + iconeRect.height / 2;
+  const course = Math.max(40, cibleY - haut);
+  const { fantome, bandes, largeur, pas } = construireBandes(el);
+
+  const dessiner = (t) => {
+    const courbure = lisser(t / 0.45);
+    const hautT = melanger(haut, cibleY, lisser((t - 0.2) / 0.8));
+    const basT = melanger(bas, cibleY, lisser(t / 0.6));
+    const ligne = (i) => {
+      const y = melanger(hautT, basT, i / BANDES_GENIE);
+      const entonnoir = courbure * lisser((y - haut) / course);
+      return { y, g: melanger(gauche, cibleGauche, entonnoir), d: melanger(droite, cibleDroite, entonnoir) };
+    };
+    let l0 = ligne(0);
+    bandes.forEach((bande, i) => {
+      const l1 = ligne(i + 1);
+      // Projection du rectangle de la bande sur un trapèze à bords horizontaux.
+      const rapport = (l0.d - l0.g) / (l1.d - l1.g);
+      const m = [
+        (l0.d - l0.g) / largeur, 0, 0, 0,
+        (l1.g * rapport - l0.g) / pas, (l1.y * rapport - l0.y) / pas, 0, (rapport - 1) / pas,
+        0, 0, 1, 0,
+        l0.g, l0.y, 0, 1,
+      ];
+      bande.style.transform = `matrix3d(${m.map((v) => v.toFixed(8)).join(',')})`;
+      l0 = l1;
+    });
+  };
+
+  return new Promise((resolve) => {
+    const arrivee = ouvrir ? 0 : 1;
+    const origine = repris ?? 1 - arrivee;
+    const duree = lireDureeMs('--pf-dur-genie', 520) * Math.abs(arrivee - origine);
+    let t = origine;
+    let debut = null;
+    let image = 0;
+
+    const finir = () => {
+      cancelAnimationFrame(image);
+      fantome.remove();
+      el.classList.remove('is-genie');
+      if (animationsActives.get(el) === suivi) {
+        animationsActives.delete(el);
+      }
+      resolve();
+    };
+    const suivi = {
+      cancel: () => {
+        genieInterrompu.set(el, t);
+        // Seule une animation lancée dans la foulée repart de là.
+        queueMicrotask(() => genieInterrompu.delete(el));
+        finir();
+      },
+    };
+    const avancer = (maintenant) => {
+      // L'horloge part à la première image affichée : le temps de copie n'écourte pas le mouvement.
+      debut ??= maintenant;
+      const p = duree > 0 ? Math.min(1, (maintenant - debut) / duree) : 1;
+      if (p >= 1) {
+        finir();
+        return;
+      }
+      t = melanger(origine, arrivee, p);
+      dessiner(t);
+      image = requestAnimationFrame(avancer);
+    };
+
+    animationsActives.set(el, suivi);
+    dessiner(t);
+    el.classList.add('is-genie');
+    image = requestAnimationFrame(avancer);
+  });
+}
+
+/** Réduction d'une fenêtre dans son icône du dock (bouton jaune) : effet génie. */
+export function reduireVersDock(el, iconeRect) {
+  return iconeRect && !mouvementReduit ? animerGenie(el, iconeRect, { ouvrir: false }) : fermerVersRect(el, null);
+}
+
+/** Retour d'une fenêtre réduite : effet génie inverse, depuis son icône du dock. */
+export function restaurerDepuisDock(el, iconeRect) {
+  return iconeRect && !mouvementReduit ? animerGenie(el, iconeRect, { ouvrir: true }) : ouvrirDepuisRect(el, null);
 }
 
 /** Agrandissement ou restauration d'une fenêtre (bouton vert) en FLIP : 260 ms. */
