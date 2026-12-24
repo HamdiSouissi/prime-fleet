@@ -46,7 +46,7 @@ final class VehiculesRepository extends Repository
         } elseif ($filtre === 'sans_saisie') {
             $jours = (new ApplicationConducteurRepository($this->pdo, $this->entreprise()))->getReglages()['rappelKmJours'];
             $seuil = (new \DateTimeImmutable('now'))->modify('-' . $jours . ' days')->format('Y-m-d H:i:s');
-            $sql .= " AND a.id IS NOT NULL AND u.actif = 1 AND u.disponibilite = 'actif'
+            $sql .= " AND a.id IS NOT NULL AND u.actif = 1 AND u.disponibilite = 'active'
                       AND (
                         (NOT EXISTS (SELECT 1 FROM releves_km rk WHERE rk.entreprise_id = v.entreprise_id AND rk.vehicule_id = v.id) AND a.debut <= DATE(?))
                         OR (SELECT MAX(rk2.releve_le) FROM releves_km rk2 WHERE rk2.entreprise_id = v.entreprise_id AND rk2.vehicule_id = v.id) < ?
@@ -125,7 +125,7 @@ final class VehiculesRepository extends Repository
                   WHERE rk.entreprise_id = ? AND rk.statut = 'a_verifier' AND v3.archive_le IS NULL) AS km_a_verifier,
                 (SELECT COUNT(*) FROM vehicules v4
                   INNER JOIN affectations a4 ON a4.entreprise_id = v4.entreprise_id AND a4.vehicule_id = v4.id AND a4.fin IS NULL
-                  INNER JOIN utilisateurs u4 ON u4.entreprise_id = v4.entreprise_id AND u4.id = a4.conducteur_id AND u4.actif = 1 AND u4.disponibilite = 'actif'
+                  INNER JOIN utilisateurs u4 ON u4.entreprise_id = v4.entreprise_id AND u4.id = a4.conducteur_id AND u4.actif = 1 AND u4.disponibilite = 'active'
                   WHERE v4.entreprise_id = ? AND v4.archive_le IS NULL
                     AND (
                       (NOT EXISTS (SELECT 1 FROM releves_km rk4 WHERE rk4.entreprise_id = v4.entreprise_id AND rk4.vehicule_id = v4.id) AND a4.debut <= DATE(?))
