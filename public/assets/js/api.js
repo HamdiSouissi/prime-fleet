@@ -23,6 +23,11 @@ export class ApiError extends Error {
   }
 }
 
+/** Écriture refusée après l'essai : l'application ouvre « Votre essai est terminé » (236, 241). */
+function signalerLectureSeule(code) {
+  if (code === 'ABONNEMENT_LECTURE_SEULE') window.dispatchEvent(new CustomEvent('pf:lecture-seule'));
+}
+
 let enCours = 0;
 let attentes = [];
 
@@ -91,6 +96,7 @@ async function envoyer(action, body = null, { write = false, method = 'POST', qu
   if (!response.ok || !payload || payload.ok !== true) {
     const code = payload?.error?.code ?? 'REQUEST_FAILED';
     const message = payload?.error?.message ?? 'Une erreur est survenue. Réessayez.';
+    signalerLectureSeule(code);
     throw new ApiError(code, message, response.status, payload?.error?.details ?? null);
   }
 
@@ -256,6 +262,7 @@ export async function uploadDocument(formData) {
   if (!response.ok || !payload || payload.ok !== true) {
     const code = payload?.error?.code ?? 'REQUEST_FAILED';
     const message = payload?.error?.message ?? 'Impossible d’envoyer le document.';
+    signalerLectureSeule(code);
     throw new ApiError(code, message, response.status, payload?.error?.details ?? null);
   }
 
@@ -448,6 +455,7 @@ export async function uploadFacture(formData) {
     throw new ApiError('INVALID_RESPONSE', 'Réponse serveur invalide.', response.status);
   }
   if (!response.ok || !payload || payload.ok !== true) {
+    signalerLectureSeule(payload?.error?.code);
     throw new ApiError(payload?.error?.code ?? 'REQUEST_FAILED', payload?.error?.message ?? 'Impossible d’envoyer la facture.', response.status);
   }
 
@@ -485,6 +493,20 @@ export async function telechargerApi(url, nomParDefaut = 'fichier') {
   window.setTimeout(() => URL.revokeObjectURL(objet), 1000);
 }
 
+/** Charge une image de l'API dans une balise img (l'API exige un en-tête : une adresse directe serait refusée). */
+export async function chargerImageApi(img, url) {
+  img.dataset.demande = url;
+  try {
+    const { blob } = await fetchBlobApi(url);
+    if (img.dataset.demande !== url) return;
+    const objet = URL.createObjectURL(blob);
+    img.addEventListener('load', () => URL.revokeObjectURL(objet), { once: true });
+    img.src = objet;
+  } catch {
+    img.dispatchEvent(new Event('image-indisponible'));
+  }
+}
+
 /** Ouvre un fichier de l'API dans un nouvel onglet. */
 export async function ouvrirApi(url) {
   const { blob } = await fetchBlobApi(url);
@@ -513,6 +535,7 @@ async function postMultipart(action, formData) {
     throw new ApiError('INVALID_RESPONSE', 'Réponse serveur invalide.', response.status);
   }
   if (!response.ok || !payload || payload.ok !== true) {
+    signalerLectureSeule(payload?.error?.code);
     throw new ApiError(
       payload?.error?.code ?? 'REQUEST_FAILED',
       payload?.error?.message ?? 'Une erreur est survenue. Réessayez.',
@@ -651,6 +674,7 @@ async function apiPostMultipart(action, formData) {
     throw new ApiError('INVALID_RESPONSE', 'Réponse serveur invalide.', response.status);
   }
   if (!response.ok || !payload || payload.ok !== true) {
+    signalerLectureSeule(payload?.error?.code);
     throw new ApiError(payload?.error?.code ?? 'REQUEST_FAILED', payload?.error?.message ?? 'Erreur serveur.', response.status);
   }
   return payload.data;
@@ -819,4 +843,15 @@ export function getAccueilDetail(widget, periode = null) {
 
 export function relancerSaisies({ conducteurId = null, tous = false } = {}) {
   return apiPost('saisies.relancer', tous ? { tous: true } : { conducteur_id: conducteurId }, { write: true });
+}
+
+// ------------------------------------------------------------------ Centre de notifications
+
+export function listNotifications() {
+  return apiGet('notifications.list');
+}
+
+/** Marque des notifications comme lues, ou toutes. */
+export function lireNotifications(ids = null) {
+  return apiPost('notifications.lire', ids ? { ids } : { toutes: true }, { write: true });
 }
