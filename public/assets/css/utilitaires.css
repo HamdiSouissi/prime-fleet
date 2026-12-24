@@ -6,12 +6,14 @@
 :root:root .pf-bg-16171A { background: #16171A; }
 :root:root .pf-bg-1F9A48 { background: #1F9A48; }
 :root:root .pf-bg-23262C { background: #23262C; }
+:root:root .pf-bg-4B3FD0 { background: #4B3FD0; }
 :root:root .pf-bg-5F6673 { background: #5F6673; }
 :root:root .pf-bg-7A70E8 { background: #7A70E8; }
 :root:root .pf-bg-A9B4C4 { background: #A9B4C4; }
 :root:root .pf-bg-B4BAC5 { background: #B4BAC5; }
 :root:root .pf-bg-B86A00 { background: #B86A00; }
 :root:root .pf-bg-C2C7D1 { background: #C2C7D1; }
+:root:root .pf-bg-C31522 { background: #C31522; }
 :root:root .pf-bg-C3CFDE { background: #C3CFDE; }
 :root:root .pf-bg-C7D0DE { background: #C7D0DE; }
 :root:root .pf-bg-C9D3E0 { background: #C9D3E0; }
@@ -24,16 +26,22 @@
 :root:root .pf-bg-E0303C { background: #E0303C; }
 :root:root .pf-bg-E0E3EA { background: #E0E3EA; }
 :root:root .pf-bg-E3E7EE { background: #E3E7EE; }
+:root:root .pf-bg-E4E8EE { background: #E4E8EE; }
 :root:root .pf-bg-E6E3FC { background: #E6E3FC; }
 :root:root .pf-bg-E6E9EF { background: #E6E9EF; }
 :root:root .pf-bg-E6EAF1 { background: #E6EAF1; }
+:root:root .pf-bg-E6EBF3 { background: #E6EBF3; }
+:root:root .pf-bg-E6EDF7 { background: #E6EDF7; }
 :root:root .pf-bg-E9EEF6 { background: #E9EEF6; }
 :root:root .pf-bg-EDEFF4 { background: #EDEFF4; }
+:root:root .pf-bg-EDF1F6 { background: #EDF1F6; }
 :root:root .pf-bg-EDF3FC { background: #EDF3FC; }
 :root:root .pf-bg-F3F5F9 { background: #F3F5F9; }
+:root:root .pf-bg-F6F7FA { background: #F6F7FA; }
 :root:root .pf-bg-FCE9EA { background: #FCE9EA; }
 :root:root .pf-bg-FDE8E9 { background: #FDE8E9; }
 :root:root .pf-bg-FFF1D8 { background: #FFF1D8; }
+:root:root .pf-bg-FFF6E6 { background: #FFF6E6; }
 :root:root .pf-bg-cote { background: linear-gradient(170deg,#E9F0F9,#DCE7F5); }
 :root:root .pf-bg-fff { background: #fff; }
 :root:root .pf-bg-n12 { background: rgba(12,20,40,.12); }
@@ -41,11 +49,14 @@
 :root:root .pf-bg-os { background: linear-gradient(90deg,#E6EAF1,#F0F3F8,#E6EAF1); }
 :root:root .pf-bg-scene { background: linear-gradient(180deg,#DCE7F4 0%,#EFF4FA 64%,#D3DDEA 64.4%,#EAEFF6 100%); }
 :root:root .pf-bg-v1 { background: linear-gradient(180deg,#E3EBF5 0%,#F1F5FA 66%,#D9E1EC 66.5%,#EDF1F6 100%); }
+:root:root .pf-bg-v5 { background: linear-gradient(180deg,#DCE7F4 0%,#F0F5FA 58%,#D3DDEA 58.4%,#EAEFF6 100%); }
 :root:root .pf-bg-v6 { background: linear-gradient(165deg,rgba(255,255,255,.97),rgba(255,243,243,.94)); }
 :root:root .pf-bg-v7 { background: linear-gradient(165deg,rgba(255,255,255,.97),rgba(247,250,254,.94)); }
 :root:root .pf-bg-v8 { background: rgba(16,28,54,.14); }
 :root:root .pf-bg-v9 { background: linear-gradient(168deg,rgba(236,243,252,.86),rgba(214,228,246,.78)); }
 :root:root .pf-bg-w45 { background: rgba(255,255,255,.45); }
+:root:root .pf-bg-w6 { background: rgba(255,255,255,.6); }
+:root:root .pf-bg-w62 { background: rgba(255,255,255,.62); }
 :root:root .pf-bg-w72 { background: rgba(255,255,255,.72); }
 :root:root .pf-bg-w82 { background: rgba(255,255,255,.82); }
 :root:root .pf-bg-w9 { background: rgba(255,255,255,.9); }
@@ -70,11 +81,13 @@
 :root:root .pf-r-20 { border-radius: 20px; }
 :root:root .pf-r-21 { border-radius: 21px; }
 :root:root .pf-r-22 { border-radius: 22px; }
+:root:root .pf-r-23 { border-radius: 23px; }
 :root:root .pf-r-24 { border-radius: 24px; }
 :root:root .pf-r-25 { border-radius: 25px; }
 :root:root .pf-r-26 { border-radius: 26px; }
 :root:root .pf-r-28 { border-radius: 28px; }
 :root:root .pf-r-3 { border-radius: 3px; }
+:root:root .pf-r-30 { border-radius: 30px; }
 :root:root .pf-r-32 { border-radius: 32px; }
 :root:root .pf-r-34 { border-radius: 34px; }
 :root:root .pf-r-34-34-0-0 { border-radius: 34px 34px 0 0; }
@@ -105,9 +118,13 @@
 :root:root .pf-m-18-0-8 { margin: 18px 0 8px; }
 :root:root .pf-m-2-auto-0 { margin: 2px auto 0; }
 :root:root .pf-m-4-0-0 { margin: 4px 0 0; }
+:root:root .pf-m-5-0-6 { margin: 5px 0 6px; }
+:root:root .pf-m-6-0-12 { margin: 6px 0 12px; }
 :root:root .pf-m-6-11 { margin: 6px 11px; }
 :root:root .pf-m-7-0-5 { margin: 7px 0 5px; }
+:root:root .pf-m-8-0-12 { margin: 8px 0 12px; }
 :root:root .pf-m-8-0-24 { margin: 8px 0 24px; }
+:root:root .pf-m-8-0-6 { margin: 8px 0 6px; }
 :root:root .pf-mxa { margin: 0 auto; }
 
 /* overflow */
@@ -119,10 +136,12 @@
 :root:root .pf-p-0-12 { padding: 0 12px; }
 :root:root .pf-p-0-12-0-9 { padding: 0 12px 0 9px; }
 :root:root .pf-p-0-13 { padding: 0 13px; }
+:root:root .pf-p-0-13-0-7 { padding: 0 13px 0 7px; }
 :root:root .pf-p-0-14 { padding: 0 14px; }
 :root:root .pf-p-0-15 { padding: 0 15px; }
 :root:root .pf-p-0-16 { padding: 0 16px; }
 :root:root .pf-p-0-16-0-20 { padding: 0 16px 0 20px; }
+:root:root .pf-p-0-17 { padding: 0 17px; }
 :root:root .pf-p-0-18 { padding: 0 18px; }
 :root:root .pf-p-0-2 { padding: 0 2px; }
 :root:root .pf-p-0-20 { padding: 0 20px; }
@@ -131,17 +150,22 @@
 :root:root .pf-p-0-4 { padding: 0 4px; }
 :root:root .pf-p-0-4-0-8 { padding: 0 4px 0 8px; }
 :root:root .pf-p-0-52 { padding: 0 52px; }
+:root:root .pf-p-0-6-0-9 { padding: 0 6px 0 9px; }
 :root:root .pf-p-0-6-7 { padding: 0 6px 7px; }
 :root:root .pf-p-0-7-12 { padding: 0 7px 12px; }
 :root:root .pf-p-0-8 { padding: 0 8px; }
 :root:root .pf-p-0-9 { padding: 0 9px; }
+:root:root .pf-p-10-2-0 { padding: 10px 2px 0; }
 :root:root .pf-p-10-20-10-13 { padding: 10px 20px 10px 13px; }
 :root:root .pf-p-10-28-0 { padding: 10px 28px 0; }
 :root:root .pf-p-11-0-3 { padding: 11px 0 3px; }
+:root:root .pf-p-11-14-6 { padding: 11px 14px 6px; }
 :root:root .pf-p-11-16 { padding: 11px 16px; }
 :root:root .pf-p-11-18-16 { padding: 11px 18px 16px; }
 :root:root .pf-p-12 { padding: 12px; }
+:root:root .pf-p-12-12-12-15 { padding: 12px 12px 12px 15px; }
 :root:root .pf-p-12-14 { padding: 12px 14px; }
+:root:root .pf-p-12-16 { padding: 12px 16px; }
 :root:root .pf-p-12-18-26 { padding: 12px 18px 26px; }
 :root:root .pf-p-12-9-5 { padding: 12px 9px 5px; }
 :root:root .pf-p-13-0 { padding: 13px 0; }
@@ -149,37 +173,54 @@
 :root:root .pf-p-13-16-12 { padding: 13px 16px 12px; }
 :root:root .pf-p-13-16-5 { padding: 13px 16px 5px; }
 :root:root .pf-p-14-0 { padding: 14px 0; }
+:root:root .pf-p-14-10-0 { padding: 14px 10px 0; }
 :root:root .pf-p-14-16 { padding: 14px 16px; }
+:root:root .pf-p-14-16-10 { padding: 14px 16px 10px; }
 :root:root .pf-p-14-16-12 { padding: 14px 16px 12px; }
 :root:root .pf-p-14-16-14-18 { padding: 14px 16px 14px 18px; }
 :root:root .pf-p-14-18-18 { padding: 14px 18px 18px; }
+:root:root .pf-p-15-16 { padding: 15px 16px; }
 :root:root .pf-p-15-17 { padding: 15px 17px; }
 :root:root .pf-p-15-28-18 { padding: 15px 28px 18px; }
+:root:root .pf-p-16 { padding: 16px; }
 :root:root .pf-p-16-18 { padding: 16px 18px; }
 :root:root .pf-p-16-18-8 { padding: 16px 18px 8px; }
 :root:root .pf-p-16-28-20 { padding: 16px 28px 20px; }
+:root:root .pf-p-16-28-24 { padding: 16px 28px 24px; }
 :root:root .pf-p-17-10-10 { padding: 17px 10px 10px; }
 :root:root .pf-p-17-18 { padding: 17px 18px; }
 :root:root .pf-p-18 { padding: 18px; }
 :root:root .pf-p-18-20 { padding: 18px 20px; }
 :root:root .pf-p-18-28-22 { padding: 18px 28px 22px; }
 :root:root .pf-p-2-0 { padding: 2px 0; }
+:root:root .pf-p-2-14 { padding: 2px 14px; }
 :root:root .pf-p-2-16 { padding: 2px 16px; }
 :root:root .pf-p-2-18 { padding: 2px 18px; }
 :root:root .pf-p-20-16-16 { padding: 20px 16px 16px; }
 :root:root .pf-p-20-28 { padding: 20px 28px; }
+:root:root .pf-p-20-28-24 { padding: 20px 28px 24px; }
+:root:root .pf-p-22-20 { padding: 22px 20px; }
+:root:root .pf-p-24-28 { padding: 24px 28px; }
 :root:root .pf-p-24-28-0 { padding: 24px 28px 0; }
+:root:root .pf-p-26-24 { padding: 26px 24px; }
+:root:root .pf-p-26-28-22 { padding: 26px 28px 22px; }
 :root:root .pf-p-28-22-26 { padding: 28px 22px 26px; }
 :root:root .pf-p-3 { padding: 3px; }
 :root:root .pf-p-4 { padding: 4px; }
 :root:root .pf-p-4-16 { padding: 4px 16px; }
 :root:root .pf-p-4-18 { padding: 4px 18px; }
 :root:root .pf-p-4-8-0 { padding: 4px 8px 0; }
+:root:root .pf-p-4-8-10 { padding: 4px 8px 10px; }
+:root:root .pf-p-40-10-30 { padding: 40px 10px 30px; }
+:root:root .pf-p-5-6 { padding: 5px 6px; }
 :root:root .pf-p-52-12-110 { padding: 52px 12px 110px; }
 :root:root .pf-p-52-16-24 { padding: 52px 16px 24px; }
 :root:root .pf-p-6-0 { padding: 6px 0; }
+:root:root .pf-p-6-18 { padding: 6px 18px; }
+:root:root .pf-p-6-7 { padding: 6px 7px; }
 :root:root .pf-p-6-7-6-14 { padding: 6px 7px 6px 14px; }
 :root:root .pf-p-6-9-3 { padding: 6px 9px 3px; }
+:root:root .pf-p-8-0-12 { padding: 8px 0 12px; }
 :root:root .pf-p-8-4-4 { padding: 8px 4px 4px; }
 :root:root .pf-p-8-9-3 { padding: 8px 9px 3px; }
 
@@ -208,14 +249,21 @@
 :root:root .pf-bt-10 { bottom: 10px; }
 :root:root .pf-bt-12 { bottom: 12px; }
 :root:root .pf-bt-14 { bottom: 14px; }
+:root:root .pf-bt-16 { bottom: 16px; }
+:root:root .pf-bt-26 { bottom: 26px; }
 :root:root .pf-bt-4 { bottom: 4px; }
 :root:root .pf-bt-7 { bottom: 7px; }
+:root:root .pf-bt-92 { bottom: 92px; }
 
 /* box-shadow */
 :root:root .pf-sh-0-1-4-n18 { box-shadow: 0 1px 4px rgba(12,20,40,.18); }
 :root:root .pf-sh-carte { box-shadow: 0 0 0 .5px rgba(10,20,40,.12),0 1px 3px rgba(10,20,40,.05); }
 :root:root .pf-sh-inset-0-0-0-1_5-B9CBE6 { box-shadow: inset 0 0 0 1.5px #B9CBE6; }
+:root:root .pf-sh-n1-0-0-n08 { box-shadow: -1px 0 0 rgba(12,20,40,.08); }
 :root:root .pf-sh-scene { box-shadow: 0 0 0 .5px rgba(10,20,40,.12),0 14px 34px rgba(14,28,56,.2); }
+:root:root .pf-sh-v12 { box-shadow: 0 2px 8px rgba(14,28,56,.1); }
+:root:root .pf-sh-v13 { box-shadow: 0 0 0 .5px rgba(8,16,36,.14); }
+:root:root .pf-sh-v14 { box-shadow: 0 10px 28px rgba(14,28,56,.2); }
 :root:root .pf-sh-v15 { box-shadow: 0 0 0 .5px rgba(8,16,36,.12); }
 :root:root .pf-sh-v16 { box-shadow: 0 -10px 40px rgba(8,18,42,.3); }
 :root:root .pf-sh-v24 { box-shadow: 0 14px 34px rgba(14,28,56,.2); }
@@ -226,6 +274,7 @@
 
 /* color */
 :root:root .pf-c-0058D6 { color: #0058D6; }
+:root:root .pf-c-0A62E6 { color: #0A62E6; }
 :root:root .pf-c-0B6479 { color: #0B6479; }
 :root:root .pf-c-10233F { color: #10233F; }
 :root:root .pf-c-16171A { color: #16171A; }
@@ -235,6 +284,7 @@
 :root:root .pf-c-3B3E45 { color: #3B3E45; }
 :root:root .pf-c-3F4756 { color: #3F4756; }
 :root:root .pf-c-4236B8 { color: #4236B8; }
+:root:root .pf-c-454850 { color: #454850; }
 :root:root .pf-c-4A5568 { color: #4A5568; }
 :root:root .pf-c-4B3FD0 { color: #4B3FD0; }
 :root:root .pf-c-4D5058 { color: #4D5058; }
@@ -292,6 +342,7 @@
 /* font-weight */
 :root:root .pf-fw-300 { font-weight: 300; }
 :root:root .pf-fw-500 { font-weight: 500; }
+:root:root .pf-fw-550 { font-weight: 550; }
 :root:root .pf-fw-600 { font-weight: 600; }
 :root:root .pf-fw-650 { font-weight: 650; }
 :root:root .pf-fw-700 { font-weight: 700; }
@@ -305,6 +356,8 @@
 :root:root .pf-gap-14 { gap: 14px; }
 :root:root .pf-gap-15 { gap: 15px; }
 :root:root .pf-gap-16 { gap: 16px; }
+:root:root .pf-gap-16-12 { gap: 16px 12px; }
+:root:root .pf-gap-17 { gap: 17px; }
 :root:root .pf-gap-18 { gap: 18px; }
 :root:root .pf-gap-20 { gap: 20px; }
 :root:root .pf-gap-22 { gap: 22px; }
@@ -323,10 +376,15 @@
 
 /* grid-template-columns */
 :root:root .pf-gc-1_15fr-1fr { grid-template-columns: 1.15fr 1fr; }
+:root:root .pf-gc-1_25fr-1fr-1fr { grid-template-columns: 1.25fr 1fr 1fr; }
 :root:root .pf-gc-1_2fr-1fr-1fr-0_8fr { grid-template-columns: 1.2fr 1fr 1fr .8fr; }
 :root:root .pf-gc-1_4fr-110-1fr-1fr-0_8fr { grid-template-columns: 1.4fr 110px 1fr 1fr .8fr; }
+:root:root .pf-gc-1_5fr-1fr { grid-template-columns: 1.5fr 1fr; }
 :root:root .pf-gc-1fr-1fr { grid-template-columns: 1fr 1fr; }
+:root:root .pf-gc-1fr-1fr-1fr-1_6fr { grid-template-columns: 1fr 1fr 1fr 1.6fr; }
 :root:root .pf-gc-250-1fr { grid-template-columns: 250px 1fr; }
+:root:root .pf-gc-288-1fr { grid-template-columns: 288px 1fr; }
+:root:root .pf-gc-330-1fr { grid-template-columns: 330px 1fr; }
 :root:root .pf-gc-m2 { grid-template-columns: repeat(2,minmax(0,1fr)); }
 :root:root .pf-gc-m3 { grid-template-columns: repeat(3,minmax(0,1fr)); }
 :root:root .pf-gc-m4 { grid-template-columns: repeat(4,minmax(0,1fr)); }
@@ -343,18 +401,26 @@
 :root:root .pf-h-130 { height: 130px; }
 :root:root .pf-h-138 { height: 138px; }
 :root:root .pf-h-148 { height: 148px; }
+:root:root .pf-h-15 { height: 15px; }
 :root:root .pf-h-156 { height: 156px; }
 :root:root .pf-h-17 { height: 17px; }
 :root:root .pf-h-188 { height: 188px; }
 :root:root .pf-h-190 { height: 190px; }
+:root:root .pf-h-196 { height: 196px; }
+:root:root .pf-h-220 { height: 220px; }
 :root:root .pf-h-24 { height: 24px; }
 :root:root .pf-h-250 { height: 250px; }
 :root:root .pf-h-26 { height: 26px; }
+:root:root .pf-h-274 { height: 274px; }
 :root:root .pf-h-30 { height: 30px; }
+:root:root .pf-h-310 { height: 310px; }
 :root:root .pf-h-32 { height: 32px; }
 :root:root .pf-h-34 { height: 34px; }
+:root:root .pf-h-352 { height: 352px; }
 :root:root .pf-h-36 { height: 36px; }
+:root:root .pf-h-372 { height: 372px; }
 :root:root .pf-h-38 { height: 38px; }
+:root:root .pf-h-390 { height: 390px; }
 :root:root .pf-h-40 { height: 40px; }
 :root:root .pf-h-42 { height: 42px; }
 :root:root .pf-h-44 { height: 44px; }
@@ -374,6 +440,7 @@
 :root:root .pf-h-72 { height: 72px; }
 :root:root .pf-h-74 { height: 74px; }
 :root:root .pf-h-76 { height: 76px; }
+:root:root .pf-h-78 { height: 78px; }
 :root:root .pf-h-8 { height: 8px; }
 :root:root .pf-h-84 { height: 84px; }
 :root:root .pf-h-9 { height: 9px; }
@@ -396,12 +463,20 @@
 :root:root .pf-x-0 { left: 0; }
 :root:root .pf-x-10 { left: 10px; }
 :root:root .pf-x-13 { left: 13px; }
+:root:root .pf-x-18 { left: 18px; }
+:root:root .pf-x-20 { left: 20px; }
+:root:root .pf-x-228 { left: 228px; }
+:root:root .pf-x-24 { left: 24px; }
 :root:root .pf-x-26 { left: 26px; }
+:root:root .pf-x-28 { left: 28px; }
+:root:root .pf-x-44 { left: 44px; }
 :root:root .pf-x-50pc { left: 50%; }
+:root:root .pf-x-566 { left: 566px; }
 :root:root .pf-x-70 { left: 70px; }
 
 /* letter-spacing */
 :root:root .pf-ls-0 { letter-spacing: 0; }
+:root:root .pf-ls-0_02em { letter-spacing: .02em; }
 :root:root .pf-ls-n0_025em { letter-spacing: -.025em; }
 :root:root .pf-ls-n0_028em { letter-spacing: -.028em; }
 :root:root .pf-ls-n0_02em { letter-spacing: -.02em; }
@@ -411,6 +486,7 @@
 
 /* line-height */
 :root:root .pf-lh-1 { line-height: 1; }
+:root:root .pf-lh-1_08 { line-height: 1.08; }
 :root:root .pf-lh-1_1 { line-height: 1.1; }
 :root:root .pf-lh-1_12 { line-height: 1.12; }
 :root:root .pf-lh-1_15 { line-height: 1.15; }
@@ -425,8 +501,11 @@
 
 /* margin-bottom */
 :root:root .pf-mb-10 { margin-bottom: 10px; }
+:root:root .pf-mb-11 { margin-bottom: 11px; }
 :root:root .pf-mb-13 { margin-bottom: 13px; }
+:root:root .pf-mb-16 { margin-bottom: 16px; }
 :root:root .pf-mb-4 { margin-bottom: 4px; }
+:root:root .pf-mb-44 { margin-bottom: 44px; }
 :root:root .pf-mb-5 { margin-bottom: 5px; }
 :root:root .pf-mb-6 { margin-bottom: 6px; }
 :root:root .pf-mb-8 { margin-bottom: 8px; }
@@ -451,9 +530,11 @@
 :root:root .pf-mt-10 { margin-top: 10px; }
 :root:root .pf-mt-11 { margin-top: 11px; }
 :root:root .pf-mt-12 { margin-top: 12px; }
+:root:root .pf-mt-13 { margin-top: 13px; }
 :root:root .pf-mt-14 { margin-top: 14px; }
 :root:root .pf-mt-16 { margin-top: 16px; }
 :root:root .pf-mt-18 { margin-top: 18px; }
+:root:root .pf-mt-184 { margin-top: 184px; }
 :root:root .pf-mt-2 { margin-top: 2px; }
 :root:root .pf-mt-20 { margin-top: 20px; }
 :root:root .pf-mt-22 { margin-top: 22px; }
@@ -467,10 +548,17 @@
 :root:root .pf-mt-9 { margin-top: 9px; }
 :root:root .pf-mt-n4 { margin-top: -4px; }
 :root:root .pf-mt-n6 { margin-top: -6px; }
+:root:root .pf-mt-n8 { margin-top: -8px; }
 :root:root .pf-mta { margin-top: auto; }
 
+/* max-height */
+:root:root .pf-mxh-208 { max-height: 208px; }
+
 /* max-width */
+:root:root .pf-mxw-200 { max-width: 200px; }
+:root:root .pf-mxw-300 { max-width: 300px; }
 :root:root .pf-mxw-320 { max-width: 320px; }
+:root:root .pf-mxw-420 { max-width: 420px; }
 
 /* min-height */
 :root:root .pf-mh0 { min-height: 0; }
@@ -479,7 +567,11 @@
 :root:root .pf-mnh-28 { min-height: 28px; }
 :root:root .pf-mnh-30 { min-height: 30px; }
 :root:root .pf-mnh-34 { min-height: 34px; }
+:root:root .pf-mnh-36 { min-height: 36px; }
+:root:root .pf-mnh-39 { min-height: 39px; }
 :root:root .pf-mnh-42 { min-height: 42px; }
+:root:root .pf-mnh-420 { min-height: 420px; }
+:root:root .pf-mnh-43 { min-height: 43px; }
 :root:root .pf-mnh-44 { min-height: 44px; }
 :root:root .pf-mnh-46 { min-height: 46px; }
 :root:root .pf-mnh-48 { min-height: 48px; }
@@ -487,6 +579,7 @@
 :root:root .pf-mnh-52 { min-height: 52px; }
 :root:root .pf-mnh-54 { min-height: 54px; }
 :root:root .pf-mnh-58 { min-height: 58px; }
+:root:root .pf-mnh-600 { min-height: 600px; }
 :root:root .pf-mnh-62 { min-height: 62px; }
 :root:root .pf-mnh-64 { min-height: 64px; }
 :root:root .pf-mnh-66 { min-height: 66px; }
@@ -497,6 +590,10 @@
 :root:root .pf-mnh-78 { min-height: 78px; }
 
 /* min-width */
+:root:root .pf-mnw-112 { min-width: 112px; }
+:root:root .pf-mnw-34 { min-width: 34px; }
+:root:root .pf-mnw-44 { min-width: 44px; }
+:root:root .pf-mnw-70 { min-width: 70px; }
 :root:root .pf-mw0 { min-width: 0; }
 
 /* opacity */
@@ -507,6 +604,7 @@
 
 /* padding-bottom */
 :root:root .pf-pb-14 { padding-bottom: 14px; }
+:root:root .pf-pb-40 { padding-bottom: 40px; }
 :root:root .pf-pb-6 { padding-bottom: 6px; }
 
 /* padding-left */
@@ -524,9 +622,15 @@
 :root:root .pf-rel { position: relative; }
 
 /* right */
+:root:root .pf-rt-0 { right: 0; }
 :root:root .pf-rt-12 { right: 12px; }
 :root:root .pf-rt-13 { right: 13px; }
+:root:root .pf-rt-16 { right: 16px; }
+:root:root .pf-rt-24 { right: 24px; }
 :root:root .pf-rt-26 { right: 26px; }
+
+/* row-gap */
+:root:root .pf-rg-16 { row-gap: 16px; }
 
 /* text-align */
 :root:root .pf-tc { text-align: center; }
@@ -540,7 +644,11 @@
 :root:root .pf-bal { text-wrap: balance; }
 
 /* top */
+:root:root .pf-y-0 { top: 0; }
 :root:root .pf-y-10 { top: 10px; }
+:root:root .pf-y-14 { top: 14px; }
+:root:root .pf-y-16 { top: 16px; }
+:root:root .pf-y-250 { top: 250px; }
 :root:root .pf-y-3 { top: 3px; }
 :root:root .pf-y-40 { top: 40px; }
 
@@ -556,47 +664,75 @@
 :root:root .pf-w-112 { width: 112px; }
 :root:root .pf-w-142 { width: 142px; }
 :root:root .pf-w-144 { width: 144px; }
+:root:root .pf-w-150 { width: 150px; }
 :root:root .pf-w-17 { width: 17px; }
 :root:root .pf-w-190 { width: 190px; }
 :root:root .pf-w-200 { width: 200px; }
 :root:root .pf-w-206 { width: 206px; }
 :root:root .pf-w-218 { width: 218px; }
+:root:root .pf-w-230 { width: 230px; }
+:root:root .pf-w-248 { width: 248px; }
+:root:root .pf-w-270 { width: 270px; }
+:root:root .pf-w-272 { width: 272px; }
 :root:root .pf-w-290 { width: 290px; }
 :root:root .pf-w-30 { width: 30px; }
 :root:root .pf-w-30pc { width: 30%; }
 :root:root .pf-w-318 { width: 318px; }
 :root:root .pf-w-32 { width: 32px; }
+:root:root .pf-w-330 { width: 330px; }
+:root:root .pf-w-338 { width: 338px; }
 :root:root .pf-w-34 { width: 34px; }
+:root:root .pf-w-354 { width: 354px; }
 :root:root .pf-w-36 { width: 36px; }
 :root:root .pf-w-38 { width: 38px; }
 :root:root .pf-w-40 { width: 40px; }
 :root:root .pf-w-42 { width: 42px; }
+:root:root .pf-w-420 { width: 420px; }
 :root:root .pf-w-432 { width: 432px; }
 :root:root .pf-w-44 { width: 44px; }
+:root:root .pf-w-440 { width: 440px; }
 :root:root .pf-w-44pc { width: 44%; }
+:root:root .pf-w-46 { width: 46px; }
 :root:root .pf-w-46pc { width: 46%; }
+:root:root .pf-w-48 { width: 48px; }
+:root:root .pf-w-52 { width: 52px; }
 :root:root .pf-w-520 { width: 520px; }
+:root:root .pf-w-52pc { width: 52%; }
+:root:root .pf-w-56 { width: 56px; }
 :root:root .pf-w-560 { width: 560px; }
 :root:root .pf-w-58 { width: 58px; }
 :root:root .pf-w-60 { width: 60px; }
+:root:root .pf-w-60pc { width: 60%; }
+:root:root .pf-w-62 { width: 62px; }
 :root:root .pf-w-62pc { width: 62%; }
 :root:root .pf-w-64 { width: 64px; }
 :root:root .pf-w-640 { width: 640px; }
 :root:root .pf-w-66 { width: 66px; }
 :root:root .pf-w-680 { width: 680px; }
 :root:root .pf-w-70 { width: 70px; }
+:root:root .pf-w-700 { width: 700px; }
+:root:root .pf-w-70pc { width: 70%; }
 :root:root .pf-w-72 { width: 72px; }
 :root:root .pf-w-740 { width: 740px; }
 :root:root .pf-w-76 { width: 76px; }
+:root:root .pf-w-76pc { width: 76%; }
+:root:root .pf-w-78 { width: 78px; }
+:root:root .pf-w-780 { width: 780px; }
 :root:root .pf-w-800 { width: 800px; }
+:root:root .pf-w-80pc { width: 80%; }
 :root:root .pf-w-820 { width: 820px; }
 :root:root .pf-w-84 { width: 84px; }
+:root:root .pf-w-84pc { width: 84%; }
 :root:root .pf-w-860 { width: 860px; }
+:root:root .pf-w-88pc { width: 88%; }
 :root:root .pf-w-9 { width: 9px; }
+:root:root .pf-w-900 { width: 900px; }
 :root:root .pf-w-92 { width: 92px; }
+:root:root .pf-w-92pc { width: 92%; }
 :root:root .pf-w-940 { width: 940px; }
 :root:root .pf-w-96 { width: 96px; }
 :root:root .pf-w-960 { width: 960px; }
+:root:root .pf-w-auto { width: auto; }
 :root:root .pf-w100 { width: 100%; }
 
 /* z-index */

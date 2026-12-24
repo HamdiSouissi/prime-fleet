@@ -275,8 +275,8 @@ export function segment(options, valeur, onChange, { classes = '', bouton = '', 
 }
 
 /** Choix court dans un formulaire : fond gris, choix blanc (012). */
-export function choix(options, valeur, onChange, { classes = '', colonnes = null, bouton = 'r-10 fw-600 fs-13_5', label = null } = {}) {
-  const g = h(`span choix gd bg-E6E9EF r-13 p-3 h-42 ${classes}`, { role: 'group', 'aria-label': label });
+export function choix(options, valeur, onChange, { classes = 'bg-E6E9EF h-42', colonnes = null, bouton = 'r-10 fw-600 fs-13_5', label = null } = {}) {
+  const g = h(`span choix gd r-13 p-3 ${classes}`, { role: 'group', 'aria-label': label });
   g.style.setProperty('grid-template-columns', colonnes || `repeat(${options.length}, auto)`);
   const peindre = (b, on) => { b.className = cls(`${bouton} ${on ? 'bg-fff sh-0-1-4-n18 c-16171A' : 'c-4D5058'}`); b.setAttribute('aria-pressed', String(on)); };
   const boutons = options.map(([v, texte]) => h('button', { onClick: () => { if (g.valeur === v) return; g.choisir(v); onChange?.(v); } }, texte));
@@ -404,7 +404,7 @@ export const lireNombre = (v) => { const s = String(v ?? '').replace(/[^\d,.-]/g
 export function champNombre(valeur, { suffixe = '', classes = '', attrs = {} } = {}) {
   const f = (v) => { const n = lireNombre(v); return n === null || Number.isNaN(n) ? '' : `${nombre(Math.round(n))}${suffixe}`; };
   const i = h(`input ${classes}`, { inputmode: 'numeric', autocomplete: 'off', value: f(valeur), ...attrs });
-  i.addEventListener('focus', () => { const n = lireNombre(i.value); i.value = n === null ? '' : String(n); });
+  i.addEventListener('focus', () => { const n = lireNombre(i.value); i.value = n === null ? '' : String(n); i.select(); });
   i.addEventListener('blur', () => { i.value = f(i.value); });
   i.lire = () => { const n = lireNombre(i.value); return n === null || Number.isNaN(n) ? null : Math.round(n); };
   return i;
@@ -727,16 +727,16 @@ function glisserPourFermer(noeud, o) {
 }
 
 /** Alerte (013, 014, 017). Renvoie une promesse : true si l'action est confirmée. */
-export function confirmer({ icone = ['a-sin', 'app-sinistres'], titre, texte, note = null, contenu = null, annuler = 'Annuler', action, danger = false, inverse = false, pile = false, verifier: verif = null }) {
+export function confirmer({ icone = ['a-sin', 'app-sinistres'], titre, texte, note = null, contenu = null, annuler = 'Annuler', action, danger = false, inverse = false, pile = false, classes = '', compact = false, verifier: verif = null }) {
   return new Promise((resoudre) => {
     const mobile = isMobileViewport();
-    const gros = mobile ? 'h-50 r-25 fs-16' : '';
+    const gros = mobile ? `h-50 r-25 ${compact ? 'fs-15_5' : 'fs-16'}` : '';
     let o = null;
     let reponse = inverse ? true : false;
     const finir = (v) => { reponse = v; o.fermer(); };
     const bAnnuler = annuler ? h(`button b ${gros}`, { onClick: () => finir(inverse) }, annuler) : null;
     const bAction = h(`button b ${danger ? 'd' : 'k'} ${gros}`, { data: { principal: '1' }, onClick: async () => { if (verif && !(await verif(bAction))) return; finir(!inverse); } }, action);
-    const al = h(`section al ${mobile ? 'r-34' : ''}`,
+    const al = h(`section al ${mobile ? (compact ? 'r-30 mt-12' : 'r-34') : classes}`,
       app('w-60 h-60 r-18 '.concat(icone[0]), icone[1]),
       h(`h2 ${mobile ? 'm-16-0-8' : 'm-18-0-8'} fs-21`, titre),
       (Array.isArray(texte) ? texte : [texte]).filter(Boolean).map((t, i) => h(`p ${i ? 'mt-8' : ''} ${mobile ? 'fs-15' : ''}`, t)),

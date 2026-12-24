@@ -150,4 +150,13 @@
   .pf-voile > .pf-haute-514 { min-height: min(514px, calc(100dvh - 60px)); }
   .pf-voile > .pf-haute-704 { min-height: min(704px, calc(100dvh - 60px)); }
   .pf-voile > .pf-haute-780 { min-height: min(780px, calc(100dvh - 60px)); }
+  .pf-voile > .pf-haute-792 { height: min(792px, calc(100dvh - 52px)); max-height: none; }
 }
+
+/* Fiches de véhicules et documents */
+.pf-contenu { display: contents; }
+.pf-wrap { flex-wrap: wrap; }
+.pf-photo-entiere { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
+.pf-depot.pf-survol { background: #DFEAFB; box-shadow: inset 0 0 0 1.5px #0A62E6; }
+.pf-pleine-largeur { position: absolute; top: 0; left: 50%; width: 100vw; margin-left: -50vw; }
+.pf-poche { overflow-x: clip; }
