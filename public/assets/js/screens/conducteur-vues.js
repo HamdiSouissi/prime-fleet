@@ -216,7 +216,7 @@ export function renderHistoriqueConducteurDesktop(container, ctx) {
   }));
 
   const header = el('div', { className: 'pf-wbar' }, [
-    el('div', { className: 'pf-dots', 'aria-hidden': 'true' }, [el('i'), el('i'), el('i')]),
+    ctx.windowControls,
     el('h3', { textContent: 'Mon historique' }),
     el('span', { className: 'pf-sp' }),
     seg,
@@ -371,7 +371,7 @@ export function renderMonVehiculeDesktop(container, ctx) {
   const body = el('div', { className: 'pf-cwb' }, [el('p', { className: 'pf-mut2', textContent: 'Chargement…' })]);
   const btnAnomalie = el('button', { type: 'button', className: 'pf-btn is-quiet', textContent: 'Signaler une anomalie', hidden: true });
   const header = el('div', { className: 'pf-wbar' }, [
-    el('div', { className: 'pf-dots', 'aria-hidden': 'true' }, [el('i'), el('i'), el('i')]),
+    ctx.windowControls,
     el('h3', { textContent: 'Mon véhicule' }),
     el('span', { className: 'pf-sp' }),
     btnAnomalie,

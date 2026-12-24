@@ -115,7 +115,9 @@ function lancerAnimation(el, keyframes, options, willChange = 'transform, opacit
   return anim.finished
     .catch(() => undefined)
     .finally(() => {
-      if (animationsActives.get(el) === anim) {
+      // Une animation `fill: forwards` tient encore l'élément (réduit, transparent) une fois finie :
+      // elle reste suivie pour qu'annulerAnimation() puisse la retirer à la réouverture.
+      if (animationsActives.get(el) === anim && opts.fill !== 'forwards') {
         animationsActives.delete(el);
       }
       el.style.removeProperty('will-change');

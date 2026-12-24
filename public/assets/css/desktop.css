@@ -130,7 +130,9 @@
     --pf-dock-zone: 96px;
     position: fixed;
     inset: 30px 0 0 0;
-    overflow: hidden;
+    /* clip et non hidden : le navigateur pouvait faire défiler le bureau pour montrer une fenêtre
+       débordante, et toutes les barres de titre passaient sous la barre de menus. */
+    overflow: clip;
   }
 
   .pf-stage.is-dragging {
@@ -1165,11 +1167,30 @@
   }
 
   .pf-side-dots {
+    /* Reste visible quand la colonne défile. */
+    position: sticky;
+    top: 0;
+    z-index: 1;
     display: flex;
     align-items: center;
     height: 38px;
-    padding: 6px 6px 0;
+    margin: 0 -10px;
+    padding: 6px 16px 0;
+    background: #F4F4F8;
     cursor: grab;
+  }
+
+  .pf-sts .pf-side-dots {
+    top: -12px;
+    margin: -12px -8px 0;
+    padding: 12px 14px 0;
+    height: 50px;
+  }
+
+  /* Un formulaire ouvert ne bloque pas la fenêtre : ses boutons restent au-dessus du voile. */
+  .pf-window:has(.pf-sheet-backdrop) .pf-side-dots {
+    z-index: 60;
+    background: none;
   }
 
   .pf-side-dots:active {

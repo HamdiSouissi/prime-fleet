@@ -149,24 +149,6 @@
 }
 
 /* Pastilles macOS des fenêtres sans cadre (S6, S7, S8) + fenêtres À faire / Ce mois */
-.pf-wbar .pf-dots {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-right: 4px;
-}
-
-.pf-wbar .pf-dots i {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  display: block;
-}
-
-.pf-wbar .pf-dots i:nth-child(1) { background: #FF5F57; }
-.pf-wbar .pf-dots i:nth-child(2) { background: #FEBC2E; }
-.pf-wbar .pf-dots i:nth-child(3) { background: #28C840; }
-
 .pf-mm {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

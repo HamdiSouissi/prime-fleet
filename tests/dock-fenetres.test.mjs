@@ -128,16 +128,13 @@ async function verifierTaille(page, [width, height], applications) {
       erreurs.push(`[${width}×${height} ${nom}] ne descend pas librement (haut à ${y} px)`);
     }
     const agrandir = fenetre.locator('.pf-dot-btn.is-max');
-    // Certaines fenêtres du conducteur n'ont que des pastilles décoratives.
-    if (await agrandir.count() > 0) {
-      await agrandir.click();
-      await controler(`${nom} agrandie`);
-      const plein = await fenetre.boundingBox();
-      if (plein.y !== 30 || plein.height !== height - 30 || plein.width !== width) erreurs.push(`[${width}×${height} ${nom}] agrandie sans remplir l'écran`);
-      await agrandir.click();
-      await stabiliser(page);
-    }
-    if (nom !== 'Prime Fleet') await page.keyboard.press('Escape');
+    await agrandir.click();
+    await controler(`${nom} agrandie`);
+    const plein = await fenetre.boundingBox();
+    if (plein.y !== 30 || plein.height !== height - 30 || plein.width !== width) erreurs.push(`[${width}×${height} ${nom}] agrandie sans remplir l'écran`);
+    await agrandir.click();
+    await stabiliser(page);
+    if (nom !== 'Prime Fleet') await fenetre.locator('.pf-dot-btn').first().click();
     await page.waitForTimeout(220);
   }
   return erreurs;
@@ -167,6 +164,7 @@ async function verifierFormulaire(page) {
   await page.click('.pf-dock-app[aria-label="Véhicules"]');
   const fenetre = page.locator('.pf-window[aria-label="Véhicules"]');
   await fenetre.locator('button.pf-btn', { hasText: /^Modifier/ }).first().click();
+  await fenetre.locator('.pf-dot-btn.is-min').click({ trial: true, timeout: 3000 });
   const bouton = fenetre.locator('.pf-sheet .pf-shf button').last();
   await bouton.waitFor();
   await stabiliser(page);
@@ -179,6 +177,58 @@ async function verifierFormulaire(page) {
   assert.ok(b.y + b.height <= dock.y, 'les boutons du formulaire restent atteignables');
 }
 
+/** Plusieurs fenêtres ouvertes : chacune se ferme et se réduit d'un seul clic, même en arrière-plan. */
+async function verifierPlusieursFenetres(page, applications) {
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await page.reload({ waitUntil: 'networkidle' });
+  const fenetreDe = (nom) => page.locator(`.pf-window[aria-label="${nom}"]`);
+  const [, premiere, deuxieme] = applications;
+  await page.click(`.pf-dock-app[aria-label="${premiere}"]`);
+  await page.waitForLoadState('networkidle');
+  await stabiliser(page);
+  await glisser(page, fenetreDe(premiere), 40, 500);
+  await page.click(`.pf-dock-app[aria-label="${deuxieme}"]`);
+  await page.waitForLoadState('networkidle');
+  await stabiliser(page);
+
+  // Un contenu situé sous l'écran prend le focus : le bureau ne doit pas défiler.
+  await fenetreDe(premiere).evaluate((w) => {
+    const cible = document.createElement('button');
+    cible.style.cssText = 'position:absolute;bottom:0;left:0';
+    w.append(cible);
+    cible.scrollIntoView();
+    cible.focus();
+    cible.remove();
+  });
+  assert.equal(await page.evaluate(() => document.querySelector('.pf-stage').scrollTop), 0, 'le bureau ne défile pas');
+
+  // Clic lent, à 1 px du bord du bouton, sur la fenêtre d'arrière-plan.
+  const cliquer = async (nom, classe) => {
+    const b = await fenetreDe(nom).locator(`.pf-dot-btn${classe}`).first().boundingBox();
+    await page.mouse.move(b.x + 1.5, b.y + 6);
+    await page.mouse.down();
+    await page.waitForTimeout(80);
+    await page.mouse.up();
+    await fenetreDe(nom).waitFor({ state: 'hidden', timeout: 5000 });
+  };
+  await glisser(page, fenetreDe(deuxieme), 200, 100);
+  await fenetreDe('Prime Fleet').locator('.pf-wbar h3').click();
+  await glisser(page, fenetreDe('Prime Fleet'), 700, 300);
+  await cliquer(deuxieme, '.is-min');
+  await cliquer(premiere, '');
+  assert.equal(await fenetreDe(premiere).count(), 0, `${premiere} se ferme`);
+  assert.equal(await fenetreDe(deuxieme).count(), 1, `${deuxieme} est réduite, pas fermée`);
+
+  // Rouverte depuis le dock, une fenêtre réduite revient entière et reste visible.
+  await page.click(`.pf-dock-app[aria-label="${deuxieme}"]`);
+  await stabiliser(page);
+  await page.waitForTimeout(300);
+  const revenue = await fenetreDe(deuxieme).evaluate((w) => ({
+    largeur: Math.round(w.getBoundingClientRect().width), voulue: w.offsetWidth, opacite: getComputedStyle(w).opacity,
+  }));
+  assert.deepEqual(revenue, { largeur: revenue.voulue, voulue: revenue.voulue, opacite: '1' }, `${deuxieme} revient du dock`);
+}
+
 /** Une page par taille, en parallèle, dans la session déjà ouverte de `page`. */
 async function verifierRole(page, applications, autres = []) {
   const enPage = async (verifier) => {
@@ -189,6 +239,7 @@ async function verifierRole(page, applications, autres = []) {
   const resultats = await Promise.all([
     ...TAILLES.map((taille) => enPage((p) => verifierTaille(p, taille, applications))),
     enPage((p) => verifierRedimensionnement(p, applications)),
+    enPage((p) => verifierPlusieursFenetres(p, applications)).then(() => []),
     ...autres.map(async (verifier) => { await enPage(verifier); return []; }),
   ]);
   assert.deepEqual(resultats.flat(), []);

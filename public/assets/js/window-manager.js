@@ -63,7 +63,7 @@ export function createWindowManager(stageEl, { onStateChange, signal, getOriginR
     }
   }
 
-  function focus(id, { animateRestore = true } = {}) {
+  function focus(id, { animateRestore = true, impulsion = true } = {}) {
     const inst = instances.get(id);
     if (!inst || inst.closing) {
       return;
@@ -86,7 +86,7 @@ export function createWindowManager(stageEl, { onStateChange, signal, getOriginR
       ouvrirDepuisRect(inst.el, originRectFor(id)).finally(() => {
         inst.el.classList.remove('is-animating');
       });
-    } else if (etaitArrierePlan) {
+    } else if (etaitArrierePlan && impulsion) {
       premierPlanFenetre(inst.el);
     }
 
@@ -195,7 +195,7 @@ export function createWindowManager(stageEl, { onStateChange, signal, getOriginR
           return;
         }
       }
-      focus(inst.id);
+      focus(inst.id, { impulsion: false });
       stageEl.classList.add('is-dragging');
       const startX = event.clientX;
       const startY = event.clientY;
@@ -206,6 +206,11 @@ export function createWindowManager(stageEl, { onStateChange, signal, getOriginR
       const offsetY = startY - rect.top;
 
       const onMove = (moveEvent) => {
+        if (moveEvent.buttons === 0) {
+          // Bouton relâché hors du navigateur.
+          onUp();
+          return;
+        }
         const nextLeft = Math.max(0, Math.min(stageRect.width - LARGEUR_VISIBLE, moveEvent.clientX - stageRect.left - offsetX));
         const nextTop = Math.max(0, Math.min(maxTop, moveEvent.clientY - stageRect.top - offsetY));
         inst.deplacee = true;
@@ -332,7 +337,8 @@ export function createWindowManager(stageEl, { onStateChange, signal, getOriginR
       tabIndex: '-1',
       onPointerDown: () => {
         if (activeId !== id) {
-          focus(id);
+          // Sans impulsion : l'échelle déplacerait le bouton visé entre l'appui et le relâchement, et le clic serait perdu.
+          focus(id, { impulsion: false });
         }
       },
     }, barEl ? [barEl, bodyEl] : [bodyEl]);
