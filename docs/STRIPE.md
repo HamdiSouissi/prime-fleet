@@ -38,7 +38,7 @@ Reportez les identifiants `price_...` dans `config/config.php` sous `abonnement.
    - la mise à jour du moyen de paiement (carte + prélèvement SEPA),
    - le téléchargement de l'historique des factures.
 2. Activez **Carte bancaire** et **Prélèvement SEPA** dans **Paramètres › Moyens de paiement**.
-3. **Stripe Tax** est désactivé par défaut (`abonnement.stripe_tax_actif => false`) car payant. La TVA française (20 %) et l'autoliquidation B2B UE hors France (0 % avec n° de TVA intracommunautaire) sont gérées par la configuration.
+3. **Stripe Tax** est désactivé par défaut (`abonnement.stripe_tax_actif => false`) car payant. La TVA française (20 %) est gérée par la configuration.
 
 ## 4. Mentions obligatoires des factures Stripe (à fournir/valider par Hamdi)
 
@@ -47,7 +47,6 @@ Dans **Paramètres › Facturation › Modèle de facture**, renseignez les ment
 - Adresse du siège social
 - N° SIREN / SIRET et RCS (ville d'immatriculation)
 - N° de TVA intracommunautaire
-- Mention d'autoliquidation pour les clients UE hors France (« Autoliquidation — art. 283-2 du CGI / art. 196 directive 2006/112/CE »)
 - Pénalités de retard et indemnité forfaitaire de recouvrement (40 € B2B)
 - Conditions générales de vente et politique de confidentialité (`abonnement.url_cgu`, `abonnement.url_confidentialite` dans `config/config.php`).
 

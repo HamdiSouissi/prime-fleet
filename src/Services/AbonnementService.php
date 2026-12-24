@@ -110,7 +110,7 @@ final class AbonnementService
             $conseille = $code;
         }
 
-        $tauxTva = $this->tauxTvaPourcent((string) ($ent['pays'] ?? 'FR'), $ent['numero_tva'] !== null ? (string) $ent['numero_tva'] : null);
+        $tauxTva = $this->tauxTvaPourcent();
         $suppressionPrevue = $ent['suppression_prevue_le'] !== null
             ? (string) $ent['suppression_prevue_le']
             : ($lectureSeule ? $now->modify('+' . $conservationJours . ' days')->format('Y-m-d') : null);
@@ -131,7 +131,6 @@ final class AbonnementService
             'maxVehicules' => $maxVehicules,
             'forfaitConseille' => $conseille,
             'tauxTvaPourcent' => $tauxTva,
-            'autoliquidation' => $tauxTva === 0 && strtoupper((string) ($ent['pays'] ?? 'FR')) !== 'FR',
             'stripeConfigure' => $this->stripe()->estConfigure(),
             'contactSurDevis' => (string) ($this->cfg['contact_sur_devis'] ?? 'contact@primevisionsolutions.fr'),
             'urlCgu' => (string) ($this->cfg['url_cgu'] ?? ''),
@@ -191,13 +190,8 @@ final class AbonnementService
         ];
     }
 
-    public function tauxTvaPourcent(string $pays, ?string $numeroTva): int
+    public function tauxTvaPourcent(): int
     {
-        $p = strtoupper(trim($pays));
-        if ($p !== 'FR' && $numeroTva !== null && preg_match('/^[A-Z]{2}[A-Z0-9]{8,14}$/', strtoupper(preg_replace('/\s+/', '', $numeroTva) ?? '')) === 1) {
-            return 0; // Autoliquidation intracommunautaire B2B UE hors France.
-        }
-
         return (int) ($this->cfg['tva_fr_pourcent'] ?? 20);
     }
 

@@ -31,7 +31,6 @@ final class Roles
     private const ACTIONS = [
         'ping' => self::TOUS,
         'i18n.dict' => self::TOUS,
-        'utilisateur.langue' => self::TOUS,
         'auth.signup' => self::TOUS,
         'auth.login' => self::TOUS,
         'auth.logout' => self::TOUS,
@@ -215,7 +214,6 @@ final class Roles
         'abonnement.resilier',
         'abonnement.reprendre',
         'abonnement.export',
-        'utilisateur.langue',
         'saisies.relancer',
     ];
 
@@ -241,7 +239,6 @@ final class Roles
         'abonnement.resilier',
         'abonnement.reprendre',
         'abonnement.export',
-        'utilisateur.langue',
         'saisies.relancer',
     ];
 
@@ -282,7 +279,6 @@ final class Roles
     {
         return str_starts_with($action, 'auth.')
             || str_starts_with($action, 'abonnement.')
-            || $action === 'entreprise.update'
-            || $action === 'utilisateur.langue';
+            || $action === 'entreprise.update';
     }
 }

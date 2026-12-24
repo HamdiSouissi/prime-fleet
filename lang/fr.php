@@ -28,8 +28,6 @@ return [
     'auth.promesse_essai' => '14 jours d’essai gratuit, toutes les fonctions, sans carte bancaire.',
     'auth.votre_entreprise' => 'Votre entreprise',
     'auth.nom_entreprise' => 'Nom de l’entreprise',
-    'auth.pays' => 'Pays',
-    'auth.langue' => 'Langue',
     'auth.premier_gestionnaire' => 'Vous, premier gestionnaire',
     'auth.prenom' => 'Prénom',
     'auth.nom' => 'Nom',
@@ -119,32 +117,18 @@ return [
     'cond.sinistre_sous' => 'Accident, vol, bris de glace',
     'cond.a_faire' => 'À faire',
 
-    // Réglages › Entreprise & Langue (C11, CM9)
+    // Réglages › Entreprise (C11)
     'reg.entreprise' => 'Entreprise',
     'reg.nom_affiche' => 'Nom affiché',
-    'reg.pays' => 'Pays',
-    'reg.pays_sous' => 'Règles des amendes, formats des plaques et des dates',
-    'reg.langue_defaut' => 'Langue par défaut',
-    'reg.langue_defaut_sous' => 'Pour les nouveaux comptes et les e-mails',
     'reg.fuseau' => 'Fuseau horaire',
     'reg.facturation' => 'Facturation',
     'reg.raison_sociale' => 'Raison sociale',
     'reg.siret' => 'SIRET',
-    'reg.partita_iva' => 'Partita IVA',
-    'reg.codice_fiscale' => 'Codice fiscale',
     'reg.tva' => 'N° de TVA intracommunautaire',
     'reg.adresse' => 'Adresse',
     'reg.email_factures' => 'E-mail pour les factures',
-    'reg.langue_compte' => 'Langue',
-    'reg.langue_compte_note' => 'La langue de votre compte : écrans, e-mails et notifications. Elle ne change pas celle des autres.',
     'reg.enregistrer' => 'Enregistrer',
     'reg.enregistre' => 'Enregistré.',
-
-    // Pays
-    'pays.FR' => 'France',
-    'pays.IT' => 'Italie',
-    'lang.fr' => 'Français',
-    'lang.it' => 'Italiano',
 
     // Erreurs API
     'err.lecture_seule' => 'Votre espace est en lecture seule. Choisissez un forfait pour reprendre.',

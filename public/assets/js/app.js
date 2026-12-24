@@ -9,7 +9,7 @@ import {
   saveConducteurReglages,
   setCsrf,
 } from './api.js';
-import { el, formatMenuClock, setLocale } from './format.js';
+import { el, formatMenuClock } from './format.js';
 import { iconAlert, iconCalendar, iconCoins, iconInvoice, iconLogo, iconMiniLogo, iconSearch, iconSettings, iconUsers, iconVehicle } from './icons.js';
 import { isStandalone, initPwa } from './pwa.js';
 import { lireEtatLocal, sauverEtatLocal, synchroniserFileAttente } from './offline-conducteur.js';
@@ -19,8 +19,8 @@ import { renderCoutsMobile } from './screens/couts-mobile.js';
 import { renderSinistresDesktop } from './screens/sinistres.js';
 import { renderSinistresMobile } from './screens/sinistres-mobile.js';
 import { afficherModaleLectureSeule, afficherRetourPaiementC5 } from './screens/reglages-abonnement.js';
-import { initI18n, t } from './i18n.js';
-import { createSinistre, getAbonnement, getI18nDict, listAmendes, listEcheances, listSinistres } from './api.js';
+import { initTextes, t } from './i18n.js';
+import { createSinistre, getAbonnement, getTextes, listAmendes, listEcheances, listSinistres } from './api.js';
 import { createWindowManager } from './window-manager.js';
 import {
   attacherDockMagnification,
@@ -76,14 +76,12 @@ async function handleAuthenticated(data) {
   setCsrf(data.csrf);
   state.user = data.utilisateur;
   state.entreprise = data.entreprise;
-  const langEff = data.i18n?.langue || data.utilisateur?.langueEffective || data.entreprise?.langue || 'fr';
-  setLocale(langEff);
   if (data.i18n?.dict) {
-    initI18n(langEff, data.i18n.dict);
+    initTextes(data.i18n.dict);
   } else {
     try {
-      const d = await getI18nDict(langEff);
-      if (d?.dict) initI18n(d.langue, d.dict);
+      const d = await getTextes();
+      if (d?.dict) initTextes(d.dict);
     } catch { /* ignore */ }
   }
 

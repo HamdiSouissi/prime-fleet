@@ -721,14 +721,10 @@ export function getSinistresAmendesConducteur(conducteurId) {
   return apiGet('sinistres_amendes.conducteur', { conducteur_id: conducteurId });
 }
 
-// ------------------------------------------------------------------ Phase 7 : Commercialisation & Langues
+// ------------------------------------------------------------------ Phase 7 : Commercialisation
 
-export function getI18nDict(lang = 'fr') {
-  return apiGet('i18n.dict', { lang });
-}
-
-export function saveUserLangue(langue) {
-  return apiPost('utilisateur.langue', { langue }, { write: true });
+export function getTextes() {
+  return apiGet('i18n.dict');
 }
 
 export function getAbonnement() {

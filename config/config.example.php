@@ -132,7 +132,7 @@ return [
         // Liens vers les documents juridiques (textes fournis par Hamdi).
         'url_cgu' => 'https://primevisionsolutions.fr/cgu',
         'url_confidentialite' => 'https://primevisionsolutions.fr/confidentialite',
-        // TVA : taux par défaut France 20 %. Autoliquidation si client pro UE hors FR avec n° de TVA valide.
+        // TVA : taux français, 20 %.
         'tva_fr_pourcent' => 20,
         'stripe_tax_actif' => false,
         // Clés Stripe (laisser vide dans config.example.php ; remplir dans config/config.php).

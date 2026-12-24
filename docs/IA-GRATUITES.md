@@ -18,7 +18,7 @@ Ollama sur notre serveur, puis la saisie à la main (facture « illisible »). A
 
 Le réglage `ia.autorises` décide qui reçoit des factures. Par défaut : `groq`, `cloudflare`, `ollama`.
 Ajouter `openrouter`, `nvidia`, `mistral` ou `gemini` seulement en connaissance de cause (factures de clients, données de
-l'entreprise). Pour Gemini, l'usage gratuit avec des clients français ou italiens est contraire à ses conditions.
+l'entreprise). Pour Gemini, l'usage gratuit avec des clients français est contraire à ses conditions.
 
 Les noms de modèles changent souvent : chaque liste se remplace dans `ia.fournisseurs.<nom>.modeles` sans toucher au code.
 

@@ -443,8 +443,8 @@ Détail et textes exacts : section « Phase 6 » de `DESIGN-ECRANS.md` (A1 à A1
 | AM11 | Sinistre envoyé | `phase6-mobile-11` |
 | AM12 | Amende désignée, côté conducteur | `phase6-mobile-12` |
 
-### Phase 7 — commercialisation et italien (validée le 20 décembre 2026)
-Détail et textes exacts : section « Phase 7 » de `DESIGN-ECRANS.md` (C1 à C13 ordinateur, CM1 à CM9 mobile). Source : `maquettes/source/maquettes.html`, onglet « Phase 7 » (fichier `phase7.html` chargé par la page, à ouvrir par un serveur web local).
+### Phase 7 — commercialisation (validée le 20 décembre 2026)
+Détail et textes exacts : section « Phase 7 » de `DESIGN-ECRANS.md` (C1 à C11 et C13 ordinateur, CM1 à CM7 mobile). Source : `maquettes/source/maquettes.html`, onglet « Phase 7 » (fichier `phase7.html` chargé par la page, à ouvrir par un serveur web local).
 | N° | Écran | Capture |
 |---|---|---|
 | C1 | Inscription avec l'essai gratuit | `phase7-ordinateur-01` |
@@ -457,8 +457,7 @@ Détail et textes exacts : section « Phase 7 » de `DESIGN-ECRANS.md` (C1 à C1
 | C8 | Paiement refusé | `phase7-ordinateur-08` |
 | C9 | Essai terminé, lecture seule | `phase7-ordinateur-09` |
 | C10 | Résilier | `phase7-ordinateur-10` |
-| C11 | Réglages › Entreprise : pays, langue, facturation | `phase7-ordinateur-11` |
-| C12 | L'application en italien : Multe e sinistri | `phase7-ordinateur-12` |
+| C11 | Réglages › Entreprise : fuseau horaire, facturation | `phase7-ordinateur-11` |
 | C13 | E-mail « fin de l'essai » (vu dans Mail) | `phase7-ordinateur-13` |
 | CM1 | Accueil pendant l'essai | `phase7-mobile-01` |
 | CM2 | Choisir un forfait | `phase7-mobile-02` |
@@ -467,8 +466,6 @@ Détail et textes exacts : section « Phase 7 » de `DESIGN-ECRANS.md` (C1 à C1
 | CM5 | Paiement refusé | `phase7-mobile-05` |
 | CM6 | Lecture seule, gestionnaire | `phase7-mobile-06` |
 | CM7 | Espace en pause, conducteur | `phase7-mobile-07` |
-| CM8 | Accueil conducteur en italien | `phase7-mobile-08` |
-| CM9 | Choisir sa langue | `phase7-mobile-09` |
 
 ### Accueil v2 — widgets, fenêtres de détail et animations (validée le 20 décembre 2026)
 Détail et textes exacts : section « Accueil v2 » de `DESIGN-ECRANS.md` (H1 à H3 et HM1 à HM3 pour l'accueil, W1 à W13 et WM1 à WM3 pour les fenêtres de détail). Animations : `ANIMATIONS.md`. Source : onglets « Accueil v2 » et « Fenêtres de détail des widgets » (fichiers `accueilv2.html` et `accueilv2b.html`).

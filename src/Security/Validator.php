@@ -134,8 +134,8 @@ final class Validator
         return $value;
     }
 
-    /** Plaque d'immatriculation normalisée (FR : AA-123-AA, IT : AA 123 AA, 2 à 15 car.). */
-    public static function plaque(mixed $value, string $pays = 'FR'): string
+    /** Plaque d'immatriculation normalisée (AA-123-AA, 2 à 15 car.). */
+    public static function plaque(mixed $value): string
     {
         if (!is_string($value)) {
             throw new InvalidArgumentException('La plaque d’immatriculation est invalide.');
@@ -144,8 +144,7 @@ final class Validator
         $normalized = preg_replace('/[\s-]+/', '-', $normalized) ?? $normalized;
         $normalized = trim($normalized, '-');
         if (preg_match('/^([A-Z]{2})-?(\d{3})-?([A-Z]{2})$/', $normalized, $m) === 1) {
-            $sep = strtoupper($pays) === 'IT' ? ' ' : '-';
-            $normalized = $m[1] . $sep . $m[2] . $sep . $m[3];
+            $normalized = $m[1] . '-' . $m[2] . '-' . $m[3];
         }
         $canonique = self::plaqueCanonique($normalized);
         if (

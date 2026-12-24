@@ -1,4 +1,4 @@
-// Phase 7 — Réglages › Abonnement (C3, C4, C5, C6, C7, C8, C9, C10, CM2–CM6) et Langue (CM9).
+// Phase 7 — Réglages › Abonnement (C3, C4, C5, C6, C7, C8, C9, C10, CM2–CM6).
 
 import {
   changerForfaitAbonnement,
@@ -9,10 +9,9 @@ import {
   openPortailStripe,
   reprendreAbonnement,
   resilierAbonnement,
-  saveUserLangue,
 } from '../api.js';
 import { el } from '../format.js';
-import { formatCurrency, formatDateLocal, getLang, initI18n, t } from '../i18n.js';
+import { formatCurrency, formatDateLocal, t } from '../i18n.js';
 
 async function telechargerExportZip() {
   const res = await exporterDonneesEntreprise();
@@ -282,11 +281,9 @@ function ouvrirRecapitulatifC4(forfait, periodicite, abo, fact) {
   const taux = abo.tauxTvaPourcent ?? 20;
   const tva = Math.round(prixHt * taux / 100);
   const ttc = prixHt + tva;
-  const estIt = (fact.pays || 'FR').toUpperCase() === 'IT';
 
   const inpRaison = el('input', { className: 'pf-inp', type: 'text', value: fact.raisonSociale || '' });
   const inpSiret = el('input', { className: 'pf-inp', type: 'text', value: fact.siret || '' });
-  const inpCf = el('input', { className: 'pf-inp', type: 'text', value: fact.codiceFiscale || '' });
   const inpTva = el('input', { className: 'pf-inp', type: 'text', value: fact.numeroTva || '' });
   const inpEmail = el('input', { className: 'pf-inp', type: 'email', value: fact.email || '' });
   const inpAdr = el('input', { className: 'pf-inp', type: 'text', value: fact.adresse || '' });
@@ -304,7 +301,6 @@ function ouvrirRecapitulatifC4(forfait, periodicite, abo, fact) {
           facturation: {
             raison_sociale: inpRaison.value.trim(),
             siret: inpSiret.value.trim(),
-            codice_fiscale: estIt ? inpCf.value.trim() : null,
             numero_tva: inpTva.value.trim(),
             email: inpEmail.value.trim(),
             adresse: inpAdr.value.trim(),
@@ -321,16 +317,15 @@ function ouvrirRecapitulatifC4(forfait, periodicite, abo, fact) {
   }, [
     el('div', { className: 'pf-rg-group' }, [
       el('div', { className: 'pf-abo-tot' }, [el('span', { textContent: periodicite === 'annuel' ? 'Forfait annuel' : 'Forfait mensuel' }), el('b', { textContent: `${formatCurrency(prixHt)} HT` })]),
-      el('div', { className: 'pf-abo-tot' }, [el('span', { textContent: abo.autoliquidation ? 'TVA (autoliquidation)' : `TVA ${taux} %` }), el('b', { textContent: formatCurrency(tva) })]),
+      el('div', { className: 'pf-abo-tot' }, [el('span', { textContent: `TVA ${taux} %` }), el('b', { textContent: formatCurrency(tva) })]),
       el('div', { className: 'pf-abo-tot is-strong' }, [el('span', { textContent: periodicite === 'annuel' ? 'Total par an' : 'Total par mois' }), el('b', { textContent: `${formatCurrency(ttc)} TTC` })]),
     ]),
     el('div', { className: 'pf-rg-title', textContent: 'Pour les factures' }),
     el('div', { className: 'pf-fld' }, [el('label', { textContent: t('reg.raison_sociale') }), inpRaison]),
     el('div', { className: 'pf-f2' }, [
-      el('div', { className: 'pf-fld' }, [el('label', { textContent: estIt ? t('reg.partita_iva') : t('reg.siret') }), inpSiret]),
+      el('div', { className: 'pf-fld' }, [el('label', { textContent: t('reg.siret') }), inpSiret]),
       el('div', { className: 'pf-fld' }, [el('label', { textContent: t('reg.tva') }), inpTva]),
     ]),
-    estIt ? el('div', { className: 'pf-fld' }, [el('label', { textContent: t('reg.codice_fiscale') }), inpCf]) : null,
     el('div', { className: 'pf-fld' }, [el('label', { textContent: t('reg.email_factures') }), inpEmail]),
     el('div', { className: 'pf-fld' }, [el('label', { textContent: t('reg.adresse') }), inpAdr]),
     abo.statut === 'essai' && abo.essaiJusquau
@@ -467,48 +462,4 @@ export function afficherRetourPaiementC5(abo) {
   ]);
   overlay.appendChild(card);
   document.body.appendChild(overlay);
-}
-
-// ------------------------------------------------------------------ CM9 : Choisir sa langue (tous les utilisateurs)
-export function renderSectionLangue(host, { onLangueChanged }) {
-  const feedback = el('div', { className: 'pf-feedback' });
-  const current = getLang();
-
-  const choisir = async (code) => {
-    feedback.className = 'pf-feedback';
-    feedback.textContent = '';
-    try {
-      const res = await saveUserLangue(code);
-      initI18n(res.langueEffective, res.dict);
-      feedback.className = 'pf-feedback is-ok';
-      feedback.textContent = t('reg.enregistre');
-      onLangueChanged?.(res.langueEffective);
-    } catch (err) {
-      feedback.className = 'pf-feedback is-err';
-      feedback.textContent = err.message || t('err.reseau');
-    }
-  };
-
-  host.replaceChildren(
-    el('div', { className: 'pf-rg-group' }, [
-      el('button', {
-        type: 'button',
-        className: 'pf-rg-row',
-        onClick: () => choisir('fr'),
-      }, [
-        el('div', { className: 'pf-rg-txt' }, [el('b', {}, [el('span', { className: 'pf-flag is-fr' }), 'Français'])]),
-        current === 'fr' ? el('span', { className: 'pf-pill is-green', textContent: '✓' }) : null,
-      ]),
-      el('button', {
-        type: 'button',
-        className: 'pf-rg-row',
-        onClick: () => choisir('it'),
-      }, [
-        el('div', { className: 'pf-rg-txt' }, [el('b', {}, [el('span', { className: 'pf-flag is-it' }), 'Italiano'])]),
-        current === 'it' ? el('span', { className: 'pf-pill is-green', textContent: '✓' }) : null,
-      ]),
-    ]),
-    el('p', { className: 'pf-sa-small', textContent: t('reg.langue_compte_note') }),
-    feedback,
-  );
 }

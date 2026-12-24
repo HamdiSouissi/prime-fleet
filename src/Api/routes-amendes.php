@@ -17,7 +17,7 @@ use PrimeFleet\Security\Roles;
 use PrimeFleet\Security\Validator;
 use PrimeFleet\Services\Amendes\LectureAvisService;
 use PrimeFleet\Services\Amendes\RapprochementConducteurService;
-use PrimeFleet\Services\Amendes\ReglesPaysFactory;
+use PrimeFleet\Services\Amendes\ReglesFrance;
 use PrimeFleet\Services\DocumentStorageService;
 use PrimeFleet\Services\NotificationsConducteurService;
 use PrimeFleet\Support\Database;
@@ -33,13 +33,6 @@ $amendesStorage = static function (): DocumentStorageService {
     return new DocumentStorageService(dirname(__DIR__, 2) . '/storage/uploads', max(1024, $maxBytes));
 };
 
-$amendesReglesPays = static function (\PDO $pdo, string $entrepriseId): \PrimeFleet\Services\Amendes\ReglesPaysInterface {
-    $eRepo = new EntreprisesRepository($pdo, $entrepriseId);
-    $ent = $eRepo->find();
-
-    return ReglesPaysFactory::pourPays(isset($ent['pays']) ? (string) $ent['pays'] : 'FR');
-};
-
 $nomFichierUpload = static function (array $file, string $defaut = 'document'): string {
     $base = basename((string) ($file['name'] ?? $defaut));
     $clean = trim(preg_replace('/[\x00-\x1F\x7F]+/', '', $base) ?? '');
@@ -47,7 +40,7 @@ $nomFichierUpload = static function (array $file, string $defaut = 'document'): 
     return $clean === '' ? $defaut : mb_substr($clean, 0, 120, 'UTF-8');
 };
 
-$formaterAmende = static function (array $row, \PrimeFleet\Services\Amendes\ReglesPaysInterface $regles, bool $vueConducteur = false): array {
+$formaterAmende = static function (array $row, ReglesFrance $regles, bool $vueConducteur = false): array {
     $vehicule = $row['vehicule_id'] !== null ? [
         'id' => (string) $row['vehicule_id'],
         'marque' => (string) ($row['v_marque'] ?? ''),
@@ -122,7 +115,6 @@ $formaterAmende = static function (array $row, \PrimeFleet\Services\Amendes\Regl
         'depenseId' => $row['depense_id'] !== null ? (string) $row['depense_id'] : null,
         'creeLe' => (string) $row['cree_le'],
         'regles' => [
-            'pays' => $regles->codePays(),
             'delaiDesignationJours' => $regles->delaiDesignationJours(),
             'urlDesignation' => $regles->urlDesignation(),
             'libelleSiteDesignation' => $regles->libelleSiteDesignation(),
@@ -147,7 +139,7 @@ $parseDateTime = static function (mixed $v, string $champ): string {
 };
 
 // ------------------------------------------------------------------ amendes.upload
-$router->register('amendes.upload', static function (Request $request) use (&$sessionCourante, $amendesStorage, $amendesReglesPays, $nomFichierUpload): void {
+$router->register('amendes.upload', static function (Request $request) use (&$sessionCourante, $amendesStorage, $nomFichierUpload): void {
     $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
     $acteurId = (string) $sessionCourante['utilisateur']['id'];
 
@@ -162,7 +154,7 @@ $router->register('amendes.upload', static function (Request $request) use (&$se
     $pdo = Database::get(Config::all());
     $reglagesRepo = new SinistresAmendesReglagesRepository($pdo, $entrepriseId);
     $reglages = $reglagesRepo->get();
-    $regles = $amendesReglesPays($pdo, $entrepriseId);
+    $regles = new ReglesFrance();
 
     $lecture = null;
     if ($reglages['lectureAutoAvis']) {
@@ -220,7 +212,6 @@ $router->register('amendes.upload', static function (Request $request) use (&$se
         'rapprochement' => $rapprochement,
         'dateLimiteDesignation' => $dateLimiteDesignation,
         'regles' => [
-            'pays' => $regles->codePays(),
             'delaiDesignationJours' => $regles->delaiDesignationJours(),
             'urlDesignation' => $regles->urlDesignation(),
             'libelleSiteDesignation' => $regles->libelleSiteDesignation(),
@@ -231,7 +222,7 @@ $router->register('amendes.upload', static function (Request $request) use (&$se
 }, ['POST']);
 
 // ------------------------------------------------------------------ amendes.create
-$router->register('amendes.create', static function (Request $request) use (&$sessionCourante, $amendesStorage, $amendesReglesPays, $formaterAmende, $parseDateTime): void {
+$router->register('amendes.create', static function (Request $request) use (&$sessionCourante, $amendesStorage, $formaterAmende, $parseDateTime): void {
     $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
     $acteurId = (string) $sessionCourante['utilisateur']['id'];
     $payload = $request->json();
@@ -295,7 +286,7 @@ $router->register('amendes.create', static function (Request $request) use (&$se
         }
     }
 
-    $regles = $amendesReglesPays($pdo, $entrepriseId);
+    $regles = new ReglesFrance();
     $dateLimiteDesignation = $regles->calculerDateLimiteDesignation($dateAvis);
     $dateLimiteMinore = $regles->calculerDateLimiteMinore($dateAvis, $dateLimiteMinoreLue);
     $montantMinore = $regles->calculerMontantMinoreCentimes($montantForfaitaire, $montantMinore);
@@ -405,11 +396,11 @@ $router->register('amendes.create', static function (Request $request) use (&$se
 }, ['POST']);
 
 // ------------------------------------------------------------------ amendes.list
-$router->register('amendes.list', static function (Request $request) use (&$sessionCourante, $amendesReglesPays, $formaterAmende): void {
+$router->register('amendes.list', static function (Request $request) use (&$sessionCourante, $formaterAmende): void {
     $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
     $pdo = Database::get(Config::all());
     $repo = new AmendesRepository($pdo, $entrepriseId);
-    $regles = $amendesReglesPays($pdo, $entrepriseId);
+    $regles = new ReglesFrance();
 
     $filtres = [];
     $statut = $request->query('statut');
@@ -440,7 +431,7 @@ $router->register('amendes.list', static function (Request $request) use (&$sess
 }, ['GET']);
 
 // ------------------------------------------------------------------ amendes.get
-$router->register('amendes.get', static function (Request $request) use (&$sessionCourante, $amendesReglesPays, $formaterAmende): void {
+$router->register('amendes.get', static function (Request $request) use (&$sessionCourante, $formaterAmende): void {
     $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
     $id = Validator::uuid($request->query('id'), 'L’identifiant de l’amende');
 
@@ -451,7 +442,7 @@ $router->register('amendes.get', static function (Request $request) use (&$sessi
         Response::error('AMENDE_INTROUVABLE', 'Amende introuvable.', 404);
     }
 
-    $regles = $amendesReglesPays($pdo, $entrepriseId);
+    $regles = new ReglesFrance();
     $rapprochement = ['mode' => 'aucun', 'propose' => null, 'candidats' => []];
     if ((string) $row['statut'] === 'a_designer' && $row['vehicule_id'] !== null) {
         $rapprochement = (new RapprochementConducteurService($pdo, $entrepriseId))
@@ -578,7 +569,7 @@ $router->register('amendes.choisir_conducteur', static function (Request $reques
 }, ['POST']);
 
 // ------------------------------------------------------------------ amendes.designation.preparer
-$router->register('amendes.designation.preparer', static function (Request $request) use (&$sessionCourante, $amendesReglesPays): void {
+$router->register('amendes.designation.preparer', static function (Request $request) use (&$sessionCourante): void {
     $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
     $acteurId = (string) $sessionCourante['utilisateur']['id'];
     $id = Validator::uuid($request->query('id'), 'L’identifiant de l’amende');
@@ -631,7 +622,7 @@ $router->register('amendes.designation.preparer', static function (Request $requ
         $manquants[] = 'permisDelivreLe';
     }
 
-    $regles = $amendesReglesPays($pdo, $entrepriseId);
+    $regles = new ReglesFrance();
     $reglages = (new SinistresAmendesReglagesRepository($pdo, $entrepriseId))->get();
 
     // Journal d'audit obligatoire à chaque consultation des données personnelles de désignation (sans stocker les valeurs).
@@ -663,7 +654,6 @@ $router->register('amendes.designation.preparer', static function (Request $requ
         'manquants' => $manquants,
         'prevenirParDefaut' => $reglages['prevenirConducteur'],
         'regles' => [
-            'pays' => $regles->codePays(),
             'urlDesignation' => $regles->urlDesignation(),
             'libelleSiteDesignation' => $regles->libelleSiteDesignation(),
         ],
@@ -671,7 +661,7 @@ $router->register('amendes.designation.preparer', static function (Request $requ
 }, ['GET']);
 
 // ------------------------------------------------------------------ amendes.designer
-$router->register('amendes.designer', static function (Request $request) use (&$sessionCourante, $amendesReglesPays, $formaterAmende): void {
+$router->register('amendes.designer', static function (Request $request) use (&$sessionCourante, $formaterAmende): void {
     $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
     $acteurId = (string) $sessionCourante['utilisateur']['id'];
     $acteurPrenom = (string) $sessionCourante['utilisateur']['prenom'];
@@ -700,7 +690,7 @@ $router->register('amendes.designer', static function (Request $request) use (&$
         Response::error('CONDUCTEUR_INTROUVABLE', 'Conducteur introuvable.', 404);
     }
 
-    $regles = $amendesReglesPays($pdo, $entrepriseId);
+    $regles = new ReglesFrance();
     $nomCourt = trim((string) $conducteur['prenom'] . ' ' . mb_substr((string) $conducteur['nom'], 0, 1, 'UTF-8') . '.');
 
     Repository::enTransaction($pdo, static function () use ($repo, $id, $conducteurId, $conducteur, $designeeLe, $acteurId, $acteurPrenom, $prevenir, $nomCourt, $regles): void {
@@ -756,7 +746,7 @@ $router->register('amendes.designer', static function (Request $request) use (&$
 }, ['POST']);
 
 // ------------------------------------------------------------------ amendes.payer
-$router->register('amendes.payer', static function (Request $request) use (&$sessionCourante, $amendesStorage, $amendesReglesPays, $formaterAmende, $nomFichierUpload): void {
+$router->register('amendes.payer', static function (Request $request) use (&$sessionCourante, $amendesStorage, $formaterAmende, $nomFichierUpload): void {
     $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
     $acteurId = (string) $sessionCourante['utilisateur']['id'];
 
@@ -849,12 +839,12 @@ $router->register('amendes.payer', static function (Request $request) use (&$ses
         $request->ip()
     );
 
-    $regles = $amendesReglesPays($pdo, $entrepriseId);
+    $regles = new ReglesFrance();
     Response::success(['amende' => $formaterAmende($repo->findById($id) ?? $row, $regles)]);
 }, ['POST']);
 
 // ------------------------------------------------------------------ amendes.contester
-$router->register('amendes.contester', static function (Request $request) use (&$sessionCourante, $amendesStorage, $amendesReglesPays, $formaterAmende, $nomFichierUpload): void {
+$router->register('amendes.contester', static function (Request $request) use (&$sessionCourante, $amendesStorage, $formaterAmende, $nomFichierUpload): void {
     $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
     $acteurId = (string) $sessionCourante['utilisateur']['id'];
 
@@ -947,18 +937,18 @@ $router->register('amendes.contester', static function (Request $request) use (&
         $request->ip()
     );
 
-    $regles = $amendesReglesPays($pdo, $entrepriseId);
+    $regles = new ReglesFrance();
     Response::success(['amende' => $formaterAmende($repo->findById($id) ?? $row, $regles)]);
 }, ['POST']);
 
 // ------------------------------------------------------------------ amendes.mine (conducteur)
-$router->register('amendes.mine', static function () use (&$sessionCourante, $amendesReglesPays, $formaterAmende): void {
+$router->register('amendes.mine', static function () use (&$sessionCourante, $formaterAmende): void {
     $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
     $conducteurId = (string) $sessionCourante['utilisateur']['id'];
 
     $pdo = Database::get(Config::all());
     $repo = new AmendesRepository($pdo, $entrepriseId);
-    $regles = $amendesReglesPays($pdo, $entrepriseId);
+    $regles = new ReglesFrance();
 
     // Cloisonnement strict : uniquement les amendes désignées au nom de ce conducteur.
     $rows = $repo->listPourConducteur($conducteurId);

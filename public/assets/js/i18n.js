@@ -1,20 +1,10 @@
-// Internationalisation côté client (fr / it), chargée sans étape de build depuis lang/fr.php ou lang/it.php.
+// Textes de l'interface, fournis par l'API depuis lang/fr.php (sans étape de build).
 
-let currentLang = 'fr';
+const LOCALE = 'fr-FR';
 let dict = {};
 
-export function initI18n(lang, dictionary) {
-  currentLang = lang === 'it' ? 'it' : 'fr';
+export function initTextes(dictionary) {
   dict = dictionary && typeof dictionary === 'object' ? dictionary : {};
-  document.documentElement.lang = currentLang;
-}
-
-export function getLang() {
-  return currentLang;
-}
-
-export function getIntlLocale() {
-  return currentLang === 'it' ? 'it-IT' : 'fr-FR';
 }
 
 export function t(key, vars = {}) {
@@ -28,7 +18,7 @@ export function t(key, vars = {}) {
 export function formatCurrency(centimes) {
   if (centimes == null) return '—';
   const euros = centimes / 100;
-  return new Intl.NumberFormat(getIntlLocale(), {
+  return new Intl.NumberFormat(LOCALE, {
     style: 'currency',
     currency: 'EUR',
     minimumFractionDigits: euros % 1 === 0 ? 0 : 2,
@@ -40,5 +30,5 @@ export function formatDateLocal(iso, options = { day: 'numeric', month: 'short' 
   if (!iso) return '—';
   const d = new Date(iso.includes('T') ? iso : String(iso).replace(' ', 'T'));
   if (Number.isNaN(d.getTime())) return String(iso);
-  return new Intl.DateTimeFormat(getIntlLocale(), options).format(d);
+  return new Intl.DateTimeFormat(LOCALE, options).format(d);
 }
