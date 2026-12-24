@@ -10,3 +10,13 @@ Une ligne par information manquante ou point bloqué pendant les lots 1 à 13. H
 | 4 | 2 | 276, 291 | Lien expiré : écran d'arrivée non dessiné | Écran 031 avec le bandeau rouge de 030 et le texte de la fiche | public/assets/js/screens/auth.js |
 | 5 | 2 | 280 | Le logo de l'e-mail ne peut pas être un SVG dans les messageries | Même symbole exporté en PNG et joint au message | public/assets/brand/symbole-email.png, src/Services/ModeleEmail.php |
 | 6 | 2 | 280 | Adresse du lien : app.public_url peut être vide en local | Le lien utilise app.public_url, sinon l'adresse de la page qui a fait la demande (origine déjà contrôlée). Renseigner app.public_url en production | src/Api/routes-compte.php |
+| 7 | 3 | 230 à 232 | La maquette ne dit pas quand on passe d’un accueil à l’autre | Pas de véhicule ou pas de conducteur : 230. Les deux mais aucune échéance ni activité : 231. Sinon 001 ou 232 | public/assets/js/screens/accueil.js |
+| 8 | 3 | 006 | La fiche ouvre 165 avec l’avatar, DESIGN-MACOS § 9.2 et 022 ouvrent les notifications | L’avatar ouvre les notifications (022) ; Réglages reste dans « Plus » | public/assets/js/screens/accueil.js |
+| 9 | 3 | 019, 022 | Pas de dessin pour une notification lue | La carte lue est légèrement estompée | public/assets/css/mac.css |
+| 10 | 3 | 019, 022 | Date limite de conservation non précisée | Les notifications qui ne concernent pas une échéance sont effacées après 90 jours | src/Support/PurgeService.php |
+| 11 | 3 | 235, 244 | Une facture jointe sans coût ne peut pas devenir une dépense | Le coût est demandé quand un fichier est joint | public/assets/js/screens/activite.js |
+| 12 | 3 | 243 | Une fois l’anomalie prise en charge, le bouton principal du téléphone n’est pas dessiné | « Répondre à (prénom) » ouvre une feuille avec le champ de 234 | public/assets/js/screens/activite.js |
+| 13 | 3 | 234, 243 | Agrandissement d’une photo non dessiné | Photo en grand sur voile sombre, boutons existants Fermer, précédente, suivante | public/assets/js/screens/activite.js |
+| 14 | 3 | 001 | Entre 1 000 et 1 360 px de large, les 4 colonnes de widgets sont trop étroites et coupent les textes | Deux colonnes avec défilement jusqu’à 1 359 px (DESIGN-MACOS prévoyait 1 279 px) | public/assets/css/mac.css |
+| 15 | 3 | 236, 237 | Un compte dont le paiement est refusé est aussi en lecture seule | Pastille « Lecture seule » affichée, mais la feuille « Votre essai est terminé » ne s’ouvre pas toute seule | public/assets/js/app.js |
+| 16 | 3 | 001 | Écran 114 (exporter) prévu au lot 8 | Le bouton partager ouvre Coûts en attendant le lot 8 | public/assets/js/screens/accueil.js |

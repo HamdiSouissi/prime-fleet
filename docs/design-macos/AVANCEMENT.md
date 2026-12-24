@@ -71,7 +71,7 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 |---|---|---|---|
 | 1 | Socle | `feature/design-macos-lot-1` | terminé le 24 décembre 2026 ; composants vérifiés avec les données réelles dans les lots suivants |
 | 2 | Identité et accès | `feature/design-macos-lot-2` | terminé |
-| 3 | Accueils du gestionnaire, activité, essai, page Plus | `feature/design-macos-lot-3` | à faire |
+| 3 | Accueils du gestionnaire, activité, essai, page Plus | `feature/design-macos-lot-3` | terminé |
 | 4 | Fenêtres de détail des widgets | `feature/design-macos-lot-4` | à faire |
 | 5 | Véhicules | `feature/design-macos-lot-5` | à faire |
 | 6 | Conducteurs | `feature/design-macos-lot-6` | à faire |
@@ -89,12 +89,12 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 
 | N° | Écran | Support | Lot | Conforme | Écart restant |
 |---|---|---|---|---|---|
-| 001 | Accueil gestionnaire | Ordinateur | 3 | non vérifié | à faire |
+| 001 | Accueil gestionnaire | Ordinateur | 3 | oui |  |
 | 002 | Véhicules | Ordinateur | 5 | non vérifié | à faire |
 | 003 | Échéances | Ordinateur | 7 | non vérifié | à faire |
 | 004 | Coûts | Ordinateur | 8 | non vérifié | à faire |
 | 005 | Accueil conducteur | Ordinateur | 11 | non vérifié | à faire |
-| 006 | Accueil | Téléphone | 3 | non vérifié | à faire |
+| 006 | Accueil | Téléphone | 3 | oui |  |
 | 007 | Fiche véhicule | Téléphone | 5 | non vérifié | à faire |
 | 008 | Échéances | Téléphone | 7 | non vérifié | à faire |
 | 009 | Accueil conducteur | Téléphone | 11 | non vérifié | à faire |
@@ -106,11 +106,11 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 015 | Menu contextuel et panneau | Ordinateur | 1, 5 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
 | 016 | Feuille mobile | Téléphone | 1, 7 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
 | 017 | Alerte mobile | Téléphone | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
-| 018 | Bannières | Ordinateur | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
-| 019 | Centre de notifications | Ordinateur | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
+| 018 | Bannières | Ordinateur | 1 | oui |  |
+| 019 | Centre de notifications | Ordinateur | 1 | oui |  |
 | 020 | Messages courts | Ordinateur | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
 | 021 | Écran verrouillé | Téléphone | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
-| 022 | Notifications | Téléphone | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
+| 022 | Notifications | Téléphone | 1 | oui |  |
 | 023 | Message court | Téléphone | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
 | 024 | Conducteurs | Ordinateur | 6 | non vérifié | à faire |
 | 025 | Feuille, nouveau conducteur | Ordinateur | 6 | non vérifié | à faire |
@@ -318,21 +318,21 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 227 | Mon véhicule | Téléphone | 11 | non vérifié | à faire |
 | 228 | À faire | Téléphone | 11 | non vérifié | à faire |
 | 229 | Réglages | Téléphone | 11 | non vérifié | à faire |
-| 230 | Bienvenue, espace vide | Ordinateur | 3 | non vérifié | à faire |
-| 231 | Premières étapes faites | Ordinateur | 3 | non vérifié | à faire |
-| 232 | Accueil au début | Ordinateur | 3 | non vérifié | à faire |
-| 233 | Vue Activité | Ordinateur | 3 | non vérifié | à faire |
-| 234 | Anomalie reçue | Ordinateur | 3 | non vérifié | à faire |
-| 235 | Marquer réglée | Ordinateur | 3 | non vérifié | à faire |
-| 236 | Essai terminé | Ordinateur | 3 | non vérifié | à faire |
-| 237 | Lecture seule | Ordinateur | 3 | non vérifié | à faire |
-| 238 | Bienvenue | Téléphone | 3 | non vérifié | à faire |
-| 239 | Pendant l'essai | Téléphone | 3 | non vérifié | à faire |
-| 240 | Accueil, suite | Téléphone | 3 | non vérifié | à faire |
-| 241 | Essai terminé | Téléphone | 3 | non vérifié | à faire |
-| 242 | Activité | Téléphone | 3 | non vérifié | à faire |
-| 243 | Anomalie reçue | Téléphone | 3 | non vérifié | à faire |
-| 244 | Marquer réglée | Téléphone | 3 | non vérifié | à faire |
+| 230 | Bienvenue, espace vide | Ordinateur | 3 | oui |  |
+| 231 | Premières étapes faites | Ordinateur | 3 | oui |  |
+| 232 | Accueil au début | Ordinateur | 3 | oui |  |
+| 233 | Vue Activité | Ordinateur | 3 | oui |  |
+| 234 | Anomalie reçue | Ordinateur | 3 | oui | contrôlé avec le dessin du véhicule, comme la maquette ; vraies photos vérifiées à part |
+| 235 | Marquer réglée | Ordinateur | 3 | oui | contrôlé avec le dessin du véhicule, comme la maquette ; vraies photos vérifiées à part |
+| 236 | Essai terminé | Ordinateur | 3 | oui |  |
+| 237 | Lecture seule | Ordinateur | 3 | oui |  |
+| 238 | Bienvenue | Téléphone | 3 | oui |  |
+| 239 | Pendant l'essai | Téléphone | 3 | oui |  |
+| 240 | Accueil, suite | Téléphone | 3 | oui | même page que 006, défilée |
+| 241 | Essai terminé | Téléphone | 3 | oui |  |
+| 242 | Activité | Téléphone | 3 | oui | textes d’anomalie complets au lieu des abrégés de la maquette |
+| 243 | Anomalie reçue | Téléphone | 3 | oui | contrôlé avec le dessin du véhicule, comme la maquette ; vraies photos vérifiées à part |
+| 244 | Marquer réglée | Téléphone | 3 | oui | contrôlé avec le dessin du véhicule, comme la maquette ; vraies photos vérifiées à part |
 | 245 | Flotte | Ordinateur | 4 | non vérifié | à faire |
 | 246 | Conducteurs | Ordinateur | 4 | non vérifié | à faire |
 | 247 | Coût réel | Ordinateur | 4 | non vérifié | à faire |
@@ -362,7 +362,7 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 271 | Réinitialiser le mot de passe | Ordinateur | 6 | non vérifié | à faire |
 | 272 | Nouveau type d'échéance | Ordinateur | 10 | non vérifié | à faire |
 | 273 | Nouvelle catégorie | Ordinateur | 10 | non vérifié | à faire |
-| 274 | Vérifier le kilométrage | Ordinateur | 3 | non vérifié | à faire |
+| 274 | Vérifier le kilométrage | Ordinateur | 3 | oui |  |
 | 275 | Lien envoyé | Ordinateur | 2 | oui |  |
 | 276 | Nouveau mot de passe | Ordinateur | 2 | oui |  |
 | 277 | Changer mon mot de passe | Ordinateur | 11 | non vérifié | à faire |
@@ -376,7 +376,7 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 285 | Ajouter une étape | Téléphone | 9 | non vérifié | à faire |
 | 286 | Clore le sinistre | Téléphone | 9 | non vérifié | à faire |
 | 287 | Contester l'amende | Téléphone | 9 | non vérifié | à faire |
-| 288 | Vérifier le kilométrage | Téléphone | 3 | non vérifié | à faire |
+| 288 | Vérifier le kilométrage | Téléphone | 3 | oui |  |
 | 289 | Modifier un réglage | Téléphone | 10 | non vérifié | à faire |
 | 290 | Lien envoyé | Téléphone | 2 | oui |  |
 | 291 | Nouveau mot de passe | Téléphone | 2 | oui |  |

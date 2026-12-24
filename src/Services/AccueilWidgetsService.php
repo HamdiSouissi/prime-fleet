@@ -47,7 +47,7 @@ final class AccueilWidgetsService
     ];
 
     /** Couleurs d'avatars (palette validée, déterministe par identifiant). */
-    private const COULEURS_AVATAR = ['#5E5CE6', '#30B0C7', '#E8590C', '#34C759', '#FF375F', '#AF52DE', '#FF9500', '#0A84FF'];
+    private const COULEURS_AVATAR = ['#E08500', '#5346D6', '#1B8A41', '#0A62E6', '#0E7F9A', '#C2307A', '#6B7280', '#8A5A00'];
 
     public function __construct(private readonly PDO $pdo)
     {
@@ -584,6 +584,7 @@ final class AccueilWidgetsService
                     'id' => (string) $r['id'],
                     'titre' => $r['titre'] !== null && $r['titre'] !== '' ? (string) $r['titre'] : (string) $r['type_nom'],
                     'cible' => $cible,
+                    'cibleCourte' => (string) $r['cible_type'] === 'vehicule' ? (string) ($r['v_modele'] ?? '') : $cible,
                     'rdvLe' => (string) $r['rdv_le'],
                     'lieu' => $r['rdv_lieu'] !== null ? (string) $r['rdv_lieu'] : null,
                     'categorie' => (string) $r['type_categorie'],
@@ -657,7 +658,7 @@ final class AccueilWidgetsService
         // Factures récentes envoyées par conducteurs.
         $stF = $this->pdo->prepare(
             "SELECT f.id, f.fournisseur, f.montant_centimes, f.statut, f.cree_le,
-                    u.prenom AS c_prenom, u.nom AS c_nom,
+                    u.id AS c_id, u.prenom AS c_prenom, u.nom AS c_nom,
                     v.marque AS v_marque, v.modele AS v_modele
              FROM factures f
              LEFT JOIN utilisateurs u ON u.id = f.cree_par
@@ -672,10 +673,12 @@ final class AccueilWidgetsService
             $items[] = [
                 'type' => 'facture',
                 'id' => (string) $f['id'],
+                'personne' => $this->personneActivite($f),
                 'conducteur' => $this->nomCourt((string) ($f['c_prenom'] ?? ''), (string) ($f['c_nom'] ?? '')),
                 'fournisseur' => $f['fournisseur'] !== null ? (string) $f['fournisseur'] : null,
                 'montantCentimes' => $f['montant_centimes'] !== null ? (int) $f['montant_centimes'] : null,
                 'vehicule' => $f['v_marque'] !== null ? trim((string) $f['v_marque'] . ' ' . (string) $f['v_modele']) : null,
+                'modele' => $f['v_modele'] !== null ? (string) $f['v_modele'] : null,
                 'statut' => (string) $f['statut'],
                 'date' => (string) $f['cree_le'],
             ];
@@ -684,7 +687,7 @@ final class AccueilWidgetsService
         // Anomalies récentes (ouvertes ou réglées).
         $stA = $this->pdo->prepare(
             "SELECT a.id, a.categorie, a.description, a.gravite, a.statut, a.cree_le, a.reglee_le,
-                    u.prenom AS c_prenom, u.nom AS c_nom,
+                    u.id AS c_id, u.prenom AS c_prenom, u.nom AS c_nom,
                     v.marque AS v_marque, v.modele AS v_modele,
                     (SELECT COUNT(*) FROM anomalie_photos p WHERE p.anomalie_id = a.id) AS nb_photos
              FROM anomalies a
@@ -701,8 +704,10 @@ final class AccueilWidgetsService
             $items[] = [
                 'type' => $estReglee ? 'anomalie_reglee' : 'anomalie',
                 'id' => (string) $a['id'],
+                'personne' => $this->personneActivite($a),
                 'conducteur' => $this->nomCourt((string) $a['c_prenom'], (string) $a['c_nom']),
                 'vehicule' => trim((string) $a['v_marque'] . ' ' . (string) $a['v_modele']),
+                'modele' => $a['v_modele'] !== null ? (string) $a['v_modele'] : null,
                 'description' => (string) $a['description'],
                 'gravite' => (string) $a['gravite'],
                 'nbPhotos' => (int) $a['nb_photos'],
@@ -713,7 +718,7 @@ final class AccueilWidgetsService
         // Relevés km récents (hors source='plein').
         $stR = $this->pdo->prepare(
             "SELECT r.id, r.valeur, r.valeur_corrigee, r.releve_le,
-                    u.prenom AS c_prenom, u.nom AS c_nom,
+                    u.id AS c_id, u.prenom AS c_prenom, u.nom AS c_nom,
                     v.marque AS v_marque, v.modele AS v_modele
              FROM releves_km r
              LEFT JOIN utilisateurs u ON u.id = r.conducteur_id
@@ -728,8 +733,10 @@ final class AccueilWidgetsService
             $items[] = [
                 'type' => 'kilometrage',
                 'id' => (string) $r['id'],
+                'personne' => $this->personneActivite($r),
                 'conducteur' => $r['c_prenom'] !== null ? $this->nomCourt((string) $r['c_prenom'], (string) ($r['c_nom'] ?? '')) : null,
                 'vehicule' => trim((string) $r['v_marque'] . ' ' . (string) $r['v_modele']),
+                'modele' => $r['v_modele'] !== null ? (string) $r['v_modele'] : null,
                 'km' => $r['valeur_corrigee'] !== null ? (int) $r['valeur_corrigee'] : (int) $r['valeur'],
                 'date' => (string) $r['releve_le'],
             ];
@@ -738,7 +745,7 @@ final class AccueilWidgetsService
         // Pleins récents.
         $stP = $this->pdo->prepare(
             "SELECT p.id, p.litres, p.montant_centimes, p.plein_le,
-                    u.prenom AS c_prenom, u.nom AS c_nom,
+                    u.id AS c_id, u.prenom AS c_prenom, u.nom AS c_nom,
                     v.marque AS v_marque, v.modele AS v_modele
              FROM pleins p
              LEFT JOIN utilisateurs u ON u.id = p.conducteur_id
@@ -753,8 +760,10 @@ final class AccueilWidgetsService
             $items[] = [
                 'type' => 'plein',
                 'id' => (string) $p['id'],
+                'personne' => $this->personneActivite($p),
                 'conducteur' => $p['c_prenom'] !== null ? $this->nomCourt((string) $p['c_prenom'], (string) ($p['c_nom'] ?? '')) : null,
                 'vehicule' => trim((string) $p['v_marque'] . ' ' . (string) $p['v_modele']),
+                'modele' => $p['v_modele'] !== null ? (string) $p['v_modele'] : null,
                 'litres' => (float) $p['litres'],
                 'montantCentimes' => (int) $p['montant_centimes'],
                 'date' => (string) $p['plein_le'],
@@ -1302,7 +1311,7 @@ final class AccueilWidgetsService
             "SELECT v.id, v.marque, v.modele,
                     u.prenom AS c_prenom, u.nom AS c_nom,
                     COALESCE((
-                        SELECT SUM(GREATEST(0, COALESCE(r.valeur_corrigee, r.valeur) - COALESCE(r.valeur_precedente, COALESCE(r.valeur_corrigee, r.valeur))))
+                        SELECT SUM(GREATEST(0, CAST(COALESCE(r.valeur_corrigee, r.valeur) AS SIGNED) - CAST(COALESCE(r.valeur_precedente, COALESCE(r.valeur_corrigee, r.valeur)) AS SIGNED)))
                         FROM releves_km r
                         WHERE r.entreprise_id = v.entreprise_id AND r.vehicule_id = v.id
                           AND DATE_FORMAT(r.releve_le, '%Y-%m') = ? AND r.statut IN ('ok','corrige')
@@ -1640,7 +1649,7 @@ final class AccueilWidgetsService
         $debut = $lundiCourant->modify('-3 weeks');
 
         $sql = "SELECT YEARWEEK(releve_le, 3) AS yw,
-                       SUM(GREATEST(0, COALESCE(valeur_corrigee, valeur) - COALESCE(valeur_precedente, COALESCE(valeur_corrigee, valeur)))) AS km
+                       SUM(GREATEST(0, CAST(COALESCE(valeur_corrigee, valeur) AS SIGNED) - CAST(COALESCE(valeur_precedente, COALESCE(valeur_corrigee, valeur)) AS SIGNED))) AS km
                 FROM releves_km
                 WHERE entreprise_id = ? AND releve_le >= ? AND statut IN ('ok','corrige')";
         $params = [$entrepriseId, $debut->format('Y-m-d H:i:s')];
@@ -1739,6 +1748,26 @@ final class AccueilWidgetsService
             'titre' => (string) $row['anomalie_desc'],
             'message' => (string) $row['message'],
             'creeLe' => (string) $row['cree_le'],
+        ];
+    }
+
+    /**
+     * Personne d'une ligne d'activité : prénom, avatar et couleur fixe.
+     *
+     * @param array<string, mixed> $r
+     * @return array<string, string>|null
+     */
+    private function personneActivite(array $r): ?array
+    {
+        if ($r['c_id'] === null) {
+            return null;
+        }
+
+        return [
+            'id' => (string) $r['c_id'],
+            'prenom' => (string) $r['c_prenom'],
+            'initiales' => $this->initiales((string) $r['c_prenom'], (string) $r['c_nom']),
+            'couleur' => $this->couleurAvatar((string) $r['c_id']),
         ];
     }
 

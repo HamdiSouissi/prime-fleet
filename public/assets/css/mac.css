@@ -113,3 +113,38 @@
 .pf-lecteur { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .pf-entree .pf-lk:disabled { color: #5F626A; text-decoration: none; cursor: default; }
 @media (max-width: 999px) { .pf-entree > .pf-gcard-l:not(.pf-gcard-s) .pf-a-pf { width: 64px; height: 64px; border-radius: 17px; } }
+
+/* ------------------------------------------------- Accueil et notifications (001, 006, 018 à 022, 230 à 244) */
+.pf-win [hidden], .pf-mb [hidden], .pf-widgets [hidden] { display: none !important; }
+.pf-grille-widgets { position: absolute; left: 672px; top: 44px; width: min(900px, calc(100% - 696px)); height: calc(100% - 156px); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(174px, 1fr)); gap: 16px; }
+.pf-grille-widgets > .pf-wd { contain: layout paint; min-width: 0; cursor: pointer; }
+.pf-bg-barre { background: linear-gradient(180deg, #3FC46C, #13803B) !important; }
+.pf-defile-libre, .pf-defile-x { scrollbar-width: none; overscroll-behavior: contain; }
+.pf-defile-libre { overflow-y: auto; margin: 0 -16px; padding: 0 16px 6px; }
+.pf-defile-x { overflow-x: auto; }
+.pf-centre { position: fixed; inset: 0; z-index: 1150; }
+.pf-centre > .pf-glass { outline: none; }
+.pf-nt.pf-lue { opacity: .72; }
+@media (min-width: 1000px) and (max-height: 899px) { .pf-grille-widgets { overflow-y: auto; scrollbar-width: none; } }
+.pf-photo { object-fit: cover; }
+.pf-photo-grande { max-width: 100%; max-height: calc(100vh - 180px); border-radius: 22px; margin: 0 auto; }
+.pf-voile > :is(.pf-visionneuse, .pf-ecran-plein) { position: relative; z-index: 1; outline: none; }
+.pf-voile > .pf-visionneuse { align-self: center; padding: 16px; }
+.pf-voile > .pf-ecran-plein { width: 100%; max-width: 592px; height: 100dvh; }
+.pf-voile:has(> .pf-ecran-plein) > .pf-dim { background: url("/assets/icons/fond-mobile.svg") center / cover no-repeat; }
+@media (min-width: 1000px) and (max-width: 1359px) {
+  .pf-grille-widgets { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: 174px; overflow-y: auto; scrollbar-width: none; }
+}
+@media (max-width: 999px) {
+  .pf-page.pf-page-pleine { padding-bottom: 24px; }
+  .pf-poche:has(.pf-page-pleine:last-child) .pf-dock-poche { display: none; }
+}
+
+.pf-win.pf-bienvenue { padding: 20px 34px 0; }
+.pf-vide-cache:empty { display: none; }
+
+/* Feuilles du téléphone : hauteur des maquettes, réduite sur un petit écran. */
+@media (max-width: 999px) {
+  .pf-voile > .pf-haute-514 { min-height: min(514px, calc(100dvh - 60px)); }
+  .pf-voile > .pf-haute-704 { min-height: min(704px, calc(100dvh - 60px)); }
+}

@@ -373,6 +373,12 @@ export function createWindowManager(stageEl, { onStateChange, signal, getOriginR
       close: () => close(id),
       openApp: (targetId, opts = {}) => open(targetId, opts),
       signal: controller.signal,
+      /** Change la place d'une fenêtre que l'utilisateur n'a pas déplacée. */
+      placerFenetre: (place) => {
+        if (inst.deplacee) return;
+        inst.bounds = place;
+        placer(inst);
+      },
       windowControls: appDef.frameless ? dotsEl : null,
       attachDragHandle: (handleEl) => {
         if (handleEl) {

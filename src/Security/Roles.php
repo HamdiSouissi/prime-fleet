@@ -152,6 +152,8 @@ final class Roles
         'accueil.widgets_conducteur' => [self::CONDUCTEUR],
         'accueil.detail' => self::TOUS,
         'saisies.relancer' => self::GESTION,
+        'notifications.list' => self::GESTION,
+        'notifications.lire' => self::GESTION,
     ];
 
     /** @var list<string> Actions modifiant l'état serveur (exigent X-CSRF-Token si authentifiées). */
@@ -219,6 +221,7 @@ final class Roles
         'abonnement.reprendre',
         'abonnement.export',
         'saisies.relancer',
+        'notifications.lire',
     ];
 
     /** @var list<string> Actions exigeant multipart/form-data. */
@@ -283,6 +286,7 @@ final class Roles
     {
         return str_starts_with($action, 'auth.')
             || str_starts_with($action, 'abonnement.')
+            || $action === 'notifications.lire'
             || $action === 'entreprise.update';
     }
 }
