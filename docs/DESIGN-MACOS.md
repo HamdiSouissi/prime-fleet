@@ -160,6 +160,15 @@ Valeurs pour 1440 × 900.
 
 **Widgets** : trois tailles, 1 × 1, 2 × 1 et 2 × 2 cases. Titre 12,5 px 650 en couleur, grand nombre, détail en bas. Un seul widget noir : les kilomètres. Un clic ouvre la fenêtre de détail (245 à 257).
 
+**Dock et fenêtres** (décision de Hamdi, 24 décembre 2026) : position et taille d'ouverture identiques aux maquettes, puis déplacement et agrandissement libres sous le Dock, comme dans la PR 59. La barre de titre doit toujours rester attrapable.
+
+**Menu « Aide »** (décision du 24 décembre 2026) : même aspect que 262, sans icône ni écran nouveau.
+
+| Rôle | Entrées |
+|---|---|
+| Gestionnaire | « Rechercher » (263), « Application conducteur » (155), « Rappels et notifications » (151) |
+| Conducteur | « Mon historique » (199), « Réglages » (202) |
+
 ## 6. Téléphone : la structure
 
 - Marges de 16 px à gauche et à droite, premier élément à 52 px du haut (dans l'application installée : `env(safe-area-inset-top)` + 8 px), écart de 12 à 14 px entre les cartes. Largeur fluide de 320 à 999 px, contenu limité à 560 px et centré au-delà.
@@ -252,6 +261,19 @@ Ordinateur, application ouverte. Verre, rayon 26, largeur 364. Icône de 42 px, 
 
 Clic sur l'heure, ou avatar sur téléphone. Filtres Toutes, Urgent, Conducteurs, Échéances ; groupes par jour ; « Tout marquer comme lu » ; « Régler les notifications » → 151.
 
+**Décision du 24 décembre 2026 : les notifications sont à créer.**
+
+| Lot | Contenu |
+|---|---|
+| 1 | Seulement les composants visuels (018, 019, 022) |
+| 3 | Centre de notifications : table isolée par `entreprise_id` et par utilisateur, état lu / non lu, « Tout marquer comme lu », filtres de 019 |
+| 11 | Notifications du téléphone (021) : Web Push natif, sans bibliothèque ni service payant |
+
+- Autorisation demandée après un geste de l'utilisateur, jamais à l'ouverture.
+- Clé privée dans `config/config.php` : l'agent donne la marche à suivre, Hamdi la place lui-même.
+- Seuls événements : ceux qui envoient déjà un e-mail, plus ceux montrés dans 018, 019, 021 et 022.
+- Les trois interrupteurs de 151 sont respectés.
+
 ### 9.3 Messages courts (020, 023, 211)
 
 Une capsule noire à la fois. Ordinateur : centrée, sous la barre de menus. Téléphone : en haut.
@@ -270,6 +292,8 @@ Une capsule noire à la fois. Ordinateur : centrée, sous la barre de menus. Té
 ### 9.4 E-mails (178 à 184, 280)
 
 Fond `#F6F7FA`, carte blanche de 480 px, rayon 22, logo, titre coloré selon l'urgence, phrase, tableau d'informations, un seul bouton noir, précision grise, pied avec l'entreprise et la raison de l'envoi. HTML en tableaux avec styles en ligne (seul endroit où c'est permis), plaque et logo en images PNG hébergées avec un texte de remplacement, version texte toujours jointe.
+
+**E-mails sans maquette** (décision du 24 décembre 2026) : réponse à un signalement, anomalie réglée, rappel du kilométrage, lien d'installation, sinistre à déclarer, fin d'essai (lecture seule). Gabarit de 178, textes actuels de l'application, mot pour mot.
 
 ## 10. Logo et icône d'installation
 
@@ -364,6 +388,23 @@ Tout le reste existe déjà dans l'API et doit être réutilisé sans changement
 | Changer son mot de passe | 277, 292 | `auth.password` existe : brancher l'écran |
 
 Avant de créer une action ou une colonne, vérifier dans `src/` et `database/migrations/` qu'elle n'existe pas déjà.
+
+Ajoutés par décision de Hamdi (24 décembre 2026) :
+
+| Besoin | Écrans | À faire |
+|---|---|---|
+| Centre de notifications | 018, 019, 022 | Table et actions (lot 3), voir § 9.2 |
+| Notifications du téléphone | 021 | Web Push natif (lot 11), voir § 9.2 |
+
+**Actions sans maquette** (même décision) : garder les textes actuels de l'application, mot pour mot, et réutiliser uniquement les composants des maquettes. L'API existe déjà.
+
+| Action | Où | Lot |
+|---|---|---|
+| Réactiver un conducteur | Vue « Désactivés », liste comme 052, bouton « Réactiver » | 6 |
+| Annuler une échéance | Lien rouge dans le détail, confirmation avec l'alerte du modèle 013 | 7 |
+| Reprendre un abonnement résilié | 161, à la place de « Résilier » | 10 |
+| Supprimer une qualification | « Supprimer » dans la feuille 268 en modification, confirmation avec l'alerte du modèle 013 | 6 |
+| Retirer le conducteur sans le remplacer | « Aucun conducteur » en tête de la liste 265 (047, 073) | 5 |
 
 ## 16. Interdits
 
