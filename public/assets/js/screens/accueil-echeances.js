@@ -206,6 +206,7 @@ import {
   renderACompleterH2,
   renderGrilleGestionnaireMobile,
 } from './accueil-v2-widgets.js';
+import { ouvrirDetailWidget } from './accueil-v2-details.js';
 
 function ouvrirEspacePourWidgetGestionnaire(widgetKey, openApp, navigate, btnEl) {
   const originRect = btnEl?.getBoundingClientRect?.() ?? null;
@@ -349,16 +350,8 @@ export function renderHomeEcheancesDesktop(container, ctx, donnees, reponse, opt
           }
         }
       },
-      onSelectWidget: (widgetKey, btnEl, v2Data) => {
-        if (typeof options.onSelectWidget === 'function') {
-          options.onSelectWidget(widgetKey, btnEl, v2Data);
-          return;
-        }
-        if (widgetKey === 'activite' || widgetKey === 'anomalies') {
-          basculerVue('activite');
-          return;
-        }
-        ouvrirEspacePourWidgetGestionnaire(widgetKey, openApp, null, btnEl);
+      onSelectWidget: (widgetKey, btnEl) => {
+        ouvrirDetailWidget(widgetKey, btnEl, { openApp });
       },
     });
     new MutationObserver((_, obs) => {
@@ -453,20 +446,8 @@ export function renderHomeEcheancesMobile(container, ctx, donnees, reponse, opti
   container.appendChild(root);
 
   renderGrilleGestionnaireMobile(widgetsSlot, ctx, {
-    onSelectWidget: (widgetKey, btnEl, v2Data) => {
-      if (typeof options.onSelectWidget === 'function') {
-        options.onSelectWidget(widgetKey, btnEl, v2Data);
-        return;
-      }
-      if (widgetKey === 'activite' || widgetKey === 'anomalies') {
-        renderActiviteMobile(container, {
-          signal: ctx.signal,
-          onBack: () => renderHomeEcheancesMobile(container, ctx, donnees, reponse),
-          onOpenCouts: () => navigate('couts'),
-        });
-        return;
-      }
-      ouvrirEspacePourWidgetGestionnaire(widgetKey, null, navigate, btnEl);
+    onSelectWidget: (widgetKey, btnEl) => {
+      ouvrirDetailWidget(widgetKey, btnEl, { navigate });
     },
   });
 }

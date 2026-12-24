@@ -775,7 +775,7 @@ function buildWidgetAbonnement(abo, { mobile = false, onSelect }) {
           String(jours),
           el('small', { textContent: t('v2.jours_essai') }),
         ]),
-        el('div', { className: 'pf-v2-s', textContent: t('v2.essai_desc', { date: formatDateCourteFr(abo.essaiJusquau) }) }),
+        el('div', { className: 'pf-v2-s', textContent: t('v2.essai_desc', { date: formatDateCourteFr(abo.essaiJusquau).replace(/\.$/, '') }) }),
         el('div', { className: 'pf-v2-gauge' }, [fill]),
         el('span', { className: 'pf-v2-pill-btn is-soft pf-v2-mt', textContent: t('v2.choisir_forfait') }),
       ],
