@@ -72,7 +72,7 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 1 | Socle | `feature/design-macos-lot-1` | terminé le 24 décembre 2026 ; composants vérifiés avec les données réelles dans les lots suivants |
 | 2 | Identité et accès | `feature/design-macos-lot-2` | terminé |
 | 3 | Accueils du gestionnaire, activité, essai, page Plus | `feature/design-macos-lot-3` | terminé |
-| 4 | Fenêtres de détail des widgets | `feature/design-macos-lot-4` | à faire |
+| 4 | Fenêtres de détail des widgets | `feature/design-macos-lot-4` | terminé |
 | 5 | Véhicules | `feature/design-macos-lot-5` | à faire |
 | 6 | Conducteurs | `feature/design-macos-lot-6` | à faire |
 | 7 | Échéances | `feature/design-macos-lot-7` | à faire |
@@ -333,21 +333,21 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 242 | Activité | Téléphone | 3 | oui | textes d’anomalie complets au lieu des abrégés de la maquette |
 | 243 | Anomalie reçue | Téléphone | 3 | oui | contrôlé avec le dessin du véhicule, comme la maquette ; vraies photos vérifiées à part |
 | 244 | Marquer réglée | Téléphone | 3 | oui | contrôlé avec le dessin du véhicule, comme la maquette ; vraies photos vérifiées à part |
-| 245 | Flotte | Ordinateur | 4 | non vérifié | à faire |
-| 246 | Conducteurs | Ordinateur | 4 | non vérifié | à faire |
-| 247 | Coût réel | Ordinateur | 4 | non vérifié | à faire |
-| 248 | Rendez-vous pris | Ordinateur | 4 | non vérifié | à faire |
-| 249 | Kilomètres | Ordinateur | 4 | non vérifié | à faire |
-| 250 | Factures à vérifier | Ordinateur | 4 | non vérifié | à faire |
-| 251 | Activité | Ordinateur | 4 | non vérifié | à faire |
-| 252 | Anomalies | Ordinateur | 4 | non vérifié | à faire |
-| 253 | Amendes et sinistres | Ordinateur | 4 | non vérifié | à faire |
-| 254 | Kilométrage non saisi | Ordinateur | 4 | non vérifié | à faire |
-| 255 | Abonnement | Ordinateur | 4 | non vérifié | à faire |
+| 245 | Flotte | Ordinateur | 4 | oui |  |
+| 246 | Conducteurs | Ordinateur | 4 | oui |  |
+| 247 | Coût réel | Ordinateur | 4 | oui |  |
+| 248 | Rendez-vous pris | Ordinateur | 4 | oui |  |
+| 249 | Kilomètres | Ordinateur | 4 | oui |  |
+| 250 | Factures à vérifier | Ordinateur | 4 | oui |  |
+| 251 | Activité | Ordinateur | 4 | oui |  |
+| 252 | Anomalies | Ordinateur | 4 | oui |  |
+| 253 | Amendes et sinistres | Ordinateur | 4 | oui | dernière étape du sinistre non rappelée (donnée absente du widget) |
+| 254 | Kilométrage non saisi | Ordinateur | 4 | oui |  |
+| 255 | Abonnement | Ordinateur | 4 | oui | moyen de paiement ajouté au lot 10 |
 | 256 | Conducteur, mon véhicule | Ordinateur | 11 | non vérifié | à faire |
 | 257 | Conducteur, mes kilomètres | Ordinateur | 11 | non vérifié | à faire |
-| 258 | Coût du mois | Téléphone | 4 | non vérifié | à faire |
-| 259 | Anomalies | Téléphone | 4 | non vérifié | à faire |
+| 258 | Coût du mois | Téléphone | 4 | oui |  |
+| 259 | Anomalies | Téléphone | 4 | oui |  |
 | 260 | Conducteur, mon véhicule | Téléphone | 11 | non vérifié | à faire |
 | 261 | Menu Ajouter | Ordinateur | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
 | 262 | Menu Fichier | Ordinateur | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |

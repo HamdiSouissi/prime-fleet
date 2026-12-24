@@ -20,3 +20,7 @@ Une ligne par information manquante ou point bloqué pendant les lots 1 à 13. H
 | 14 | 3 | 001 | Entre 1 000 et 1 360 px de large, les 4 colonnes de widgets sont trop étroites et coupent les textes | Deux colonnes avec défilement jusqu’à 1 359 px (DESIGN-MACOS prévoyait 1 279 px) | public/assets/css/mac.css |
 | 15 | 3 | 236, 237 | Un compte dont le paiement est refusé est aussi en lecture seule | Pastille « Lecture seule » affichée, mais la feuille « Votre essai est terminé » ne s’ouvre pas toute seule | public/assets/js/app.js |
 | 16 | 3 | 001 | Écran 114 (exporter) prévu au lot 8 | Le bouton partager ouvre Coûts en attendant le lot 8 | public/assets/js/screens/accueil.js |
+| 17 | 4 | 245, 247, 249 | Plus de lignes que la maquette dans une vraie flotte | Toutes les alertes, l’atelier et les véhicules libres sont listés, puis « N autres » ; la feuille défile | public/assets/js/screens/details.js |
+| 18 | 4 | 248 | « Sara M. prévenue » demande le genre du conducteur, inconnu | « conducteur prévenu » pour tout le monde | public/assets/js/screens/details.js |
+| 19 | 4 | 245 à 257 au téléphone | Seuls Coût et Anomalies sont dessinés au téléphone | Même feuille pour Kilomètres, Amendes et sinistres, Kilométrage non saisi | public/assets/js/screens/details.js |
+| 20 | 4 | 254 | Les rappels de kilométrage ne trouvaient personne : la requête cherchait « actif » au lieu de « active » | Requête corrigée, les rappels automatiques prévus dans les réglages partent donc vraiment | src/Repositories/RelevesKmRepository.php, VehiculesRepository.php |

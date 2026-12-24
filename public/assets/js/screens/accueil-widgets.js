@@ -5,7 +5,7 @@ import { donnees, signaler, suivre } from '../donnees.js';
 import {
   JOURS, JOURS_COURTS, MOIS, NBSP, anneau, avatar, avecSquelette, dateCourte, dateDe, euroKm, euros, h, heure, hr, ico, ilYa, km, majuscule, moisCourt, nombre, occuper, os, pluriel, point, remplir, toast,
 } from '../ui.js';
-import { ouvrirDetailWidget } from './accueil-v2-details.js';
+import { ouvrirDetail } from './details.js';
 
 const VIDE = 'fs-18 fw-650 ls-n0_02em';
 const mois = (ym) => MOIS[Number(String(ym).slice(5, 7)) - 1] || '';
@@ -179,7 +179,7 @@ const dateLongueSansAnnee = (v) => { const d = dateDe(v); return `${d.getDate()}
 export function monterWidgets(hote, { aller, signal }) {
   const grille = h('div grille-widgets');
   hote.appendChild(grille);
-  const detail = (cle, bouton) => ouvrirDetailWidget(cle, bouton, { openApp: aller, navigate: aller });
+  const detail = (cle) => ouvrirDetail(cle, { aller });
   const squelette = () => remplir(grille, ['', '', 'gcol-span-2', 'gcol-span-2', '', '', 'gcol-span-2 grow-span-2', '', '', '', ''].map((c) => h(`div wd ${c}`, { 'aria-hidden': 'true' }, os('w-62pc h-12 r-6'), os('w-44pc h-10 r-6 mt-12'))));
   const erreur = () => remplir(grille, [['Flotte', 'blu', ''], ['Conducteurs', 'c-4B3FD0', ''], ['Coût réel', 'grn', 'gcol-span-2']].map(([t, c, s]) => h(`div wd ${s}`, h(`span wt ${c}`, t), h('span mut mt-12', 'Impossible de charger'), h('div mta', h('button soft', { onClick: () => charger(true) }, 'Réessayer')))));
   async function charger(frais = false) {

@@ -4,7 +4,7 @@ import { donnees, suivre } from '../donnees.js';
 import { cibleEcheance, delaiEcheance, detailEcheance, estATraiter, iconeEcheance, paliersRappel, rangEcheance, titreEcheance, tonEcheance } from '../echeances-textes.js';
 import { titrePage } from '../poche.js';
 import { app, avatar, avecSquelette, dateLongue, dessinVehicule, erreurChargement, feux, h, hr, ico, ligneOs, majuscule, nomCourt, nombre, os, plaque, pluriel, remplir, segment } from '../ui.js';
-import { ouvrirDetailWidget } from './accueil-v2-details.js';
+import { ouvrirDetail } from './details.js';
 import { coutLigne, duoPoche, suitePoche } from './accueil-widgets.js';
 import { pageActivite, vueActivite } from './activite.js';
 import { pageNotifications } from './notifications.js';
@@ -199,7 +199,7 @@ export const rondCompte = (ctx, classes = 'w-44 h-44 fs-15') => h('button fn ron
 export function renderAccueilMobile(page, ctx) {
   if (ctx.options.vue === 'activite') { pageActivite(page, ctx); return; }
   const jour = () => majuscule(dateLongue(new Date(), { annee: false }));
-  const detail = (cle, bouton) => ouvrirDetailWidget(cle, bouton, { openApp: ctx.aller, navigate: ctx.aller });
+  const detail = (cle) => ouvrirDetail(cle, { aller: ctx.aller, pousser: ctx.pousser });
   const gros = 'h-42 r-21 p-0-18 fs-15';
 
   function bienvenue(d) {

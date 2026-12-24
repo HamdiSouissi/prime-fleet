@@ -312,7 +312,7 @@ final class RelevesKmRepository extends Repository
 
         return $this->fetchAll(
             "SELECT u.id AS conducteur_id, u.prenom, u.nom, u.email,
-                    v.id AS vehicule_id, v.marque, v.modele, v.plaque,
+                    v.id AS vehicule_id, v.marque, v.modele, v.plaque, v.kilometrage,
                     MAX(r.releve_le) AS dernier_releve,
                     a.debut AS affectation_debut
              FROM utilisateurs u
@@ -325,8 +325,8 @@ final class RelevesKmRepository extends Repository
              WHERE u.entreprise_id = ?
                AND u.role = 'conducteur'
                AND u.actif = 1
-               AND u.disponibilite = 'actif'
-             GROUP BY u.id, u.prenom, u.nom, u.email, v.id, v.marque, v.modele, v.plaque, a.debut
+               AND u.disponibilite = 'active'
+             GROUP BY u.id, u.prenom, u.nom, u.email, v.id, v.marque, v.modele, v.plaque, v.kilometrage, a.debut
              HAVING (MAX(r.releve_le) IS NULL AND a.debut <= DATE(?))
                  OR MAX(r.releve_le) < ?
              ORDER BY u.prenom ASC, u.nom ASC",
