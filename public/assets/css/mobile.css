@@ -428,6 +428,30 @@
     place-items: center;
     color: #fff;
     box-shadow: var(--pf-shadow-app);
+    transition: transform var(--pf-dur-press) ease-out;
+  }
+
+  .pf-mapp:active,
+  .pf-mrow:active,
+  .pf-mbtn:active,
+  .pf-mcta:active {
+    transform: scale(0.97);
+    transition-duration: var(--pf-dur-press);
+  }
+
+  .pf-sheetm {
+    animation: pf-sheetm-up var(--pf-dur-in) var(--pf-ease-spring) both;
+  }
+
+  @keyframes pf-sheetm-up {
+    from {
+      opacity: 0.6;
+      transform: translateY(100%);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
   }
 
   .pf-mapp svg {

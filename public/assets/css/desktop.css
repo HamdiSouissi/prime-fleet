@@ -144,6 +144,17 @@
     overflow: hidden;
     max-width: calc(100vw - 32px);
     max-height: calc(100vh - 140px);
+    transition: box-shadow var(--pf-dur-focus-win) var(--pf-ease-decel);
+  }
+
+  .pf-window.is-focused {
+    box-shadow: 0 0 0 .5px rgba(0, 0, 0, .16), 0 28px 70px rgba(20, 20, 45, .3);
+  }
+
+  .pf-window.is-animating {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: rgba(255, 255, 255, .94);
   }
 
   .pf-window.is-hidden {
@@ -314,14 +325,14 @@
     color: var(--pf-text);
   }
 
-  /* Dock inférieur centré */
+  /* Dock inférieur centré (grossissement macOS au survol, base alignée) */
   .pf-dock {
     position: fixed;
     left: 50%;
     bottom: 14px;
     transform: translateX(-50%);
     display: flex;
-    align-items: center;
+    align-items: flex-end;
     gap: 10px;
     padding: 9px 12px;
     border-radius: 24px;
@@ -343,6 +354,78 @@
     place-items: center;
     color: #fff;
     box-shadow: var(--pf-shadow-app);
+    transform-origin: 50% 100%;
+    transform: scale(var(--pf-dock-scale, 1));
+    margin-left: var(--pf-dock-margin, 0px);
+    margin-right: var(--pf-dock-margin, 0px);
+    transition:
+      transform var(--pf-dur-dock-reset) var(--pf-ease-decel),
+      margin var(--pf-dur-dock-reset) var(--pf-ease-decel);
+  }
+
+  .pf-dock.is-dock-live .pf-dock-app {
+    transition: transform 60ms linear, margin 60ms linear;
+  }
+
+  .pf-dock-app:active {
+    transform: scale(calc(var(--pf-dock-scale, 1) * 0.97));
+    transition-duration: var(--pf-dur-press);
+  }
+
+  .pf-dock-live-tip {
+    position: fixed;
+    left: var(--pf-tip-x, 50%);
+    bottom: 112px;
+    transform: translateX(-50%);
+    background: rgba(30, 30, 30, .82);
+    color: #fff;
+    font-size: 12px;
+    padding: 3px 9px;
+    border-radius: 6px;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 960;
+    transition: opacity var(--pf-dur-menu) ease-out;
+  }
+
+  .pf-dock-live-tip.is-visible {
+    opacity: 1;
+  }
+
+  /* Interactions globales ordinateur : survol 120–160 ms, clic 90 ms (échelle 0,97) */
+  .pf-btn,
+  .pf-seg-btn,
+  .pf-row {
+    transition:
+      background-color var(--pf-dur-hover) ease-out,
+      opacity var(--pf-dur-hover) ease-out,
+      transform var(--pf-dur-press) ease-out;
+  }
+
+  .pf-btn:hover {
+    filter: brightness(1.06);
+  }
+
+  .pf-btn:active,
+  .pf-seg-btn:active,
+  .pf-row:active {
+    transform: scale(0.97);
+  }
+
+  .pf-sheet {
+    animation: pf-sheet-down var(--pf-dur-sheet-in) var(--pf-ease-decel) both;
+  }
+
+  @keyframes pf-sheet-down {
+    from {
+      opacity: 0;
+      transform: translateY(-16px) scale(0.985);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
   }
 
   .pf-dock-app svg {
@@ -387,9 +470,15 @@
     pointer-events: none;
   }
 
-  .pf-dock-app:hover .pf-dock-tip,
+  /* Au clavier uniquement : infobulle intégrée ; au survol souris, pf-dock-live-tip prend le relais */
   .pf-dock-app:focus-visible .pf-dock-tip {
     display: block;
+  }
+
+  @media (hover: none) {
+    .pf-dock-app:hover .pf-dock-tip {
+      display: block;
+    }
   }
 
   /* Écran 1 : Accueil gestionnaire */

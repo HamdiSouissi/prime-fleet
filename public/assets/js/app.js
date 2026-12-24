@@ -22,6 +22,12 @@ import { afficherModaleLectureSeule, afficherRetourPaiementC5 } from './screens/
 import { initI18n, t } from './i18n.js';
 import { createSinistre, getAbonnement, getI18nDict, listAmendes, listEcheances, listSinistres } from './api.js';
 import { createWindowManager } from './window-manager.js';
+import {
+  attacherDockMagnification,
+  fonduCroise,
+  ouvrirMenu,
+  rebondIcone,
+} from './animations.js';
 import { renderAuthScreen, renderPasswordRequiredScreen } from './screens/auth.js';
 import { renderAccueilGestionnaireDesktop, renderAccueilGestionnaireMobile } from './screens/accueil-gestionnaire.js';
 import { renderConducteursDesktop, renderConducteursMobile } from './screens/conducteurs.js';
@@ -351,10 +357,12 @@ function mountShell() {
   // ---- Desktop (macOS) ----
   const stageEl = el('main', { className: 'pf-stage' });
   const dockEl = el('nav', { className: 'pf-dock', 'aria-label': 'Applications' });
+  const dockLiveTipEl = el('div', { className: 'pf-dock-live-tip', 'aria-hidden': 'true' });
   const dockButtons = new Map();
 
   const wm = createWindowManager(stageEl, {
     signal: shellSignal,
+    getOriginRect: (id) => dockButtons.get(id)?.getBoundingClientRect() ?? null,
     onStateChange: (snapshot) => {
       const openIds = new Set(snapshot.map((s) => s.id));
       for (const [id, btn] of dockButtons.entries()) {
@@ -367,13 +375,13 @@ function mountShell() {
     if (opts.openNewDriver) {
       ctx.openNewDriver = true;
       if (wm.isOpen(id)) {
-        wm.close(id);
+        wm.close(id, { immediate: true });
       }
     }
     if (opts.openNewVehicle) {
       ctx.openNewVehicle = true;
       if (wm.isOpen(id)) {
-        wm.close(id);
+        wm.close(id, { immediate: true });
       }
     }
     if (opts.openNewEcheance || opts.section || opts.selectEcheance) {
@@ -382,11 +390,11 @@ function mountShell() {
       ctx.section = opts.section ?? null;
       ctx.preCible = opts.preCible ?? null;
       if (wm.isOpen(id)) {
-        wm.close(id);
+        wm.close(id, { immediate: true });
       }
     }
     try {
-      wm.open(id, { bounds: opts.bounds });
+      wm.open(id, { bounds: opts.bounds, originRect: opts.originRect });
     } finally {
       ctx.openNewDriver = false;
       ctx.openNewVehicle = false;
@@ -418,7 +426,12 @@ function mountShell() {
       type: 'button',
       className: `pf-dock-app ${def.dockClass}`,
       'aria-label': def.title,
-      onClick: () => wm.open(def.id),
+      onClick: () => {
+        if (!wm.isOpen(def.id)) {
+          rebondIcone(dockBtn);
+        }
+        wm.open(def.id);
+      },
     }, [
       def.icon(),
       el('span', { className: 'pf-dock-tip', textContent: def.title }),
@@ -475,6 +488,7 @@ function mountShell() {
           }));
         }
         wrap.appendChild(panel);
+        ouvrirMenu(panel);
         btn.setAttribute('aria-expanded', 'true');
         openMenu = { btn, panel };
       },
@@ -541,7 +555,12 @@ function mountShell() {
     ...menuBarItems,
   ]);
 
-  const desktopRoot = el('div', { className: 'pf-desktop' }, [menuBar, stageEl, dockEl]);
+  const desktopRoot = el('div', { className: 'pf-desktop' }, [menuBar, stageEl, dockEl, dockLiveTipEl]);
+  const detachDockMag = attacherDockMagnification(dockEl, {
+    selecteurItems: '.pf-dock-app',
+    tooltipEl: dockLiveTipEl,
+  });
+  shellSignal.addEventListener('abort', detachDockMag, { once: true });
 
   // ---- Mobile (iOS) ----
   const mobileContent = el('main', { className: 'pf-mobile-content' });
@@ -564,6 +583,9 @@ function mountShell() {
     }
     const screenEl = el('div', { className: 'pf-mobile-screen' });
     mobileContent.replaceChildren(screenEl);
+    if (!opts.initial) {
+      fonduCroise(screenEl);
+    }
     def.renderMobile(screenEl, {
       navigate: navigateMobile,
       signal: mobileController.signal,
@@ -584,7 +606,10 @@ function mountShell() {
       type: 'button',
       className: `pf-mapp ${def.dockClass}`,
       'aria-label': def.title,
-      onClick: () => navigateMobile(def.id),
+      onClick: () => {
+        rebondIcone(mBtn, { mobile: true });
+        navigateMobile(def.id);
+      },
     }, [def.icon()]);
     if (def.badge) {
       mBtn.appendChild(el('span', { className: 'pf-mapp-badge', hidden: true }));
@@ -636,8 +661,8 @@ function mountShell() {
   window.addEventListener('pf:sinistres-changed', majBadges, { signal: shellSignal });
   majBadges();
 
-  wm.open('accueil');
-  navigateMobile(state.mobileTab);
+  wm.open('accueil', { animate: false });
+  navigateMobile(state.mobileTab, { initial: true });
 
   // Commercialisation : pastille barre des menus (C2/C8/C9), retour Stripe (C5), lecture seule (C9/CM6).
   const qs = new URLSearchParams(window.location.search);
