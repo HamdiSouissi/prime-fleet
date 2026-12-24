@@ -13,7 +13,7 @@ use PrimeFleet\Services\LectureFactureService;
 final class LectureAvisService
 {
     private const CONSIGNE = <<<'TXT'
-Tu lis un avis de contravention routière (français ou italien / verbale di contestazione).
+Tu lis un avis de contravention routière français.
 Réponds UNIQUEMENT par un objet JSON valide sans texte autour, avec exactement ces clés (null si absent ou illisible) :
 {
   "numero_avis": string|null,
@@ -31,7 +31,7 @@ Réponds UNIQUEMENT par un objet JSON valide sans texte autour, avec exactement 
 Règles :
 - Les montants sont en euros (nombre décimal, ex. 135 ou 90.00).
 - "points" est un entier entre 0 et 12 (ou null si inconnu).
-- "plaque" est l'immatriculation du véhicule (ex. "GE-482-KL" ou "AA 123 AA").
+- "plaque" est l'immatriculation du véhicule (ex. "GE-482-KL").
 - N'invente jamais une information absente du document.
 TXT;
 

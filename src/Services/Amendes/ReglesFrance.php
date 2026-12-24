@@ -8,13 +8,8 @@ namespace PrimeFleet\Services\Amendes;
  * - 45 jours à compter de la date de l'avis pour désigner le conducteur sur antai.gouv.fr ;
  * - montant minoré dans les délais indiqués sur l'avis (paiement sur amendes.gouv.fr).
  */
-final class ReglesFrance implements ReglesPaysInterface
+final class ReglesFrance
 {
-    public function codePays(): string
-    {
-        return 'FR';
-    }
-
     public function delaiDesignationJours(): int
     {
         return 45;

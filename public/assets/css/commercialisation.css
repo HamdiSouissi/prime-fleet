@@ -1,4 +1,4 @@
-/* Prime Fleet — Phase 7 : Commercialisation, abonnements Stripe, lecture seule et langues (C1–C12, CM1–CM9) */
+/* Prime Fleet — Phase 7 : Commercialisation, abonnements Stripe, lecture seule (C1–C11, CM1–CM7) */
 
 .pf-abo-pill {
   padding: 2px 10px;
@@ -172,19 +172,6 @@
   color: #8A5300;
   margin-bottom: 3px;
 }
-
-.pf-flag {
-  display: inline-block;
-  width: 18px;
-  height: 12px;
-  border-radius: 2px;
-  vertical-align: -1px;
-  margin-right: 8px;
-  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.2);
-}
-
-.pf-flag.is-fr { background: linear-gradient(90deg, #0055A4 33%, #FFFFFF 33% 66%, #EF4135 66%); }
-.pf-flag.is-it { background: linear-gradient(90deg, #009246 33%, #FFFFFF 33% 66%, #CE2B37 66%); }
 
 @media (max-width: 999px) {
   .pf-plan-grid {

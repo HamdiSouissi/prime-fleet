@@ -1,28 +1,20 @@
-// Formatage centralisé des dates, nombres, montants et libellés (prêt pour i18n phase 7).
+// Formatage centralisé des dates, nombres, montants et libellés.
 
-const DEFAULT_LOCALE = 'fr-FR';
-
-let currentLocale = DEFAULT_LOCALE;
-
-export function setLocale(locale) {
-  if (typeof locale === 'string' && locale.trim() !== '') {
-    currentLocale = locale.replace('_', '-');
-  }
-}
+const LOCALE = 'fr-FR';
 
 /** Ex. « Sam. 19 déc. 13:12 » pour la barre de menus ordinateur. */
 export function formatMenuClock(date = new Date()) {
-  const weekday = new Intl.DateTimeFormat(currentLocale, { weekday: 'short' }).format(date);
-  const day = new Intl.DateTimeFormat(currentLocale, { day: 'numeric' }).format(date);
-  const month = new Intl.DateTimeFormat(currentLocale, { month: 'short' }).format(date);
-  const time = new Intl.DateTimeFormat(currentLocale, { hour: '2-digit', minute: '2-digit', hour12: false }).format(date);
+  const weekday = new Intl.DateTimeFormat(LOCALE, { weekday: 'short' }).format(date);
+  const day = new Intl.DateTimeFormat(LOCALE, { day: 'numeric' }).format(date);
+  const month = new Intl.DateTimeFormat(LOCALE, { month: 'short' }).format(date);
+  const time = new Intl.DateTimeFormat(LOCALE, { hour: '2-digit', minute: '2-digit', hour12: false }).format(date);
   const cap = weekday.charAt(0).toUpperCase() + weekday.slice(1);
   return `${cap} ${day} ${month} ${time}`;
 }
 
 /** Ex. « Samedi 19 décembre ». */
 export function formatLongDate(date = new Date()) {
-  const text = new Intl.DateTimeFormat(currentLocale, {
+  const text = new Intl.DateTimeFormat(LOCALE, {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -39,7 +31,7 @@ export function formatShortDateTime(isoString) {
   if (Number.isNaN(date.getTime())) {
     return '—';
   }
-  return new Intl.DateTimeFormat(currentLocale, {
+  return new Intl.DateTimeFormat(LOCALE, {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -49,11 +41,11 @@ export function formatShortDateTime(isoString) {
 }
 
 export function formatNumber(value) {
-  return new Intl.NumberFormat(currentLocale).format(value);
+  return new Intl.NumberFormat(LOCALE).format(value);
 }
 
 export function formatCurrency(value, currency = 'EUR') {
-  return new Intl.NumberFormat(currentLocale, {
+  return new Intl.NumberFormat(LOCALE, {
     style: 'currency',
     currency,
     maximumFractionDigits: value % 1 === 0 ? 0 : 2,
@@ -91,7 +83,7 @@ export function formatShortDate(dateString) {
   if (Number.isNaN(date.getTime())) {
     return '—';
   }
-  return new Intl.DateTimeFormat(currentLocale, {
+  return new Intl.DateTimeFormat(LOCALE, {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -110,7 +102,7 @@ export function formatDayMonth(dateString) {
   if (Number.isNaN(date.getTime())) {
     return '—';
   }
-  return new Intl.DateTimeFormat(currentLocale, {
+  return new Intl.DateTimeFormat(LOCALE, {
     day: 'numeric',
     month: 'short',
   }).format(date);
@@ -128,7 +120,7 @@ export function formatMonthYear(dateString) {
   if (Number.isNaN(date.getTime())) {
     return '—';
   }
-  return new Intl.DateTimeFormat(currentLocale, {
+  return new Intl.DateTimeFormat(LOCALE, {
     month: 'short',
     year: 'numeric',
   }).format(date);
@@ -153,7 +145,7 @@ export function formatFileSize(bytes) {
     return `${Math.round(n / 1024)} Ko`;
   }
   const mo = n / 1048576;
-  return `${new Intl.NumberFormat(currentLocale, { maximumFractionDigits: 1 }).format(mo)} Mo`;
+  return `${new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 1 }).format(mo)} Mo`;
 }
 
 /** Ex. « 4 mars 2025 → en cours ». */

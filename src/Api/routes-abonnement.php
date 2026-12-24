@@ -70,11 +70,9 @@ $router->register('abonnement.get', static function () use (&$sessionCourante): 
         'facturation' => [
             'raisonSociale' => $ent['raison_sociale'] ?? $ent['nom'] ?? null,
             'siret' => $ent['siret'] ?? null,
-            'codiceFiscale' => $ent['codice_fiscale'] ?? null,
             'numeroTva' => $ent['numero_tva'] ?? null,
             'adresse' => $ent['adresse_facturation'] ?? null,
             'email' => $ent['email_facturation'] ?? null,
-            'pays' => $ent['pays'] ?? 'FR',
         ],
         'factures' => $factures,
     ]);
@@ -113,8 +111,7 @@ $router->register('abonnement.checkout', static function (Request $request) use 
         $f = $payload['facturation'];
         $repo->updateFacturation([
             'raison_sociale' => Validator::optionalText($f['raison_sociale'] ?? null, 'La raison sociale', 160),
-            'siret' => Validator::optionalText($f['siret'] ?? null, 'Le SIRET / Partita IVA', 20),
-            'codice_fiscale' => Validator::optionalText($f['codice_fiscale'] ?? null, 'Le Codice fiscale', 20),
+            'siret' => Validator::optionalText($f['siret'] ?? null, 'Le SIRET', 20),
             'numero_tva' => Validator::optionalText($f['numero_tva'] ?? null, 'Le numéro de TVA', 32),
             'adresse_facturation' => Validator::optionalText($f['adresse'] ?? null, 'L’adresse de facturation', 255),
             'email_facturation' => !empty($f['email']) ? Validator::email($f['email'], 'L’e-mail de facturation') : null,
@@ -135,8 +132,6 @@ $router->register('abonnement.checkout', static function (Request $request) use 
     }
 
     $baseUrl = rtrim((string) Config::get('app.url', 'http://localhost/prime-fleet/public'), '/');
-    $lang = (string) ($sessionCourante['utilisateur']['langue'] ?? $ent['langue'] ?? 'fr');
-    $locale = $lang === 'it' ? 'it' : 'fr';
 
     $params = [
         'mode' => 'subscription',
@@ -147,7 +142,7 @@ $router->register('abonnement.checkout', static function (Request $request) use 
         ],
         'tax_id_collection' => ['enabled' => 'true'],
         'customer_update' => ['name' => 'auto', 'address' => 'auto'],
-        'locale' => $locale,
+        'locale' => 'fr',
         'success_url' => $baseUrl . '/?paiement=ok',
         'cancel_url' => $baseUrl . '/?paiement=annule',
         'metadata' => [
@@ -201,8 +196,7 @@ $router->register('abonnement.portail', static function () use (&$sessionCourant
         Response::error('AUCUN_CLIENT_STRIPE', 'Aucun espace client Stripe n’est associé à cette entreprise.', 404);
     }
     $baseUrl = rtrim((string) Config::get('app.url', 'http://localhost/prime-fleet/public'), '/');
-    $lang = (string) ($sessionCourante['utilisateur']['langue'] ?? $ent['langue'] ?? 'fr');
-    $session = $service->stripe()->creerSessionPortail((string) $ent['stripe_customer_id'], $baseUrl . '/', $lang === 'it' ? 'it' : 'fr');
+    $session = $service->stripe()->creerSessionPortail((string) $ent['stripe_customer_id'], $baseUrl . '/', 'fr');
 
     Response::success(['url' => (string) ($session['url'] ?? '')]);
 }, ['POST']);

@@ -9289,15 +9289,17 @@ Capture : `docs/maquettes/ecrans/phase6-mobile-12.png`. Intention : *Ce que voit
 - Une question ? Écrire à Hamdi
 - 1
 
-# Phase 7 : commercialisation et italien (validée le 20/12/2026)
+# Phase 7 : commercialisation (validée le 20/12/2026)
 
-Source : onglet « Phase 7 » de `docs/maquettes/source/maquettes.html` (le contenu est dans `docs/maquettes/source/phase7.html`, chargé par la page ; ouvrir la page par un serveur web local, par exemple `php -S localhost:8000 -t docs/maquettes/source`). 13 écrans ordinateur, 9 écrans mobile. Priorité en cas de doute : capture > source html > ce guide. Les données sont des exemples ; les libellés fixes sont repris tels quels. Interdit d'utiliser des attributs `style` en ligne (CSP `style-src 'self'`) : classes CSS uniquement.
+Source : onglet « Phase 7 » de `docs/maquettes/source/maquettes.html` (le contenu est dans `docs/maquettes/source/phase7.html`, chargé par la page ; ouvrir la page par un serveur web local, par exemple `php -S localhost:8000 -t docs/maquettes/source`). 12 écrans ordinateur, 7 écrans mobile. Priorité en cas de doute : capture > source html > ce guide. Les données sont des exemples ; les libellés fixes sont repris tels quels. Interdit d'utiliser des attributs `style` en ligne (CSP `style-src 'self'`) : classes CSS uniquement.
+
+L'application est uniquement en français, pour des clients français (décision de Hamdi, 24/12/2026) : pas de choix de pays ni de langue. Les écrans C12, CM8 et CM9 ont été retirés ; les numéros des autres écrans ne changent pas.
 
 Forfaits choisis par Hamdi : jusqu'à 5 véhicules 29 € HT par mois, jusqu'à 15 : 59 €, jusqu'à 30 : 99 €, au-delà sur devis ; toutes les fonctions dans chaque forfait ; annuel = 2 mois offerts ; montants dans la configuration, jamais dans le code. Paiement par Stripe (Checkout et espace client) : la page de paiement de Stripe n'est pas dessinée et n'est pas reproduite. Essai de 14 jours sans carte bancaire ; lecture seule à la fin de l'essai sans forfait, ou 7 jours après un paiement refusé ; données gardées 90 jours.
 
 ## C1. Inscription avec l'essai gratuit (ordinateur)
 
-Capture : `docs/maquettes/ecrans/phase7-ordinateur-01.png`. Intention : *L'écran validé de la phase 1, avec la promesse de l'essai et deux champs : le pays (règles et formats) et la langue. Aucune carte bancaire demandée.*
+Capture : `docs/maquettes/ecrans/phase7-ordinateur-01.png`. Intention : *L'écran validé de la phase 1, avec la promesse de l'essai. Aucune carte bancaire demandée.*
 
 ### Textes dans l'ordre
 - Prime Fleet
@@ -9308,12 +9310,6 @@ Capture : `docs/maquettes/ecrans/phase7-ordinateur-01.png`. Intention : *L'écra
 - Votre entreprise
 - Nom de l'entreprise
 - Transports Martin
-- Pays
-- France
-- ⌄
-- Langue
-- Français
-- ⌄
 - Vous, premier gestionnaire
 - Prénom
 - Hamdi
@@ -10081,9 +10077,9 @@ Capture : `docs/maquettes/ecrans/phase7-ordinateur-10.png`. Intention : *Sans pi
 - Résilier au 28 janvier
 - 2
 
-## C11. Réglages › Entreprise : pays, langue, facturation (ordinateur)
+## C11. Réglages › Entreprise : fuseau horaire, facturation (ordinateur)
 
-Capture : `docs/maquettes/ecrans/phase7-ordinateur-11.png`. Intention : *La section « Entreprise » validée, complétée : le pays (France ou Italie) règle les délais des amendes et les formats ; la langue par défaut ; les informations des factures. En Italie : Partita IVA et Codice fiscale.*
+Capture : `docs/maquettes/ecrans/phase7-ordinateur-11.png`. Intention : *La section « Entreprise » validée, complétée : le fuseau horaire et les informations des factures.*
 
 ### Textes dans l'ordre
 - Prime Fleet
@@ -10112,12 +10108,6 @@ Capture : `docs/maquettes/ecrans/phase7-ordinateur-11.png`. Intention : *La sect
 - Entreprise
 - Nom affiché
 - Transports Martin
-- Pays
-- Règles des amendes, formats des plaques et des dates
-- France ⌄
-- Langue par défaut
-- Pour les nouveaux comptes et les e-mails
-- Français ⌄
 - Fuseau horaire
 - Europe/Paris ⌄
 - Facturation
@@ -10131,96 +10121,11 @@ Capture : `docs/maquettes/ecrans/phase7-ordinateur-11.png`. Intention : *La sect
 - 18 avenue Jean Jaurès, 93000 Bobigny
 - E-mail pour les factures
 - compta@transports-martin.fr
-- Chaque utilisateur peut choisir sa propre langue dans son profil : Français ou Italiano.
-- 2
-
-## C12. L'application en italien : Multe e sinistri (ordinateur)
-
-Capture : `docs/maquettes/ecrans/phase7-ordinateur-12.png`. Intention : *Toute l'application, les e-mails et l'application conducteur existent en italien. Avec le pays « Italie », les règles changent aussi : communication du conducteur sous 60 jours, montant réduit de 30 % sous 5 jours, plaques italiennes.*
-
-### Textes dans l'ordre
-- Prime Fleet
-- File
-- Veicoli
-- Autisti
-- Scadenze
-- Costi
-- Aiuto
-- Trasporti Rossi
-- Sab 19 dic 13:12
-- Multe
-- Da comunicare
-- 2
-- Comunicate
-- 5
-- Pagate
-- 9
-- Contestate
-- 1
-- Sinistri
-- In corso
-- 1
-- Chiusi
-- 3
-- Quest'anno
-- Multe
-- 17 · 1 245 €
-- Sinistri
-- 4 · 2 180 €
-- Multe da comunicare
-- ＋ Aggiungi
-- Targa, autista, n° verbale…
-- Eccesso di velocità · 173 €
-- Fiat Ducato · 12 dic.
-- Da comunicare
-- Sosta vietata · 42 €
-- Fiat Doblò · 9 dic.
-- Da comunicare
-- Urto in parcheggio
-- Iveco Daily · Sara M. · 3 nov.
-- Dall'assicurazione
-- Semaforo rosso · 167 €
-- Fiat Scudo · Luca P.
-- Comunicata
-- Sosta vietata · 42 €
-- Fiat Panda · Giulia T.
-- Pagata
-- Rottura cristalli
-- Iveco Daily · 21 ott.
-- Chiuso · 430 €
-- Ricorso
-- Paga
-- VERBALE DI ACCERTAMENTO
-- N° 2026/4471-MI
-- Il 12/12/2026 ore 08:47
-- A1 · km 312, dir. Bologna
-- Velocità 139 km/h · limite 130
-- Veicolo GE 482 KL
-- Sanzione 173 €
-- Verbale letto automaticamente
-- Eccesso di velocità entro 10 km/h
-- I
-- GE 482 KL
-- Fiat Ducato · 12 dic. alle 08:47
-- Importo
-- 173 €
-- Ridotto (entro 5 giorni)
-- 121,10 €
-- Punti
-- 1
-- MB
-- Marco B. guidava questo veicolo
-- Assegnato al Fiat Ducato il 12 dicembre dalle 7 alle 17, secondo il planning e il suo chilometraggio.
-- Da comunicare entro il 10 febbraio
-- L'azienda deve comunicare i dati del conducente entro 60 giorni dalla notifica, altrimenti si aggiunge una sanzione.
-- Comunica Marco B.
-- Scegli un altro autista
-- Marco riceve una notifica e la multa compare nella sua scheda.
 - 2
 
 ## C13. E-mail « fin de l'essai » (vu dans Mail)
 
-Capture : `docs/maquettes/ecrans/phase7-ordinateur-13.png`. Intention : *Envoyé 7, 3 et 1 jour avant la fin. Même gabarit. Les factures et les reçus de paiement sont envoyés par Stripe, en français ou en italien.*
+Capture : `docs/maquettes/ecrans/phase7-ordinateur-13.png`. Intention : *Envoyé 7, 3 et 1 jour avant la fin. Même gabarit. Les factures et les reçus de paiement sont envoyés par Stripe, en français.*
 
 ### Textes dans l'ordre
 - Mail
@@ -10460,48 +10365,6 @@ Capture : `docs/maquettes/ecrans/phase7-mobile-07.png`. Intention : *Sans parler
 - Anomalie
 - Avec photos
 - 1
-
-## CM8. Accueil conducteur en italien (mobile)
-
-Capture : `docs/maquettes/ecrans/phase7-mobile-08.png`. Intention : *La même application, en italien, pour une entreprise en Italie.*
-
-### Textes dans l'ordre
-- 13:40
-- Ciao Sara
-- Sabato 19 dicembre
-- Fiat Ducato
-- I
-- EK 115 QP
-- 64 905 km · inseriti ieri alle 18:42
-- Chilometri
-- Stasera
-- Rifornimento
-- Litri e importo
-- Fattura
-- Foto o PDF
-- Anomalia
-- Con foto
-- Incidente, furto, cristalli
-- Denuncia un sinistro
-- Da fare
-- Visita medica patente C
-- Entro il 6 gennaio
-- Gomme invernali
-- Martedì 22 dic. alle 9 · Euromaster
-- 1
-
-## CM9. Choisir sa langue (mobile)
-
-Capture : `docs/maquettes/ecrans/phase7-mobile-09.png`. Intention : *Dans les réglages de chaque utilisateur, gestionnaire ou conducteur.*
-
-### Textes dans l'ordre
-- 13:40
-- Réglages
-- Langue
-- Français
-- Italiano
-- La langue de votre compte : écrans, e-mails et notifications. Elle ne change pas celle des autres.
-- 2
 
 # Accueil v2 : widgets, fenêtres de détail et animations (validée le 20/12/2026)
 

@@ -323,18 +323,6 @@ export function renderAuthScreen(root, { onAuthenticated, initialMode = 'login' 
           onInput: (e) => updateRules(e.target.value),
         });
 
-      const paysSelect = el('select', { id: `pf-su-pays-${p}`, className: isMobile ? 'pf-minp' : 'pf-inp' }, [
-        el('option', { value: 'FR', textContent: 'France' }),
-        el('option', { value: 'IT', textContent: 'Italie' }),
-      ]);
-      const langueSelect = el('select', { id: `pf-su-lang-${p}`, className: isMobile ? 'pf-minp' : 'pf-inp' }, [
-        el('option', { value: 'fr', textContent: 'Français' }),
-        el('option', { value: 'it', textContent: 'Italiano' }),
-      ]);
-      paysSelect.addEventListener('change', () => {
-        langueSelect.value = paysSelect.value === 'IT' ? 'it' : 'fr';
-      });
-
       const errEl = el('div', { className: 'pf-auth-error', role: 'alert', hidden: true });
       const submitBtn = el('button', {
         type: 'submit',
@@ -361,8 +349,6 @@ export function renderAuthScreen(root, { onAuthenticated, initialMode = 'login' 
           try {
             const data = await signup({
               entreprise_nom: companyInput.value.trim(),
-              pays: paysSelect.value,
-              langue: langueSelect.value,
               prenom: firstInput.value.trim(),
               nom: lastInput.value.trim(),
               email: emailInput.value.trim(),
@@ -385,10 +371,6 @@ export function renderAuthScreen(root, { onAuthenticated, initialMode = 'login' 
         el('p', { className: 'pf-sa-small', textContent: '14 jours d’essai gratuit, toutes les fonctions, sans carte bancaire.' }),
         el('div', { className: isMobile ? 'pf-mgt' : 'pf-auth-gt', textContent: 'Votre entreprise' }),
         fieldWrap(`pf-su-company-${p}`, 'Nom de l’entreprise', companyInput),
-        el('div', { className: 'pf-f2' }, [
-          fieldWrap(`pf-su-pays-${p}`, 'Pays', paysSelect),
-          fieldWrap(`pf-su-lang-${p}`, 'Langue', langueSelect),
-        ]),
         el('div', { className: isMobile ? 'pf-mgt' : 'pf-auth-gt', textContent: 'Vous, premier gestionnaire' }),
         el('div', { className: 'pf-f2' }, [
           fieldWrap(`pf-su-first-${p}`, 'Prénom', firstInput),

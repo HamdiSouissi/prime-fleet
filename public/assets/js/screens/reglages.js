@@ -7,7 +7,7 @@ import { renderSectionRappels, renderSectionTypes } from './reglages-echeances.j
 import { renderSectionCategories, renderSectionLecture } from './reglages-couts.js';
 import { renderSectionApplicationConducteur } from './activite-gestionnaire.js';
 import { renderSectionSinistresAmendes } from './reglages-sinistres.js';
-import { renderSectionAbonnement, renderSectionLangue } from './reglages-abonnement.js';
+import { renderSectionAbonnement } from './reglages-abonnement.js';
 
 // Rubriques des Réglages rendues par un module dédié : [titre, fonction de rendu].
 const RUBRIQUES = {
@@ -18,7 +18,6 @@ const RUBRIQUES = {
   sinistres_amendes: ['Amendes et sinistres', renderSectionSinistresAmendes],
   application: ['Application conducteur', renderSectionApplicationConducteur],
   abonnement: ['Abonnement', renderSectionAbonnement],
-  langue: ['Langue', renderSectionLangue],
 };
 
 export function renderReglagesDesktop(container, ctx) {
@@ -45,7 +44,6 @@ export function renderReglagesDesktop(container, ctx) {
       { id: 'application', label: 'Application conducteur', sic: 'pf-sic-blue', icon: iconPhone },
       { id: 'abonnement', label: 'Abonnement', sic: 'pf-sic-indigo', icon: iconCoins },
     ] : []),
-    { id: 'langue', label: 'Langue', sic: 'pf-sic-blue', icon: iconBuilding },
     { id: 'securite', label: 'Sécurité', sic: 'pf-sic-dark', icon: iconLock },
   ];
 
@@ -89,10 +87,10 @@ export function renderReglagesDesktop(container, ctx) {
       el('h4', { textContent: titleMap[activeSection] || 'Réglages' }),
     ]));
 
-    if (RUBRIQUES[activeSection] && (isManager || activeSection === 'langue')) {
+    if (RUBRIQUES[activeSection] && isManager) {
       const host = el('div', { className: 'pf-rg' });
       contentEl.appendChild(host);
-      RUBRIQUES[activeSection][1](host, { signal, onLangueChanged: () => window.location.reload() });
+      RUBRIQUES[activeSection][1](host, { signal });
       return;
     }
 
@@ -124,48 +122,23 @@ export function renderReglagesDesktop(container, ctx) {
 
     if (activeSection === 'entreprise' && isManager) {
       const nomInput = el('input', { type: 'text', className: 'pf-inp pf-sa-rg-inp', value: entreprise.nom, maxLength: '120', 'aria-label': 'Nom affiché' });
-      const paysSel = el('select', { className: 'pf-inp pf-sa-rg-inp', 'aria-label': 'Pays' }, [
-        el('option', { value: 'FR', textContent: 'France', selected: (entreprise.pays || 'FR') === 'FR' }),
-        el('option', { value: 'IT', textContent: 'Italie', selected: entreprise.pays === 'IT' }),
-      ]);
-      const langSel = el('select', { className: 'pf-inp pf-sa-rg-inp', 'aria-label': 'Langue par défaut' }, [
-        el('option', { value: 'fr', textContent: 'Français', selected: (entreprise.langue || 'fr') === 'fr' }),
-        el('option', { value: 'it', textContent: 'Italiano', selected: entreprise.langue === 'it' }),
-      ]);
       const fuseauInput = el('input', { type: 'text', className: 'pf-inp pf-sa-rg-inp', value: entreprise.fuseau || 'Europe/Paris', 'aria-label': 'Fuseau horaire' });
       const raisonInput = el('input', { type: 'text', className: 'pf-inp pf-sa-rg-inp', value: entreprise.raisonSociale || '', 'aria-label': 'Raison sociale' });
-      const siretLabel = el('b', { textContent: entreprise.pays === 'IT' ? 'Partita IVA' : 'SIRET' });
-      const siretInput = el('input', { type: 'text', className: 'pf-inp pf-sa-rg-inp', value: entreprise.siret || '', 'aria-label': 'SIRET / Partita IVA' });
-      const cfInput = el('input', { type: 'text', className: 'pf-inp pf-sa-rg-inp', value: entreprise.codiceFiscale || '', 'aria-label': 'Codice fiscale' });
-      const cfRow = el('div', { className: 'pf-rg-row', hidden: entreprise.pays !== 'IT' }, [
-        el('div', { className: 'pf-rg-txt' }, [el('b', { textContent: 'Codice fiscale' })]),
-        cfInput,
-      ]);
+      const siretInput = el('input', { type: 'text', className: 'pf-inp pf-sa-rg-inp', value: entreprise.siret || '', 'aria-label': 'SIRET' });
       const tvaInput = el('input', { type: 'text', className: 'pf-inp pf-sa-rg-inp', value: entreprise.numeroTva || '', 'aria-label': 'N° de TVA intracommunautaire' });
       const adrInput = el('input', { type: 'text', className: 'pf-inp pf-sa-rg-inp', value: entreprise.adresseFacturation || '', 'aria-label': 'Adresse' });
       const emailFactInput = el('input', { type: 'email', className: 'pf-inp pf-sa-rg-inp', value: entreprise.emailFacturation || '', 'aria-label': 'E-mail pour les factures' });
-
-      paysSel.addEventListener('change', () => {
-        const it = paysSel.value === 'IT';
-        siretLabel.textContent = it ? 'Partita IVA' : 'SIRET';
-        cfRow.hidden = !it;
-      });
 
       getEntreprise().then((d) => {
         const e = d?.entreprise;
         if (!e || signal?.aborted) return;
         nomInput.value = e.nom || '';
-        paysSel.value = e.pays || 'FR';
-        langSel.value = e.langue || 'fr';
         fuseauInput.value = e.fuseau || 'Europe/Paris';
         raisonInput.value = e.raisonSociale || '';
         siretInput.value = e.siret || '';
-        cfInput.value = e.codiceFiscale || '';
         tvaInput.value = e.numeroTva || '';
         adrInput.value = e.adresseFacturation || '';
         emailFactInput.value = e.emailFacturation || '';
-        siretLabel.textContent = e.pays === 'IT' ? 'Partita IVA' : 'SIRET';
-        cfRow.hidden = e.pays !== 'IT';
       }).catch(() => {});
 
       const feedback = el('div', { className: 'pf-feedback', role: 'status' });
@@ -173,7 +146,7 @@ export function renderReglagesDesktop(container, ctx) {
 
       const rgLigne = (titre, sous, ctrl) => el('div', { className: 'pf-rg-row' }, [
         el('div', { className: 'pf-rg-txt' }, [
-          typeof titre === 'string' ? el('b', { textContent: titre }) : titre,
+          el('b', { textContent: titre }),
           sous ? el('span', { textContent: sous }) : null,
         ]),
         ctrl,
@@ -189,12 +162,9 @@ export function renderReglagesDesktop(container, ctx) {
           try {
             const data = await updateEntreprise({
               nom: nomInput.value.trim(),
-              pays: paysSel.value,
-              langue: langSel.value,
               fuseau: fuseauInput.value.trim() || 'Europe/Paris',
               raison_sociale: raisonInput.value.trim() || null,
               siret: siretInput.value.trim() || null,
-              codice_fiscale: paysSel.value === 'IT' ? (cfInput.value.trim() || null) : null,
               numero_tva: tvaInput.value.trim() || null,
               adresse_facturation: adrInput.value.trim() || null,
               email_facturation: emailFactInput.value.trim() || null,
@@ -218,22 +188,18 @@ export function renderReglagesDesktop(container, ctx) {
       }, [
         el('div', { className: 'pf-rg-group' }, [
           rgLigne('Nom affiché', null, nomInput),
-          rgLigne('Pays', 'Règles des amendes, formats des plaques et des dates', paysSel),
-          rgLigne('Langue par défaut', 'Pour les nouveaux comptes et les e-mails', langSel),
           rgLigne('Fuseau horaire', null, fuseauInput),
         ]),
         el('div', { className: 'pf-rg-title', textContent: 'Facturation' }),
         el('div', { className: 'pf-rg-group' }, [
           rgLigne('Raison sociale', null, raisonInput),
-          rgLigne(siretLabel, null, siretInput),
-          cfRow,
+          rgLigne('SIRET', null, siretInput),
           rgLigne('N° de TVA intracommunautaire', null, tvaInput),
           rgLigne('Adresse', null, adrInput),
           rgLigne('E-mail pour les factures', null, emailFactInput),
           el('div', { className: 'pf-rg-row' }, [el('span', { className: 'pf-rg-txt' }), saveBtn]),
         ]),
         feedback,
-        el('p', { className: 'pf-rg-note', textContent: 'Chaque utilisateur peut choisir sa propre langue dans son profil : Français ou Italiano.' }),
       ]);
       contentEl.appendChild(form);
       return;
@@ -503,11 +469,6 @@ export function renderReglagesMobile(container, ctx) {
             el('span', {}, [iconChevronRight()]),
           ])
           : null,
-        el('button', { type: 'button', className: 'pf-mrow', onClick: () => { activeSection = 'langue'; render(); } }, [
-          el('span', { className: 'pf-mic pf-sic-blue' }, [iconBuilding()]),
-          el('span', { className: 'pf-mrow-body' }, [el('b', { textContent: 'Langue' })]),
-          el('span', {}, [iconChevronRight()]),
-        ]),
         el('button', {
           type: 'button',
           className: 'pf-mrow',

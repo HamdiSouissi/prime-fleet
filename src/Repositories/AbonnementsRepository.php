@@ -12,12 +12,12 @@ final class AbonnementsRepository extends Repository
     public function getEntreprise(): ?array
     {
         return $this->fetchOne(
-            'SELECT id, nom, siret, pays, langue, fuseau, statut,
+            'SELECT id, nom, siret, fuseau, statut,
                     essai_jusquau, abonnement_statut, forfait, periodicite,
                     periode_payee_fin, resiliation_pour, impaye_depuis,
                     lecture_seule_le, suppression_prevue_le,
                     stripe_customer_id, stripe_subscription_id,
-                    raison_sociale, codice_fiscale, numero_tva, adresse_facturation, email_facturation
+                    raison_sociale, numero_tva, adresse_facturation, email_facturation
              FROM entreprises
              WHERE id = ?',
             [$this->entreprise()]
@@ -30,24 +30,18 @@ final class AbonnementsRepository extends Repository
         $this->run(
             'UPDATE entreprises
              SET nom = COALESCE(?, nom),
-                 pays = COALESCE(?, pays),
-                 langue = COALESCE(?, langue),
                  fuseau = COALESCE(?, fuseau),
                  siret = ?,
                  raison_sociale = ?,
-                 codice_fiscale = ?,
                  numero_tva = ?,
                  adresse_facturation = ?,
                  email_facturation = ?
              WHERE id = ?',
             [
                 $data['nom'] ?? null,
-                $data['pays'] ?? null,
-                $data['langue'] ?? null,
                 $data['fuseau'] ?? null,
                 $data['siret'] ?? null,
                 $data['raison_sociale'] ?? null,
-                $data['codice_fiscale'] ?? null,
                 $data['numero_tva'] ?? null,
                 $data['adresse_facturation'] ?? null,
                 $data['email_facturation'] ?? null,
