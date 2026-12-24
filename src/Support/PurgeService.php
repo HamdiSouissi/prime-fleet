@@ -24,6 +24,8 @@ final class PurgeService
         $stmtSessions = $pdo->prepare('DELETE FROM sessions WHERE expire_le <= NOW()');
         $stmtSessions->execute();
 
+        $pdo->exec('DELETE FROM demandes_mot_de_passe WHERE cree_le < DATE_SUB(NOW(), INTERVAL 1 DAY)');
+
         return [
             'tentatives' => $stmtTentatives->rowCount(),
             'sessions' => $stmtSessions->rowCount(),

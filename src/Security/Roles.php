@@ -21,6 +21,8 @@ final class Roles
         'auth.signup',
         'auth.login',
         'auth.logout',
+        'auth.forgot',
+        'auth.reset',
     ];
 
     /**
@@ -34,6 +36,8 @@ final class Roles
         'auth.signup' => self::TOUS,
         'auth.login' => self::TOUS,
         'auth.logout' => self::TOUS,
+        'auth.forgot' => self::TOUS,
+        'auth.reset' => self::TOUS,
         'auth.me' => self::TOUS,
         'auth.password' => self::TOUS,
         'equipe.list' => self::GESTION,

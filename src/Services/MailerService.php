@@ -68,10 +68,22 @@ final class MailerService
             'MIME-Version: 1.0',
             'Content-Type: multipart/alternative; boundary="' . $frontiere . '"',
         ];
+        $partieHtml = "Content-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n"
+            . chunk_split(base64_encode($html));
+        // Symbole Prime Fleet joint au message : affiché sans charger d'image distante.
+        $logo = str_contains($html, ModeleEmail::LOGO)
+            ? @file_get_contents(dirname(__DIR__, 2) . '/public/assets/brand/symbole-email.png')
+            : false;
+        if (is_string($logo)) {
+            $lot = $frontiere . '_l';
+            $partieHtml = 'Content-Type: multipart/related; boundary="' . $lot . "\"\r\n\r\n--$lot\r\n" . $partieHtml
+                . "--$lot\r\nContent-Type: image/png\r\nContent-Transfer-Encoding: base64\r\nContent-ID: <symbole@prime-fleet>\r\n"
+                . "Content-Disposition: inline; filename=\"prime-fleet.png\"\r\n\r\n"
+                . chunk_split(base64_encode($logo)) . "--$lot--\r\n";
+        }
         $corps = "--$frontiere\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n"
             . chunk_split(base64_encode($texte))
-            . "--$frontiere\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n"
-            . chunk_split(base64_encode($html))
+            . "--$frontiere\r\n" . $partieHtml
             . "--$frontiere--\r\n";
 
         return ['entetes' => implode("\r\n", $entetes), 'corps' => $corps];

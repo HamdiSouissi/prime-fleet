@@ -69,6 +69,8 @@ return [
             'login_compte' => 20,
             'signup' => 10,
             'logout' => 30,
+            'forgot' => 5,
+            'reset' => 15,
         ],
     ],
     // Lecture automatique des factures : IA open source gratuite, installée sur votre serveur (Ollama).

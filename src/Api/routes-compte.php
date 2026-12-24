@@ -6,6 +6,7 @@ use PrimeFleet\Http\Request;
 use PrimeFleet\Http\Response;
 use PrimeFleet\Security\Validator;
 use PrimeFleet\Services\AuthService;
+use PrimeFleet\Services\MailerService;
 
 /**
  * Routes API : ping, inscription, connexion, déconnexion, session courante et mot de passe.
@@ -98,6 +99,46 @@ $router->register('auth.login', static function (Request $request) use ($buildAu
 
     AuthService::poserCookie($result['token'], $resterConnecte);
     Response::success([
+        'utilisateur' => $result['utilisateur'],
+        'entreprise' => $result['entreprise'],
+        'csrf' => $result['csrf'],
+        'i18n' => ['dict' => \PrimeFleet\Support\I18n::dictionnaire()],
+    ]);
+});
+
+// Mot de passe oublié : même réponse et même durée, que le compte existe ou non.
+$router->register('auth.forgot', static function (Request $request) use ($buildAuth): void {
+    $email = Validator::email($request->json()['email'] ?? null);
+    $auth = $buildAuth();
+    // Adresse du lien : configuration, sinon l'origine de la page déjà contrôlée par OriginGuard.
+    $adresse = rtrim((string) (Config::get('app.public_url', '') ?: ($request->header('Origin') ?? '')), '/');
+
+    Response::successPuis(['demande' => true], static function () use ($auth, $email, $adresse, $request): void {
+        $auth->demanderNouveauMotDePasse($email, $adresse, $request->ip(), MailerService::depuisConfig());
+    });
+});
+
+// Sans mot de passe : contrôle du lien (écran 276). Avec : remplacement puis connexion.
+$router->register('auth.reset', static function (Request $request) use ($buildAuth): void {
+    $payload = $request->json();
+    $jeton = is_string($payload['jeton'] ?? null) ? (string) $payload['jeton'] : '';
+    $auth = $buildAuth();
+    if (!array_key_exists('password', $payload)) {
+        Response::success(['email' => $auth->lireLienMotDePasse($jeton)]);
+    }
+
+    $password = Validator::password($payload['password']);
+    $email = $auth->reinitialiserMotDePasse($jeton, $password, $request->ip());
+    try {
+        $result = $auth->login($email, $password, $request->ip());
+    } catch (\PrimeFleet\Security\TooManyAttemptsException) {
+        // Mot de passe changé, mais connexions temporairement bloquées : retour à la page de connexion.
+        Response::success(['connecte' => false]);
+    }
+
+    AuthService::poserCookie($result['token'], true);
+    Response::success([
+        'connecte' => true,
         'utilisateur' => $result['utilisateur'],
         'entreprise' => $result['entreprise'],
         'csrf' => $result['csrf'],
