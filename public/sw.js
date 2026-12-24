@@ -1,5 +1,5 @@
 /* Prime Fleet — Service worker (coquille versionnée, API jamais mise en cache). */
-const ASSET_VERSION = '25';
+const ASSET_VERSION = '26';
 const CACHE_NAME = `pf-shell-v${ASSET_VERSION}`;
 
 const SHELL_ASSETS = [
@@ -15,12 +15,28 @@ const SHELL_ASSETS = [
   `/assets/css/sinistres.css?v=${ASSET_VERSION}`,
   `/assets/css/commercialisation.css?v=${ASSET_VERSION}`,
   `/assets/css/accueil-v2.css?v=${ASSET_VERSION}`,
+  `/assets/css/composants.css?v=${ASSET_VERSION}`,
+  `/assets/css/mac.css?v=${ASSET_VERSION}`,
+  `/assets/css/utilitaires.css?v=${ASSET_VERSION}`,
+  '/assets/icons/icones.svg',
+  '/assets/icons/fourgon.svg',
+  '/assets/icons/voiture.svg',
+  '/assets/icons/fond-ordinateur.svg',
+  '/assets/icons/fond-mobile.svg',
+  '/assets/brand/prime-fleet-symbole.svg',
+  '/assets/brand/prime-fleet-symbole-petit.svg',
   '/assets/fonts/inter-latin-wght-normal.woff2',
   '/assets/fonts/inter-latin-ext-wght-normal.woff2',
   `/assets/js/app.js?v=${ASSET_VERSION}`,
   `/assets/js/animations.js`,
   `/assets/js/api.js`,
   `/assets/js/breakpoints.js`,
+  `/assets/js/bureau.js`,
+  `/assets/js/donnees.js`,
+  `/assets/js/plaque.js`,
+  `/assets/js/poche.js`,
+  `/assets/js/recherche.js`,
+  `/assets/js/ui.js`,
   `/assets/js/documents-ui.js`,
   `/assets/js/echeances-ui.js`,
   `/assets/js/couts-ui.js`,
@@ -40,6 +56,7 @@ const SHELL_ASSETS = [
   `/assets/js/screens/activite-gestionnaire.js`,
   `/assets/js/screens/conducteurs.js`,
   `/assets/js/screens/vehicules.js`,
+  `/assets/js/screens/plus.js`,
   `/assets/js/screens/reglages.js`,
   `/assets/js/screens/reglages-echeances.js`,
   `/assets/js/screens/echeances.js`,

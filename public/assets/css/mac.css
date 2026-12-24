@@ -1,0 +1,73 @@
+/* Prime Fleet : bureau, fenêtres, Dock, voiles et page de téléphone (DESIGN-MACOS.md § 4 à § 6). */
+
+/* Fond d'écran : fixe, identique avant et après la connexion */
+.pf-fond { position: fixed; inset: 0; z-index: 0; background: #8FB4DE url("/assets/icons/fond-ordinateur.svg") center / cover no-repeat; pointer-events: none; }
+
+/* --------------------------------------------------------------- Ordinateur */
+.pf-bureau { position: fixed; inset: 0; overflow: clip; }
+.pf-scene { --pf-dock-zone: 112px; position: absolute; inset: 0; overflow: clip; }
+.pf-scene.is-dragging { user-select: none; }
+.pf-mb { z-index: 1000; user-select: none; }
+.pf-mb button { position: relative; height: 32px; white-space: nowrap; }
+.pf-mb button::before { content: ""; position: absolute; inset: 4px -8px; border-radius: 7px; z-index: -1; }
+.pf-mb button[aria-expanded=true]::before, .pf-mb button:hover::before { background: rgba(255,255,255,.34); }
+.pf-win { display: block; outline: none; }
+.pf-win.is-animating { will-change: transform, opacity; }
+.pf-win.is-hidden { display: none; }
+.pf-win.is-maximized { left: 0 !important; top: 32px !important; width: 100% !important; height: calc(100% - 32px) !important; border-radius: 0; }
+.pf-win.is-ancienne { display: flex; flex-direction: column; }
+.pf-win.is-ancienne > .pf-wbar { flex: none; height: 60px; padding: 0 20px; display: flex; align-items: center; gap: 24px; font-size: 15px; font-weight: 700; }
+.pf-win.is-ancienne > .pf-wbody { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: auto; position: relative; }
+/* Zones défilantes : la fin du contenu remonte au-dessus du Dock quand la fenêtre passe dessous */
+.pf-defile { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(12,20,40,.22) transparent; }
+.pf-win .pf-defile { scroll-padding-bottom: var(--pf-sous-dock, 0px); }
+.pf-win .pf-defile::after { content: ""; display: block; flex: none; height: var(--pf-sous-dock, 0px); }
+
+.pf-dockm { z-index: 950; }
+.pf-dockm > .pf-app { transform-origin: 50% 100%; transform: scale(var(--pf-dock-scale, 1)); margin: 0 var(--pf-dock-margin, 0px); transition: transform 200ms cubic-bezier(.2,.8,.2,1), margin 200ms cubic-bezier(.2,.8,.2,1); }
+.pf-dockm.is-dock-live > .pf-app { transition: transform 60ms linear, margin 60ms linear; }
+.pf-dockm > .pf-app:active { transform: scale(calc(var(--pf-dock-scale, 1) * .97)); }
+.pf-dockm::after { z-index: 0; }
+.pf-dock-nom { position: fixed; left: var(--pf-tip-x, 50%); bottom: 112px; transform: translateX(-50%); z-index: 960; background: rgba(30,30,30,.82); color: #fff; font-size: 12px; padding: 3px 9px; border-radius: 6px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 120ms ease-out; }
+.pf-dock-nom.is-visible { opacity: 1; }
+
+/* -------------------------------------------------------- Feuilles et menus */
+.pf-voile { position: fixed; inset: 0; z-index: 1200; display: flex; align-items: center; justify-content: center; padding: 20px 20px 84px; outline: none; }
+.pf-voile > .pf-dim { z-index: 0; }
+.pf-voile > :is(.pf-feuille, .pf-al) { position: relative; z-index: 1; max-width: 100%; max-height: 100%; }
+.pf-voile > .pf-feuille { display: flex; flex-direction: column; }
+.pf-voile > .pf-feuille > .pf-corps { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.pf-voile > .pf-al { width: 430px; overflow-y: auto; }
+.pf-couche { position: fixed; inset: 0; z-index: 1400; }
+.pf-couche.is-teinte { background: rgba(16,28,54,.18); }
+.pf-couche > .pf-mn { max-height: calc(100vh - 24px); overflow-y: auto; }
+.pf-toasts { position: fixed; left: 50%; top: 42px; transform: translateX(-50%); z-index: 1500; }
+.pf-bannieres { position: fixed; right: 24px; top: 44px; width: 364px; z-index: 1100; display: flex; flex-direction: column; gap: 12px; }
+.pf-bannieres:empty { display: none; }
+
+/* --------------------------------------------------------------- Téléphone */
+.pf-poche { display: none; }
+@media (max-width: 999px) {
+  .pf-fond { background-image: url("/assets/icons/fond-mobile.svg"); }
+  .pf-bureau { display: none; }
+  .pf-poche { display: block; position: relative; z-index: 1; min-height: 100dvh; }
+  .pf-page { position: relative; max-width: 592px; min-height: 100dvh; margin: 0 auto; padding: max(52px, calc(env(safe-area-inset-top) + 8px)) 16px calc(110px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; font-size: 15px; }
+  .pf-dockm.pf-dock-poche { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom)); gap: 13px; padding: 0 14px; border-radius: 34px; }
+  .pf-voile { align-items: flex-end; padding: 0; }
+  .pf-voile > .pf-feuille { width: 100%; max-width: 592px; max-height: calc(100dvh - 24px); }
+  .pf-voile:has(> .pf-al) { align-items: center; padding: 24px; }
+  .pf-voile > .pf-al { width: 100%; max-width: 430px; border-radius: 34px; }
+  .pf-toasts { left: 12px; right: 12px; transform: none; top: max(42px, calc(env(safe-area-inset-top) + 8px)); }
+  .pf-bannieres { left: 12px; right: 12px; width: auto; }
+}
+@media (max-width: 359px) {
+  .pf-dockm.pf-dock-poche { gap: 7px; padding: 0 9px; }
+  .pf-dockm.pf-dock-poche > .pf-app { width: 52px; height: 52px; }
+}
+@media (min-width: 1000px) and (max-width: 1100px) {
+  .pf-mb { gap: 14px; }
+}
+
+/* Pages du téléphone empilées pendant la transition */
+.pf-pages { position: relative; overflow-x: clip; }
+.pf-page-sort { position: absolute !important; left: 0; right: 0; }

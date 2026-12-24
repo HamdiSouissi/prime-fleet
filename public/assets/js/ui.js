@@ -1,0 +1,912 @@
+// Composants communs de l'interface macOS (docs/DESIGN-MACOS.md § 8).
+// h('button go fs-14', { onClick }, 'Ajouter') crée <button class="pf-go pf-fs-14">.
+import { plaqueSvg } from './plaque.js';
+import { isMobileViewport } from './breakpoints.js';
+import { animerToast, estMouvementReduit, fermerFeuille, fermerNotification, glisserNotification, ouvrirFeuille, ouvrirMenu } from './animations.js';
+
+const NS = 'http://www.w3.org/2000/svg';
+const SPRITE = '/assets/icons/icones.svg';
+const IMAGES = {
+  fourgon: ['/assets/icons/fourgon.svg', 530 / 236],
+  voiture: ['/assets/icons/voiture.svg', 530 / 236],
+  'anneau-flotte': ['/assets/icons/anneau-flotte.svg', 1],
+  'compteur-petit': ['/assets/icons/compteur-petit.svg', 140 / 92],
+  'compteur-widget': ['/assets/icons/compteur-widget.svg', 140 / 92],
+  'compteur-grand': ['/assets/icons/compteur-grand.svg', 1],
+  'compteur-grand-vide': ['/assets/icons/compteur-grand-vide.svg', 1],
+};
+
+/** Liste de classes sans préfixe → attribut class. */
+export function cls(liste) {
+  return String(liste).split(/\s+/).filter(Boolean).map((c) => `pf-${c}`).join(' ');
+}
+
+function ajouter(parent, enfant) {
+  if (enfant === null || enfant === undefined || enfant === false || enfant === '') return;
+  if (Array.isArray(enfant)) {
+    enfant.forEach((e) => ajouter(parent, e));
+    return;
+  }
+  parent.appendChild(enfant instanceof Node ? enfant : document.createTextNode(String(enfant)));
+}
+
+/** Crée un élément : balise et classes sans préfixe, attributs facultatifs, enfants. Aucune insertion de HTML. */
+export function h(sel, ...reste) {
+  const [balise, ...classes] = sel.trim().split(/\s+/);
+  const n = document.createElement(balise);
+  if (classes.length) n.className = classes.map((c) => `pf-${c}`).join(' ');
+  if (balise === 'button') n.type = 'button';
+  let enfants = reste;
+  const a = reste[0];
+  if (a && typeof a === 'object' && !(a instanceof Node) && !Array.isArray(a)) {
+    enfants = reste.slice(1);
+    for (const [cle, v] of Object.entries(a)) {
+      if (v === null || v === undefined || v === false) continue;
+      if (cle.startsWith('on') && typeof v === 'function') n.addEventListener(cle.slice(2).toLowerCase(), v);
+      else if (cle === 'css') Object.entries(v).forEach(([p, x]) => n.style.setProperty(p, x));
+      else if (cle === 'data') Object.assign(n.dataset, v);
+      else if (cle === 'value') n.value = v;
+      else n.setAttribute(cle, v === true ? '' : String(v));
+    }
+  }
+  ajouter(n, enfants);
+  return n;
+}
+
+/** Remplace le contenu d'un élément. */
+export function remplir(parent, ...enfants) {
+  parent.textContent = '';
+  ajouter(parent, enfants);
+  return parent;
+}
+
+function svg(balise, attrs = {}, enfants = []) {
+  const n = document.createElementNS(NS, balise);
+  Object.entries(attrs).forEach(([k, v]) => v !== null && v !== undefined && n.setAttribute(k, String(v)));
+  enfants.forEach((e) => n.appendChild(e));
+  return n;
+}
+
+/** Icône du jeu dessiné (icones.svg), image de véhicule ou symbole de la marque. */
+export function ico(nom, taille = null, trait = null, classes = '') {
+  const c = classes ? cls(classes) : null;
+  if (nom === 'logo-volant') {
+    const petit = taille !== null && Number(taille) < 24;
+    const fichier = `/assets/brand/prime-fleet-symbole${petit ? '-petit' : ''}.svg`;
+    const cote = taille === null ? 166 : 116;
+    const marge = taille === null ? 25 : 0;
+    return svg('svg', { viewBox: `${-marge} ${-marge} ${cote} ${cote}`, width: taille, height: taille, class: c, 'aria-hidden': 'true' },
+      [svg('image', { href: fichier, width: 116, height: 116 })]);
+  }
+  if (IMAGES[nom]) {
+    const img = document.createElement('img');
+    img.src = IMAGES[nom][0];
+    img.alt = '';
+    img.className = `pf-dessin${c ? ` ${c}` : ''}`;
+    img.style.setProperty('aspect-ratio', String(IMAGES[nom][1]));
+    if (taille) img.style.setProperty('width', `${taille}px`);
+    return img;
+  }
+  return svg('svg', { width: taille, height: taille, 'stroke-width': trait, class: c, 'aria-hidden': 'true' },
+    [svg('use', { href: `${SPRITE}#${nom}` })]);
+}
+
+/** Icône d'application colorée : app('sm a-ech', 'app-echeances'). */
+export function app(classes, icone) {
+  return h(`span app ${classes}`, ico(icone));
+}
+
+const COULEURS_AVATAR = ['E08500', '5346D6', '1B8A41', '0A62E6', '0E7F9A', 'C2307A', '6B7280', '8A5A00'];
+let tableCrc = null;
+function crc32(texte) {
+  if (!tableCrc) {
+    tableCrc = Array.from({ length: 256 }, (_, n) => {
+      let c = n;
+      for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+      return c >>> 0;
+    });
+  }
+  let crc = 0xffffffff;
+  for (const o of new TextEncoder().encode(texte)) crc = tableCrc[(crc ^ o) & 0xff] ^ (crc >>> 8);
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+/** Couleur fixe d'une personne, d'après son identifiant (même calcul que le serveur). */
+export function couleurPersonne(id) {
+  return `#${COULEURS_AVATAR[crc32(String(id || '')) % COULEURS_AVATAR.length]}`;
+}
+
+export function initialesDe(prenom = '', nom = '') {
+  return `${String(prenom).trim().charAt(0)}${String(nom).trim().charAt(0)}`.toUpperCase();
+}
+
+/** Rond avec les initiales. personne : { id, prenom, nom } ; gestionnaire en noir. */
+export function avatar(personne, classes = '') {
+  const n = h(`span avatar ${classes}`, { 'aria-hidden': 'true' }, personne?.initiales || initialesDe(personne?.prenom, personne?.nom) || '–');
+  const couleur = personne?.couleur || (personne?.role === 'gestionnaire' ? '#16171A' : personne?.id ? couleurPersonne(personne.id) : '#8B93A1');
+  n.style.setProperty('background', couleur);
+  return n;
+}
+
+/** Plaque d'immatriculation dessinée. v : texte ou { plaque, departement }. */
+export function plaque(v, hauteur = 17) {
+  const texte = typeof v === 'object' && v !== null ? v.plaque : v;
+  const dep = typeof v === 'object' && v !== null ? v.departement : null;
+  if (!texte) return null;
+  const n = plaqueSvg(texte, { hauteur, departement: dep || undefined });
+  n.classList.add('pf-plq');
+  return n;
+}
+
+/** Image du véhicule selon sa catégorie. */
+export function dessinVehicule(v, classes = '') {
+  return ico(v?.categorie === 'voiture' ? 'voiture' : 'fourgon', null, null, classes);
+}
+
+export const hr = (classes = '') => h(`hr hr ${classes}`);
+export const point = (couleur, classes = '') => {
+  const n = h(`span w-9 h-9 rond fn ${classes}`);
+  n.style.setProperty('background', couleur);
+  return n;
+};
+
+/** Pastilles fermer, réduire, agrandir ; branchées par le gestionnaire de fenêtres. */
+export function feux(classes = 'p-0-7-12') {
+  const trait = (d) => svg('svg', { viewBox: '0 0 13 13', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.4, 'stroke-linecap': 'round', 'aria-hidden': 'true' }, [svg('path', { d })]);
+  return h(`span feux ${classes}`,
+    h('button', { 'aria-label': 'Fermer la fenêtre', data: { feu: 'fermer' } }, trait('M4.2 4.2l4.6 4.6M8.8 4.2L4.2 8.8')),
+    h('button', { 'aria-label': 'Réduire la fenêtre', data: { feu: 'reduire' } }, trait('M3.6 6.5h5.8')),
+    h('button', { 'aria-label': 'Agrandir la fenêtre', data: { feu: 'agrandir' } }, trait('M4.2 8.8l4.6-4.6M5.4 4.2h3.4v3.4')));
+}
+
+// ------------------------------------------------------------------ Formats
+
+export const NBSP = '\u00a0';
+const fmtEntier = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
+const nb = (s) => s.replace(/[\u202f ]/g, NBSP);
+export const nombre = (n) => (n === null || n === undefined ? '—' : nb(fmtEntier.format(n)).replace('-', '−'));
+export const km = (n) => (n === null || n === undefined ? '—' : `${nombre(n)}${NBSP}km`);
+/** Montant en centimes : « 4 236 € », « 68,40 € ». decimales : true pour toujours deux décimales. */
+export function euros(centimes, decimales = null) {
+  if (centimes === null || centimes === undefined) return '—';
+  const d = decimales === null ? (centimes % 100 === 0 ? 0 : 2) : (decimales ? 2 : 0);
+  return `${nb(new Intl.NumberFormat('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d }).format(centimes / 100)).replace('-', '−')}${NBSP}€`;
+}
+export const euroKm = (centimes, unite = true) => (centimes === null || centimes === undefined ? '—' : `${(centimes / 100).toFixed(2).replace('.', ',')}${NBSP}€${unite ? '/km' : ''}`);
+export const pluriel = (n, un, plusieurs = `${un}s`) => `${nombre(n)}${NBSP}${n > 1 ? plusieurs : un}`;
+export const virgule = (n, d = 1) => Number(n).toFixed(d).replace('.', ',');
+
+export function dateDe(v) {
+  if (!v) return null;
+  if (v instanceof Date) return v;
+  const s = String(v);
+  const d = new Date(s.length === 10 ? `${s}T00:00:00` : s.replace(' ', 'T'));
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+export const isoJour = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const joursEntre = (a, b) => Math.round((new Date(b.getFullYear(), b.getMonth(), b.getDate()) - new Date(a.getFullYear(), a.getMonth(), a.getDate())) / 864e5);
+export const majuscule = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+const COURTS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+export const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+export const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+export const JOURS_COURTS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+export const moisCourt = (d) => COURTS[d.getMonth()];
+const premier = (n) => (n === 1 ? '1er' : String(n));
+/** « 23 déc. », année ajoutée si ce n'est pas l'année en cours. annee : true, false ou null (automatique). */
+export function dateCourte(v, { annee = null, jour = false } = {}) {
+  const d = dateDe(v);
+  if (!d) return '—';
+  const a = annee === null ? d.getFullYear() !== new Date().getFullYear() : annee;
+  return `${jour ? `${JOURS_COURTS[d.getDay()]} ` : ''}${premier(d.getDate())}${NBSP}${COURTS[d.getMonth()]}${a ? ` ${d.getFullYear()}` : ''}`;
+}
+/** « mercredi 23 décembre 2026 ». */
+export function dateLongue(v, { jour = true, annee = true } = {}) {
+  const d = dateDe(v);
+  if (!d) return '—';
+  return `${jour ? `${JOURS[d.getDay()]} ` : ''}${premier(d.getDate())} ${MOIS[d.getMonth()]}${annee ? ` ${d.getFullYear()}` : ''}`;
+}
+export function heure(v, zero = false) {
+  const d = dateDe(v);
+  return d ? `${zero ? String(d.getHours()).padStart(2, '0') : d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}` : '';
+}
+/** « 4 min », « 1 h », « 8:12 », « hier », « 16 déc. ». */
+export function ilYa(v) {
+  const d = dateDe(v);
+  if (!d) return '';
+  const min = Math.floor((Date.now() - d.getTime()) / 60000);
+  if (min < 1) return 'maintenant';
+  if (min < 60) return `${min} min`;
+  const j = joursEntre(d, new Date());
+  if (j === 0) return min < 120 ? '1 h' : heure(d);
+  if (j === 1) return 'hier';
+  return dateCourte(d);
+}
+export const nomCourt = (p) => (p ? `${String(p.prenom || '').trim()}${p.nom ? ` ${String(p.nom).trim().charAt(0).toUpperCase()}.` : ''}` : '');
+
+/** Numéro français : « 06 39 98 12 34 ». Un numéro étranger reste tel quel. */
+export function telAffiche(v) {
+  const s = String(v || '').replace(/[\s.\-()]/g, '');
+  const m = s.match(/^(?:\+33|0033|0)(\d{9})$/);
+  return m ? `0${m[1]}`.replace(/(\d\d)(?=\d)/g, `$1${NBSP}`) : String(v || '');
+}
+export function telInternational(v) {
+  const s = String(v || '').replace(/[\s.\-()]/g, '');
+  const m = s.match(/^(?:\+33|0033|0)(\d{9})$/);
+  return m ? `+33${m[1]}` : s;
+}
+
+// ------------------------------------------------------------------ Boutons, choix, interrupteurs
+
+/** Exécute une action en gardant le bouton occupé : cercle de 16 px, second clic ignoré. */
+export async function occuper(bouton, action) {
+  if (bouton.getAttribute('aria-busy') === 'true') return undefined;
+  bouton.setAttribute('aria-busy', 'true');
+  const roue = h('span roue');
+  bouton.prepend(roue);
+  try {
+    return await action();
+  } finally {
+    roue.remove();
+    bouton.removeAttribute('aria-busy');
+  }
+}
+
+function flechesGroupe(groupe) {
+  groupe.addEventListener('keydown', (e) => {
+    const pas = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!pas) return;
+    const b = Array.from(groupe.querySelectorAll('button:not(:disabled)'));
+    const i = b.indexOf(document.activeElement);
+    if (i < 0) return;
+    e.preventDefault();
+    b[(i + pas + b.length) % b.length].focus();
+  });
+}
+
+/** Capsule segmentée (.cap.seg). options : [[valeur, libellé]]. Renvoie l'élément avec .choisir(valeur). */
+export function segment(options, valeur, onChange, { classes = '', bouton = '', label = null } = {}) {
+  const g = h(`span cap segm ${classes}`, { role: 'group', 'aria-label': label });
+  const boutons = options.map(([v, texte]) => h(`button ${bouton}`, { 'aria-pressed': String(v === valeur), data: { v: String(v) }, onClick: () => { if (g.valeur === v) return; g.choisir(v); onChange?.(v); } }, texte));
+  g.valeur = valeur;
+  g.choisir = (v) => { g.valeur = v; boutons.forEach((b, i) => b.setAttribute('aria-pressed', String(options[i][0] === v))); };
+  g.append(...boutons);
+  flechesGroupe(g);
+  return g;
+}
+
+/** Choix court dans un formulaire : fond gris, choix blanc (012). */
+export function choix(options, valeur, onChange, { classes = '', colonnes = null, bouton = 'r-10 fw-600 fs-13_5', label = null } = {}) {
+  const g = h(`span choix gd bg-E6E9EF r-13 p-3 h-42 ${classes}`, { role: 'group', 'aria-label': label });
+  g.style.setProperty('grid-template-columns', colonnes || `repeat(${options.length}, auto)`);
+  const peindre = (b, on) => { b.className = cls(`${bouton} ${on ? 'bg-fff sh-0-1-4-n18 c-16171A' : 'c-4D5058'}`); b.setAttribute('aria-pressed', String(on)); };
+  const boutons = options.map(([v, texte]) => h('button', { onClick: () => { if (g.valeur === v) return; g.choisir(v); onChange?.(v); } }, texte));
+  g.choisir = (v) => { g.valeur = v; boutons.forEach((b, i) => peindre(b, options[i][0] === v)); };
+  g.append(...boutons);
+  g.choisir(valeur);
+  flechesGroupe(g);
+  return g;
+}
+
+/** Interrupteur 46 × 28. onChange peut renvoyer une promesse : en cas d'échec il revient et un message le dit. */
+export function interrupteur(actif, onChange, label, { desactive = false } = {}) {
+  const b = h('button inter', { role: 'switch', 'aria-checked': String(Boolean(actif)), 'aria-label': label, disabled: desactive }, h('i'));
+  b.addEventListener('click', async () => {
+    const v = b.getAttribute('aria-checked') !== 'true';
+    b.setAttribute('aria-checked', String(v));
+    try {
+      await onChange?.(v);
+    } catch (err) {
+      b.setAttribute('aria-checked', String(!v));
+      toast('erreur', err?.message || 'Enregistrement impossible');
+    }
+  });
+  b.definir = (v) => b.setAttribute('aria-checked', String(Boolean(v)));
+  return b;
+}
+
+// ------------------------------------------------------------------ Champs
+
+let numeroChamp = 0;
+/** Champ avec libellé au-dessus. controle : input, textarea, liste, segments. */
+export function champ(libelle, controle, { aide = null, classes = '', bloc = false } = {}) {
+  const cible = controle.matches?.('input, textarea, select') ? controle : controle.querySelector?.('input, textarea, select, button.pf-sl') || controle;
+  const estEtiquette = !bloc && cible.matches?.('input, textarea, select');
+  const n = h(`${estEtiquette ? 'label' : 'div'} fl ${classes}`, libelle, controle, aide ? (aide instanceof Node ? aide : h('small', aide)) : null);
+  if (!estEtiquette && cible.matches?.('button') && !cible.getAttribute('aria-label') && typeof libelle === 'string') cible.dataset.libelle = libelle;
+  let msg = null;
+  n.erreur = (texte, ton = 'red') => {
+    msg?.remove();
+    msg = null;
+    if (!texte) {
+      cible.removeAttribute('aria-invalid');
+      cible.removeAttribute('aria-describedby');
+      controle.classList?.remove('pf-e');
+      return;
+    }
+    numeroChamp += 1;
+    msg = h(`span ${ton} fs-12_5 fw-500`, { id: `pf-err-${numeroChamp}`, role: 'alert' }, texte);
+    n.appendChild(msg);
+    if (controle.classList?.contains('pf-tel')) controle.classList.add('pf-e');
+    else cible.setAttribute('aria-invalid', 'true');
+    cible.setAttribute('aria-describedby', msg.id);
+  };
+  n.controle = controle;
+  n.cible = cible;
+  n.focaliser = () => cible.focus();
+  return n;
+}
+
+/** Vérifie à la sortie du champ, puis à chaque frappe tant que l'erreur existe. regle(valeur) renvoie un message ou null. */
+export function verifier(champEl, regle) {
+  const lire = () => champEl.cible.value;
+  champEl.valide = () => { const e = regle(lire()); champEl.erreur(e); return !e; };
+  champEl.cible.addEventListener('blur', () => { if (lire() !== '' || champEl.touche) champEl.valide(); });
+  champEl.cible.addEventListener('input', () => { champEl.touche = true; if (champEl.cible.getAttribute('aria-invalid') || champEl.controle.classList?.contains('pf-e')) champEl.valide(); });
+  return champEl;
+}
+
+/** Valide une liste de champs et met le focus sur le premier en erreur. */
+export function toutValide(champs) {
+  const faux = champs.filter((c) => c.isConnected && c.valide && !c.valide());
+  faux[0]?.focaliser();
+  return faux.length === 0;
+}
+
+/** Champ téléphone français (026). */
+export function champTel(valeur = '', { label = 'Téléphone' } = {}) {
+  const grouper = (s) => {
+    let c = String(s).replace(/[^\d+]/g, '');
+    if (c.startsWith('+33')) c = `0${c.slice(3)}`;
+    else if (c.startsWith('0033')) c = `0${c.slice(4)}`;
+    else if (c.startsWith('+')) return c;
+    return c.slice(0, 10).replace(/(\d\d)(?=\d)/g, '$1 ');
+  };
+  const input = h('input', { type: 'tel', inputmode: 'tel', autocomplete: 'tel-national', 'aria-label': label, placeholder: '06 00 00 00 00', value: grouper(valeur) });
+  input.addEventListener('input', () => {
+    const avant = input.value.slice(0, input.selectionStart).replace(/\D/g, '').length;
+    const fin = input.selectionStart === input.value.length;
+    input.value = grouper(input.value);
+    if (!fin) {
+      let i = 0;
+      let vus = 0;
+      while (i < input.value.length && vus < avant) { if (/\d/.test(input.value[i])) vus += 1; i += 1; }
+      input.setSelectionRange(i, i);
+    }
+  });
+  const n = h('div tel', h('span cc', { 'aria-label': 'Pays : France' }, ico('drapeau-france', 20, null, 'r-3 db'), 'FR'), input);
+  n.lire = () => telInternational(input.value);
+  return n;
+}
+export function erreurTel(v) {
+  const s = String(v || '').replace(/\s/g, '');
+  if (!s || s.startsWith('+')) return null;
+  const manque = 10 - s.length;
+  if (manque > 0) return manque > 1 ? `Il manque ${manque} chiffres.` : 'Il manque 1 chiffre.';
+  return /^0[1-9]\d{8}$/.test(s) ? null : 'Numéro incorrect, par exemple 06 39 98 12 34.';
+}
+export const erreurEmail = (v) => (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v || '').trim()) ? null : 'Adresse incomplète, par exemple nom@entreprise.fr.');
+
+/** Champ plaque : majuscules et tirets placés pendant la frappe. */
+export function brancherPlaque(input) {
+  const formater = (s) => {
+    const c = String(s).toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (/^\d/.test(c)) return String(s).toUpperCase().replace(/[^A-Z0-9 ]/g, '');
+    if (/^[A-Z]{2}\d{0,3}[A-Z]{0,2}$/.test(c)) return [c.slice(0, 2), c.slice(2, 5), c.slice(5, 7)].filter(Boolean).join('-');
+    return String(s).toUpperCase().replace(/[^A-Z0-9 -]/g, '');
+  };
+  input.addEventListener('input', () => { const fin = input.selectionStart === input.value.length; const v = formater(input.value); if (fin && v !== input.value) input.value = v; });
+  input.addEventListener('blur', () => { input.value = formater(input.value); });
+  return input;
+}
+
+/** Zone de texte cliquable pour un champ kilométrique ou monétaire : chiffres seulement. */
+export const lireNombre = (v) => { const s = String(v ?? '').replace(/[^\d,.-]/g, '').replace(',', '.'); return s === '' ? null : Number(s); };
+export function champNombre(valeur, { suffixe = '', classes = '', attrs = {} } = {}) {
+  const f = (v) => { const n = lireNombre(v); return n === null || Number.isNaN(n) ? '' : `${nombre(Math.round(n))}${suffixe}`; };
+  const i = h(`input ${classes}`, { inputmode: 'numeric', autocomplete: 'off', value: f(valeur), ...attrs });
+  i.addEventListener('focus', () => { const n = lireNombre(i.value); i.value = n === null ? '' : String(n); });
+  i.addEventListener('blur', () => { i.value = f(i.value); });
+  i.lire = () => { const n = lireNombre(i.value); return n === null || Number.isNaN(n) ? null : Math.round(n); };
+  return i;
+}
+
+/** Liste déroulante : .sl avec menu 265 sur ordinateur, sélecteur du système sur téléphone.
+    options : [[valeur, libellé]] ou fonction qui les renvoie. */
+export function liste(options, valeur, onChange, { label = null, vide = 'Choisir', classes = '', chevron = 15 } = {}) {
+  const lireOptions = () => (typeof options === 'function' ? options() : options);
+  const texte = h('span');
+  const b = h(`button sl ${classes}`, { 'aria-haspopup': 'listbox', 'aria-label': label }, texte, ico('chevron-bas', chevron, 2.2));
+  const peindre = () => {
+    const o = lireOptions().find(([v]) => v === b.valeur);
+    texte.textContent = o ? o[1] : vide;
+    b.classList.toggle('pf-ph', !o);
+    if (label) b.setAttribute('aria-label', `${label} : ${texte.textContent}`);
+  };
+  b.definir = (v) => { b.valeur = v; peindre(); };
+  const choisir = (v) => { const change = v !== b.valeur; b.definir(v); if (change) onChange?.(v); };
+  b.addEventListener('click', () => {
+    if (isMobileViewport()) return;
+    ouvrirListe(b, lireOptions(), b.valeur, choisir);
+  });
+  if (isMobileViewport()) {
+    const s = h('select natif', { 'aria-label': label });
+    const remplirNatif = () => {
+      const opts = lireOptions();
+      remplir(s, opts.some(([v]) => v === b.valeur) ? null : h('option', { value: '' }, vide), opts.map(([v, t]) => h('option', { value: String(v) }, t)));
+      s.value = String(b.valeur ?? '');
+    };
+    remplirNatif();
+    s.addEventListener('focus', remplirNatif);
+    s.addEventListener('change', () => { const o = lireOptions().find(([v]) => String(v) === s.value); if (o) choisir(o[0]); });
+    b.appendChild(s);
+  }
+  b.definir(valeur);
+  b.lire = () => b.valeur;
+  return b;
+}
+
+/** Champ de date : .sl avec calendrier 264 sur ordinateur, sélecteur du système sur téléphone. */
+export function champDate(valeur, onChange, { label = null, vide = 'Choisir une date', format = (v) => majuscule(dateLongue(v)), min = null, max = null, classes = '', chevron = 15, effacable = false } = {}) {
+  const texte = h('span');
+  const b = h(`button sl ${classes}`, { 'aria-haspopup': 'dialog', 'aria-label': label }, texte, ico('chevron-bas', chevron, 2.2));
+  b.definir = (v) => {
+    b.valeur = v || null;
+    texte.textContent = v ? format(v) : vide;
+    b.classList.toggle('pf-ph', !v);
+    if (label) b.setAttribute('aria-label', `${label} : ${texte.textContent}`);
+  };
+  const choisir = (v) => { b.definir(v); onChange?.(v); };
+  b.addEventListener('click', () => { if (!isMobileViewport()) ouvrirCalendrier(b, b.valeur, choisir, { min, max }); });
+  if (isMobileViewport()) {
+    const i = h('input natif', { type: 'date', 'aria-label': label, min, max, value: valeur || '' });
+    i.addEventListener('change', () => { if (i.value || effacable) choisir(i.value || null); });
+    i.addEventListener('click', () => { try { i.showPicker?.(); } catch { /* le navigateur ouvre lui-même son sélecteur */ } });
+    b.appendChild(i);
+  }
+  b.definir(valeur);
+  b.lire = () => b.valeur;
+  return b;
+}
+
+// ------------------------------------------------------------------ Couches : menus, listes, calendrier
+
+const racine = () => document.getElementById('app') || document.body;
+let couche = null;
+
+export function fermerCouche(rendreFocus = true) {
+  if (!couche) return;
+  const { el, retour, fin } = couche;
+  couche = null;
+  el.remove();
+  fin?.();
+  if (rendreFocus && retour?.isConnected) retour.focus({ preventScroll: true });
+}
+
+/** Pose un panneau .mn près d'une ancre (élément, rectangle ou point) et le ferme au clic dehors ou avec Échap. */
+export function poserCouche(panneau, ancre, { alignement = 'gauche', ecart = 6, teinte = false, x = null, y = null, fin = null, focus = true } = {}) {
+  fermerCouche(false);
+  const retour = document.activeElement;
+  const el = h(`div couche mac ${teinte ? 'is-teinte' : ''}`, panneau);
+  if (teinte) el.classList.add('is-teinte');
+  el.addEventListener('pointerdown', (e) => { if (e.target === el) { e.preventDefault(); fermerCouche(); } });
+  el.addEventListener('contextmenu', (e) => { if (e.target === el) { e.preventDefault(); fermerCouche(); } });
+  racine().appendChild(el);
+  couche = { el, retour, fin };
+  const r = ancre instanceof Element ? ancre.getBoundingClientRect() : ancre;
+  const { offsetWidth: l, offsetHeight: ht } = panneau;
+  let gauche = x ?? (alignement === 'droite' ? r.right - l : alignement === 'centre' ? r.left + (r.width - l) / 2 : r.left);
+  let haut = y ?? r.bottom + ecart;
+  if (y === null && haut + ht > window.innerHeight - 8 && r.top - ecart - ht > 8) haut = r.top - ecart - ht;
+  gauche = Math.max(8, Math.min(gauche, window.innerWidth - l - 8));
+  haut = Math.max(8, Math.min(haut, window.innerHeight - ht - 8));
+  panneau.style.setProperty('left', `${Math.round(gauche)}px`);
+  panneau.style.setProperty('top', `${Math.round(haut)}px`);
+  ouvrirMenu(panneau);
+  if (focus) (panneau.querySelector('[data-focus], input') || panneau).focus?.({ preventScroll: true });
+  return el;
+}
+
+document.addEventListener('keydown', (e) => {
+  if (!couche) return;
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    fermerCouche();
+    return;
+  }
+  if (e.key === 'Tab') {
+    e.stopImmediatePropagation();
+    boucleTab(e, couche.el);
+    return;
+  }
+  const pas = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+  const items = Array.from(couche.el.querySelectorAll('[role^=menuitem], [role=option]')).filter((b) => !b.disabled && b.offsetParent);
+  if (!items.length) return;
+  if (pas) {
+    e.preventDefault();
+    const i = items.indexOf(document.activeElement);
+    items[i < 0 ? (pas > 0 ? 0 : items.length - 1) : (i + pas + items.length) % items.length].focus();
+    return;
+  }
+  // Raccourcis affichés dans le menu ouvert : la touche seule suffit, sans bloquer ceux du navigateur.
+  if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.target.matches('input, textarea')) {
+    const b = items.find((x) => x.dataset.touche && x.dataset.touche === e.key.toLowerCase());
+    if (b) { e.preventDefault(); b.click(); }
+  }
+}, true);
+
+/** Menu (015, 261, 262, 270). entrees : { label, raccourci, action, danger, desactive } ou 'sep'. */
+export function ouvrirMenuListe(ancre, entrees, { largeur = 236, label = null, ...pos } = {}) {
+  const m = h('div mn', { role: 'menu', 'aria-label': label, tabindex: '-1', css: { width: `${largeur}px` } });
+  entrees.filter(Boolean).forEach((e) => {
+    if (e === 'sep') { m.appendChild(hr('m-6-11')); return; }
+    const touche = e.raccourci?.match(/^⌘(.)$/)?.[1]?.toLowerCase();
+    m.appendChild(h(`button ${e.danger ? 'red' : ''}`, {
+      role: 'menuitem', disabled: e.desactive, data: touche ? { touche } : {}, onClick: () => { fermerCouche(); e.action?.(); },
+    }, h('span', e.label), h('span mut', e.raccourci || '')));
+  });
+  const premierBouton = m.querySelector('button:not(:disabled)');
+  premierBouton?.classList.add('pf-h');
+  poserCouche(m, ancre, pos);
+  m.addEventListener('keydown', (e) => { if (e.key === 'Enter' && document.activeElement === m) premierBouton?.click(); });
+  return m;
+}
+
+/** Liste ouverte sous un champ (265). */
+export function ouvrirListe(ancre, options, valeur, onChoix) {
+  const r = ancre.getBoundingClientRect();
+  const m = h('div mn', { role: 'listbox', tabindex: '-1', css: { width: `${Math.round(r.width)}px` } });
+  options.forEach(([v, texte]) => {
+    const on = v === valeur;
+    const b = h(`button ${on ? 'h' : ''}`, { role: 'option', 'aria-selected': String(on), onClick: () => { fermerCouche(); onChoix(v); } },
+      h('span ovh ell', texte), h('span', on ? ico('coche', 15, 2.6) : null));
+    if (on) b.dataset.focus = '1';
+    m.appendChild(b);
+  });
+  poserCouche(m, ancre, { focus: false });
+  m.focus({ preventScroll: true });
+  m.querySelector('[data-focus]')?.scrollIntoView({ block: 'nearest' });
+  let tampon = '';
+  let minuteur = 0;
+  m.addEventListener('keydown', (e) => {
+    if (e.key.length !== 1 || e.ctrlKey || e.metaKey) return;
+    tampon += e.key.toLowerCase();
+    clearTimeout(minuteur);
+    minuteur = setTimeout(() => { tampon = ''; }, 700);
+    Array.from(m.children).find((b) => b.textContent.toLowerCase().startsWith(tampon))?.focus();
+  });
+}
+
+/** Mois du calendrier : cases des jours avec lundi en premier. */
+export function casesMois(annee, mois) {
+  const decalage = (new Date(annee, mois, 1).getDay() + 6) % 7;
+  const nbJours = new Date(annee, mois + 1, 0).getDate();
+  return { decalage, nbJours };
+}
+
+/** Calendrier (264). */
+export function ouvrirCalendrier(ancre, valeur, onChoix, { min = null, max = null } = {}) {
+  const base = dateDe(valeur) || dateDe(min && isoJour(new Date()) < min ? min : isoJour(new Date()));
+  let a = base.getFullYear();
+  let m = base.getMonth();
+  const p = h('div mn menu-calendrier w-290 p-12 r-24', { role: 'dialog', 'aria-label': 'Choisir une date', tabindex: '-1' });
+  const peindre = (focusJour = null) => {
+    const { decalage, nbJours } = casesMois(a, m);
+    const aller = (d) => { const x = new Date(a, m + d, 1); a = x.getFullYear(); m = x.getMonth(); peindre(); };
+    remplir(p,
+      h('div fx ac gap-6',
+        h('b fw-650 f1 fs-15 pl-8', { 'aria-live': 'polite' }, `${majuscule(MOIS[m])} ${a}`),
+        h('button soft w-32 h-32 r-16 p-0 fx ac jc', { 'aria-label': 'Mois précédent', onClick: () => aller(-1) }, ico('chevron-gauche', 15, 2.4)),
+        h('button soft w-32 h-32 r-16 p-0 fx ac jc', { 'aria-label': 'Mois suivant', onClick: () => aller(1) }, ico('chevron-droite', 15, 2.4))),
+      h('div gd gc-x7 gap-3 jic ac p-8-4-4',
+        ['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((j) => h('span mut fs-11_5 fw-600', j)),
+        Array.from({ length: decalage }, () => h('span')),
+        Array.from({ length: nbJours }, (_, i) => {
+          const iso = isoJour(new Date(a, m, i + 1));
+          const on = iso === valeur;
+          const interdit = (min && iso < min) || (max && iso > max);
+          return h(`button w-34 h-34 r-17 fs-13_5 ${on ? 'fw-700 bg-16171A c-fff' : 'fw-500'} ${interdit ? 'c-A5A9B2' : ''}`, {
+            disabled: interdit, data: { iso }, 'aria-label': dateLongue(iso), 'aria-pressed': on ? 'true' : null,
+            onClick: () => { fermerCouche(); onChoix(iso); },
+          }, String(i + 1));
+        })));
+    if (focusJour) p.querySelector(`[data-iso="${focusJour}"]`)?.focus();
+  };
+  peindre();
+  p.addEventListener('keydown', (e) => {
+    const pas = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+    if (!pas) return;
+    e.preventDefault();
+    const d = dateDe(document.activeElement?.dataset?.iso || valeur || isoJour(new Date()));
+    d.setDate(d.getDate() + (document.activeElement?.dataset?.iso ? pas : 0));
+    a = d.getFullYear();
+    m = d.getMonth();
+    peindre(isoJour(d));
+  });
+  poserCouche(p, ancre);
+}
+
+// ------------------------------------------------------------------ Feuilles et alertes
+
+const FOCUSABLES = 'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
+function boucleTab(e, zone) {
+  const f = Array.from(zone.querySelectorAll(FOCUSABLES)).filter((x) => x.offsetParent !== null || x === document.activeElement);
+  if (!f.length) { e.preventDefault(); return; }
+  const i = f.indexOf(document.activeElement);
+  if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
+}
+
+const feuilles = [];
+/** Feuille du dessus : { modifie } vrai s'il faut confirmer avant de quitter. */
+export const feuilleOuverte = () => feuilles[feuilles.length - 1] || null;
+
+/**
+ * Affiche une feuille ou une alerte (nœud .feuille ou .al) sur un voile.
+ * Options : label, onFermer, modifie() → true pour demander « Quitter sans enregistrer ? », focus, fermable.
+ */
+export function ouvrirVoile(noeud, { label = null, onFermer = null, modifie = null, focus = true, fermable = true, role = null, objet = null, signal = null } = {}) {
+  fermerCouche(false);
+  const mobile = isMobileViewport();
+  const retour = document.activeElement;
+  const dim = h('div dim');
+  const voile = h('div voile mac', { data: { voile: '1' } }, dim, noeud);
+  noeud.setAttribute('role', role || (noeud.classList.contains('pf-al') ? 'alertdialog' : 'dialog'));
+  noeud.setAttribute('aria-modal', 'true');
+  noeud.tabIndex = -1;
+  if (label) noeud.setAttribute('aria-label', label);
+  else {
+    const titre = noeud.querySelector('h1, h2');
+    if (titre) { numeroChamp += 1; titre.id = titre.id || `pf-titre-${numeroChamp}`; noeud.setAttribute('aria-labelledby', titre.id); }
+  }
+  let ferme = false;
+  const o = {
+    noeud, voile, mobile,
+    fermer(valeur) {
+      if (ferme) return;
+      ferme = true;
+      const i = feuilles.indexOf(o);
+      if (i >= 0) feuilles.splice(i, 1);
+      voile.style.setProperty('pointer-events', 'none');
+      const sortie = noeud.classList.contains('pf-al') ? Promise.resolve() : fermerFeuille(noeud, { mobile });
+      if (!estMouvementReduit()) dim.animate([{ opacity: 1 }, { opacity: 0 }], { duration: mobile ? 220 : 180, fill: 'forwards' });
+      Promise.resolve(sortie).finally(() => voile.remove());
+      if (retour?.isConnected) retour.focus({ preventScroll: true });
+      onFermer?.(valeur);
+    },
+    async demander() {
+      if (!fermable) return;
+      if (modifie?.() && !(await confirmer({
+        icone: ['a-fac', 'app-factures'], titre: 'Quitter sans enregistrer ?',
+        texte: objet ? `Les modifications de ${objet} seront perdues.` : 'Les modifications seront perdues.', annuler: 'Quitter', action: 'Continuer la saisie', inverse: true,
+      }))) return;
+      o.fermer();
+    },
+  };
+  dim.addEventListener('pointerdown', (e) => { e.preventDefault(); if (mobile || !modifie) o.demander(); });
+  voile.addEventListener('keydown', (e) => {
+    if (feuilleOuverte() !== o || couche) return;
+    if (e.key === 'Tab') boucleTab(e, noeud);
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); o.demander(); } else if (e.key === 'Enter' && !e.target.matches('textarea, button, a, select')) {
+      const b = noeud.querySelector('[data-principal]');
+      if (b && !b.classList.contains('pf-d')) { e.preventDefault(); b.click(); }
+    }
+  });
+  noeud.addEventListener('click', (e) => { if (e.target.closest('[data-fermer]')) o.demander(); });
+  if (mobile) glisserPourFermer(noeud, o);
+  racine().appendChild(voile);
+  feuilles.push(o);
+  if (!estMouvementReduit()) dim.animate([{ opacity: 0 }, { opacity: 1 }], { duration: mobile ? 320 : 240 });
+  if (noeud.classList.contains('pf-al')) {
+    if (!estMouvementReduit()) noeud.animate([{ transform: 'scale(.96)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 200, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  } else ouvrirFeuille(noeud, { mobile });
+  const cible = focus && !mobile ? noeud.querySelector('[data-focus], input:not([type=hidden], .pf-natif), textarea') : null;
+  (cible || noeud).focus({ preventScroll: true });
+  signal?.addEventListener('abort', () => o.fermer(), { once: true });
+  return o;
+}
+
+function glisserPourFermer(noeud, o) {
+  let y0 = null;
+  let dy = 0;
+  noeud.addEventListener('touchstart', (e) => {
+    const corps = e.target.closest('.pf-corps');
+    y0 = (corps && corps.scrollTop > 0) || e.target.closest('input, textarea, select') ? null : e.touches[0].clientY;
+    dy = 0;
+  }, { passive: true });
+  noeud.addEventListener('touchmove', (e) => {
+    if (y0 === null) return;
+    dy = Math.max(0, e.touches[0].clientY - y0);
+    noeud.style.setProperty('transform', dy > 6 ? `translateY(${dy}px)` : 'none');
+  }, { passive: true });
+  noeud.addEventListener('touchend', () => {
+    if (y0 === null) return;
+    noeud.style.removeProperty('transform');
+    if (dy > 110) o.demander();
+    y0 = null;
+  });
+}
+
+/** Alerte (013, 014, 017). Renvoie une promesse : true si l'action est confirmée. */
+export function confirmer({ icone = ['a-sin', 'app-sinistres'], titre, texte, note = null, contenu = null, annuler = 'Annuler', action, danger = false, inverse = false, pile = false, verifier: verif = null }) {
+  return new Promise((resoudre) => {
+    const mobile = isMobileViewport();
+    const gros = mobile ? 'h-50 r-25 fs-16' : '';
+    let o = null;
+    let reponse = inverse ? true : false;
+    const finir = (v) => { reponse = v; o.fermer(); };
+    const bAnnuler = annuler ? h(`button b ${gros}`, { onClick: () => finir(inverse) }, annuler) : null;
+    const bAction = h(`button b ${danger ? 'd' : 'k'} ${gros}`, { data: { principal: '1' }, onClick: async () => { if (verif && !(await verif(bAction))) return; finir(!inverse); } }, action);
+    const al = h(`section al ${mobile ? 'r-34' : ''}`,
+      app('w-60 h-60 r-18 '.concat(icone[0]), icone[1]),
+      h(`h2 ${mobile ? 'm-16-0-8' : 'm-18-0-8'} fs-21`, titre),
+      (Array.isArray(texte) ? texte : [texte]).filter(Boolean).map((t, i) => h(`p ${i ? 'mt-8' : ''} ${mobile ? 'fs-15' : ''}`, t)),
+      note ? h('p mut mt-8 fs-13', note) : null,
+      contenu,
+      pile ? h('div mt-22 fx col gap-9', bAction, bAnnuler) : h(`div gd ${bAnnuler ? 'gc-1fr-1fr' : ''} gap-10 ${mobile ? 'mt-20' : 'mt-22'}`, bAnnuler, bAction));
+    if (inverse) reponse = false;
+    o = ouvrirVoile(al, { focus: Boolean(contenu), onFermer: () => resoudre(reponse) });
+    if (!contenu) (danger ? bAnnuler || bAction : bAction).focus({ preventScroll: true });
+  });
+}
+
+/** En-tête d'une feuille de téléphone : poignée, titre à gauche, croix à droite (016). */
+export function teteFeuilleMobile(titre, sous = null) {
+  return [
+    h('span w-40 h-5 r-3 bg-B4BAC5 mxa fn', { 'aria-hidden': 'true' }),
+    h('div fx jb ac mt-n4 fn',
+      h('div', h('h1 fs-23 fw-700 ls-n0_03em', titre), sous ? h('span mut fs-14_5', sous) : null),
+      h('button w-44 h-44 r-22 bg-E3E7EE fx ac jc fn', { 'aria-label': 'Fermer', data: { fermer: '1' } }, ico('croix', 18, 2.5))),
+  ];
+}
+
+// ------------------------------------------------------------------ Messages courts (020, 023) et bannières (018)
+
+const TOASTS = {
+  reussite: ['bg-1F9A48', 'coche', 4000], encours: ['', 'chargement-message', 0], info: ['bg-0A62E6', 'info-message', 4000],
+  attention: ['bg-B86A00', 'attention-message', 6000], erreur: ['bg-D8152A', 'croix', 0], horsligne: ['bg-5F6673', 'reseau', 0],
+};
+let toastActif = null;
+
+/** Une seule capsule à la fois. type : reussite, encours, info, attention, erreur, horsligne. */
+export function toast(type, titre, detail = null, { action = null, onAction = null } = {}) {
+  toastActif?.retirer(true);
+  const [fond, icone, duree] = TOASTS[type];
+  const mobile = isMobileViewport();
+  const rond = h(`span r ${fond} ${mobile ? 'w-44 h-44' : ''}`, type === 'encours' ? ico(icone, mobile ? 34 : 30, null, 'tourne') : ico(icone, mobile ? 23 : 19, mobile ? 2.8 : 2.6));
+  const bouton = action ? h('button', { onClick: () => { t.retirer(); onAction?.(); } }, action) : null;
+  const n = mobile
+    ? h('div ts w100 h-auto mnh-72 r-35 p-10-20-10-13 gap-13', rond, h('span f1 lh-1_3 fs-16 wn', titre, detail ? h('small db fs-14', detail) : null), bouton)
+    : h(`div ts ${bouton ? '' : 'pr-22'}`, rond, h('span', titre, detail ? ' ' : null, detail ? h('small', `${NBSP}${detail}`) : null), bouton);
+  const hote = racine().querySelector('.pf-toasts') || racine().appendChild(h('div toasts mac'));
+  n.setAttribute('role', type === 'erreur' ? 'alert' : 'status');
+  hote.replaceChildren(n);
+  animerToast(n);
+  let minuteur = 0;
+  const t = {
+    el: n,
+    retirer(immediat = false) {
+      clearTimeout(minuteur);
+      if (toastActif === t) toastActif = null;
+      if (immediat) n.remove(); else Promise.resolve(animerToast(n, { sortir: true })).finally(() => n.remove());
+    },
+  };
+  toastActif = t;
+  if (type === 'erreur' && !action) n.addEventListener('click', () => t.retirer());
+  const d = type === 'erreur' && !action ? 8000 : duree;
+  if (d) minuteur = setTimeout(() => t.retirer(), d);
+  return t;
+}
+
+/** Carte de notification, commune aux bannières et au centre (018, 019, 022). */
+export function carteNotification(n, { banniere = false, mobile = false } = {}) {
+  const taille = mobile ? 'h-44 r-22' : 'h-34 r-17';
+  const style = banniere ? (n.urgent ? 'bg-v6' : 'bg-v7') : mobile ? 'r-24 bg-w93' : 'bg-w9 backdr-none sh-v6 r-22 p-12';
+  const boutons = (n.actions || []).slice(0, 2).map((a, i) => h(`button b ${i === 0 ? 'k' : ''} ${taille} fs-13 p-0-14`, { onClick: (e) => { e.stopPropagation(); a.action(); } }, a.label));
+  return h(`article nt ${style}`, { onClick: n.ouvrir ? () => n.ouvrir() : null },
+    app(`sm ${n.icone[0]}`, n.icone[1]),
+    h('div f1 mw0',
+      h('div fx jb gap-8', h(`span ${n.ton || 'blu'} fs-12_5 fw-600`, n.categorie), h('span mut fs-12_5', n.heure)),
+      h('b db fs-14_5 lh-1_3 mt-1', n.titre),
+      n.texte ? h('div fs-13_5 c-3B3E45 lh-1_38 mt-1', n.texte) : null,
+      boutons.length ? h('div fx gap-8 mt-11', boutons) : null));
+}
+
+/** Bannière en haut à droite : trois au plus, l'urgente en haut et permanente, les autres 8 secondes. */
+export function banniere(n) {
+  const hote = racine().querySelector('.pf-bannieres') || racine().appendChild(h('div bannieres mac', { 'aria-live': 'polite' }));
+  let minuteur = 0;
+  const retirer = () => { clearTimeout(minuteur); Promise.resolve(fermerNotification(carte)).finally(() => carte.remove()); };
+  const entourer = (f) => () => { retirer(); f?.(); };
+  const carte = carteNotification({ ...n, ouvrir: entourer(n.ouvrir), actions: (n.actions || []).map((a) => ({ ...a, action: entourer(a.action) })) }, { banniere: true });
+  if (n.urgent) hote.prepend(carte); else hote.appendChild(carte);
+  while (hote.children.length > 3) hote.lastElementChild.remove();
+  glisserNotification(carte);
+  if (!n.urgent) {
+    const armer = () => { clearTimeout(minuteur); minuteur = setTimeout(retirer, 8000); };
+    carte.addEventListener('mouseenter', () => clearTimeout(minuteur));
+    carte.addEventListener('mouseleave', armer);
+    armer();
+  }
+  return { retirer };
+}
+
+// ------------------------------------------------------------------ Chargement, erreur, état vide
+
+export const os = (classes) => h(`span db bg-os os-vie ${classes}`, { 'aria-hidden': 'true' });
+export const ligneOs = (haut = 'h-66 p-0-12-0-9 gap-11') => h(`div ${haut} fx ac`, os('w-66 h-46 r-12 fn'), h('div f1 fx col gap-9', os('w-62pc h-12 r-6'), os('w-44pc h-10 r-6')));
+
+/** Liste en chargement sur téléphone (293). */
+export const carteOs = (n = 6) => h('div wd r-26 p-2-16 bg-w95 fn', { 'aria-busy': 'true' }, Array.from({ length: n }, (_, i) => [i ? hr() : null, ligneOs('h-72 gap-12')]));
+
+/** Détail en chargement (278). */
+export const detailOs = () => [
+  h('div h-250 bg-E9EEF6'),
+  h('div p-20-28 fx col gap-14', { 'aria-busy': 'true' }, os('w-46pc h-26 r-9'), os('w-30pc h-12 r-6'),
+    h('div gd gc-m3 gap-12', os('w100 h-96 r-18'), os('w100 h-96 r-18'), os('w100 h-96 r-18')),
+    h('div gd gc-m2 gap-12', os('w100 h-190 r-18'), os('w100 h-190 r-18'))),
+];
+
+/** Bloc central : état vide ou erreur (040, 279). */
+export function etatCentral({ icone = ['a-sin', 'ico-nuage'], titre, texte, bouton = null, onClick = null, lien = null, onLien = null, classes = 'p-0-26-40' }) {
+  return h(`div f1 fx col ac jc tc ${classes}`,
+    app(`${icone[0]} w-70 h-70 r-21`, icone[1]),
+    h('h3 fs-18 fw-700 ls-n0_02em m-16-0-6', titre),
+    texte ? h('p c-3B3E45 lh-1_45 mxw-320', texte) : null,
+    bouton || lien ? h('div mt-18 fx col gap-9 ac', bouton ? h('button go h-42 r-21 p-0-20', { onClick }, bouton) : null, lien ? h('button lk', { onClick: onLien }, lien) : null) : null);
+}
+export const erreurChargement = (quoi, reessayer, classes) => etatCentral({ titre: `Impossible de charger ${quoi}`, texte: 'Le serveur ne répond pas. Rien n’est perdu.', bouton: 'Réessayer', onClick: reessayer, classes });
+
+/** Attend une promesse ; au-delà de 300 ms seulement, affiche le squelette. */
+export async function avecSquelette(promesse, afficher) {
+  const minuteur = setTimeout(afficher, 300);
+  try {
+    return await promesse;
+  } finally {
+    clearTimeout(minuteur);
+  }
+}
+
+// ------------------------------------------------------------------ Fenêtre à trois colonnes
+
+/** Barre latérale de verre. sections : [{ titre, lignes: [{ id, label, nombre, point, action }] }]. */
+export function barreLaterale(sections, actif, { bas = null, classes = '' } = {}) {
+  return h(`aside glass abs x-10 y-10 bt-10 w-206 r-18 bg-cote p-17-10-10 fx col ${classes}`, { 'aria-label': 'Filtres' },
+    feux('p-0-7-12'),
+    h('div f1 mnh-0 fx col defile m-0-n10 p-0-10', sections.filter(Boolean).map((s) => [
+      s.titre ? h('h3 fs-11_5 fw-600 c-545B68 p-12-9-5', s.titre) : null,
+      s.lignes.map((l) => h(`button h-32 r-11 p-0-9 fx ac gap-9 tl fn ${l.id === actif ? 'fw-650 bg-w82' : 'fw-500 bgt'}`, { 'aria-pressed': String(l.id === actif), onClick: l.action },
+        l.point ? point(l.point) : null, h('span f1 nw', l.label), h('span mut', l.nombre === null || l.nombre === undefined ? '' : nombre(l.nombre)))),
+    ])),
+    bas);
+}
+
+/** Champ de recherche en capsule. */
+export function recherche(placeholder, onSaisie, { label = 'Rechercher', classes = 'm-12-6-10 p-0-12 gap-8 c-5A5C63', valeur = '' } = {}) {
+  const i = h('input b0 bgn on0 w100', { type: 'search', 'aria-label': label, placeholder, value: valeur, autocomplete: 'off' });
+  i.addEventListener('input', () => onSaisie(i.value));
+  const n = h(`label cap ${classes}`, ico('loupe', 15, 2), i);
+  n.input = i;
+  return n;
+}
+
+/** Texte comparable : sans accents, en minuscules. */
+export const simplifier = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+// ------------------------------------------------------------------ Dessins chiffrés
+
+/** Anneau de répartition de la flotte. parts : [[valeur, couleur]]. */
+export function anneau(parts, taille = 84, classes = '') {
+  const total = parts.reduce((s, [v]) => s + v, 0);
+  const tour = 2 * Math.PI * 39;
+  const vus = parts.filter(([v]) => v > 0);
+  const ecart = vus.length > 1 ? 14 : 0;
+  let debut = 0;
+  const arcs = total === 0 ? [svg('circle', { cx: 46, cy: 46, r: 39, stroke: '#DDE3EC' })] : vus.map(([v, couleur]) => {
+    const l = Math.max(.1, (v / total) * tour - ecart);
+    const c = svg('circle', { cx: 46, cy: 46, r: 39, stroke: couleur, 'stroke-dasharray': `${l.toFixed(1)} ${(tour - l).toFixed(1)}`, 'stroke-dashoffset': (-debut - ecart / 2).toFixed(1) });
+    debut += (v / total) * tour;
+    return c;
+  });
+  return svg('svg', { viewBox: '0 0 92 92', width: taille, height: taille, fill: 'none', 'stroke-width': 11, 'stroke-linecap': 'round', class: classes ? cls(classes) : null, 'aria-hidden': 'true' }, arcs);
+}
+export { svg };

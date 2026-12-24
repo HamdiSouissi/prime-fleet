@@ -1,5 +1,6 @@
 // Gestionnaire de fenêtres desktop réutilisable (façon macOS).
-// Les applications s'y branchent avec { id, title, defaultBounds, render }.
+// Les applications s'y branchent avec { id, title, defaultBounds, render }. defaultBounds : objet ou fonction (largeur, hauteur).
+// mac : true pour une fenêtre dessinée en entier par render(fenêtre), pastilles comprises (feux() de ui.js).
 
 import {
   agrandirFenetre,
@@ -11,11 +12,14 @@ import {
   restaurerDepuisDock,
 } from './animations.js';
 import { el } from './format.js';
+import { h } from './ui.js';
 
 /** Marge autour d'une fenêtre à l'ouverture. */
 const MARGE = 12;
+/** Hauteur de la barre de menus : aucune fenêtre ne passe dessous. */
+const HAUT = 32;
 /** Partie de la fenêtre qui reste saisissable après un déplacement : barre de titre et largeur. */
-const BARRE = 46;
+const BARRE = 60;
 const LARGEUR_VISIBLE = 120;
 /** Éléments qui gardent leur propre clic au lieu de déplacer la fenêtre. */
 const INTERACTIF = 'button, a, input, select, textarea, label, [role="button"], .pf-sheet';
@@ -192,7 +196,7 @@ export function createWindowManager(stageEl, { onStateChange, signal, getOriginR
       if (barEl === winEl) {
         // Fenêtre sans barre de titre : tout le bandeau du haut sert de poignée.
         const dansBandeau = event.clientY - winEl.getBoundingClientRect().top < BARRE;
-        if (!dansBandeau || event.target.closest('.pf-side-dots')) {
+        if (!dansBandeau || event.target.closest('.pf-side-dots, .pf-feux')) {
           return;
         }
       }
@@ -213,8 +217,11 @@ export function createWindowManager(stageEl, { onStateChange, signal, getOriginR
           return;
         }
         const nextLeft = Math.max(0, Math.min(stageRect.width - LARGEUR_VISIBLE, moveEvent.clientX - stageRect.left - offsetX));
-        const nextTop = Math.max(0, Math.min(maxTop, moveEvent.clientY - stageRect.top - offsetY));
-        inst.deplacee = true;
+        const nextTop = Math.max(HAUT, Math.min(maxTop, moveEvent.clientY - stageRect.top - offsetY));
+        if (!inst.deplacee) {
+          inst.deplacee = true;
+          inst.bounds = { width: winEl.offsetWidth, height: winEl.offsetHeight };
+        }
         inst.bounds.left = Math.round(nextLeft);
         inst.bounds.top = Math.round(nextTop);
         winEl.style.left = `${inst.bounds.left}px`;
@@ -246,20 +253,21 @@ export function createWindowManager(stageEl, { onStateChange, signal, getOriginR
   }
 
   /** Dimensions souhaitées ramenées à l'écran. Une fenêtre déplacée à la main garde sa position, même débordante. */
-  function clampBounds(bounds, deplacee) {
+  function clampBounds(souhait, deplacee) {
     const { width: largeur, height: hauteur } = stageEl.getBoundingClientRect();
+    const bounds = typeof souhait === 'function' ? souhait(largeur, hauteur) : souhait;
     const width = Math.min(bounds.width ?? 960, Math.max(360, largeur - 32));
-    const height = Math.min(bounds.height ?? 680, Math.max(200, hauteur - 2 * MARGE));
+    const height = Math.min(bounds.height ?? 680, Math.max(200, hauteur - HAUT - 2 * MARGE));
     if (deplacee) {
       return {
         left: Math.max(0, Math.min(bounds.left, largeur - LARGEUR_VISIBLE)),
-        top: Math.min(bounds.top, limiteBasse()),
+        top: Math.max(HAUT, Math.min(bounds.top, limiteBasse())),
         width,
         height,
       };
     }
     const left = Math.max(MARGE, Math.min(bounds.left ?? Math.round((largeur - width) / 2), largeur - width - MARGE));
-    const top = Math.max(MARGE, Math.min(bounds.top ?? Math.round((hauteur - height) / 2), hauteur - height - MARGE));
+    const top = Math.max(HAUT + MARGE, Math.min(bounds.top ?? Math.round((hauteur - height) / 2), hauteur - height - MARGE));
     return { left, top, width, height };
   }
 
@@ -323,7 +331,7 @@ export function createWindowManager(stageEl, { onStateChange, signal, getOriginR
 
     const dotsEl = makeWindowDots(appDef);
     const bodyEl = el('div', { className: 'pf-wbody' });
-    const barEl = appDef.frameless
+    const barEl = appDef.mac || appDef.frameless
       ? null
       : el('header', { className: 'pf-wbar' }, [
         dotsEl,
@@ -331,28 +339,37 @@ export function createWindowManager(stageEl, { onStateChange, signal, getOriginR
         el('div', { className: 'pf-wbar-spacer' }),
       ]);
 
-    const winEl = el('section', {
-      className: `pf-window${appDef.frameless ? ' is-frameless' : ''}`,
-      role: 'dialog',
-      'aria-label': appDef.title,
-      tabIndex: '-1',
-      onPointerDown: () => {
-        if (activeId !== id) {
-          // Sans impulsion : l'échelle déplacerait le bouton visé entre l'appui et le relâchement, et le clic serait perdu.
-          focus(id, { impulsion: false });
-        }
-      },
-    }, barEl ? [barEl, bodyEl] : [bodyEl]);
+    const winEl = appDef.mac
+      ? h('section win')
+      : el('section', { className: `pf-window${appDef.frameless ? ' is-frameless' : ''}` }, barEl ? [barEl, bodyEl] : [bodyEl]);
+    winEl.setAttribute('role', 'dialog');
+    winEl.setAttribute('aria-label', appDef.title);
+    winEl.tabIndex = -1;
+    winEl.addEventListener('pointerdown', () => {
+      if (activeId !== id) {
+        // Sans impulsion : l'échelle déplacerait le bouton visé entre l'appui et le relâchement, et le clic serait perdu.
+        focus(id, { impulsion: false });
+      }
+    });
+    winEl.addEventListener('click', (event) => {
+      const feu = event.target.closest('[data-feu]')?.dataset.feu;
+      if (feu === 'fermer') close(id);
+      else if (feu === 'reduire') minimize(id);
+      else if (feu === 'agrandir') toggleMaximize(id);
+    });
+    winEl.addEventListener('dblclick', (event) => {
+      if (appDef.mac && event.clientY - winEl.getBoundingClientRect().top < BARRE && !event.target.closest(INTERACTIF)) toggleMaximize(id);
+    });
 
     const controller = new AbortController();
-    const bounds = { ...(appDef.defaultBounds ?? {}), ...(options.bounds ?? {}) };
+    const bounds = options.bounds ?? appDef.defaultBounds ?? {};
     const inst = { id, el: winEl, bounds, deplacee: false, controller, minimized: false, maximized: false, closing: false };
     instances.set(id, inst);
     attachDrag(winEl, barEl ?? winEl, inst);
     stageEl.appendChild(winEl);
     placer(inst);
 
-    appDef.render(bodyEl, {
+    appDef.render(appDef.mac ? winEl : bodyEl, {
       close: () => close(id),
       openApp: (targetId, opts = {}) => open(targetId, opts),
       signal: controller.signal,
@@ -383,9 +400,9 @@ export function createWindowManager(stageEl, { onStateChange, signal, getOriginR
   }
 
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && activeId !== null) {
+    if (event.key === 'Escape' && activeId !== null && !event.defaultPrevented) {
       // Laisser les feuilles/alertes modales et fenêtres de détail intercepter Échap en priorité.
-      if (document.querySelector('.pf-sheet-backdrop, .pf-sheetm, .pf-ioscrim, .pf-v2-detail-overlay')) {
+      if (document.querySelector('.pf-voile, .pf-couche, .pf-sheet-backdrop, .pf-sheetm, .pf-ioscrim, .pf-v2-detail-overlay')) {
         return;
       }
       close(activeId);

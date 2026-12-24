@@ -1,0 +1,274 @@
+/* Prime Fleet : classes utilitaires. Une classe = une valeur exacte des maquettes macOS (docs/design-macos).
+   Nom : propriété abrégée puis valeur ; « _ » = virgule décimale, « n » = négatif, « pc » = %. */
+
+/* background */
+:root:root .pf-bg-0A62E6 { background: #0A62E6; }
+:root:root .pf-bg-16171A { background: #16171A; }
+:root:root .pf-bg-1F9A48 { background: #1F9A48; }
+:root:root .pf-bg-5F6673 { background: #5F6673; }
+:root:root .pf-bg-B4BAC5 { background: #B4BAC5; }
+:root:root .pf-bg-B86A00 { background: #B86A00; }
+:root:root .pf-bg-D8152A { background: #D8152A; }
+:root:root .pf-bg-E3E7EE { background: #E3E7EE; }
+:root:root .pf-bg-E6E9EF { background: #E6E9EF; }
+:root:root .pf-bg-E9EEF6 { background: #E9EEF6; }
+:root:root .pf-bg-cote { background: linear-gradient(170deg,#E9F0F9,#DCE7F5); }
+:root:root .pf-bg-fff { background: #fff; }
+:root:root .pf-bg-os { background: linear-gradient(90deg,#E6EAF1,#F0F3F8,#E6EAF1); }
+:root:root .pf-bg-v6 { background: linear-gradient(165deg,rgba(255,255,255,.97),rgba(255,243,243,.94)); }
+:root:root .pf-bg-v7 { background: linear-gradient(165deg,rgba(255,255,255,.97),rgba(247,250,254,.94)); }
+:root:root .pf-bg-w82 { background: rgba(255,255,255,.82); }
+:root:root .pf-bg-w9 { background: rgba(255,255,255,.9); }
+:root:root .pf-bg-w93 { background: rgba(255,255,255,.93); }
+:root:root .pf-bg-w95 { background: rgba(255,255,255,.95); }
+:root:root .pf-bgn { background: none; }
+:root:root .pf-bgt { background: transparent; }
+
+/* border */
+:root:root .pf-b0 { border: 0; }
+
+/* border-radius */
+:root:root .pf-r-10 { border-radius: 10px; }
+:root:root .pf-r-11 { border-radius: 11px; }
+:root:root .pf-r-12 { border-radius: 12px; }
+:root:root .pf-r-13 { border-radius: 13px; }
+:root:root .pf-r-14 { border-radius: 14px; }
+:root:root .pf-r-16 { border-radius: 16px; }
+:root:root .pf-r-17 { border-radius: 17px; }
+:root:root .pf-r-18 { border-radius: 18px; }
+:root:root .pf-r-21 { border-radius: 21px; }
+:root:root .pf-r-22 { border-radius: 22px; }
+:root:root .pf-r-24 { border-radius: 24px; }
+:root:root .pf-r-25 { border-radius: 25px; }
+:root:root .pf-r-26 { border-radius: 26px; }
+:root:root .pf-r-28 { border-radius: 28px; }
+:root:root .pf-r-3 { border-radius: 3px; }
+:root:root .pf-r-34 { border-radius: 34px; }
+:root:root .pf-r-35 { border-radius: 35px; }
+:root:root .pf-r-6 { border-radius: 6px; }
+:root:root .pf-r-9 { border-radius: 9px; }
+:root:root .pf-rond { border-radius: 50%; }
+
+/* flex */
+:root:root .pf-f1 { flex: 1; }
+:root:root .pf-fn { flex: none; }
+
+/* margin */
+:root:root .pf-m-0-n10 { margin: 0 -10px; }
+:root:root .pf-m-12-6-10 { margin: 12px 6px 10px; }
+:root:root .pf-m-16-0-6 { margin: 16px 0 6px; }
+:root:root .pf-m-16-0-8 { margin: 16px 0 8px; }
+:root:root .pf-m-18-0-8 { margin: 18px 0 8px; }
+:root:root .pf-m-6-11 { margin: 6px 11px; }
+:root:root .pf-mxa { margin: 0 auto; }
+
+/* overflow */
+:root:root .pf-ovh { overflow: hidden; }
+
+/* padding */
+:root:root .pf-p-0 { padding: 0; }
+:root:root .pf-p-0-10 { padding: 0 10px; }
+:root:root .pf-p-0-12 { padding: 0 12px; }
+:root:root .pf-p-0-12-0-9 { padding: 0 12px 0 9px; }
+:root:root .pf-p-0-14 { padding: 0 14px; }
+:root:root .pf-p-0-20 { padding: 0 20px; }
+:root:root .pf-p-0-26-40 { padding: 0 26px 40px; }
+:root:root .pf-p-0-4 { padding: 0 4px; }
+:root:root .pf-p-0-7-12 { padding: 0 7px 12px; }
+:root:root .pf-p-0-9 { padding: 0 9px; }
+:root:root .pf-p-10-20-10-13 { padding: 10px 20px 10px 13px; }
+:root:root .pf-p-12 { padding: 12px; }
+:root:root .pf-p-12-9-5 { padding: 12px 9px 5px; }
+:root:root .pf-p-17-10-10 { padding: 17px 10px 10px; }
+:root:root .pf-p-2-16 { padding: 2px 16px; }
+:root:root .pf-p-20-28 { padding: 20px 28px; }
+:root:root .pf-p-3 { padding: 3px; }
+:root:root .pf-p-6-9-3 { padding: 6px 9px 3px; }
+:root:root .pf-p-8-4-4 { padding: 8px 4px 4px; }
+:root:root .pf-p-8-9-3 { padding: 8px 9px 3px; }
+
+/* align-items */
+:root:root .pf-ac { align-items: center; }
+:root:root .pf-as { align-items: flex-start; }
+
+/* backdrop-filter */
+:root:root .pf-backdr-none { -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* bottom */
+:root:root .pf-bt-10 { bottom: 10px; }
+
+/* box-shadow */
+:root:root .pf-sh-0-1-4-n18 { box-shadow: 0 1px 4px rgba(12,20,40,.18); }
+:root:root .pf-sh-v6 { box-shadow: 0 0 0 .5px rgba(10,20,40,.1),0 3px 10px rgba(14,28,56,.08); }
+
+/* color */
+:root:root .pf-c-16171A { color: #16171A; }
+:root:root .pf-c-24344C { color: #24344C; }
+:root:root .pf-c-3B3E45 { color: #3B3E45; }
+:root:root .pf-c-4D5058 { color: #4D5058; }
+:root:root .pf-c-545B68 { color: #545B68; }
+:root:root .pf-c-5A5C63 { color: #5A5C63; }
+:root:root .pf-c-A5A9B2 { color: #A5A9B2; }
+:root:root .pf-c-fff { color: #fff; }
+
+/* display */
+:root:root .pf-db { display: block; }
+:root:root .pf-fx { display: flex; }
+:root:root .pf-gd { display: grid; }
+
+/* flex-direction */
+:root:root .pf-col { flex-direction: column; }
+
+/* font-size */
+:root:root .pf-fs-11_5 { font-size: 11.5px; }
+:root:root .pf-fs-12 { font-size: 12px; }
+:root:root .pf-fs-12_5 { font-size: 12.5px; }
+:root:root .pf-fs-13 { font-size: 13px; }
+:root:root .pf-fs-13_5 { font-size: 13.5px; }
+:root:root .pf-fs-14 { font-size: 14px; }
+:root:root .pf-fs-14_5 { font-size: 14.5px; }
+:root:root .pf-fs-15 { font-size: 15px; }
+:root:root .pf-fs-16 { font-size: 16px; }
+:root:root .pf-fs-18 { font-size: 18px; }
+:root:root .pf-fs-21 { font-size: 21px; }
+:root:root .pf-fs-23 { font-size: 23px; }
+:root:root .pf-fs-34 { font-size: 34px; }
+
+/* font-weight */
+:root:root .pf-fw-500 { font-weight: 500; }
+:root:root .pf-fw-600 { font-weight: 600; }
+:root:root .pf-fw-650 { font-weight: 650; }
+:root:root .pf-fw-700 { font-weight: 700; }
+
+/* gap */
+:root:root .pf-gap-10 { gap: 10px; }
+:root:root .pf-gap-11 { gap: 11px; }
+:root:root .pf-gap-12 { gap: 12px; }
+:root:root .pf-gap-13 { gap: 13px; }
+:root:root .pf-gap-14 { gap: 14px; }
+:root:root .pf-gap-20 { gap: 20px; }
+:root:root .pf-gap-3 { gap: 3px; }
+:root:root .pf-gap-6 { gap: 6px; }
+:root:root .pf-gap-8 { gap: 8px; }
+:root:root .pf-gap-9 { gap: 9px; }
+
+/* grid-template-columns */
+:root:root .pf-gc-1fr-1fr { grid-template-columns: 1fr 1fr; }
+:root:root .pf-gc-m2 { grid-template-columns: repeat(2,minmax(0,1fr)); }
+:root:root .pf-gc-m3 { grid-template-columns: repeat(3,minmax(0,1fr)); }
+:root:root .pf-gc-x7 { grid-template-columns: repeat(7,1fr); }
+
+/* height */
+:root:root .pf-h-10 { height: 10px; }
+:root:root .pf-h-12 { height: 12px; }
+:root:root .pf-h-190 { height: 190px; }
+:root:root .pf-h-250 { height: 250px; }
+:root:root .pf-h-26 { height: 26px; }
+:root:root .pf-h-32 { height: 32px; }
+:root:root .pf-h-34 { height: 34px; }
+:root:root .pf-h-36 { height: 36px; }
+:root:root .pf-h-42 { height: 42px; }
+:root:root .pf-h-44 { height: 44px; }
+:root:root .pf-h-46 { height: 46px; }
+:root:root .pf-h-5 { height: 5px; }
+:root:root .pf-h-50 { height: 50px; }
+:root:root .pf-h-54 { height: 54px; }
+:root:root .pf-h-60 { height: 60px; }
+:root:root .pf-h-66 { height: 66px; }
+:root:root .pf-h-70 { height: 70px; }
+:root:root .pf-h-72 { height: 72px; }
+:root:root .pf-h-9 { height: 9px; }
+:root:root .pf-h-96 { height: 96px; }
+:root:root .pf-h-auto { height: auto; }
+
+/* justify-content */
+:root:root .pf-jb { justify-content: space-between; }
+:root:root .pf-jc { justify-content: center; }
+
+/* justify-items */
+:root:root .pf-jic { justify-items: center; }
+
+/* left */
+:root:root .pf-x-10 { left: 10px; }
+
+/* letter-spacing */
+:root:root .pf-ls-n0_02em { letter-spacing: -.02em; }
+:root:root .pf-ls-n0_035em { letter-spacing: -.035em; }
+:root:root .pf-ls-n0_03em { letter-spacing: -.03em; }
+
+/* line-height */
+:root:root .pf-lh-1_1 { line-height: 1.1; }
+:root:root .pf-lh-1_3 { line-height: 1.3; }
+:root:root .pf-lh-1_38 { line-height: 1.38; }
+:root:root .pf-lh-1_45 { line-height: 1.45; }
+
+/* margin-left */
+:root:root .pf-ml-55 { margin-left: 55px; }
+:root:root .pf-ml-n10 { margin-left: -10px; }
+:root:root .pf-mla { margin-left: auto; }
+
+/* margin-top */
+:root:root .pf-mt-1 { margin-top: 1px; }
+:root:root .pf-mt-11 { margin-top: 11px; }
+:root:root .pf-mt-18 { margin-top: 18px; }
+:root:root .pf-mt-20 { margin-top: 20px; }
+:root:root .pf-mt-22 { margin-top: 22px; }
+:root:root .pf-mt-8 { margin-top: 8px; }
+:root:root .pf-mt-n4 { margin-top: -4px; }
+
+/* max-width */
+:root:root .pf-mxw-320 { max-width: 320px; }
+
+/* min-height */
+:root:root .pf-mnh-0 { min-height: 0; }
+:root:root .pf-mnh-66 { min-height: 66px; }
+:root:root .pf-mnh-72 { min-height: 72px; }
+
+/* min-width */
+:root:root .pf-mw0 { min-width: 0; }
+
+/* outline */
+:root:root .pf-on0 { outline: none; }
+
+/* padding-left */
+:root:root .pf-pl-8 { padding-left: 8px; }
+
+/* padding-right */
+:root:root .pf-pr-22 { padding-right: 22px; }
+
+/* position */
+:root:root .pf-abs { position: absolute; }
+
+/* text-align */
+:root:root .pf-tc { text-align: center; }
+:root:root .pf-tl { text-align: left; }
+
+/* text-overflow */
+:root:root .pf-ell { text-overflow: ellipsis; }
+
+/* top */
+:root:root .pf-y-10 { top: 10px; }
+
+/* white-space */
+:root:root .pf-nw { white-space: nowrap; }
+:root:root .pf-wn { white-space: normal; }
+
+/* width */
+:root:root .pf-w-206 { width: 206px; }
+:root:root .pf-w-290 { width: 290px; }
+:root:root .pf-w-30pc { width: 30%; }
+:root:root .pf-w-32 { width: 32px; }
+:root:root .pf-w-34 { width: 34px; }
+:root:root .pf-w-36 { width: 36px; }
+:root:root .pf-w-40 { width: 40px; }
+:root:root .pf-w-42 { width: 42px; }
+:root:root .pf-w-44 { width: 44px; }
+:root:root .pf-w-44pc { width: 44%; }
+:root:root .pf-w-46pc { width: 46%; }
+:root:root .pf-w-60 { width: 60px; }
+:root:root .pf-w-62pc { width: 62%; }
+:root:root .pf-w-640 { width: 640px; }
+:root:root .pf-w-66 { width: 66px; }
+:root:root .pf-w-70 { width: 70px; }
+:root:root .pf-w-9 { width: 9px; }
+:root:root .pf-w100 { width: 100%; }

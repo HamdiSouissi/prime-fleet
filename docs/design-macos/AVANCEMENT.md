@@ -69,7 +69,7 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 
 | Lot | Contenu | Branche | Statut |
 |---|---|---|---|
-| 1 | Socle | `feature/design-macos-lot-1` | à faire |
+| 1 | Socle | `feature/design-macos-lot-1` | terminé le 24 décembre 2026 ; composants vérifiés avec les données réelles dans les lots suivants |
 | 2 | Identité et accès | `feature/design-macos-lot-2` | à faire |
 | 3 | Accueils du gestionnaire, activité, essai, page Plus | `feature/design-macos-lot-3` | à faire |
 | 4 | Fenêtres de détail des widgets | `feature/design-macos-lot-4` | à faire |
@@ -99,22 +99,22 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 008 | Échéances | Téléphone | 7 | non vérifié | à faire |
 | 009 | Accueil conducteur | Téléphone | 11 | non vérifié | à faire |
 | 010 | Kilométrage | Téléphone | 11 | non vérifié | à faire |
-| 011 | Feuille, prendre rendez-vous | Ordinateur | 1, 7 | non vérifié | à faire |
-| 012 | Feuille, nouveau véhicule | Ordinateur | 1, 5 | non vérifié | à faire |
-| 013 | Alerte, archiver | Ordinateur | 1, 5 | non vérifié | à faire |
-| 014 | Les autres alertes | Ordinateur | 1 | non vérifié | à faire |
-| 015 | Menu contextuel et panneau | Ordinateur | 1, 5 | non vérifié | à faire |
-| 016 | Feuille mobile | Téléphone | 1, 7 | non vérifié | à faire |
-| 017 | Alerte mobile | Téléphone | 1 | non vérifié | à faire |
-| 018 | Bannières | Ordinateur | 1 | non vérifié | à faire |
-| 019 | Centre de notifications | Ordinateur | 1 | non vérifié | à faire |
-| 020 | Messages courts | Ordinateur | 1 | non vérifié | à faire |
-| 021 | Écran verrouillé | Téléphone | 1 | non vérifié | à faire |
-| 022 | Notifications | Téléphone | 1 | non vérifié | à faire |
-| 023 | Message court | Téléphone | 1 | non vérifié | à faire |
+| 011 | Feuille, prendre rendez-vous | Ordinateur | 1, 7 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
+| 012 | Feuille, nouveau véhicule | Ordinateur | 1, 5 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
+| 013 | Alerte, archiver | Ordinateur | 1, 5 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
+| 014 | Les autres alertes | Ordinateur | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
+| 015 | Menu contextuel et panneau | Ordinateur | 1, 5 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
+| 016 | Feuille mobile | Téléphone | 1, 7 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
+| 017 | Alerte mobile | Téléphone | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
+| 018 | Bannières | Ordinateur | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
+| 019 | Centre de notifications | Ordinateur | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
+| 020 | Messages courts | Ordinateur | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
+| 021 | Écran verrouillé | Téléphone | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
+| 022 | Notifications | Téléphone | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
+| 023 | Message court | Téléphone | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
 | 024 | Conducteurs | Ordinateur | 6 | non vérifié | à faire |
 | 025 | Feuille, nouveau conducteur | Ordinateur | 6 | non vérifié | à faire |
-| 026 | Plaque et téléphone | Ordinateur | 1 | non vérifié | à faire |
+| 026 | Plaque et téléphone | Ordinateur | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
 | 027 | Fiche conducteur | Téléphone | 6 | non vérifié | à faire |
 | 028 | Connexion | Ordinateur | 2 | non vérifié | à faire |
 | 029 | Inscription | Ordinateur | 2 | non vérifié | à faire |
@@ -349,11 +349,11 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 258 | Coût du mois | Téléphone | 4 | non vérifié | à faire |
 | 259 | Anomalies | Téléphone | 4 | non vérifié | à faire |
 | 260 | Conducteur, mon véhicule | Téléphone | 11 | non vérifié | à faire |
-| 261 | Menu Ajouter | Ordinateur | 1 | non vérifié | à faire |
-| 262 | Menu Fichier | Ordinateur | 1 | non vérifié | à faire |
-| 263 | Recherche | Ordinateur | 1 | non vérifié | à faire |
-| 264 | Choix d'une date | Ordinateur | 1 | non vérifié | à faire |
-| 265 | Liste ouverte | Ordinateur | 1 | non vérifié | à faire |
+| 261 | Menu Ajouter | Ordinateur | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
+| 262 | Menu Fichier | Ordinateur | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
+| 263 | Recherche | Ordinateur | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
+| 264 | Choix d'une date | Ordinateur | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
+| 265 | Liste ouverte | Ordinateur | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
 | 266 | Ajouter une étape | Ordinateur | 9 | non vérifié | à faire |
 | 267 | Déclaré à l'assureur | Ordinateur | 9 | non vérifié | à faire |
 | 268 | Ajouter une qualification | Ordinateur | 6 | non vérifié | à faire |
@@ -366,10 +366,10 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 275 | Lien envoyé | Ordinateur | 2 | non vérifié | à faire |
 | 276 | Nouveau mot de passe | Ordinateur | 2 | non vérifié | à faire |
 | 277 | Changer mon mot de passe | Ordinateur | 11 | non vérifié | à faire |
-| 278 | Chargement d'une page | Ordinateur | 1 | non vérifié | à faire |
-| 279 | Page impossible à charger | Ordinateur | 1 | non vérifié | à faire |
+| 278 | Chargement d'une page | Ordinateur | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
+| 279 | Page impossible à charger | Ordinateur | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
 | 280 | E-mail, nouveau mot de passe | Ordinateur | 2, 12 | non vérifié | à faire |
-| 281 | Plus | Téléphone | 3 | non vérifié | à faire |
+| 281 | Plus | Téléphone | 3 | oui |  |
 | 282 | Ajouter une amende ou un sinistre | Téléphone | 9 | non vérifié | à faire |
 | 283 | Actions sur un conducteur | Téléphone | 6 | non vérifié | à faire |
 | 284 | Déclarer un sinistre | Téléphone | 9 | non vérifié | à faire |
@@ -381,4 +381,4 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 290 | Lien envoyé | Téléphone | 2 | non vérifié | à faire |
 | 291 | Nouveau mot de passe | Téléphone | 2 | non vérifié | à faire |
 | 292 | Changer mon mot de passe | Téléphone | 11 | non vérifié | à faire |
-| 293 | Chargement | Téléphone | 1 | non vérifié | à faire |
+| 293 | Chargement | Téléphone | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
