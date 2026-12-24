@@ -125,12 +125,16 @@
   }
 
   /* Bureau : descend jusqu'en bas de l'écran, sous le dock flottant.
-     --pf-dock-zone : hauteur gardée libre pour le dock, lue aussi par window-manager.js. */
+     --pf-dock-zone : hauteur occupée par le dock, lue aussi par window-manager.js. */
   .pf-stage {
     --pf-dock-zone: 96px;
     position: fixed;
     inset: 30px 0 0 0;
     overflow: hidden;
+  }
+
+  .pf-stage.is-dragging {
+    user-select: none;
   }
 
   /* Fenêtre en verre dépoli */
@@ -162,10 +166,43 @@
   }
 
   .pf-window.is-maximized {
-    left: 16px !important;
-    top: 12px !important;
-    width: calc(100% - 32px) !important;
-    height: calc(100% - var(--pf-dock-zone) - 24px) !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    border-radius: 0;
+  }
+
+  /* Le dock passe par-dessus les fenêtres. --pf-sous-dock (window-manager.js) est la hauteur de fenêtre
+     située sous le haut du dock : la fin de chaque contenu peut défiler jusqu'au-dessus. */
+  .pf-window {
+    --pf-sous-dock: 0px;
+    --pf-sous-dock-pied: min(var(--pf-sous-dock), var(--pf-dock-zone));
+  }
+
+  .pf-window :is(.pf-list, .pf-vl, .pf-side, .pf-sts, .pf-ec-side, .pf-ec-list, .pf-ec-det, .pf-ec-year,
+    .pf-ct-scroll, .pf-c5-list, .pf-c5-det) {
+    padding-bottom: calc(14px + var(--pf-sous-dock));
+    scroll-padding-bottom: var(--pf-sous-dock);
+  }
+
+  .pf-window :is(.pf-det, .pf-stc, .pf-cwb) {
+    padding-bottom: calc(24px + var(--pf-sous-dock));
+    scroll-padding-bottom: var(--pf-sous-dock);
+  }
+
+  /* Pied fixe et calendrier du mois : remontés au-dessus du dock, sans défilement. */
+  .pf-window .pf-wfoot {
+    padding-bottom: calc(12px + var(--pf-sous-dock-pied));
+  }
+
+  .pf-window .pf-list:has(+ .pf-wfoot) {
+    padding-bottom: calc(12px + var(--pf-sous-dock) - var(--pf-sous-dock-pied));
+    scroll-padding-bottom: 0;
+  }
+
+  .pf-window .pf-ec-cal {
+    padding-bottom: var(--pf-sous-dock-pied);
   }
 
   .pf-wbar {
@@ -336,9 +373,9 @@
     gap: 10px;
     padding: 9px 12px;
     border-radius: 24px;
-    background: rgba(255, 255, 255, .5);
-    backdrop-filter: var(--pf-blur);
-    -webkit-backdrop-filter: var(--pf-blur);
+    background: var(--pf-dock-glass);
+    backdrop-filter: var(--pf-dock-blur);
+    -webkit-backdrop-filter: var(--pf-dock-blur);
     box-shadow: var(--pf-shadow-dock);
     z-index: 950;
   }
@@ -453,6 +490,7 @@
     margin-left: -2px;
     border-radius: 50%;
     background: var(--pf-text);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, .7);
   }
 
   .pf-dock-tip {
@@ -1586,7 +1624,7 @@
     display: grid;
     place-items: start center;
     align-content: start;
-    padding: 66px 0 16px;
+    padding: 66px 0 calc(16px + var(--pf-sous-dock, 0px));
     /* Formulaire plus haut que la fenêtre : il défile jusqu'à ses boutons. */
     overflow: hidden auto;
     z-index: 50;

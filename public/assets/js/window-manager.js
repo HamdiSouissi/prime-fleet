@@ -11,8 +11,13 @@ import {
 } from './animations.js';
 import { el } from './format.js';
 
-/** Marge minimale autour d'une fenêtre (bords de l'écran, barre de menus, dock). */
+/** Marge autour d'une fenêtre à l'ouverture. */
 const MARGE = 12;
+/** Partie de la fenêtre qui reste saisissable après un déplacement : barre de titre et largeur. */
+const BARRE = 46;
+const LARGEUR_VISIBLE = 120;
+/** Éléments qui gardent leur propre clic au lieu de déplacer la fenêtre. */
+const INTERACTIF = 'button, a, input, select, textarea, label, [role="button"], .pf-sheet';
 
 export function createWindowManager(stageEl, { onStateChange, signal, getOriginRect } = {}) {
   const apps = new Map();
@@ -69,6 +74,7 @@ export function createWindowManager(stageEl, { onStateChange, signal, getOriginR
     inst.minimized = false;
     inst.el.classList.remove('is-hidden');
     annulerAnimation(inst.el);
+    majRecouvrement(inst);
 
     zCounter += 1;
     inst.el.style.zIndex = String(zCounter);
@@ -169,6 +175,7 @@ export function createWindowManager(stageEl, { onStateChange, signal, getOriginR
     const avantRect = inst.el.getBoundingClientRect();
     inst.maximized = !inst.maximized;
     inst.el.classList.toggle('is-maximized', inst.maximized);
+    majRecouvrement(inst);
     focus(id, { animateRestore: false });
     inst.el.classList.add('is-animating');
     agrandirFenetre(inst.el, avantRect).finally(() => {
@@ -178,62 +185,95 @@ export function createWindowManager(stageEl, { onStateChange, signal, getOriginR
 
   function attachDrag(winEl, barEl, inst) {
     barEl.addEventListener('pointerdown', (event) => {
-      if (event.target.closest('button') || inst.maximized) {
+      if (event.target.closest(INTERACTIF) || inst.maximized) {
         return;
       }
+      if (barEl === winEl) {
+        // Fenêtre sans barre de titre : tout le bandeau du haut sert de poignée.
+        const dansBandeau = event.clientY - winEl.getBoundingClientRect().top < BARRE;
+        if (!dansBandeau || event.target.closest('.pf-side-dots')) {
+          return;
+        }
+      }
       focus(inst.id);
+      stageEl.classList.add('is-dragging');
       const startX = event.clientX;
       const startY = event.clientY;
       const rect = winEl.getBoundingClientRect();
       const stageRect = stageEl.getBoundingClientRect();
-      const maxTop = Math.max(0, zoneUtile().height - rect.height - MARGE);
+      const maxTop = limiteBasse();
       const offsetX = startX - rect.left;
       const offsetY = startY - rect.top;
 
       const onMove = (moveEvent) => {
-        const nextLeft = Math.max(0, Math.min(stageRect.width - 120, moveEvent.clientX - stageRect.left - offsetX));
+        const nextLeft = Math.max(0, Math.min(stageRect.width - LARGEUR_VISIBLE, moveEvent.clientX - stageRect.left - offsetX));
         const nextTop = Math.max(0, Math.min(maxTop, moveEvent.clientY - stageRect.top - offsetY));
+        inst.deplacee = true;
         inst.bounds.left = Math.round(nextLeft);
         inst.bounds.top = Math.round(nextTop);
         winEl.style.left = `${inst.bounds.left}px`;
         winEl.style.top = `${inst.bounds.top}px`;
+        majRecouvrement(inst);
       };
 
       const onUp = () => {
+        stageEl.classList.remove('is-dragging');
         document.removeEventListener('pointermove', onMove);
         document.removeEventListener('pointerup', onUp);
+        document.removeEventListener('pointercancel', onUp);
       };
 
       document.addEventListener('pointermove', onMove);
       document.addEventListener('pointerup', onUp);
+      document.addEventListener('pointercancel', onUp);
     });
   }
 
-  /** Place offerte aux fenêtres : le bureau moins la hauteur réservée au dock. */
-  function zoneUtile() {
-    const { width, height } = stageEl.getBoundingClientRect();
-    const dock = parseFloat(getComputedStyle(stageEl).getPropertyValue('--pf-dock-zone')) || 0;
-    return { width, height: height - dock };
+  /** Hauteur du bas de l'écran occupée par le dock, posé par-dessus les fenêtres. */
+  function hauteurDock() {
+    return parseFloat(getComputedStyle(stageEl).getPropertyValue('--pf-dock-zone')) || 0;
   }
 
-  function clampBounds(bounds) {
-    const zone = zoneUtile();
-    const maxW = Math.max(360, zone.width - 32);
-    const maxH = Math.max(200, zone.height - 2 * MARGE);
-    const width = Math.min(bounds.width ?? 960, maxW);
-    const height = Math.min(bounds.height ?? 680, maxH);
-    const left = Math.max(MARGE, Math.min(bounds.left ?? Math.round((zone.width - width) / 2), zone.width - width - MARGE));
-    const top = Math.max(MARGE, Math.min(bounds.top ?? Math.round((zone.height - height) / 2), zone.height - height - MARGE));
+  /** Une fenêtre descend librement ; seule sa barre de titre reste au-dessus du dock pour pouvoir la reprendre. */
+  function limiteBasse() {
+    return Math.max(0, stageEl.clientHeight - hauteurDock() - BARRE);
+  }
+
+  /** Dimensions souhaitées ramenées à l'écran. Une fenêtre déplacée à la main garde sa position, même débordante. */
+  function clampBounds(bounds, deplacee) {
+    const { width: largeur, height: hauteur } = stageEl.getBoundingClientRect();
+    const width = Math.min(bounds.width ?? 960, Math.max(360, largeur - 32));
+    const height = Math.min(bounds.height ?? 680, Math.max(200, hauteur - 2 * MARGE));
+    if (deplacee) {
+      return {
+        left: Math.max(0, Math.min(bounds.left, largeur - LARGEUR_VISIBLE)),
+        top: Math.min(bounds.top, limiteBasse()),
+        width,
+        height,
+      };
+    }
+    const left = Math.max(MARGE, Math.min(bounds.left ?? Math.round((largeur - width) / 2), largeur - width - MARGE));
+    const top = Math.max(MARGE, Math.min(bounds.top ?? Math.round((hauteur - height) / 2), hauteur - height - MARGE));
     return { left, top, width, height };
   }
 
-  /** Place une fenêtre selon les dimensions souhaitées, ramenées à la zone utile du moment. */
+  /**
+   * Indique au CSS la hauteur de fenêtre située plus bas que le haut du dock :
+   * les zones défilantes s'allongent d'autant pour que leur fin remonte au-dessus.
+   */
+  function majRecouvrement(inst) {
+    const bas = inst.el.offsetTop + inst.el.offsetHeight;
+    const cache = Math.max(0, bas - (stageEl.clientHeight - hauteurDock()));
+    inst.el.style.setProperty('--pf-sous-dock', `${cache}px`);
+  }
+
   function placer(inst) {
-    const { left, top, width, height } = clampBounds(inst.bounds);
+    const { left, top, width, height } = clampBounds(inst.bounds, inst.deplacee);
     inst.el.style.left = `${left}px`;
     inst.el.style.top = `${top}px`;
     inst.el.style.width = `${width}px`;
     inst.el.style.height = `${height}px`;
+    majRecouvrement(inst);
   }
 
   function makeWindowDots(appDef) {
@@ -299,13 +339,11 @@ export function createWindowManager(stageEl, { onStateChange, signal, getOriginR
 
     const controller = new AbortController();
     const bounds = { ...(appDef.defaultBounds ?? {}), ...(options.bounds ?? {}) };
-    const inst = { id, el: winEl, bounds, controller, minimized: false, maximized: false, closing: false };
+    const inst = { id, el: winEl, bounds, deplacee: false, controller, minimized: false, maximized: false, closing: false };
     instances.set(id, inst);
-    placer(inst);
-    if (barEl) {
-      attachDrag(winEl, barEl, inst);
-    }
+    attachDrag(winEl, barEl ?? winEl, inst);
     stageEl.appendChild(winEl);
+    placer(inst);
 
     appDef.render(bodyEl, {
       close: () => close(id),
@@ -347,7 +385,7 @@ export function createWindowManager(stageEl, { onStateChange, signal, getOriginR
     }
   }, signal ? { signal } : undefined);
 
-  // Écran rétréci ou agrandi : les fenêtres ouvertes restent entières au-dessus du dock.
+  // Écran rétréci ou agrandi : les fenêtres ouvertes se recalent.
   const observateurBureau = new ResizeObserver(() => {
     if (stageEl.clientWidth > 0) {
       instances.forEach(placer);

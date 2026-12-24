@@ -1,4 +1,5 @@
-// Suite Playwright : le dock flotte sur le bureau et aucune fenêtre n'est coupée à sa hauteur.
+// Suite Playwright : les fenêtres occupent tout l'écran, le dock passe par-dessus, et la fin de
+// chaque contenu peut défiler jusqu'au-dessus du dock.
 // Gestionnaire puis conducteur, toutes les applications du dock, plusieurs hauteurs d'écran.
 
 import test from 'node:test';
@@ -55,7 +56,7 @@ async function stabiliser(page) {
   });
 }
 
-/** Relève tout ce qui serait coupé ou caché au niveau du dock. */
+/** Relève tout ce qui serait coupé, ou caché sans recours par le dock. */
 async function defauts(page) {
   return page.evaluate(() => {
     const res = [];
@@ -67,15 +68,20 @@ async function defauts(page) {
     for (const w of document.querySelectorAll('.pf-window:not(.is-hidden)')) {
       const nom = w.getAttribute('aria-label');
       const r = w.getBoundingClientRect();
-      if (r.bottom > dockHaut) res.push(`${nom} : bas à ${r.bottom} px, dock à ${dockHaut} px`);
       if (r.top < 30) res.push(`${nom} : barre de titre sous la barre de menus (${r.top} px)`);
-      // Une zone défilante qui dépasse de sa fenêtre, sans parent défilant, cache la fin de son contenu.
-      const defile = (e) => /auto|scroll/.test(getComputedStyle(e).overflowY);
+      if (r.top + 40 > dockHaut) res.push(`${nom} : barre de titre cachée par le dock`);
+      // Défilé jusqu'au bout, le dernier élément de chaque zone doit être visible au-dessus du dock.
+      const defile = (n) => /auto|scroll/.test(getComputedStyle(n).overflowY);
+      const zoneDe = (n) => { let p = n.parentElement; while (p !== w && !defile(p)) p = p.parentElement; return p; };
       for (const e of w.querySelectorAll('*')) {
-        if (!defile(e) || e.clientHeight === 0 || e.getBoundingClientRect().bottom <= r.bottom + 1) continue;
-        let parent = e.parentElement;
-        while (parent !== w && !defile(parent)) parent = parent.parentElement;
-        if (parent === w) res.push(`${nom} : zone .${e.className} coupée en bas`);
+        if (!defile(e) || e.clientHeight === 0) continue;
+        if (e.getBoundingClientRect().top + 60 > dockHaut) continue;
+        const avant = e.scrollTop;
+        e.scrollTop = e.scrollHeight;
+        const feuilles = [...e.querySelectorAll('*')].filter((f) => f.children.length === 0 && f.textContent.trim() && f.offsetParent !== null && zoneDe(f) === e);
+        const bas = Math.max(0, ...feuilles.map((f) => f.getBoundingClientRect().bottom));
+        if (bas > dockHaut + 1) res.push(`${nom} : fin de .${e.className} cachée par le dock (${bas} > ${dockHaut})`);
+        e.scrollTop = avant;
       }
     }
     const grille = document.querySelector('.pf-v2-grid');
@@ -91,9 +97,9 @@ async function defauts(page) {
 
 async function glisser(page, fenetre, dx, dy) {
   const b = await fenetre.boundingBox();
-  // Zone libre de la barre, juste à droite des trois boutons.
+  // Zone libre du bandeau, juste au-dessus du contenu.
   const x = b.x + 80;
-  const y = b.y + 8;
+  const y = b.y + 5;
   await page.mouse.move(x, y);
   await page.mouse.down();
   await page.mouse.move(x + dx, y + dy, { steps: 4 });
@@ -117,11 +123,17 @@ async function verifierTaille(page, [width, height], applications) {
     await controler(nom);
     await glisser(page, fenetre, 60, height);
     await controler(`${nom} glissée en bas`);
+    const { y } = await fenetre.boundingBox();
+    if (Math.abs(y - (height - 96 - 46)) > 1) {
+      erreurs.push(`[${width}×${height} ${nom}] ne descend pas librement (haut à ${y} px)`);
+    }
     const agrandir = fenetre.locator('.pf-dot-btn.is-max');
     // Certaines fenêtres du conducteur n'ont que des pastilles décoratives.
     if (await agrandir.count() > 0) {
       await agrandir.click();
       await controler(`${nom} agrandie`);
+      const plein = await fenetre.boundingBox();
+      if (plein.y !== 30 || plein.height !== height - 30 || plein.width !== width) erreurs.push(`[${width}×${height} ${nom}] agrandie sans remplir l'écran`);
       await agrandir.click();
       await stabiliser(page);
     }
@@ -163,8 +175,8 @@ async function verifierFormulaire(page) {
   await page.mouse.wheel(0, 2000);
   await page.waitForTimeout(300);
   const b = await bouton.boundingBox();
-  const f = await fenetre.boundingBox();
-  assert.ok(b.y + b.height <= f.y + f.height, 'les boutons du formulaire restent atteignables');
+  const dock = await page.locator('.pf-dock').boundingBox();
+  assert.ok(b.y + b.height <= dock.y, 'les boutons du formulaire restent atteignables');
 }
 
 /** Une page par taille, en parallèle, dans la session déjà ouverte de `page`. */
@@ -182,7 +194,7 @@ async function verifierRole(page, applications, autres = []) {
   assert.deepEqual(resultats.flat(), []);
 }
 
-test('Dock flottant : aucune fenêtre coupée, gestionnaire et conducteur', async (t) => {
+test('Dock par-dessus les fenêtres : tout l’écran et tout le contenu accessibles, gestionnaire et conducteur', async (t) => {
   const prefix = `dock.${Date.now()}.`;
   const browser = await chromium.launch({ headless: true });
   try {
