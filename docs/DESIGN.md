@@ -469,3 +469,30 @@ Détail et textes exacts : section « Phase 7 » de `DESIGN-ECRANS.md` (C1 à C1
 | CM7 | Espace en pause, conducteur | `phase7-mobile-07` |
 | CM8 | Accueil conducteur en italien | `phase7-mobile-08` |
 | CM9 | Choisir sa langue | `phase7-mobile-09` |
+
+### Accueil v2 — widgets, fenêtres de détail et animations (validée le 20 décembre 2026)
+Détail et textes exacts : section « Accueil v2 » de `DESIGN-ECRANS.md` (H1 à H3 et HM1 à HM3 pour l'accueil, W1 à W13 et WM1 à WM3 pour les fenêtres de détail). Animations : `ANIMATIONS.md`. Source : onglets « Accueil v2 » et « Fenêtres de détail des widgets » (fichiers `accueilv2.html` et `accueilv2b.html`).
+| N° | Écran | Capture |
+|---|---|---|
+| H1 | Gestionnaire · Accueil, flotte en activité | `accueil2-ordinateur-01` |
+| H2 | Gestionnaire · Accueil au début, pendant l'essai | `accueil2-ordinateur-02` |
+| H3 | Conducteur · Accueil | `accueil2-ordinateur-03` |
+| HM1 | Haut de page | `accueil2-mobile-01` |
+| HM2 | En faisant défiler | `accueil2-mobile-02` |
+| HM3 | Conducteur · accueil | `accueil2-mobile-03` |
+| W1 | Détail · Flotte | `details-ordinateur-01` |
+| W2 | Détail · Conducteurs | `details-ordinateur-02` |
+| W3 | Détail · Coût réel du mois | `details-ordinateur-03` |
+| W4 | Détail · Rendez-vous pris | `details-ordinateur-04` |
+| W5 | Détail · Kilomètres du mois | `details-ordinateur-05` |
+| W6 | Détail · Factures à vérifier | `details-ordinateur-06` |
+| W7 | Détail · Activité des conducteurs | `details-ordinateur-07` |
+| W8 | Détail · Anomalies | `details-ordinateur-08` |
+| W9 | Détail · Amendes et sinistres | `details-ordinateur-09` |
+| W10 | Détail · Kilométrage non saisi | `details-ordinateur-10` |
+| W11 | Détail · Abonnement | `details-ordinateur-11` |
+| W12 | Conducteur · Détail de « Mon véhicule » | `details-ordinateur-12` |
+| W13 | Conducteur · Détail de « Mes kilomètres » | `details-ordinateur-13` |
+| WM1 | Gestionnaire · Coût du mois | `details-mobile-01` |
+| WM2 | Gestionnaire · Anomalies | `details-mobile-02` |
+| WM3 | Conducteur · Mon véhicule | `details-mobile-03` |

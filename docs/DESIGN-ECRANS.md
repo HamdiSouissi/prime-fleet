@@ -10502,3 +10502,2848 @@ Capture : `docs/maquettes/ecrans/phase7-mobile-09.png`. Intention : *Dans les r�
 - Italiano
 - La langue de votre compte : écrans, e-mails et notifications. Elle ne change pas celle des autres.
 - 2
+
+# Accueil v2 : widgets, fenêtres de détail et animations (validée le 20/12/2026)
+
+Source : onglets « Accueil v2 » et « Fenêtres de détail des widgets » de `docs/maquettes/source/maquettes.html` (contenu dans `docs/maquettes/source/accueilv2.html` et `accueilv2b.html`, chargés par la page ; ouvrir par un serveur web local, par exemple `php -S localhost:8000 -t docs/maquettes/source`). Ces deux onglets sont jouables : survol du dock, clic sur une icône, boutons de fenêtre, clic sur un widget. Les animations et leurs durées sont dans `docs/ANIMATIONS.md`. Priorité en cas de doute : capture > source html > ce guide. Les données sont des exemples ; les libellés fixes sont repris tels quels. Interdit d'utiliser des attributs `style` en ligne (CSP `style-src 'self'`) : classes CSS uniquement (les positions calculées en JS passent par des propriétés CSS posées avec `element.style.setProperty`, autorisé par la CSP).
+
+Ces écrans **remplacent** l'accueil gestionnaire (ordinateur et mobile) et l'accueil conducteur ordinateur validés en phase 0 à 7 (D1, P4, C2, M1…) : la fenêtre « Aujourd'hui » et le haut de l'accueil mobile restent identiques ; les widgets épars, la fenêtre « Coût réel » et la colonne de notifications sont remplacés par la grille de widgets.
+
+## H1. Gestionnaire · Accueil, flotte en activité (ordinateur)
+
+Capture : `docs/maquettes/ecrans/accueil2-ordinateur-01.png`. Intention : *La fenêtre « Aujourd'hui » validée à gauche, et à droite une grille de widgets façon Centre de notifications : 4 colonnes de 170 px, alignées en haut et en bas sur la fenêtre. Survolez le dock, cliquez une icône, un widget ou les boutons rouge et jaune de la fenêtre pour voir les animations.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:02
+- Aujourd'hui
+- Échéances
+- Activité
+- Exporter
+- ＋ Ajouter
+- 2 échéances à traiter cette semaine
+- 12 véhicules et 9 conducteurs suivis. Tout le reste est à jour.
+- En retard
+- 1
+- Sous 30 jours
+- 5
+- Véhicules immobilisés
+- 1
+- Factures à vérifier
+- 3
+- Urgent
+- Contrôle technique · Renault Master
+- GE-482-KL · conduit par Karim B.
+- Dépassé de 2 j
+- Prendre RDV
+- Assurance · Peugeot Partner
+- FT-219-RB · contrat AXA Pro
+- Dans 4 jours
+- Renouveler
+- Ce mois-ci
+- Vidange · Citroën Jumpy
+- HB-730-TZ · à 30 000 km, compteur 29 410 km
+- Dans 590 km
+- Planifier
+- Permis C · Sara M.
+- Visite médicale obligatoire
+- Dans 18 jours
+- Prévenir Sara
+- Pneus hiver · Ford Transit
+- EK-115-QP · montage avant le 15 janvier
+- Dans 27 jours
+- Planifier
+- Rappels envoyés par e-mail 30, 15 et 3 jours avant chaque échéance
+- Voir les 23 échéances
+- Flotte
+- 12
+- véhicules
+- 10 en service
+- 1 en atelier
+- 1 libre
+- Conducteurs
+- 9actifs
+- KB
+- SM
+- ID
+- JP
+- LT
+- +4
+- En congé
+- 1
+- Sans véhicule
+- 1
+- Coût réel · décembre
+- Voir les coûts
+- 4 236 €
+- 0,23 €/km en moyenne
+- −4 % par rapport à nov.
+- juil
+- août
+- sept
+- oct
+- nov
+- déc
+- Coût au km, les plus chers
+- Master
+- 0,41 €
+- Transit
+- 0,26 €
+- Jumpy
+- 0,21 €
+- Carburant
+- Assurance
+- Entretien
+- Réparations
+- Rendez-vous pris
+- SAMEDI
+- 19
+- 3 rendez-vous dans les 3 semaines
+- Pneus hiver · Ford Transit
+- Mar. 22 déc. à 9:00 · Norauto Bobigny
+- Contrôle technique · Renault Master
+- Lun. 28 déc. à 14:00 · Dekra Pantin
+- Visite médicale · Sara M.
+- Mer. 6 janv. à 10:30
+- Kilomètres · déc.
+- 18 240
+- +6 % par rapport à nov.
+- 8,9 L/100 km en moyenne
+- S49
+- S50
+- S51
+- S52
+- Factures à vérifier
+- 3
+- Lues automatiquement, à valider.
+- Total · 68,40 €
+- Karim B. · 4 min · Vérifier
+- Activité des conducteurs
+- Tout voir
+- Karim B. a envoyé une facture
+- il y a 4 min
+- Total Énergies · 68,40 € Lue automatiquement
+- Anomalie · Citroën Jumpy
+- il y a 1 h
+- Voyant pression des pneus · 2 photos
+- Inès D. a saisi son kilométrage
+- 8:12
+- Peugeot Partner · 41 288 km
+- Julien P. a ajouté un plein
+- hier 18:20
+- Citroën Jumpy · 52 L · 94,10 €
+- Sara M. a saisi son kilométrage
+- hier 18:42
+- Ford Transit · 64 905 km
+- Anomalies
+- 2ouvertes
+- Jumpy · pneus
+- Envoyée · il y a 1 h
+- Master · freins
+- Prise en charge · 16 déc.
+- Amendes et sinistres
+- 2à désigner
+- La première avant le 26 janvier
+- Sinistre · Ford Transit
+- Chez l'assureur
+- Kilométrage non saisi
+- 2conducteurs
+- Sans relevé depuis 3 jours
+- Léa T. · Clio
+- dernier relevé lundi
+- Relancer par e-mail
+- Abonnement
+- Jusqu'à 15 véhicules
+- 59 € HT par mois
+- 12 véhicules sur 15
+- 80 %
+- Prochain prélèvement le 29 déc.
+- 2
+- 3
+
+## H2. Gestionnaire · Accueil au début, pendant l'essai (ordinateur)
+
+Capture : `docs/maquettes/ecrans/accueil2-ordinateur-02.png`. Intention : *La même grille, au complet dès le premier jour : chaque widget sans donnée affiche une phrase et, si utile, le geste qui le remplit. La fenêtre propose les dates manquantes (véhicules et permis sans échéance) au lieu d'un grand vide. Aucun chiffre inventé.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Essai · 14 jours
+- Transports Martin
+- Sam. 19 déc. 13:02
+- Aujourd'hui
+- Échéances
+- Activité
+- Exporter
+- ＋ Ajouter
+- Aucune échéance à traiter cette semaine
+- 1 véhicule et 1 conducteur suivis. Il reste 3 dates à compléter.
+- En retard
+- 0
+- Sous 30 jours
+- 0
+- Véhicules en atelier
+- 0
+- Factures à vérifier
+- 0
+- À compléter
+- Contrôle technique · Renault Master
+- GE-482-KL · aucune date enregistrée
+- Ajouter
+- Assurance · Renault Master
+- GE-482-KL · aucune date enregistrée
+- Ajouter
+- Permis · Karim B.
+- Date de fin de validité non renseignée
+- Ajouter
+- Les rappels partent tout seuls
+- Dès qu'une date est enregistrée, Prime Fleet prévient par e-mail 30, 15 et 3 jours avant.
+- Rappels envoyés par e-mail 30, 15 et 3 jours avant chaque échéance
+- Voir les échéances
+- Flotte
+- 1
+- véhicule
+- 1 en service
+- Conducteurs
+- 1actif
+- KB
+- Ajouter
+- Coût réel · décembre
+- Aucune dépense ce mois-ci
+- Photographiez une facture : elle est lue automatiquement et le coût au km se calcule tout seul.
+- Ajouter une facture
+- Rendez-vous pris
+- Aucun rendez-vous pris
+- Les rendez-vous enregistrés sur une échéance (garage, contrôle technique) apparaissent ici.
+- Kilomètres · déc.
+- Pas encore de relevé
+- Les conducteurs saisissent leur compteur depuis leur téléphone.
+- Factures à vérifier
+- Rien à vérifier
+- Activité des conducteurs
+- Les saisies de vos conducteurs arriveront ici
+- Kilométrage, pleins, factures et anomalies, envoyés depuis l'application conducteur installée sur leur téléphone.
+- Inviter les conducteurs
+- Anomalies
+- Aucune anomalie ouverte
+- Amendes et sinistres
+- Rien à désigner
+- Kilométrage non saisi
+- Tout le monde est à jour
+- Abonnement
+- 14jours d'essai
+- Toutes les fonctions, sans carte bancaire, jusqu'au 3 janvier.
+- Choisir un forfait
+
+## H3. Conducteur · Accueil (ordinateur)
+
+Capture : `docs/maquettes/ecrans/accueil2-ordinateur-03.png`. Intention : *La fenêtre validée du conducteur, avec la même grille de widgets à droite : ce qu'il a à faire, son véhicule, ses kilomètres, son dernier plein, ses factures, le dernier message du gestionnaire, ses anomalies et ses amendes. Seulement ses propres données.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Mon véhicule
+- Saisir
+- Aide
+- Sara Martin
+- Sam. 19 déc. 13:12
+- Prime Fleet
+- Mon historique
+- Bonjour Sara
+- Samedi 19 décembre. Votre dernière saisie date d'hier soir.
+- Ford Transit
+- F
+- EK-115-QP
+- 64 905 km · dernière saisie hier à 18:42
+- Véhicule en règle
+- Saisir le kilométrage
+- Compteur de ce soir
+- Ajouter un plein
+- Litres et montant
+- Envoyer une facture
+- Photo ou fichier PDF
+- Signaler une anomalie
+- Avec des photos
+- Glissez une facture ici : elle sera lue automatiquement et envoyée à votre gestionnaire.
+- À faire
+- Visite médicale du permis C
+- Avant le 6 janvier · un rappel vous a été envoyé
+- Montage des pneus hiver
+- Mardi 22 déc. à 9 h · Norauto Bobigny
+- Saisir le kilométrage
+- Ce soir, comme chaque jour
+- Réglé récemment
+- Rétroviseur fissuré signalé
+- Réglé par Claire le 16 déc.
+- Mon véhicule
+- Ford Transit
+- EK-115-QP · 64 905 km
+- Vidange
+- dans 1 240 km
+- Contrôle tech.
+- 28 avril
+- Mes kilomètres · déc.
+- 1 840
+- Dernier relevé hier à 18:42
+- S49
+- S50
+- S51
+- S52
+- Dernier plein
+- 52litres
+- 94,10 € · Total Énergies
+- Jeudi 17 déc.
+- 6 pleins ce mois-ci
+- Mes factures
+- 4ce mois
+- Norauto · 312 €
+- Acceptée · lundi
+- Total · 68,40 €
+- À vérifier · hier
+- Message de Claire, gestionnaire
+- RDV pneus confirmé
+- Mardi 9 h chez Norauto, laissez les clés à l'accueil.
+- il y a 20 min
+- Mes anomalies
+- Aucune en cours
+- La dernière a été réglée le 16 déc.
+- Mes amendes
+- Aucune amende
+- Vous seriez prévenu ici et par e-mail.
+- 1
+
+## HM1. Haut de page (mobile)
+
+Capture : `docs/maquettes/ecrans/accueil2-mobile-01.png`. Intention : *À l'ouverture : la phrase, l'urgent, puis les premiers widgets.*
+
+### Textes dans l'ordre
+- 13:40
+- Aujourd'hui
+- Samedi 19 décembre · Transports Martin
+- H
+- 2 échéances à traiter cette semaine
+- 12 véhicules et 9 conducteurs suivis.
+- Urgent
+- Contrôle technique
+- Renault Master · dépassé de 2 j
+- Prendre RDV
+- Assurance
+- Peugeot Partner · dans 4 jours
+- Renouveler
+- Ce mois
+- Flotte
+- 12
+- véhicules
+- 10
+- 1 atelier
+- 1 libre
+- Coût · déc.
+- 4 236 €
+- 0,23 €/km · −4 %
+- j
+- a
+- s
+- o
+- n
+- d
+- 2
+
+## HM2. En faisant défiler (mobile)
+
+Capture : `docs/maquettes/ecrans/accueil2-mobile-02.png`. Intention : *Rendez-vous, activité, anomalies, amendes, factures, kilomètres, relances, abonnement.*
+
+### Textes dans l'ordre
+- 13:40
+- Rendez-vous pris
+- SAM.
+- 19
+- 3 à venir
+- Pneus · Ford Transit
+- Mar. 22 déc. 9:00 · Norauto
+- Contrôle technique · Master
+- Lun. 28 déc. 14:00 · Dekra
+- Visite médicale · Sara M.
+- Mer. 6 janv. 10:30
+- Activité des conducteurs
+- Tout voir
+- Karim B. · facture
+- 4 min
+- Total Énergies · 68,40 € Lue
+- Anomalie · Jumpy
+- 1 h
+- Voyant pression des pneus · 2 photos
+- Inès D. · kilométrage
+- 8:12
+- Partner · 41 288 km
+- Julien P. · plein
+- hier
+- Jumpy · 52 L · 94,10 €
+- Sara M. · kilométrage
+- hier
+- Transit · 64 905 km
+- Anomalies
+- 2ouvertes
+- Jumpy · pneus
+- Envoyée
+- Master · freins
+- Prise en charge
+- Amendes
+- 2à désigner
+- Avant le 26 janv.
+- 1 sinistre chez l'assureur
+- À vérifier
+- 3factures
+- Lues automatiquement
+- Vérifier
+- Km · déc.
+- 18 240
+- +6 %
+- Km non saisi
+- 2conducteurs
+- Depuis 3 jours ou plus
+- Relancer
+- Abonnement
+- 15 véhicules
+- 59 € HT / mois
+- 12 sur 15
+- 2
+
+## HM3. Conducteur · accueil (mobile)
+
+Capture : `docs/maquettes/ecrans/accueil2-mobile-03.png`. Intention : *Sous les quatre gestes validés, « Ce mois » : ses kilomètres, son dernier plein, son véhicule, ses factures, ses amendes.*
+
+### Textes dans l'ordre
+- 13:40
+- Bonjour Sara
+- Samedi 19 décembre
+- Ford Transit
+- F
+- EK-115-QP
+- 64 905 km · saisi hier à 18:42
+- Kilométrage
+- Ce soir
+- Plein
+- Litres et montant
+- Facture
+- Photo ou PDF
+- Anomalie
+- Avec photos
+- Ce mois
+- Mes km · déc.
+- 1 840
+- Hier à 18:42
+- Dernier plein
+- 52L
+- 94,10 € · jeudi
+- 6 pleins ce mois
+- Mon véhicule
+- Ford Transit · EK-115-QP
+- Vidange
+- dans 1 240 km
+- Contrôle technique
+- 28 avril
+- Assurance
+- 31 mars
+- Mes factures
+- 4ce mois
+- Total · 68,40 €
+- À vérifier
+- Mes amendes
+- Aucune
+- 1
+
+## W1. Détail · Flotte (ordinateur)
+
+Capture : `docs/maquettes/ecrans/details-ordinateur-01.png`. Intention : *Les 12 véhicules classés par état (en service, en atelier, libre), avec la plaque, le conducteur, le compteur et l'échéance la plus proche. Le véhicule libre propose « Affecter ».*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:02
+- Aujourd'hui
+- Échéances
+- Activité
+- Exporter
+- ＋ Ajouter
+- 2 échéances à traiter cette semaine
+- 12 véhicules et 9 conducteurs suivis. Tout le reste est à jour.
+- En retard
+- 1
+- Sous 30 jours
+- 5
+- Véhicules immobilisés
+- 1
+- Factures à vérifier
+- 3
+- Urgent
+- Contrôle technique · Renault Master
+- GE-482-KL · conduit par Karim B.
+- Dépassé de 2 j
+- Prendre RDV
+- Assurance · Peugeot Partner
+- FT-219-RB · contrat AXA Pro
+- Dans 4 jours
+- Renouveler
+- Ce mois-ci
+- Vidange · Citroën Jumpy
+- HB-730-TZ · à 30 000 km, compteur 29 410 km
+- Dans 590 km
+- Planifier
+- Permis C · Sara M.
+- Visite médicale obligatoire
+- Dans 18 jours
+- Prévenir Sara
+- Pneus hiver · Ford Transit
+- EK-115-QP · montage avant le 15 janvier
+- Dans 27 jours
+- Planifier
+- Rappels envoyés par e-mail 30, 15 et 3 jours avant chaque échéance
+- Voir les 23 échéances
+- Flotte
+- 12
+- véhicules
+- 10 en service
+- 1 en atelier
+- 1 libre
+- Conducteurs
+- 9actifs
+- KB
+- SM
+- ID
+- JP
+- LT
+- +4
+- En congé
+- 1
+- Sans véhicule
+- 1
+- Coût réel · décembre
+- Voir les coûts
+- 4 236 €
+- 0,23 €/km en moyenne
+- −4 % par rapport à nov.
+- juil
+- août
+- sept
+- oct
+- nov
+- déc
+- Coût au km, les plus chers
+- Master
+- 0,41 €
+- Transit
+- 0,26 €
+- Jumpy
+- 0,21 €
+- Carburant
+- Assurance
+- Entretien
+- Réparations
+- Rendez-vous pris
+- SAMEDI
+- 19
+- 3 rendez-vous dans les 3 semaines
+- Pneus hiver · Ford Transit
+- Mar. 22 déc. à 9:00 · Norauto Bobigny
+- Contrôle technique · Renault Master
+- Lun. 28 déc. à 14:00 · Dekra Pantin
+- Visite médicale · Sara M.
+- Mer. 6 janv. à 10:30
+- Kilomètres · déc.
+- 18 240
+- +6 % par rapport à nov.
+- 8,9 L/100 km en moyenne
+- S49
+- S50
+- S51
+- S52
+- Factures à vérifier
+- 3
+- Lues automatiquement, à valider.
+- Total · 68,40 €
+- Karim B. · 4 min · Vérifier
+- Activité des conducteurs
+- Tout voir
+- Karim B. a envoyé une facture
+- il y a 4 min
+- Total Énergies · 68,40 € Lue automatiquement
+- Anomalie · Citroën Jumpy
+- il y a 1 h
+- Voyant pression des pneus · 2 photos
+- Inès D. a saisi son kilométrage
+- 8:12
+- Peugeot Partner · 41 288 km
+- Julien P. a ajouté un plein
+- hier 18:20
+- Citroën Jumpy · 52 L · 94,10 €
+- Sara M. a saisi son kilométrage
+- hier 18:42
+- Ford Transit · 64 905 km
+- Anomalies
+- 2ouvertes
+- Jumpy · pneus
+- Envoyée · il y a 1 h
+- Master · freins
+- Prise en charge · 16 déc.
+- Amendes et sinistres
+- 2à désigner
+- La première avant le 26 janvier
+- Sinistre · Ford Transit
+- Chez l'assureur
+- Kilométrage non saisi
+- 2conducteurs
+- Sans relevé depuis 3 jours
+- Léa T. · Clio
+- dernier relevé lundi
+- Relancer par e-mail
+- Abonnement
+- Jusqu'à 15 véhicules
+- 59 € HT par mois
+- 12 véhicules sur 15
+- 80 %
+- Prochain prélèvement le 29 déc.
+- Flotte · 12 véhicules
+- En service
+- 10
+- En atelier
+- 1
+- Libre
+- 1
+- Kilométrage moyen
+- 48 600 km
+- En service · 10
+- Renault Master
+- F
+- GE-482-KL
+- Karim B.
+- 85 412 km
+- CT dépassé de 2 j
+- Ford Transit
+- F
+- EK-115-QP
+- Sara M.
+- 64 905 km
+- Pneus mar. 22 déc.
+- Citroën Jumpy
+- F
+- HB-730-TZ
+- Julien P.
+- 29 410 km
+- Vidange dans 590 km
+- Peugeot Partner
+- F
+- FT-219-RB
+- Inès D.
+- 41 288 km
+- Assurance dans 4 j
+- Renault Clio
+- F
+- CS-371-HW
+- Léa T.
+- 22 140 km
+- À jour
+- + 5 autres véhicules en service
+- En atelier · 1
+- Renault Trafic
+- F
+- DK-904-LM
+- Garage Martin · depuis le 16 déc.
+- 97 020 km
+- Freins
+- Libre · 1
+- Peugeot 208
+- F
+- FN-118-PA
+- Sans conducteur
+- 12 304 km
+- Affecter
+- Classés par état, puis par échéance la plus proche
+- ＋ Véhicule
+- Ouvrir Véhicules
+- 2
+- 3
+
+## W2. Détail · Conducteurs (ordinateur)
+
+Capture : `docs/maquettes/ecrans/details-ordinateur-02.png`. Intention : *Les conducteurs actifs avec leur véhicule, leurs permis, leur dernier relevé et ce qui est à surveiller ; puis ceux en congé et sans véhicule.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:02
+- Aujourd'hui
+- Échéances
+- Activité
+- Exporter
+- ＋ Ajouter
+- 2 échéances à traiter cette semaine
+- 12 véhicules et 9 conducteurs suivis. Tout le reste est à jour.
+- En retard
+- 1
+- Sous 30 jours
+- 5
+- Véhicules immobilisés
+- 1
+- Factures à vérifier
+- 3
+- Urgent
+- Contrôle technique · Renault Master
+- GE-482-KL · conduit par Karim B.
+- Dépassé de 2 j
+- Prendre RDV
+- Assurance · Peugeot Partner
+- FT-219-RB · contrat AXA Pro
+- Dans 4 jours
+- Renouveler
+- Ce mois-ci
+- Vidange · Citroën Jumpy
+- HB-730-TZ · à 30 000 km, compteur 29 410 km
+- Dans 590 km
+- Planifier
+- Permis C · Sara M.
+- Visite médicale obligatoire
+- Dans 18 jours
+- Prévenir Sara
+- Pneus hiver · Ford Transit
+- EK-115-QP · montage avant le 15 janvier
+- Dans 27 jours
+- Planifier
+- Rappels envoyés par e-mail 30, 15 et 3 jours avant chaque échéance
+- Voir les 23 échéances
+- Flotte
+- 12
+- véhicules
+- 10 en service
+- 1 en atelier
+- 1 libre
+- Conducteurs
+- 9actifs
+- KB
+- SM
+- ID
+- JP
+- LT
+- +4
+- En congé
+- 1
+- Sans véhicule
+- 1
+- Coût réel · décembre
+- Voir les coûts
+- 4 236 €
+- 0,23 €/km en moyenne
+- −4 % par rapport à nov.
+- juil
+- août
+- sept
+- oct
+- nov
+- déc
+- Coût au km, les plus chers
+- Master
+- 0,41 €
+- Transit
+- 0,26 €
+- Jumpy
+- 0,21 €
+- Carburant
+- Assurance
+- Entretien
+- Réparations
+- Rendez-vous pris
+- SAMEDI
+- 19
+- 3 rendez-vous dans les 3 semaines
+- Pneus hiver · Ford Transit
+- Mar. 22 déc. à 9:00 · Norauto Bobigny
+- Contrôle technique · Renault Master
+- Lun. 28 déc. à 14:00 · Dekra Pantin
+- Visite médicale · Sara M.
+- Mer. 6 janv. à 10:30
+- Kilomètres · déc.
+- 18 240
+- +6 % par rapport à nov.
+- 8,9 L/100 km en moyenne
+- S49
+- S50
+- S51
+- S52
+- Factures à vérifier
+- 3
+- Lues automatiquement, à valider.
+- Total · 68,40 €
+- Karim B. · 4 min · Vérifier
+- Activité des conducteurs
+- Tout voir
+- Karim B. a envoyé une facture
+- il y a 4 min
+- Total Énergies · 68,40 € Lue automatiquement
+- Anomalie · Citroën Jumpy
+- il y a 1 h
+- Voyant pression des pneus · 2 photos
+- Inès D. a saisi son kilométrage
+- 8:12
+- Peugeot Partner · 41 288 km
+- Julien P. a ajouté un plein
+- hier 18:20
+- Citroën Jumpy · 52 L · 94,10 €
+- Sara M. a saisi son kilométrage
+- hier 18:42
+- Ford Transit · 64 905 km
+- Anomalies
+- 2ouvertes
+- Jumpy · pneus
+- Envoyée · il y a 1 h
+- Master · freins
+- Prise en charge · 16 déc.
+- Amendes et sinistres
+- 2à désigner
+- La première avant le 26 janvier
+- Sinistre · Ford Transit
+- Chez l'assureur
+- Kilométrage non saisi
+- 2conducteurs
+- Sans relevé depuis 3 jours
+- Léa T. · Clio
+- dernier relevé lundi
+- Relancer par e-mail
+- Abonnement
+- Jusqu'à 15 véhicules
+- 59 € HT par mois
+- 12 véhicules sur 15
+- 80 %
+- Prochain prélèvement le 29 déc.
+- Conducteurs · 11
+- Nom
+- Véhicule
+- Permis
+- Dernier relevé
+- À surveiller
+- Actifs · 9
+- KB
+- Karim B.
+- Renault Master
+- C, CE
+- Ce matin 7:58
+- —
+- SM
+- Sara M.
+- Ford Transit
+- B, C
+- Hier 18:42
+- Visite médicale avant le 6 janv.
+- ID
+- Inès D.
+- Peugeot Partner
+- B
+- Ce matin 8:12
+- —
+- JP
+- Julien P.
+- Citroën Jumpy
+- B
+- Hier 18:20
+- —
+- LT
+- Léa T.
+- Renault Clio
+- B
+- Lundi 18:05
+- Pas de relevé depuis 5 jours
+- + 4 autres conducteurs actifs
+- En congé · 1
+- NB
+- Nadia B.
+- Jusqu'au 4 janvier · Renault Trafic en atelier
+- Sans véhicule · 1
+- TR
+- Thomas R.
+- Permis B · actif depuis le 2 déc.
+- Affecter la Peugeot 208
+- Dernier relevé de kilométrage envoyé depuis l'application conducteur
+- ＋ Conducteur
+- Ouvrir Conducteurs
+- 2
+- 3
+
+## W3. Détail · Coût réel du mois (ordinateur)
+
+Capture : `docs/maquettes/ecrans/details-ordinateur-03.png`. Intention : *Le détail du coût réel : six derniers mois, répartition par catégorie, et chaque véhicule avec ses kilomètres, son coût et son coût au km. Mois ou année.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:02
+- Aujourd'hui
+- Échéances
+- Activité
+- Exporter
+- ＋ Ajouter
+- 2 échéances à traiter cette semaine
+- 12 véhicules et 9 conducteurs suivis. Tout le reste est à jour.
+- En retard
+- 1
+- Sous 30 jours
+- 5
+- Véhicules immobilisés
+- 1
+- Factures à vérifier
+- 3
+- Urgent
+- Contrôle technique · Renault Master
+- GE-482-KL · conduit par Karim B.
+- Dépassé de 2 j
+- Prendre RDV
+- Assurance · Peugeot Partner
+- FT-219-RB · contrat AXA Pro
+- Dans 4 jours
+- Renouveler
+- Ce mois-ci
+- Vidange · Citroën Jumpy
+- HB-730-TZ · à 30 000 km, compteur 29 410 km
+- Dans 590 km
+- Planifier
+- Permis C · Sara M.
+- Visite médicale obligatoire
+- Dans 18 jours
+- Prévenir Sara
+- Pneus hiver · Ford Transit
+- EK-115-QP · montage avant le 15 janvier
+- Dans 27 jours
+- Planifier
+- Rappels envoyés par e-mail 30, 15 et 3 jours avant chaque échéance
+- Voir les 23 échéances
+- Flotte
+- 12
+- véhicules
+- 10 en service
+- 1 en atelier
+- 1 libre
+- Conducteurs
+- 9actifs
+- KB
+- SM
+- ID
+- JP
+- LT
+- +4
+- En congé
+- 1
+- Sans véhicule
+- 1
+- Coût réel · décembre
+- Voir les coûts
+- 4 236 €
+- 0,23 €/km en moyenne
+- −4 % par rapport à nov.
+- juil
+- août
+- sept
+- oct
+- nov
+- déc
+- Coût au km, les plus chers
+- Master
+- 0,41 €
+- Transit
+- 0,26 €
+- Jumpy
+- 0,21 €
+- Carburant
+- Assurance
+- Entretien
+- Réparations
+- Rendez-vous pris
+- SAMEDI
+- 19
+- 3 rendez-vous dans les 3 semaines
+- Pneus hiver · Ford Transit
+- Mar. 22 déc. à 9:00 · Norauto Bobigny
+- Contrôle technique · Renault Master
+- Lun. 28 déc. à 14:00 · Dekra Pantin
+- Visite médicale · Sara M.
+- Mer. 6 janv. à 10:30
+- Kilomètres · déc.
+- 18 240
+- +6 % par rapport à nov.
+- 8,9 L/100 km en moyenne
+- S49
+- S50
+- S51
+- S52
+- Factures à vérifier
+- 3
+- Lues automatiquement, à valider.
+- Total · 68,40 €
+- Karim B. · 4 min · Vérifier
+- Activité des conducteurs
+- Tout voir
+- Karim B. a envoyé une facture
+- il y a 4 min
+- Total Énergies · 68,40 € Lue automatiquement
+- Anomalie · Citroën Jumpy
+- il y a 1 h
+- Voyant pression des pneus · 2 photos
+- Inès D. a saisi son kilométrage
+- 8:12
+- Peugeot Partner · 41 288 km
+- Julien P. a ajouté un plein
+- hier 18:20
+- Citroën Jumpy · 52 L · 94,10 €
+- Sara M. a saisi son kilométrage
+- hier 18:42
+- Ford Transit · 64 905 km
+- Anomalies
+- 2ouvertes
+- Jumpy · pneus
+- Envoyée · il y a 1 h
+- Master · freins
+- Prise en charge · 16 déc.
+- Amendes et sinistres
+- 2à désigner
+- La première avant le 26 janvier
+- Sinistre · Ford Transit
+- Chez l'assureur
+- Kilométrage non saisi
+- 2conducteurs
+- Sans relevé depuis 3 jours
+- Léa T. · Clio
+- dernier relevé lundi
+- Relancer par e-mail
+- Abonnement
+- Jusqu'à 15 véhicules
+- 59 € HT par mois
+- 12 véhicules sur 15
+- 80 %
+- Prochain prélèvement le 29 déc.
+- Coût réel · décembre
+- Mois
+- Année
+- Total du mois
+- 4 236 €
+- Coût moyen
+- 0,23 €/km
+- Par rapport à novembre
+- −4 %
+- Factures lues ce mois
+- 27
+- Six derniers mois
+- 3 920 €
+- juil
+- 4 410 €
+- août
+- 3 870 €
+- sept
+- 4 520 €
+- oct
+- 4 410 €
+- nov
+- 4 236 €
+- déc
+- Par catégorie
+- Carburant
+- 2 412 €
+- 57 %
+- Assurance
+- 508 €
+- 12 %
+- Entretien
+- 551 €
+- 13 %
+- Réparations
+- 765 €
+- 18 %
+- Par véhicule
+- km · coût · €/km
+- Renault Master
+- GE-482-KL
+- 2 880 km
+- 1 180 €
+- 0,41
+- Ford Transit
+- EK-115-QP
+- 2 470 km
+- 642 €
+- 0,26
+- Citroën Jumpy
+- HB-730-TZ
+- 2 510 km
+- 528 €
+- 0,21
+- Peugeot Partner
+- FT-219-RB
+- 2 230 km
+- 401 €
+- 0,18
+- 8 autres
+- 8 150 km
+- 1 485 €
+- 0,18
+- Montants TTC des factures validées et des dépenses saisies
+- Exporter
+- Ouvrir Coûts
+- 2
+- 3
+
+## W4. Détail · Rendez-vous pris (ordinateur)
+
+Capture : `docs/maquettes/ecrans/details-ordinateur-04.png`. Intention : *Les rendez-vous pris, avec lieu et heure, et les deux gestes : modifier, marquer fait.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:02
+- Aujourd'hui
+- Échéances
+- Activité
+- Exporter
+- ＋ Ajouter
+- 2 échéances à traiter cette semaine
+- 12 véhicules et 9 conducteurs suivis. Tout le reste est à jour.
+- En retard
+- 1
+- Sous 30 jours
+- 5
+- Véhicules immobilisés
+- 1
+- Factures à vérifier
+- 3
+- Urgent
+- Contrôle technique · Renault Master
+- GE-482-KL · conduit par Karim B.
+- Dépassé de 2 j
+- Prendre RDV
+- Assurance · Peugeot Partner
+- FT-219-RB · contrat AXA Pro
+- Dans 4 jours
+- Renouveler
+- Ce mois-ci
+- Vidange · Citroën Jumpy
+- HB-730-TZ · à 30 000 km, compteur 29 410 km
+- Dans 590 km
+- Planifier
+- Permis C · Sara M.
+- Visite médicale obligatoire
+- Dans 18 jours
+- Prévenir Sara
+- Pneus hiver · Ford Transit
+- EK-115-QP · montage avant le 15 janvier
+- Dans 27 jours
+- Planifier
+- Rappels envoyés par e-mail 30, 15 et 3 jours avant chaque échéance
+- Voir les 23 échéances
+- Flotte
+- 12
+- véhicules
+- 10 en service
+- 1 en atelier
+- 1 libre
+- Conducteurs
+- 9actifs
+- KB
+- SM
+- ID
+- JP
+- LT
+- +4
+- En congé
+- 1
+- Sans véhicule
+- 1
+- Coût réel · décembre
+- Voir les coûts
+- 4 236 €
+- 0,23 €/km en moyenne
+- −4 % par rapport à nov.
+- juil
+- août
+- sept
+- oct
+- nov
+- déc
+- Coût au km, les plus chers
+- Master
+- 0,41 €
+- Transit
+- 0,26 €
+- Jumpy
+- 0,21 €
+- Carburant
+- Assurance
+- Entretien
+- Réparations
+- Rendez-vous pris
+- SAMEDI
+- 19
+- 3 rendez-vous dans les 3 semaines
+- Pneus hiver · Ford Transit
+- Mar. 22 déc. à 9:00 · Norauto Bobigny
+- Contrôle technique · Renault Master
+- Lun. 28 déc. à 14:00 · Dekra Pantin
+- Visite médicale · Sara M.
+- Mer. 6 janv. à 10:30
+- Kilomètres · déc.
+- 18 240
+- +6 % par rapport à nov.
+- 8,9 L/100 km en moyenne
+- S49
+- S50
+- S51
+- S52
+- Factures à vérifier
+- 3
+- Lues automatiquement, à valider.
+- Total · 68,40 €
+- Karim B. · 4 min · Vérifier
+- Activité des conducteurs
+- Tout voir
+- Karim B. a envoyé une facture
+- il y a 4 min
+- Total Énergies · 68,40 € Lue automatiquement
+- Anomalie · Citroën Jumpy
+- il y a 1 h
+- Voyant pression des pneus · 2 photos
+- Inès D. a saisi son kilométrage
+- 8:12
+- Peugeot Partner · 41 288 km
+- Julien P. a ajouté un plein
+- hier 18:20
+- Citroën Jumpy · 52 L · 94,10 €
+- Sara M. a saisi son kilométrage
+- hier 18:42
+- Ford Transit · 64 905 km
+- Anomalies
+- 2ouvertes
+- Jumpy · pneus
+- Envoyée · il y a 1 h
+- Master · freins
+- Prise en charge · 16 déc.
+- Amendes et sinistres
+- 2à désigner
+- La première avant le 26 janvier
+- Sinistre · Ford Transit
+- Chez l'assureur
+- Kilométrage non saisi
+- 2conducteurs
+- Sans relevé depuis 3 jours
+- Léa T. · Clio
+- dernier relevé lundi
+- Relancer par e-mail
+- Abonnement
+- Jusqu'à 15 véhicules
+- 59 € HT par mois
+- 12 véhicules sur 15
+- 80 %
+- Prochain prélèvement le 29 déc.
+- Rendez-vous pris · 3
+- MAR.
+- 22
+- Pneus hiver · Ford Transit
+- À 9:00 · Norauto Bobigny · Sara M. prévenue
+- Dans 3 jours
+- Modifier
+- Marquer fait
+- LUN.
+- 28
+- Contrôle technique · Renault Master
+- À 14:00 · Dekra Pantin · en retard depuis le 17 déc.
+- Dans 9 jours
+- Modifier
+- Marquer fait
+- MER.
+- 6
+- Visite médicale · Sara M.
+- À 10:30 · Centre agréé Bobigny · permis C
+- Dans 18 jours
+- Modifier
+- Marquer fait
+- Le conducteur concerné est prévenu par e-mail et dans son application, et reçoit un rappel la veille du rendez-vous.
+- Rendez-vous enregistrés sur les échéances
+- Ouvrir Échéances
+- 2
+- 3
+
+## W5. Détail · Kilomètres du mois (ordinateur)
+
+Capture : `docs/maquettes/ecrans/details-ordinateur-05.png`. Intention : *Kilomètres par semaine et par véhicule, consommation, et les relevés à vérifier.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:02
+- Aujourd'hui
+- Échéances
+- Activité
+- Exporter
+- ＋ Ajouter
+- 2 échéances à traiter cette semaine
+- 12 véhicules et 9 conducteurs suivis. Tout le reste est à jour.
+- En retard
+- 1
+- Sous 30 jours
+- 5
+- Véhicules immobilisés
+- 1
+- Factures à vérifier
+- 3
+- Urgent
+- Contrôle technique · Renault Master
+- GE-482-KL · conduit par Karim B.
+- Dépassé de 2 j
+- Prendre RDV
+- Assurance · Peugeot Partner
+- FT-219-RB · contrat AXA Pro
+- Dans 4 jours
+- Renouveler
+- Ce mois-ci
+- Vidange · Citroën Jumpy
+- HB-730-TZ · à 30 000 km, compteur 29 410 km
+- Dans 590 km
+- Planifier
+- Permis C · Sara M.
+- Visite médicale obligatoire
+- Dans 18 jours
+- Prévenir Sara
+- Pneus hiver · Ford Transit
+- EK-115-QP · montage avant le 15 janvier
+- Dans 27 jours
+- Planifier
+- Rappels envoyés par e-mail 30, 15 et 3 jours avant chaque échéance
+- Voir les 23 échéances
+- Flotte
+- 12
+- véhicules
+- 10 en service
+- 1 en atelier
+- 1 libre
+- Conducteurs
+- 9actifs
+- KB
+- SM
+- ID
+- JP
+- LT
+- +4
+- En congé
+- 1
+- Sans véhicule
+- 1
+- Coût réel · décembre
+- Voir les coûts
+- 4 236 €
+- 0,23 €/km en moyenne
+- −4 % par rapport à nov.
+- juil
+- août
+- sept
+- oct
+- nov
+- déc
+- Coût au km, les plus chers
+- Master
+- 0,41 €
+- Transit
+- 0,26 €
+- Jumpy
+- 0,21 €
+- Carburant
+- Assurance
+- Entretien
+- Réparations
+- Rendez-vous pris
+- SAMEDI
+- 19
+- 3 rendez-vous dans les 3 semaines
+- Pneus hiver · Ford Transit
+- Mar. 22 déc. à 9:00 · Norauto Bobigny
+- Contrôle technique · Renault Master
+- Lun. 28 déc. à 14:00 · Dekra Pantin
+- Visite médicale · Sara M.
+- Mer. 6 janv. à 10:30
+- Kilomètres · déc.
+- 18 240
+- +6 % par rapport à nov.
+- 8,9 L/100 km en moyenne
+- S49
+- S50
+- S51
+- S52
+- Factures à vérifier
+- 3
+- Lues automatiquement, à valider.
+- Total · 68,40 €
+- Karim B. · 4 min · Vérifier
+- Activité des conducteurs
+- Tout voir
+- Karim B. a envoyé une facture
+- il y a 4 min
+- Total Énergies · 68,40 € Lue automatiquement
+- Anomalie · Citroën Jumpy
+- il y a 1 h
+- Voyant pression des pneus · 2 photos
+- Inès D. a saisi son kilométrage
+- 8:12
+- Peugeot Partner · 41 288 km
+- Julien P. a ajouté un plein
+- hier 18:20
+- Citroën Jumpy · 52 L · 94,10 €
+- Sara M. a saisi son kilométrage
+- hier 18:42
+- Ford Transit · 64 905 km
+- Anomalies
+- 2ouvertes
+- Jumpy · pneus
+- Envoyée · il y a 1 h
+- Master · freins
+- Prise en charge · 16 déc.
+- Amendes et sinistres
+- 2à désigner
+- La première avant le 26 janvier
+- Sinistre · Ford Transit
+- Chez l'assureur
+- Kilométrage non saisi
+- 2conducteurs
+- Sans relevé depuis 3 jours
+- Léa T. · Clio
+- dernier relevé lundi
+- Relancer par e-mail
+- Abonnement
+- Jusqu'à 15 véhicules
+- 59 € HT par mois
+- 12 véhicules sur 15
+- 80 %
+- Prochain prélèvement le 29 déc.
+- Kilomètres · décembre
+- Parcourus
+- 18 240 km
+- Par rapport à novembre
+- +6 %
+- Consommation moyenne
+- 8,9 L/100
+- Par semaine
+- 3 900
+- S49
+- 4 620
+- S50
+- 5 010
+- S51
+- 4 710
+- S52
+- 1 relevé à vérifier · Renault Clio : 22 140 km, soit 1 620 km en un jour.
+- Par véhicule
+- km · L/100 km
+- Renault Master
+- Karim B.
+- 2 880 km
+- 11,2 L
+- Citroën Jumpy
+- Julien P.
+- 2 510 km
+- 8,1 L
+- Ford Transit
+- Sara M.
+- 2 470 km
+- 9,4 L
+- Peugeot Partner
+- Inès D.
+- 2 230 km
+- 6,9 L
+- 8 autres
+- 8 150 km
+- 8,6 L
+- D'après les relevés et les pleins saisis par les conducteurs
+- Ouvrir Véhicules
+- 2
+- 3
+
+## W6. Détail · Factures à vérifier (ordinateur)
+
+Capture : `docs/maquettes/ecrans/details-ordinateur-06.png`. Intention : *Les factures lues automatiquement, avec la catégorie, le véhicule et le montant lus. Valider ou corriger sans quitter l'accueil.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:02
+- Aujourd'hui
+- Échéances
+- Activité
+- Exporter
+- ＋ Ajouter
+- 2 échéances à traiter cette semaine
+- 12 véhicules et 9 conducteurs suivis. Tout le reste est à jour.
+- En retard
+- 1
+- Sous 30 jours
+- 5
+- Véhicules immobilisés
+- 1
+- Factures à vérifier
+- 3
+- Urgent
+- Contrôle technique · Renault Master
+- GE-482-KL · conduit par Karim B.
+- Dépassé de 2 j
+- Prendre RDV
+- Assurance · Peugeot Partner
+- FT-219-RB · contrat AXA Pro
+- Dans 4 jours
+- Renouveler
+- Ce mois-ci
+- Vidange · Citroën Jumpy
+- HB-730-TZ · à 30 000 km, compteur 29 410 km
+- Dans 590 km
+- Planifier
+- Permis C · Sara M.
+- Visite médicale obligatoire
+- Dans 18 jours
+- Prévenir Sara
+- Pneus hiver · Ford Transit
+- EK-115-QP · montage avant le 15 janvier
+- Dans 27 jours
+- Planifier
+- Rappels envoyés par e-mail 30, 15 et 3 jours avant chaque échéance
+- Voir les 23 échéances
+- Flotte
+- 12
+- véhicules
+- 10 en service
+- 1 en atelier
+- 1 libre
+- Conducteurs
+- 9actifs
+- KB
+- SM
+- ID
+- JP
+- LT
+- +4
+- En congé
+- 1
+- Sans véhicule
+- 1
+- Coût réel · décembre
+- Voir les coûts
+- 4 236 €
+- 0,23 €/km en moyenne
+- −4 % par rapport à nov.
+- juil
+- août
+- sept
+- oct
+- nov
+- déc
+- Coût au km, les plus chers
+- Master
+- 0,41 €
+- Transit
+- 0,26 €
+- Jumpy
+- 0,21 €
+- Carburant
+- Assurance
+- Entretien
+- Réparations
+- Rendez-vous pris
+- SAMEDI
+- 19
+- 3 rendez-vous dans les 3 semaines
+- Pneus hiver · Ford Transit
+- Mar. 22 déc. à 9:00 · Norauto Bobigny
+- Contrôle technique · Renault Master
+- Lun. 28 déc. à 14:00 · Dekra Pantin
+- Visite médicale · Sara M.
+- Mer. 6 janv. à 10:30
+- Kilomètres · déc.
+- 18 240
+- +6 % par rapport à nov.
+- 8,9 L/100 km en moyenne
+- S49
+- S50
+- S51
+- S52
+- Factures à vérifier
+- 3
+- Lues automatiquement, à valider.
+- Total · 68,40 €
+- Karim B. · 4 min · Vérifier
+- Activité des conducteurs
+- Tout voir
+- Karim B. a envoyé une facture
+- il y a 4 min
+- Total Énergies · 68,40 € Lue automatiquement
+- Anomalie · Citroën Jumpy
+- il y a 1 h
+- Voyant pression des pneus · 2 photos
+- Inès D. a saisi son kilométrage
+- 8:12
+- Peugeot Partner · 41 288 km
+- Julien P. a ajouté un plein
+- hier 18:20
+- Citroën Jumpy · 52 L · 94,10 €
+- Sara M. a saisi son kilométrage
+- hier 18:42
+- Ford Transit · 64 905 km
+- Anomalies
+- 2ouvertes
+- Jumpy · pneus
+- Envoyée · il y a 1 h
+- Master · freins
+- Prise en charge · 16 déc.
+- Amendes et sinistres
+- 2à désigner
+- La première avant le 26 janvier
+- Sinistre · Ford Transit
+- Chez l'assureur
+- Kilométrage non saisi
+- 2conducteurs
+- Sans relevé depuis 3 jours
+- Léa T. · Clio
+- dernier relevé lundi
+- Relancer par e-mail
+- Abonnement
+- Jusqu'à 15 véhicules
+- 59 € HT par mois
+- 12 véhicules sur 15
+- 80 %
+- Prochain prélèvement le 29 déc.
+- Factures à vérifier · 3
+- Total Énergies
+- Carburant · Renault Master · 19 déc.
+- Karim B. · il y a 4 min Lue automatiquement
+- 68,40 €
+- Corriger
+- Valider
+- Norauto Bobigny
+- Entretien · Ford Transit · 14 déc.
+- Sara M. · lundi Lue automatiquement
+- 312,00 €
+- Corriger
+- Valider
+- AXA Pro
+- Assurance · flotte · décembre
+- Envoyée par Claire · vendredi Lue automatiquement
+- 508,00 €
+- Corriger
+- Valider
+- Une facture validée compte tout de suite dans le coût réel du véhicule. La photo reste jointe comme pièce justificative.
+- Lues par une IA gratuite, à vérifier avant de compter
+- Tout valider
+- Ouvrir Factures
+- 2
+- 3
+
+## W7. Détail · Activité des conducteurs (ordinateur)
+
+Capture : `docs/maquettes/ecrans/details-ordinateur-07.png`. Intention : *Toutes les saisies des conducteurs, aujourd'hui puis hier, avec un filtre par type.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:02
+- Aujourd'hui
+- Échéances
+- Activité
+- Exporter
+- ＋ Ajouter
+- 2 échéances à traiter cette semaine
+- 12 véhicules et 9 conducteurs suivis. Tout le reste est à jour.
+- En retard
+- 1
+- Sous 30 jours
+- 5
+- Véhicules immobilisés
+- 1
+- Factures à vérifier
+- 3
+- Urgent
+- Contrôle technique · Renault Master
+- GE-482-KL · conduit par Karim B.
+- Dépassé de 2 j
+- Prendre RDV
+- Assurance · Peugeot Partner
+- FT-219-RB · contrat AXA Pro
+- Dans 4 jours
+- Renouveler
+- Ce mois-ci
+- Vidange · Citroën Jumpy
+- HB-730-TZ · à 30 000 km, compteur 29 410 km
+- Dans 590 km
+- Planifier
+- Permis C · Sara M.
+- Visite médicale obligatoire
+- Dans 18 jours
+- Prévenir Sara
+- Pneus hiver · Ford Transit
+- EK-115-QP · montage avant le 15 janvier
+- Dans 27 jours
+- Planifier
+- Rappels envoyés par e-mail 30, 15 et 3 jours avant chaque échéance
+- Voir les 23 échéances
+- Flotte
+- 12
+- véhicules
+- 10 en service
+- 1 en atelier
+- 1 libre
+- Conducteurs
+- 9actifs
+- KB
+- SM
+- ID
+- JP
+- LT
+- +4
+- En congé
+- 1
+- Sans véhicule
+- 1
+- Coût réel · décembre
+- Voir les coûts
+- 4 236 €
+- 0,23 €/km en moyenne
+- −4 % par rapport à nov.
+- juil
+- août
+- sept
+- oct
+- nov
+- déc
+- Coût au km, les plus chers
+- Master
+- 0,41 €
+- Transit
+- 0,26 €
+- Jumpy
+- 0,21 €
+- Carburant
+- Assurance
+- Entretien
+- Réparations
+- Rendez-vous pris
+- SAMEDI
+- 19
+- 3 rendez-vous dans les 3 semaines
+- Pneus hiver · Ford Transit
+- Mar. 22 déc. à 9:00 · Norauto Bobigny
+- Contrôle technique · Renault Master
+- Lun. 28 déc. à 14:00 · Dekra Pantin
+- Visite médicale · Sara M.
+- Mer. 6 janv. à 10:30
+- Kilomètres · déc.
+- 18 240
+- +6 % par rapport à nov.
+- 8,9 L/100 km en moyenne
+- S49
+- S50
+- S51
+- S52
+- Factures à vérifier
+- 3
+- Lues automatiquement, à valider.
+- Total · 68,40 €
+- Karim B. · 4 min · Vérifier
+- Activité des conducteurs
+- Tout voir
+- Karim B. a envoyé une facture
+- il y a 4 min
+- Total Énergies · 68,40 € Lue automatiquement
+- Anomalie · Citroën Jumpy
+- il y a 1 h
+- Voyant pression des pneus · 2 photos
+- Inès D. a saisi son kilométrage
+- 8:12
+- Peugeot Partner · 41 288 km
+- Julien P. a ajouté un plein
+- hier 18:20
+- Citroën Jumpy · 52 L · 94,10 €
+- Sara M. a saisi son kilométrage
+- hier 18:42
+- Ford Transit · 64 905 km
+- Anomalies
+- 2ouvertes
+- Jumpy · pneus
+- Envoyée · il y a 1 h
+- Master · freins
+- Prise en charge · 16 déc.
+- Amendes et sinistres
+- 2à désigner
+- La première avant le 26 janvier
+- Sinistre · Ford Transit
+- Chez l'assureur
+- Kilométrage non saisi
+- 2conducteurs
+- Sans relevé depuis 3 jours
+- Léa T. · Clio
+- dernier relevé lundi
+- Relancer par e-mail
+- Abonnement
+- Jusqu'à 15 véhicules
+- 59 € HT par mois
+- 12 véhicules sur 15
+- 80 %
+- Prochain prélèvement le 29 déc.
+- Activité des conducteurs
+- Tout
+- Kilométrage
+- Pleins
+- Factures
+- Anomalies
+- Aujourd'hui
+- Karim B. a envoyé une facture
+- Total Énergies · 68,40 € · Renault Master
+- 13:58
+- Julien P. a signalé une anomalie
+- Citroën Jumpy · voyant pression des pneus · 2 photos · « À voir vite »
+- 12:02
+- Inès D. a saisi son kilométrage
+- Peugeot Partner · 41 288 km
+- 8:12
+- Karim B. a saisi son kilométrage
+- Renault Master · 85 412 km
+- 7:58
+- Hier
+- Julien P. a ajouté un plein
+- Citroën Jumpy · 52 L · 94,10 €
+- 18:20
+- Sara M. a saisi son kilométrage
+- Ford Transit · 64 905 km
+- 18:42
+- Anomalie réglée
+- Renault Master · rétroviseur · 85 € ajoutés aux réparations
+- 11:05
+- Saisies envoyées depuis l'application conducteur
+- Ouvrir l'activité
+- 2
+- 3
+
+## W8. Détail · Anomalies (ordinateur)
+
+Capture : `docs/maquettes/ecrans/details-ordinateur-08.png`. Intention : *Les anomalies ouvertes avec photos, gravité indiquée par le conducteur et statut ; les gestes Prendre en charge et Marquer réglée.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:02
+- Aujourd'hui
+- Échéances
+- Activité
+- Exporter
+- ＋ Ajouter
+- 2 échéances à traiter cette semaine
+- 12 véhicules et 9 conducteurs suivis. Tout le reste est à jour.
+- En retard
+- 1
+- Sous 30 jours
+- 5
+- Véhicules immobilisés
+- 1
+- Factures à vérifier
+- 3
+- Urgent
+- Contrôle technique · Renault Master
+- GE-482-KL · conduit par Karim B.
+- Dépassé de 2 j
+- Prendre RDV
+- Assurance · Peugeot Partner
+- FT-219-RB · contrat AXA Pro
+- Dans 4 jours
+- Renouveler
+- Ce mois-ci
+- Vidange · Citroën Jumpy
+- HB-730-TZ · à 30 000 km, compteur 29 410 km
+- Dans 590 km
+- Planifier
+- Permis C · Sara M.
+- Visite médicale obligatoire
+- Dans 18 jours
+- Prévenir Sara
+- Pneus hiver · Ford Transit
+- EK-115-QP · montage avant le 15 janvier
+- Dans 27 jours
+- Planifier
+- Rappels envoyés par e-mail 30, 15 et 3 jours avant chaque échéance
+- Voir les 23 échéances
+- Flotte
+- 12
+- véhicules
+- 10 en service
+- 1 en atelier
+- 1 libre
+- Conducteurs
+- 9actifs
+- KB
+- SM
+- ID
+- JP
+- LT
+- +4
+- En congé
+- 1
+- Sans véhicule
+- 1
+- Coût réel · décembre
+- Voir les coûts
+- 4 236 €
+- 0,23 €/km en moyenne
+- −4 % par rapport à nov.
+- juil
+- août
+- sept
+- oct
+- nov
+- déc
+- Coût au km, les plus chers
+- Master
+- 0,41 €
+- Transit
+- 0,26 €
+- Jumpy
+- 0,21 €
+- Carburant
+- Assurance
+- Entretien
+- Réparations
+- Rendez-vous pris
+- SAMEDI
+- 19
+- 3 rendez-vous dans les 3 semaines
+- Pneus hiver · Ford Transit
+- Mar. 22 déc. à 9:00 · Norauto Bobigny
+- Contrôle technique · Renault Master
+- Lun. 28 déc. à 14:00 · Dekra Pantin
+- Visite médicale · Sara M.
+- Mer. 6 janv. à 10:30
+- Kilomètres · déc.
+- 18 240
+- +6 % par rapport à nov.
+- 8,9 L/100 km en moyenne
+- S49
+- S50
+- S51
+- S52
+- Factures à vérifier
+- 3
+- Lues automatiquement, à valider.
+- Total · 68,40 €
+- Karim B. · 4 min · Vérifier
+- Activité des conducteurs
+- Tout voir
+- Karim B. a envoyé une facture
+- il y a 4 min
+- Total Énergies · 68,40 € Lue automatiquement
+- Anomalie · Citroën Jumpy
+- il y a 1 h
+- Voyant pression des pneus · 2 photos
+- Inès D. a saisi son kilométrage
+- 8:12
+- Peugeot Partner · 41 288 km
+- Julien P. a ajouté un plein
+- hier 18:20
+- Citroën Jumpy · 52 L · 94,10 €
+- Sara M. a saisi son kilométrage
+- hier 18:42
+- Ford Transit · 64 905 km
+- Anomalies
+- 2ouvertes
+- Jumpy · pneus
+- Envoyée · il y a 1 h
+- Master · freins
+- Prise en charge · 16 déc.
+- Amendes et sinistres
+- 2à désigner
+- La première avant le 26 janvier
+- Sinistre · Ford Transit
+- Chez l'assureur
+- Kilométrage non saisi
+- 2conducteurs
+- Sans relevé depuis 3 jours
+- Léa T. · Clio
+- dernier relevé lundi
+- Relancer par e-mail
+- Abonnement
+- Jusqu'à 15 véhicules
+- 59 € HT par mois
+- 12 véhicules sur 15
+- 80 %
+- Prochain prélèvement le 29 déc.
+- Anomalies ouvertes · 2
+- Citroën Jumpy · voyant pression des pneus
+- Julien P. · aujourd'hui 12:02 · « À voir vite »
+- Envoyée
+- Prendre en charge
+- Renault Trafic · bruit au freinage
+- Nadia B. · 16 déc. · « Ne doit pas rouler » · Garage Martin
+- Prise en charge
+- Marquer réglée
+- Le conducteur suit l'avancement dans son application : Envoyée, Prise en charge, Réglée. Une réparation peut être ajoutée au coût en marquant l'anomalie réglée.
+- Réglées ce mois : 3
+- Ouvrir l'activité
+- 2
+- 3
+
+## W9. Détail · Amendes et sinistres (ordinateur)
+
+Capture : `docs/maquettes/ecrans/details-ordinateur-09.png`. Intention : *Les amendes à désigner avec le conducteur trouvé d'après l'affectation et la date limite ; les sinistres en cours et leur étape.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:02
+- Aujourd'hui
+- Échéances
+- Activité
+- Exporter
+- ＋ Ajouter
+- 2 échéances à traiter cette semaine
+- 12 véhicules et 9 conducteurs suivis. Tout le reste est à jour.
+- En retard
+- 1
+- Sous 30 jours
+- 5
+- Véhicules immobilisés
+- 1
+- Factures à vérifier
+- 3
+- Urgent
+- Contrôle technique · Renault Master
+- GE-482-KL · conduit par Karim B.
+- Dépassé de 2 j
+- Prendre RDV
+- Assurance · Peugeot Partner
+- FT-219-RB · contrat AXA Pro
+- Dans 4 jours
+- Renouveler
+- Ce mois-ci
+- Vidange · Citroën Jumpy
+- HB-730-TZ · à 30 000 km, compteur 29 410 km
+- Dans 590 km
+- Planifier
+- Permis C · Sara M.
+- Visite médicale obligatoire
+- Dans 18 jours
+- Prévenir Sara
+- Pneus hiver · Ford Transit
+- EK-115-QP · montage avant le 15 janvier
+- Dans 27 jours
+- Planifier
+- Rappels envoyés par e-mail 30, 15 et 3 jours avant chaque échéance
+- Voir les 23 échéances
+- Flotte
+- 12
+- véhicules
+- 10 en service
+- 1 en atelier
+- 1 libre
+- Conducteurs
+- 9actifs
+- KB
+- SM
+- ID
+- JP
+- LT
+- +4
+- En congé
+- 1
+- Sans véhicule
+- 1
+- Coût réel · décembre
+- Voir les coûts
+- 4 236 €
+- 0,23 €/km en moyenne
+- −4 % par rapport à nov.
+- juil
+- août
+- sept
+- oct
+- nov
+- déc
+- Coût au km, les plus chers
+- Master
+- 0,41 €
+- Transit
+- 0,26 €
+- Jumpy
+- 0,21 €
+- Carburant
+- Assurance
+- Entretien
+- Réparations
+- Rendez-vous pris
+- SAMEDI
+- 19
+- 3 rendez-vous dans les 3 semaines
+- Pneus hiver · Ford Transit
+- Mar. 22 déc. à 9:00 · Norauto Bobigny
+- Contrôle technique · Renault Master
+- Lun. 28 déc. à 14:00 · Dekra Pantin
+- Visite médicale · Sara M.
+- Mer. 6 janv. à 10:30
+- Kilomètres · déc.
+- 18 240
+- +6 % par rapport à nov.
+- 8,9 L/100 km en moyenne
+- S49
+- S50
+- S51
+- S52
+- Factures à vérifier
+- 3
+- Lues automatiquement, à valider.
+- Total · 68,40 €
+- Karim B. · 4 min · Vérifier
+- Activité des conducteurs
+- Tout voir
+- Karim B. a envoyé une facture
+- il y a 4 min
+- Total Énergies · 68,40 € Lue automatiquement
+- Anomalie · Citroën Jumpy
+- il y a 1 h
+- Voyant pression des pneus · 2 photos
+- Inès D. a saisi son kilométrage
+- 8:12
+- Peugeot Partner · 41 288 km
+- Julien P. a ajouté un plein
+- hier 18:20
+- Citroën Jumpy · 52 L · 94,10 €
+- Sara M. a saisi son kilométrage
+- hier 18:42
+- Ford Transit · 64 905 km
+- Anomalies
+- 2ouvertes
+- Jumpy · pneus
+- Envoyée · il y a 1 h
+- Master · freins
+- Prise en charge · 16 déc.
+- Amendes et sinistres
+- 2à désigner
+- La première avant le 26 janvier
+- Sinistre · Ford Transit
+- Chez l'assureur
+- Kilométrage non saisi
+- 2conducteurs
+- Sans relevé depuis 3 jours
+- Léa T. · Clio
+- dernier relevé lundi
+- Relancer par e-mail
+- Abonnement
+- Jusqu'à 15 véhicules
+- 59 € HT par mois
+- 12 véhicules sur 15
+- 80 %
+- Prochain prélèvement le 29 déc.
+- Amendes et sinistres
+- Amendes à désigner · 2
+- Excès de vitesse · Renault Master
+- 12 déc. à 8:47 · conducteur : Karim B. d'après l'affectation
+- 135 €
+- Avant le 26 janv.
+- Désigner Karim B.
+- Stationnement · Peugeot Partner
+- 9 déc. à 14:10 · conducteur : Inès D. d'après l'affectation
+- 35 €
+- Avant le 23 janv.
+- Désigner Inès D.
+- Sinistres en cours · 1
+- Accrochage parking · Ford Transit
+- 3 nov. · Sara M. · constat amiable envoyé à AXA Pro
+- Chez l'assureur · étape 3 sur 5
+- La désignation se fait sur antai.gouv.fr : Prime Fleet prépare les informations à recopier et garde la trace une fois la désignation faite.
+- 45 jours pour désigner à partir de l'avis
+- Ouvrir Sinistres et amendes
+- 2
+- 3
+
+## W10. Détail · Kilométrage non saisi (ordinateur)
+
+Capture : `docs/maquettes/ecrans/details-ordinateur-10.png`. Intention : *Les conducteurs sans relevé depuis 3 jours ou plus, et la relance immédiate en plus du rappel automatique.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:02
+- Aujourd'hui
+- Échéances
+- Activité
+- Exporter
+- ＋ Ajouter
+- 2 échéances à traiter cette semaine
+- 12 véhicules et 9 conducteurs suivis. Tout le reste est à jour.
+- En retard
+- 1
+- Sous 30 jours
+- 5
+- Véhicules immobilisés
+- 1
+- Factures à vérifier
+- 3
+- Urgent
+- Contrôle technique · Renault Master
+- GE-482-KL · conduit par Karim B.
+- Dépassé de 2 j
+- Prendre RDV
+- Assurance · Peugeot Partner
+- FT-219-RB · contrat AXA Pro
+- Dans 4 jours
+- Renouveler
+- Ce mois-ci
+- Vidange · Citroën Jumpy
+- HB-730-TZ · à 30 000 km, compteur 29 410 km
+- Dans 590 km
+- Planifier
+- Permis C · Sara M.
+- Visite médicale obligatoire
+- Dans 18 jours
+- Prévenir Sara
+- Pneus hiver · Ford Transit
+- EK-115-QP · montage avant le 15 janvier
+- Dans 27 jours
+- Planifier
+- Rappels envoyés par e-mail 30, 15 et 3 jours avant chaque échéance
+- Voir les 23 échéances
+- Flotte
+- 12
+- véhicules
+- 10 en service
+- 1 en atelier
+- 1 libre
+- Conducteurs
+- 9actifs
+- KB
+- SM
+- ID
+- JP
+- LT
+- +4
+- En congé
+- 1
+- Sans véhicule
+- 1
+- Coût réel · décembre
+- Voir les coûts
+- 4 236 €
+- 0,23 €/km en moyenne
+- −4 % par rapport à nov.
+- juil
+- août
+- sept
+- oct
+- nov
+- déc
+- Coût au km, les plus chers
+- Master
+- 0,41 €
+- Transit
+- 0,26 €
+- Jumpy
+- 0,21 €
+- Carburant
+- Assurance
+- Entretien
+- Réparations
+- Rendez-vous pris
+- SAMEDI
+- 19
+- 3 rendez-vous dans les 3 semaines
+- Pneus hiver · Ford Transit
+- Mar. 22 déc. à 9:00 · Norauto Bobigny
+- Contrôle technique · Renault Master
+- Lun. 28 déc. à 14:00 · Dekra Pantin
+- Visite médicale · Sara M.
+- Mer. 6 janv. à 10:30
+- Kilomètres · déc.
+- 18 240
+- +6 % par rapport à nov.
+- 8,9 L/100 km en moyenne
+- S49
+- S50
+- S51
+- S52
+- Factures à vérifier
+- 3
+- Lues automatiquement, à valider.
+- Total · 68,40 €
+- Karim B. · 4 min · Vérifier
+- Activité des conducteurs
+- Tout voir
+- Karim B. a envoyé une facture
+- il y a 4 min
+- Total Énergies · 68,40 € Lue automatiquement
+- Anomalie · Citroën Jumpy
+- il y a 1 h
+- Voyant pression des pneus · 2 photos
+- Inès D. a saisi son kilométrage
+- 8:12
+- Peugeot Partner · 41 288 km
+- Julien P. a ajouté un plein
+- hier 18:20
+- Citroën Jumpy · 52 L · 94,10 €
+- Sara M. a saisi son kilométrage
+- hier 18:42
+- Ford Transit · 64 905 km
+- Anomalies
+- 2ouvertes
+- Jumpy · pneus
+- Envoyée · il y a 1 h
+- Master · freins
+- Prise en charge · 16 déc.
+- Amendes et sinistres
+- 2à désigner
+- La première avant le 26 janvier
+- Sinistre · Ford Transit
+- Chez l'assureur
+- Kilométrage non saisi
+- 2conducteurs
+- Sans relevé depuis 3 jours
+- Léa T. · Clio
+- dernier relevé lundi
+- Relancer par e-mail
+- Abonnement
+- Jusqu'à 15 véhicules
+- 59 € HT par mois
+- 12 véhicules sur 15
+- 80 %
+- Prochain prélèvement le 29 déc.
+- Kilométrage non saisi · 2
+- LT
+- Léa T. · Renault Clio
+- Dernier relevé lundi 14 déc. à 18:05 · 22 140 km
+- Depuis 5 jours
+- Relancer
+- MU
+- Marc U. · Renault Kangoo
+- Dernier relevé mardi 15 déc. à 17:30 · 58 730 km
+- Depuis 4 jours
+- Relancer
+- Un rappel automatique part par e-mail après 3 jours sans relevé (Réglages › Application conducteur). « Relancer » en envoie un tout de suite.
+- Le dernier rappel automatique est parti ce matin à 8:00
+- Relancer les 2
+- 2
+- 3
+
+## W11. Détail · Abonnement (ordinateur)
+
+Capture : `docs/maquettes/ecrans/details-ordinateur-11.png`. Intention : *Le forfait, son taux d'utilisation, le prochain prélèvement et les dernières factures.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Véhicules
+- Conducteurs
+- Échéances
+- Coûts
+- Aide
+- Transports Martin
+- Sam. 19 déc. 13:02
+- Aujourd'hui
+- Échéances
+- Activité
+- Exporter
+- ＋ Ajouter
+- 2 échéances à traiter cette semaine
+- 12 véhicules et 9 conducteurs suivis. Tout le reste est à jour.
+- En retard
+- 1
+- Sous 30 jours
+- 5
+- Véhicules immobilisés
+- 1
+- Factures à vérifier
+- 3
+- Urgent
+- Contrôle technique · Renault Master
+- GE-482-KL · conduit par Karim B.
+- Dépassé de 2 j
+- Prendre RDV
+- Assurance · Peugeot Partner
+- FT-219-RB · contrat AXA Pro
+- Dans 4 jours
+- Renouveler
+- Ce mois-ci
+- Vidange · Citroën Jumpy
+- HB-730-TZ · à 30 000 km, compteur 29 410 km
+- Dans 590 km
+- Planifier
+- Permis C · Sara M.
+- Visite médicale obligatoire
+- Dans 18 jours
+- Prévenir Sara
+- Pneus hiver · Ford Transit
+- EK-115-QP · montage avant le 15 janvier
+- Dans 27 jours
+- Planifier
+- Rappels envoyés par e-mail 30, 15 et 3 jours avant chaque échéance
+- Voir les 23 échéances
+- Flotte
+- 12
+- véhicules
+- 10 en service
+- 1 en atelier
+- 1 libre
+- Conducteurs
+- 9actifs
+- KB
+- SM
+- ID
+- JP
+- LT
+- +4
+- En congé
+- 1
+- Sans véhicule
+- 1
+- Coût réel · décembre
+- Voir les coûts
+- 4 236 €
+- 0,23 €/km en moyenne
+- −4 % par rapport à nov.
+- juil
+- août
+- sept
+- oct
+- nov
+- déc
+- Coût au km, les plus chers
+- Master
+- 0,41 €
+- Transit
+- 0,26 €
+- Jumpy
+- 0,21 €
+- Carburant
+- Assurance
+- Entretien
+- Réparations
+- Rendez-vous pris
+- SAMEDI
+- 19
+- 3 rendez-vous dans les 3 semaines
+- Pneus hiver · Ford Transit
+- Mar. 22 déc. à 9:00 · Norauto Bobigny
+- Contrôle technique · Renault Master
+- Lun. 28 déc. à 14:00 · Dekra Pantin
+- Visite médicale · Sara M.
+- Mer. 6 janv. à 10:30
+- Kilomètres · déc.
+- 18 240
+- +6 % par rapport à nov.
+- 8,9 L/100 km en moyenne
+- S49
+- S50
+- S51
+- S52
+- Factures à vérifier
+- 3
+- Lues automatiquement, à valider.
+- Total · 68,40 €
+- Karim B. · 4 min · Vérifier
+- Activité des conducteurs
+- Tout voir
+- Karim B. a envoyé une facture
+- il y a 4 min
+- Total Énergies · 68,40 € Lue automatiquement
+- Anomalie · Citroën Jumpy
+- il y a 1 h
+- Voyant pression des pneus · 2 photos
+- Inès D. a saisi son kilométrage
+- 8:12
+- Peugeot Partner · 41 288 km
+- Julien P. a ajouté un plein
+- hier 18:20
+- Citroën Jumpy · 52 L · 94,10 €
+- Sara M. a saisi son kilométrage
+- hier 18:42
+- Ford Transit · 64 905 km
+- Anomalies
+- 2ouvertes
+- Jumpy · pneus
+- Envoyée · il y a 1 h
+- Master · freins
+- Prise en charge · 16 déc.
+- Amendes et sinistres
+- 2à désigner
+- La première avant le 26 janvier
+- Sinistre · Ford Transit
+- Chez l'assureur
+- Kilométrage non saisi
+- 2conducteurs
+- Sans relevé depuis 3 jours
+- Léa T. · Clio
+- dernier relevé lundi
+- Relancer par e-mail
+- Abonnement
+- Jusqu'à 15 véhicules
+- 59 € HT par mois
+- 12 véhicules sur 15
+- 80 %
+- Prochain prélèvement le 29 déc.
+- Abonnement
+- Forfait
+- 15 véhicules
+- Utilisés
+- 12 sur 15
+- Prochain prélèvement
+- 29 déc.
+- Au 16e véhicule, Prime Fleet propose le forfait jusqu'à 30 véhicules, au prorata.
+- Dernières factures
+- Facture PF-2026-0412
+- 29 nov. 2026
+- 70,80 €
+- PDF
+- Facture PF-2026-0378
+- 29 oct. 2026
+- 70,80 €
+- PDF
+- Prélèvement SEPA · FR76 •••• 4521
+- Changer de forfait
+- Ouvrir Réglages
+- 2
+- 3
+
+## W12. Conducteur · Détail de « Mon véhicule » (ordinateur)
+
+Capture : `docs/maquettes/ecrans/details-ordinateur-12.png`. Intention : *Le même geste côté conducteur : ses échéances, ses documents et deux raccourcis.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Mon véhicule
+- Saisir
+- Aide
+- Sara Martin
+- Sam. 19 déc. 13:12
+- Prime Fleet
+- Mon historique
+- Bonjour Sara
+- Samedi 19 décembre. Votre dernière saisie date d'hier soir.
+- Ford Transit
+- F
+- EK-115-QP
+- 64 905 km · dernière saisie hier à 18:42
+- Véhicule en règle
+- Saisir le kilométrage
+- Compteur de ce soir
+- Ajouter un plein
+- Litres et montant
+- Envoyer une facture
+- Photo ou fichier PDF
+- Signaler une anomalie
+- Avec des photos
+- Glissez une facture ici : elle sera lue automatiquement et envoyée à votre gestionnaire.
+- À faire
+- Visite médicale du permis C
+- Avant le 6 janvier · un rappel vous a été envoyé
+- Montage des pneus hiver
+- Mardi 22 déc. à 9 h · Norauto Bobigny
+- Saisir le kilométrage
+- Ce soir, comme chaque jour
+- Réglé récemment
+- Rétroviseur fissuré signalé
+- Réglé par Claire le 16 déc.
+- Mon véhicule
+- Ford Transit
+- EK-115-QP · 64 905 km
+- Vidange
+- dans 1 240 km
+- Contrôle tech.
+- 28 avril
+- Mes kilomètres · déc.
+- 1 840
+- Dernier relevé hier à 18:42
+- S49
+- S50
+- S51
+- S52
+- Dernier plein
+- 52litres
+- 94,10 € · Total Énergies
+- Jeudi 17 déc.
+- 6 pleins ce mois-ci
+- Mes factures
+- 4ce mois
+- Norauto · 312 €
+- Acceptée · lundi
+- Total · 68,40 €
+- À vérifier · hier
+- Message de Claire, gestionnaire
+- RDV pneus confirmé
+- Mardi 9 h chez Norauto, laissez les clés à l'accueil.
+- il y a 20 min
+- Mes anomalies
+- Aucune en cours
+- La dernière a été réglée le 16 déc.
+- Mes amendes
+- Aucune amende
+- Vous seriez prévenu ici et par e-mail.
+- Mon véhicule · Ford Transit
+- Compteur
+- 64 905 km
+- Ce mois
+- 1 840 km
+- Consommation
+- 9,4 L/100
+- Prochaines échéances
+- Pneus hiver
+- Mar. 22 déc. à 9:00 · Norauto Bobigny
+- Dans 3 jours
+- Vidange
+- À 66 145 km
+- Dans 1 240 km
+- Contrôle technique
+- Dernier le 28 avril 2026
+- 28 avril
+- Documents
+- Carte grise
+- Voir
+- Attestation d'assurance
+- Voir
+- Affecté depuis le 1er septembre
+- Signaler une anomalie
+- Saisir le kilométrage
+- 1
+
+## W13. Conducteur · Détail de « Mes kilomètres » (ordinateur)
+
+Capture : `docs/maquettes/ecrans/details-ordinateur-13.png`. Intention : *Ses derniers relevés jour par jour, sa moyenne et ses pleins.*
+
+### Textes dans l'ordre
+- Prime Fleet
+- Fichier
+- Mon véhicule
+- Saisir
+- Aide
+- Sara Martin
+- Sam. 19 déc. 13:12
+- Prime Fleet
+- Mon historique
+- Bonjour Sara
+- Samedi 19 décembre. Votre dernière saisie date d'hier soir.
+- Ford Transit
+- F
+- EK-115-QP
+- 64 905 km · dernière saisie hier à 18:42
+- Véhicule en règle
+- Saisir le kilométrage
+- Compteur de ce soir
+- Ajouter un plein
+- Litres et montant
+- Envoyer une facture
+- Photo ou fichier PDF
+- Signaler une anomalie
+- Avec des photos
+- Glissez une facture ici : elle sera lue automatiquement et envoyée à votre gestionnaire.
+- À faire
+- Visite médicale du permis C
+- Avant le 6 janvier · un rappel vous a été envoyé
+- Montage des pneus hiver
+- Mardi 22 déc. à 9 h · Norauto Bobigny
+- Saisir le kilométrage
+- Ce soir, comme chaque jour
+- Réglé récemment
+- Rétroviseur fissuré signalé
+- Réglé par Claire le 16 déc.
+- Mon véhicule
+- Ford Transit
+- EK-115-QP · 64 905 km
+- Vidange
+- dans 1 240 km
+- Contrôle tech.
+- 28 avril
+- Mes kilomètres · déc.
+- 1 840
+- Dernier relevé hier à 18:42
+- S49
+- S50
+- S51
+- S52
+- Dernier plein
+- 52litres
+- 94,10 € · Total Énergies
+- Jeudi 17 déc.
+- 6 pleins ce mois-ci
+- Mes factures
+- 4ce mois
+- Norauto · 312 €
+- Acceptée · lundi
+- Total · 68,40 €
+- À vérifier · hier
+- Message de Claire, gestionnaire
+- RDV pneus confirmé
+- Mardi 9 h chez Norauto, laissez les clés à l'accueil.
+- il y a 20 min
+- Mes anomalies
+- Aucune en cours
+- La dernière a été réglée le 16 déc.
+- Mes amendes
+- Aucune amende
+- Vous seriez prévenu ici et par e-mail.
+- Mes kilomètres · décembre
+- Ce mois
+- 1 840 km
+- Moyenne par jour
+- 97 km
+- Pleins
+- 6
+- Derniers relevés
+- Hier à 18:42
+- 64 905 km
+- + 112 km
+- Jeudi 17 à 18:30
+- 64 793 km
+- + 96 km
+- Mercredi 16 à 18:12
+- 64 697 km
+- + 104 km
+- Mardi 15 à 18:40
+- 64 593 km
+- + 88 km
+- Saisi chaque soir depuis l'application
+- Saisir le kilométrage
+- 1
+
+## WM1. Gestionnaire · Coût du mois (mobile)
+
+Capture : `docs/maquettes/ecrans/details-mobile-01.png`. Intention : *Le même contenu que sur l'ordinateur, en une colonne.*
+
+### Textes dans l'ordre
+- 13:40
+- Coût · décembre
+- ✕
+- Total
+- 4 236 €
+- Coût moyen
+- 0,23 €/km
+- juil
+- août
+- sept
+- oct
+- nov
+- déc
+- Par véhicule
+- Renault Master
+- 2 880 km · 0,41 €/km
+- 1 180 €
+- Ford Transit
+- 2 470 km · 0,26 €/km
+- 642 €
+- Citroën Jumpy
+- 2 510 km · 0,21 €/km
+- 528 €
+- Peugeot Partner
+- 2 230 km · 0,18 €/km
+- 401 €
+- Ouvrir Coûts
+
+## WM2. Gestionnaire · Anomalies (mobile)
+
+Capture : `docs/maquettes/ecrans/details-mobile-02.png`. Intention : *Les gestes restent à portée du pouce.*
+
+### Textes dans l'ordre
+- 13:40
+- Anomalies · 2
+- ✕
+- Jumpy · voyant pneus
+- Julien P. · 12:02 · « À voir vite »
+- Envoyée
+- Trafic · bruit au freinage
+- Nadia B. · 16 déc. · ne doit pas rouler
+- Prise en charge
+- Prendre en charge
+- Ouvrir l'activité
+
+## WM3. Conducteur · Mon véhicule (mobile)
+
+Capture : `docs/maquettes/ecrans/details-mobile-03.png`. Intention : *Échéances, documents et raccourci.*
+
+### Textes dans l'ordre
+- 13:40
+- Mon véhicule
+- ✕
+- Ford Transit · EK-115-QP · 64 905 km
+- Pneus hiver
+- Mar. 22 déc. à 9:00 · Norauto
+- 3 jours
+- Vidange
+- À 66 145 km
+- 1 240 km
+- Assurance
+- AXA Pro
+- 31 mars
+- Contrôle technique
+- 28 avril
+- Documents
+- Carte grise
+- Attestation d'assurance
+- Saisir le kilométrage
+
