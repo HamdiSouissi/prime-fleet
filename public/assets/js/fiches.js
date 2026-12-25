@@ -22,7 +22,7 @@ export const voletVide = (texte) => volet(h('div h100 fx ac jc pb-40', h('div mu
 /** Ligne de la liste. droite : [couleur, texte]. */
 export const ligneListe = ({ id, actif, image, titre, sous, droite, onClick, onMenu = null, haut = 'h-66' }) => h(`button ${haut} fn r-16 p-0-12-0-9 fx ac gap-11 tl ${actif ? 'bg-DFEAFB' : 'bgt'}`,
   { 'aria-current': actif ? 'true' : null, data: { id }, onClick, onContextmenu: onMenu ? (e) => { e.preventDefault(); onMenu(e); } : null },
-  image, h('span f1 mw0', h('b db fs-14 fw-650 nw ovh ell', titre), h('span mut fs-12 nw fx ac gap-6 mt-3', sous)),
+  image, h('span f1 mw0', h('b db fs-14 fw-650 nw ovh ell', titre), h('span mut fs-12 nw fx ac gap-6 mt-3', typeof sous === 'string' ? h('span ovh ell', sous) : sous)),
   droite ? h(`b ${droite[0]} fs-12 fw-600 nw`, droite[1]) : null);
 
 /** Vignette d'un véhicule dans une liste. */

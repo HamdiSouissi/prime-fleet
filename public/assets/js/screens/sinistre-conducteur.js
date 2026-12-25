@@ -5,7 +5,7 @@ import { el } from '../format.js';
 import { iconChevronLeft } from '../icons.js';
 import { ajouterEnAttente, genererClientId } from '../offline-conducteur.js';
 import { interrupteur } from './reglages-echeances.js';
-import { formatDateCourte, formatDateHeure, formatEuros } from './sinistres.js';
+import { formatDateCourte, formatDateHeure, formatEuros } from './sinistres-textes.js';
 
 const TYPES_AM9 = [
   ['accrochage', 'Accrochage ou collision', 'Avec ou sans autre véhicule'],

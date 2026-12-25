@@ -468,6 +468,42 @@ export function champDate(valeur, onChange, { label = null, vide = 'Choisir une 
   return b;
 }
 
+const DATE_HEURE = /^(\d{1,2})(?:er)?[\s/.-]+(\d{1,2}|[a-z]{3,9})\.?(?:[\s/.-]+(\d{4}))?[\s,]*(?:a\s*)?(\d{1,2})\s*[:h]\s*(\d{2})?$/;
+/** Date et heure saisies au clavier (« 12 déc. 2026, 08:47 », « 12/12/2026 8h47 »), ou par le sélecteur du téléphone. Valeur : AAAA-MM-JJ HH:MM. */
+export function champDateHeure(valeur, onChange, { label = null, max = null, classes = '' } = {}) {
+  const court = (v) => String(v || '').replace('T', ' ').slice(0, 16);
+  if (isMobileViewport()) {
+    const texte = h('span nw ovh ell');
+    const i = h('input natif', { type: 'datetime-local', 'aria-label': label, max: max ? court(max).replace(' ', 'T') : null, value: court(valeur).replace(' ', 'T') });
+    const b = h(`button sl ${classes}`, { 'aria-label': label }, texte, ico('chevron-bas', 15, 2.2), i);
+    b.definir = (v) => { b.valeur = court(v) || null; texte.textContent = b.valeur ? `${dateCourte(b.valeur)}, ${heure(b.valeur, true)}` : 'Choisir une date'; b.classList.toggle('pf-ph', !b.valeur); };
+    i.addEventListener('change', () => { if (i.value) { b.definir(i.value); onChange?.(b.valeur); } });
+    i.addEventListener('click', () => { try { i.showPicker?.(); } catch { /* le navigateur ouvre lui-même son sélecteur */ } });
+    b.lire = () => b.valeur;
+    b.definir(valeur);
+    return b;
+  }
+  const affiche = (v) => (v ? `${dateCourte(v, { annee: true })}, ${heure(v, true)}` : '');
+  const i = h(`input ${classes}`, { autocomplete: 'off', placeholder: 'jj/mm/aaaa hh:mm' });
+  /** null : vide ; NaN : saisie illisible. */
+  i.lire = () => {
+    const t = simplifier(i.value).replace(/[\u00a0\u202f]/g, ' ').trim();
+    if (!t) return null;
+    const m = t.match(DATE_HEURE);
+    if (!m) return NaN;
+    const mois = /^\d/.test(m[2]) ? Number(m[2]) : MOIS.findIndex((x) => simplifier(x).startsWith(m[2])) + 1;
+    const d = new Date(Number(m[3] || new Date().getFullYear()), mois - 1, Number(m[1]), Number(m[4]), Number(m[5] || 0));
+    if (!mois || d.getMonth() !== mois - 1 || d.getDate() !== Number(m[1]) || Number(m[4]) > 23 || Number(m[5] || 0) > 59) return NaN;
+    return `${isoJour(d)} ${heure(d, true)}`;
+  };
+  i.definir = (v) => { i.value = affiche(v); };
+  i.addEventListener('focus', () => i.select());
+  i.addEventListener('blur', () => { const v = i.lire(); if (typeof v === 'string') i.value = affiche(v); });
+  i.addEventListener('change', () => { const v = i.lire(); if (typeof v === 'string') onChange?.(v); });
+  i.definir(court(valeur));
+  return i;
+}
+
 // ------------------------------------------------------------------ Couches : menus, listes, calendrier
 
 const racine = () => document.getElementById('app') || document.body;
@@ -683,6 +719,13 @@ export function ouvrirVoile(noeud, { label = null, onFermer = null, modifie = nu
     },
   };
   dim.addEventListener('pointerdown', (e) => { e.preventDefault(); if (mobile || !modifie) o.demander(); });
+  // Le focus peut retomber sur la page quand un bouton de la feuille est remplacé : Échap et Tab restent à la feuille.
+  const secours = (e) => {
+    if (!voile.isConnected) { document.removeEventListener('keydown', secours, true); return; }
+    if (e.target !== document.body || [...document.querySelectorAll('.pf-voile')].at(-1) !== voile) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); o.demander(); } else if (e.key === 'Tab') { e.preventDefault(); noeud.focus({ preventScroll: true }); }
+  };
+  document.addEventListener('keydown', secours, true);
   voile.addEventListener('keydown', (e) => {
     if (feuilleOuverte() !== o || couche) return;
     if (e.key === 'Tab') boucleTab(e, noeud);
@@ -909,8 +952,8 @@ export function barreLaterale(sections, actif, { bas = null, classes = '' } = {}
     feux('p-0-7-12'),
     h('div f1 mnh-0 fx col defile m-0-n10 p-0-10', sections.filter(Boolean).map((s) => [
       s.titre ? h('h3 fs-11_5 fw-600 c-545B68 p-12-9-5', s.titre) : null,
-      s.lignes.map((l) => h(`button h-32 r-11 p-0-9 fx ac gap-9 tl fn ${choisi(l.id) ? 'fw-650 bg-w82' : 'fw-500 bgt'}`, { 'aria-pressed': String(choisi(l.id)), onClick: l.action },
-        l.point ? point(l.point) : null, h('span f1 nw', l.label), h('span mut', l.nombre === null || l.nombre === undefined ? '' : nombre(l.nombre)))),
+      s.lignes.map((l) => h(`${l.total ? 'div' : 'button'} h-32 r-11 p-0-9 fx ac gap-9 tl fn ${choisi(l.id) ? 'fw-650 bg-w82' : 'fw-500 bgt'}`, l.total ? {} : { 'aria-pressed': String(choisi(l.id)), onClick: l.action },
+        l.point ? point(l.point) : null, h('span f1 nw', l.label), h('span mut', l.total ?? (l.nombre === null || l.nombre === undefined ? '' : nombre(l.nombre))))),
     ])),
     bas);
 }

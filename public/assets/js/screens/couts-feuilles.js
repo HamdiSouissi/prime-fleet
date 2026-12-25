@@ -125,8 +125,8 @@ export async function references(vehicule = null) {
 }
 
 /** Saisie d'un montant ou d'une quantité à deux décimales. */
-function champDecimal(valeur, { suffixe = '', classes = '', attrs = {} } = {}) {
-  const texte = (n) => (n === null || Number.isNaN(n) ? '' : suffixe === '\u00a0€' ? montant(Math.round(n * 100)) : `${virgule(n, 2)}${suffixe}`);
+export function champDecimal(valeur, { suffixe = '', classes = '', attrs = {}, rond = false } = {}) {
+  const texte = (n) => (n === null || Number.isNaN(n) ? '' : suffixe === '\u00a0€' ? euros(Math.round(n * 100), rond ? null : true) : `${virgule(n, 2)}${suffixe}`);
   const i = h(`input ${classes}`, { inputmode: 'decimal', autocomplete: 'off', value: texte(valeur ?? null), ...attrs });
   i.addEventListener('focus', () => { const n = lireNombre(i.value); i.value = n === null || Number.isNaN(n) ? '' : virgule(n, 2); i.select(); });
   i.addEventListener('blur', () => { const n = lireNombre(i.value); if (n !== null && !Number.isNaN(n)) i.value = texte(n); });
@@ -236,8 +236,8 @@ export function formulaire(refs, valeurs = {}, forme = 'feuille', { signalerManq
   return { node, lire, modifie: () => depart() !== initial, montant: m, focaliser: () => (manque ? v : m).focus({ preventScroll: true }) };
 }
 
-const zoneErreur = () => h('div vide-cache');
-const direErreur = (zone, err, defaut) => remplir(zone, h('p red fw-500', { role: 'alert' }, err?.message || defaut));
+export const zoneErreur = () => h('div vide-cache');
+export const direErreur = (zone, err, defaut) => remplir(zone, h('p red fw-500', { role: 'alert' }, err?.message || defaut));
 
 // ------------------------------------------------------------------ Nouvelle dépense, modification
 

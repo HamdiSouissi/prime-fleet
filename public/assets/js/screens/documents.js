@@ -57,9 +57,10 @@ export function envoyerDocument(cible, { type, nom, expire = null, fichier }) {
 }
 
 /** Choix d'un fichier par le système : appareil photo, photothèque ou fichiers sur un téléphone. */
-export function choisirFichier(suite, { photo = false } = {}) {
+export function choisirFichier(suite, { photo = false, plusieurs = false } = {}) {
   const i = h('input', photo ? { type: 'file', accept: 'image/*', capture: 'environment' } : { type: 'file', accept: ACCEPTES });
-  i.addEventListener('change', () => { if (i.files?.[0]) suite(i.files[0]); });
+  i.multiple = plusieurs;
+  i.addEventListener('change', () => { if (plusieurs) { if (i.files?.length) suite([...i.files]); } else if (i.files?.[0]) suite(i.files[0]); });
   i.click();
 }
 
