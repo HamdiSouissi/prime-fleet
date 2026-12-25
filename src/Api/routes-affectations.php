@@ -283,6 +283,7 @@ $router->register('affectations.history', static function (Request $request) use
                 'plaque' => (string) $item['vehicule_plaque'],
                 'paysPlaque' => (string) $item['vehicule_pays_plaque'],
                 'departement' => $item['vehicule_departement'] ?? null,
+                'categorie' => $item['vehicule_categorie'] ?? null,
                 'debut' => (string) $item['debut'],
                 'fin' => $item['fin'] !== null ? (string) $item['fin'] : null,
             ],

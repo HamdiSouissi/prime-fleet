@@ -47,7 +47,7 @@ final class AffectationsRepository extends Repository
         return $this->fetchOne(
             'SELECT a.id, a.vehicule_id, a.conducteur_id, a.debut, a.fin,
                     v.marque AS vehicule_marque, v.modele AS vehicule_modele, v.version AS vehicule_version,
-                    v.plaque AS vehicule_plaque, v.pays_plaque AS vehicule_pays_plaque, v.departement AS vehicule_departement
+                    v.plaque AS vehicule_plaque, v.pays_plaque AS vehicule_pays_plaque, v.departement AS vehicule_departement, v.categorie AS vehicule_categorie
              FROM affectations a
              INNER JOIN vehicules v
                 ON v.entreprise_id = a.entreprise_id
@@ -67,7 +67,7 @@ final class AffectationsRepository extends Repository
     {
         $rows = $this->fetchAll(
             'SELECT a.id AS affectation_id, a.conducteur_id, a.vehicule_id, a.debut,
-                    v.marque, v.modele, v.version, v.plaque, v.pays_plaque, v.departement, v.statut
+                    v.marque, v.modele, v.version, v.plaque, v.pays_plaque, v.departement, v.categorie, v.statut
              FROM affectations a
              INNER JOIN vehicules v
                 ON v.entreprise_id = a.entreprise_id
@@ -313,7 +313,7 @@ final class AffectationsRepository extends Repository
         return $this->fetchAll(
             'SELECT a.id, a.vehicule_id, a.conducteur_id, a.debut, a.fin, a.cree_le,
                     v.marque AS vehicule_marque, v.modele AS vehicule_modele, v.version AS vehicule_version,
-                    v.plaque AS vehicule_plaque, v.pays_plaque AS vehicule_pays_plaque, v.departement AS vehicule_departement
+                    v.plaque AS vehicule_plaque, v.pays_plaque AS vehicule_pays_plaque, v.departement AS vehicule_departement, v.categorie AS vehicule_categorie
              FROM affectations a
              INNER JOIN vehicules v
                 ON v.entreprise_id = a.entreprise_id

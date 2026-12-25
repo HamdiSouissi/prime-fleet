@@ -58,6 +58,18 @@ final class Validator
         return $value;
     }
 
+    /** Téléphone facultatif : un numéro français est enregistré au format +33, un autre reste tel quel. */
+    public static function telephone(mixed $value, string $field = 'Le téléphone'): ?string
+    {
+        $texte = self::optionalText($value, $field, 30);
+        if ($texte === null) {
+            return null;
+        }
+        $compact = (string) preg_replace('/[\s.\-()\x{00A0}\x{202F}]/u', '', $texte);
+
+        return preg_match('/^(?:\+33|0033|0)([1-9]\d{8})$/', $compact, $m) === 1 ? '+33' . $m[1] : $texte;
+    }
+
     /** Texte facultatif : null si absent ou vide. */
     public static function optionalText(mixed $value, string $field, int $maxLength): ?string
     {

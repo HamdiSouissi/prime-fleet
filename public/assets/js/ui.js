@@ -87,7 +87,7 @@ export function ico(nom, taille = null, trait = null, classes = '') {
     if (taille) img.style.setProperty('width', `${taille}px`);
     return img;
   }
-  return svg('svg', { width: taille, height: taille, 'stroke-width': trait, class: c, 'aria-hidden': 'true' },
+  return svg('svg', { width: taille, height: nom === 'drapeau-france' ? taille * 0.7 : taille, 'stroke-width': trait, class: c, 'aria-hidden': 'true' },
     [svg('use', { href: `${SPRITE}#${nom}` })]);
 }
 
@@ -415,11 +415,11 @@ export function champNombre(valeur, { suffixe = '', classes = '', attrs = {} } =
 export function liste(options, valeur, onChange, { label = null, vide = 'Choisir', classes = '', chevron = 15 } = {}) {
   const lireOptions = () => (typeof options === 'function' ? options() : options);
   const texte = h('span');
-  const b = h(`button sl ${classes}`, { 'aria-haspopup': 'listbox', 'aria-label': label }, texte, ico('chevron-bas', chevron, 2.2));
+  const b = h(`button sl ${classes}`, { 'aria-haspopup': 'listbox', 'aria-label': label }, texte, chevron ? ico('chevron-bas', chevron, 2.2) : null);
   const peindre = () => {
     const o = lireOptions().find(([v]) => v === b.valeur);
     texte.textContent = o ? o[1] : vide;
-    b.classList.toggle('pf-ph', !o);
+    b.classList.toggle('pf-ph', !o || (o[1] === vide && isMobileViewport()));
     if (label) b.setAttribute('aria-label', `${label} : ${texte.textContent}`);
   };
   b.definir = (v) => { b.valeur = v; peindre(); };
@@ -727,7 +727,7 @@ function glisserPourFermer(noeud, o) {
 }
 
 /** Alerte (013, 014, 017). Renvoie une promesse : true si l'action est confirmée. */
-export function confirmer({ icone = ['a-sin', 'app-sinistres'], titre, texte, note = null, contenu = null, annuler = 'Annuler', action, danger = false, inverse = false, pile = false, classes = '', compact = false, verifier: verif = null }) {
+export function confirmer({ icone = ['a-sin', 'app-sinistres'], titre, texte, note = null, contenu = null, annuler = 'Annuler', action, danger = false, inverse = false, pile = false, classes = '', compact = false, verifier: verif = null, personne = null }) {
   return new Promise((resoudre) => {
     const mobile = isMobileViewport();
     const gros = mobile ? `h-50 r-25 ${compact ? 'fs-15_5' : 'fs-16'}` : '';
@@ -737,7 +737,7 @@ export function confirmer({ icone = ['a-sin', 'app-sinistres'], titre, texte, no
     const bAnnuler = annuler ? h(`button b ${gros}`, { onClick: () => finir(inverse) }, annuler) : null;
     const bAction = h(`button b ${danger ? 'd' : 'k'} ${gros}`, { data: { principal: '1' }, onClick: async () => { if (verif && !(await verif(bAction))) return; finir(!inverse); } }, action);
     const al = h(`section al ${mobile ? (compact ? 'r-30 mt-12' : 'r-34') : classes}`,
-      app('w-60 h-60 r-18 '.concat(icone[0]), icone[1]),
+      personne ? avatar(personne, 'w-60 h-60 fs-21') : app('w-60 h-60 r-18 '.concat(icone[0]), icone[1]),
       h(`h2 ${mobile ? 'm-16-0-8' : 'm-18-0-8'} fs-21`, titre),
       (Array.isArray(texte) ? texte : [texte]).filter(Boolean).map((t, i) => h(`p ${i ? 'mt-8' : ''} ${mobile ? 'fs-15' : ''}`, t)),
       note ? h('p mut mt-8 fs-13', note) : null,
@@ -747,6 +747,40 @@ export function confirmer({ icone = ['a-sin', 'app-sinistres'], titre, texte, no
     o = ouvrirVoile(al, { focus: Boolean(contenu), onFermer: () => resoudre(reponse) });
     if (!contenu) (danger ? bAnnuler || bAction : bAction).focus({ preventScroll: true });
   });
+}
+
+/** Actions au bas du téléphone (283, 282, 118, 125). entrees : { icone, label, danger, desactive, action }. */
+export function ouvrirActions(titre, entrees) {
+  const o = ouvrirVoile(h('div actions-m fx col gap-10',
+    h('div r-28 bg-w97 p-4-18 sh-v26', h('div mut tc p-12-0 fs-13_5 fw-600', titre), entrees.filter(Boolean).map((e) => [hr(), h(`button ${e.danger ? 'red' : ''} h-56 w100 fx ac gap-15 fs-16_5 fw-550`,
+      { disabled: e.desactive, onClick: () => { o.fermer(); e.action(); } }, h(`span ${e.danger ? 'red' : 'blu'} fx`, ico(e.icone, 21, 2)), e.label)])),
+    h('button h-54 r-27 bg-fff fs-16_5 fw-650', { data: { fermer: '1' } }, 'Annuler')), { label: titre });
+  return o;
+}
+
+/** Choix au bas du téléphone (083). options : [[valeur, libellé, nombre]]. */
+export function ouvrirChoixBas(label, options, valeur, onChoix) {
+  const o = ouvrirVoile(h('div actions-m fx col gap-10',
+    h('div wd r-28 bg-w97 p-6-18', { role: 'group', 'aria-label': label }, options.map(([v, texte, n], i) => [i ? hr() : null, h(`button h-56 w100 fx ac fs-17 ${v === valeur ? 'fw-650' : 'fw-500'}`,
+      { 'aria-pressed': String(v === valeur), onClick: () => { o.fermer(); onChoix(v); } }, h('span f1 tl', texte), v === valeur ? h('span blu', ico('coche', 20, 2.6)) : n === null || n === undefined ? null : h('span mut', nombre(n)))])),
+    h('button b h-56 r-28 fs-17 bg-fff', { data: { fermer: '1' } }, 'Annuler')), { label });
+  return o;
+}
+
+/** Appui long sur une ligne du téléphone : ouvre ses actions sans déclencher le toucher simple. */
+export function appuiLong(noeud, action) {
+  let minuteur = 0;
+  let fait = false;
+  let depart = null;
+  const arreter = () => { clearTimeout(minuteur); minuteur = 0; };
+  const lancer = () => { arreter(); if (fait) return; fait = true; navigator.vibrate?.(10); action(); };
+  noeud.addEventListener('pointerdown', (e) => { fait = false; depart = [e.clientX, e.clientY]; arreter(); if (e.button === 0) minuteur = setTimeout(lancer, 500); });
+  noeud.addEventListener('pointermove', (e) => { if (depart && Math.hypot(e.clientX - depart[0], e.clientY - depart[1]) > 10) arreter(); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach((t) => noeud.addEventListener(t, arreter));
+  noeud.addEventListener('contextmenu', (e) => { e.preventDefault(); lancer(); });
+  noeud.addEventListener('click', (e) => { if (fait) { fait = false; e.preventDefault(); e.stopImmediatePropagation(); } }, { capture: true });
+  noeud.classList.add('pf-appui-long');
+  return noeud;
 }
 
 /** En-tête d'une feuille de téléphone : poignée, titre à gauche, croix à droite (016). */

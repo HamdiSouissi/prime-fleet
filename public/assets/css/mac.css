@@ -39,6 +39,10 @@
 .pf-voile > .pf-feuille:focus { outline: none; }
 .pf-voile > .pf-feuille > .pf-corps { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .pf-voile > .pf-al { width: 430px; overflow-y: auto; }
+.pf-voile > .pf-actions-m { position: relative; z-index: 1; width: calc(100% - 24px); max-width: 568px; max-height: calc(100dvh - 48px); margin-bottom: calc(24px + env(safe-area-inset-bottom)); overflow-y: auto; border-radius: 28px; outline: none; }
+.pf-gc-1_25fr-1fr > * { min-width: 0; }
+.pf-aucun-clic { pointer-events: none; }
+.pf-appui-long { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .pf-couche { position: fixed; inset: 0; z-index: 1400; }
 .pf-couche.is-teinte { background: rgba(16,28,54,.18); }
 .pf-couche > .pf-mn { max-height: calc(100vh - 24px); overflow-y: auto; }
@@ -148,6 +152,7 @@
 /* Feuilles du téléphone : hauteur des maquettes, réduite sur un petit écran. */
 @media (max-width: 999px) {
   .pf-voile > .pf-haute-514 { min-height: min(514px, calc(100dvh - 60px)); }
+  .pf-voile > .pf-haute-694 { min-height: min(694px, calc(100dvh - 60px)); }
   .pf-voile > .pf-haute-704 { min-height: min(704px, calc(100dvh - 60px)); }
   .pf-voile > .pf-haute-780 { min-height: min(780px, calc(100dvh - 60px)); }
   .pf-voile > .pf-haute-792 { height: min(792px, calc(100dvh - 52px)); max-height: none; }

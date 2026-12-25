@@ -16,7 +16,7 @@ const sansExtension = (nom) => String(nom).replace(/\.[^.]+$/, '').slice(0, 120)
 const mimeDe = (f) => f.type || (/\.pdf$/i.test(f.name) ? 'application/pdf' : 'image/jpeg');
 
 /** Motif de refus d'un fichier : [titre, détail], ou null. */
-function refus(f, mobile) {
+export function refus(f, mobile) {
   if (!/^(application\/pdf|image\/(jpeg|png|heic|heif))$/i.test(f.type || '') && !/\.(pdf|jpe?g|png|heic|heif)$/i.test(f.name)) {
     return ['Format non accepté', `« ${f.name} » n’est pas pris en charge. Utilisez un PDF, une photo JPG ou PNG.`];
   }
@@ -42,6 +42,18 @@ function envoyer(donnees, onProgres, onXhr) {
     xhr.addEventListener('error', () => rejeter(new ApiError('NETWORK_ERROR', 'La connexion a été coupée pendant l’envoi.', 0)));
     xhr.send(donnees);
   });
+}
+
+/** Envoie un document sans passer par la feuille d'ajout. */
+export function envoyerDocument(cible, { type, nom, expire = null, fichier }) {
+  const d = new FormData();
+  d.append('cible_type', cible.type);
+  d.append('cible_id', cible.id);
+  d.append('type', type);
+  d.append('nom_affiche', nom);
+  if (expire) d.append('date_expiration', expire);
+  d.append('fichier', fichier);
+  return envoyer(d, () => {}, () => {});
 }
 
 /** Choix d'un fichier par le système : appareil photo, photothèque ou fichiers sur un téléphone. */

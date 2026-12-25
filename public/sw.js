@@ -1,5 +1,5 @@
 /* Prime Fleet — Service worker (coquille versionnée, API jamais mise en cache). */
-const ASSET_VERSION = '30';
+const ASSET_VERSION = '31';
 const CACHE_NAME = `pf-shell-v${ASSET_VERSION}`;
 
 const SHELL_ASSETS = [
@@ -49,7 +49,6 @@ const SHELL_ASSETS = [
   `/assets/js/icons.js`,
   `/assets/js/pwa.js`,
   `/assets/js/offline-conducteur.js`,
-  `/assets/js/temp-password-sheet.js`,
   `/assets/js/window-manager.js`,
   `/assets/js/screens/auth.js`,
   `/assets/js/screens/accueil.js`,
@@ -62,6 +61,7 @@ const SHELL_ASSETS = [
   `/assets/js/screens/conducteur-vues.js`,
   `/assets/js/screens/activite-gestionnaire.js`,
   `/assets/js/screens/conducteurs.js`,
+  `/assets/js/screens/conducteurs-feuilles.js`,
   `/assets/js/screens/vehicules.js`,
   `/assets/js/screens/vehicules-feuilles.js`,
   `/assets/js/screens/documents.js`,
