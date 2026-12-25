@@ -289,7 +289,7 @@ export async function ouvrirPanneauConducteur(ancre, v, { apres = null } = {}) {
     h('label cap w100 p-0-12 gap-8 mb-6', ico('loupe', 15, 2), saisie), corps,
     h('div fx je gap-8 p-10-2-0', h('button b h-36 w-auto r-18 fs-13 fw-600 p-0-15', { onClick: () => fermerCouche() }, 'Annuler'), affecter));
   const r = ancre.getBoundingClientRect();
-  poserCouche(p, ancre, { x: r.left - 15, y: r.bottom + 14 });
+  poserCouche(p, ancre, { x: r.left - 15, y: r.bottom + 14, de: 0.55 });
 }
 
 // ------------------------------------------------------------------ Archiver et restaurer

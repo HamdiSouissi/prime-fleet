@@ -185,6 +185,13 @@ export function createWindowManager(stageEl, { onStateChange, signal, getOriginR
     if (visible(widget)) {
       forme.partir(inst.retour, optionsDepart(widget));
       fin = forme.fermer(REGLAGES.fenetreEnWidget);
+      // Le widget, encore vide à l’écran, reprend tout de suite les clics.
+      const cache = forme.source;
+      if (cache) {
+        cache.style.removeProperty('visibility');
+        cache.style.opacity = '0';
+        fin.then(() => cache.style.removeProperty('opacity'));
+      }
     } else {
       fin = forme.fermerSurPlace();
     }

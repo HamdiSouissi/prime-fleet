@@ -2,7 +2,8 @@
 // h('button go fs-14', { onClick }, 'Ajouter') crée <button class="pf-go pf-fs-14">.
 import { plaqueSvg } from './plaque.js';
 import { isMobileViewport } from './breakpoints.js';
-import { animerToast, estMouvementReduit, fermerFeuille, fermerNotification, glisserNotification, ouvrirFeuille, ouvrirMenu } from './animations.js';
+import { animerToast, estMouvementReduit, fermerNotification, glisserNotification } from './animations.js';
+import { Bulle, FeuilleBasse, Forme, REGLAGES, borne, depart, durer, glisser, noterDepart, optionsDepart, visible } from './mouvement.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const SPRITE = '/assets/icons/icones.svg';
@@ -509,18 +510,25 @@ export function champDateHeure(valeur, onChange, { label = null, max = null, cla
 const racine = () => document.getElementById('app') || document.body;
 let couche = null;
 
-export function fermerCouche(rendreFocus = true) {
+export function fermerCouche(rendreFocus = true, { immediat = false } = {}) {
+  if (immediat) document.querySelectorAll('.pf-couche.is-sortie').forEach((n) => n.remove());
   if (!couche) return;
-  const { el, retour, fin } = couche;
+  const { el, retour, fin, bulle } = couche;
   couche = null;
-  el.remove();
+  if (immediat) el.remove();
+  else {
+    el.classList.add('is-sortie');
+    el.style.pointerEvents = 'none';
+    el.inert = true;
+    bulle.fermer().then(() => el.remove());
+  }
   fin?.();
   if (rendreFocus && retour?.isConnected) retour.focus({ preventScroll: true });
 }
 
 /** Pose un panneau .mn près d'une ancre (élément, rectangle ou point) et le ferme au clic dehors ou avec Échap. */
-export function poserCouche(panneau, ancre, { alignement = 'gauche', ecart = 6, teinte = false, x = null, y = null, fin = null, focus = true } = {}) {
-  fermerCouche(false);
+export function poserCouche(panneau, ancre, { alignement = 'gauche', ecart = 6, teinte = false, x = null, y = null, fin = null, focus = true, de = 0.82, origine = null } = {}) {
+  fermerCouche(false, { immediat: true });
   const retour = document.activeElement;
   const el = h(`div couche mac`, panneau);
   if (teinte) el.classList.add('is-teinte');
@@ -537,7 +545,13 @@ export function poserCouche(panneau, ancre, { alignement = 'gauche', ecart = 6, 
   haut = Math.max(8, Math.min(haut, window.innerHeight - ht - 8));
   panneau.style.setProperty('left', `${Math.round(gauche)}px`);
   panneau.style.setProperty('top', `${Math.round(haut)}px`);
-  ouvrirMenu(panneau);
+  // Le panneau naît de son ancre : centre ramené dans sa largeur, ou point cliqué.
+  const borner = (v, max) => Math.round(borne(v, 0, max));
+  const ax = x ?? (r.left ?? r.x ?? 0) + (r.width ?? 0) / 2;
+  const ay = r.height ? r.top + r.height / 2 : (y ?? r.top ?? r.y ?? 0);
+  const oy = r.height ? (haut + ht / 2 >= ay ? 0 : ht) : ay - haut;
+  couche.bulle = new Bulle(panneau, { de, origine: origine ?? `${borner(ax - gauche, l)}px ${borner(oy, ht)}px` });
+  couche.bulle.ouvrir(REGLAGES.menu);
   if (focus) (panneau.querySelector('[data-focus], input') || panneau).focus?.({ preventScroll: true });
   return el;
 }
@@ -578,7 +592,7 @@ export function ouvrirMenuListe(ancre, entrees, { largeur = 236, label = null, .
     if (e === 'sep') { m.appendChild(hr('m-6-11')); return; }
     const touche = e.raccourci?.match(/^⌘(.)$/)?.[1]?.toLowerCase();
     m.appendChild(h(`button ${e.danger ? 'red' : ''}`, {
-      role: 'menuitem', disabled: e.desactive, data: touche ? { touche } : {}, onClick: () => { fermerCouche(); e.action?.(); },
+      role: 'menuitem', disabled: e.desactive, data: touche ? { touche } : {}, onClick: () => { fermerCouche(); if (ancre instanceof Element) noterDepart(ancre); e.action?.(); },
     }, h('span', e.label), h('span mut', e.raccourci || '')));
   });
   const premierBouton = m.querySelector('button:not(:disabled)');
@@ -676,11 +690,98 @@ const feuilles = [];
 /** Feuille du dessus : { modifie } vrai s'il faut confirmer avant de quitter. */
 export const feuilleOuverte = () => feuilles[feuilles.length - 1] || null;
 
+const OMBRE_FEUILLE = '0 0 0 .5px rgba(8,16,36,.3),0 40px 100px rgba(8,18,42,.42),0 8px 24px rgba(8,18,42,.16)';
+const OMBRE_FEUILLE_M = '0 -10px 40px rgba(8,18,42,.3)';
+/** Pop-up en train de se fermer, et voir() de celui qui fait reculer l'arrière-plan. */
+const sortants = new Set();
+let reculDe = null;
+
+/** Arrière-plan qui recule : la scène sur ordinateur, la page visible sur téléphone. Origine : 50 % et 46 % de l'écran. */
+function preparerRecul(mobile, facteur) {
+  const el = mobile ? Array.from(document.querySelectorAll('.pf-pages .pf-page')).filter(visible).at(-1) : document.querySelector('.pf-scene');
+  if (!el) return null;
+  const rect = () => { const t = el.style.transform; el.style.transform = 'none'; const r = el.getBoundingClientRect(); el.style.transform = t; return r; };
+  const r = rect();
+  const origine = `${window.innerWidth / 2 - r.left}px ${window.innerHeight * 0.46 - r.top}px`;
+  const poser = (p) => {
+    if (p > 0.001 && !estMouvementReduit()) {
+      el.style.transformOrigin = origine;
+      el.style.transform = `scale(${1 - facteur * borne(p)})`;
+    } else {
+      el.style.removeProperty('transform');
+      el.style.removeProperty('transform-origin');
+    }
+  };
+  return { el, poser };
+}
+
+/**
+ * Mouvement d'un pop-up selon son type (docs/animations-macos/PROMPT.md, étape 3).
+ * Renvoie { r, forme, ouvrir(), fermer(vitesse), tirer(dy), revenir(vitesse), voir(p) }.
+ */
+function mouvementVoile(noeud, dim, { mobile, source, sorte, premier }) {
+  const al = noeud.classList.contains('pf-al');
+  const vignette = noeud.classList.contains('pf-visionneuse');
+  const detail = sorte === 'detail';
+  const bas = mobile && !al && !vignette && !(detail && source);
+  const enForme = !al && !bas && Boolean(source) && (vignette || noeud.classList.contains('pf-feuille'));
+  let facteur = 0;
+  if (premier && !al && !vignette && !noeud.classList.contains('pf-ecran-plein')) facteur = mobile ? 0.06 : (detail ? 0 : 0.018);
+  const recul = facteur ? preparerRecul(mobile, facteur) : null;
+  const voir = (p) => {
+    if (p >= 1) dim.style.removeProperty('opacity'); else dim.style.opacity = String(p);
+    if (recul && reculDe === voir) recul.poser(p);
+  };
+  if (recul) reculDe = voir;
+
+  if (enForme) {
+    const style = getComputedStyle(noeud);
+    const forme = new Forme(noeud, {
+      rayon: parseFloat(style.borderTopLeftRadius) || 0, rayonBas: parseFloat(style.borderBottomLeftRadius) || 0,
+      ombre: mobile ? OMBRE_FEUILLE_M : OMBRE_FEUILLE, voir, recule: recul?.el ?? null,
+    });
+    const noeudSource = typeof source === 'function' ? source() : source;
+    forme.partir(source, optionsDepart(noeudSource));
+    const suffixe = mobile && detail ? 'M' : '';
+    const famille = detail ? 'widget' : 'formulaire';
+    return {
+      r: forme.r, forme, voir,
+      ouvrir: () => forme.ouvrir(REGLAGES[`${famille}Ouvrir${suffixe}`]),
+      fermer: (v) => forme.fermer(REGLAGES[`${famille}Fermer${suffixe}`], v ? -borne(v, 0, 2) / 700 : null),
+      tirer: (dy) => forme.tirer(dy),
+      revenir: (v) => forme.relacher(v),
+    };
+  }
+  if (bas) {
+    const f = new FeuilleBasse(noeud, { voir });
+    return {
+      r: f.r, voir,
+      // Reprise d'une fermeture : la feuille repart d'où elle en est.
+      ouvrir: () => (f.r.p > 0 ? (f.rendre(f.r.p), f.r.vers(1, REGLAGES.feuilleOuvrir)) : f.ouvrir()),
+      fermer: (v) => f.fermer(v),
+      tirer: (dy) => f.tirer(dy),
+      revenir: () => f.revenir(),
+    };
+  }
+  const b = new Bulle(noeud, { de: al && mobile ? 1.12 : 0.9, voir });
+  return {
+    r: b.r, voir,
+    ouvrir: () => b.ouvrir(al && mobile ? REGLAGES.alerteM : REGLAGES.alerte),
+    fermer: () => b.fermer(al && mobile ? REGLAGES.alerteFermerM : REGLAGES.bulleFermer),
+    tirer: (dy) => noeud.style.setProperty('transform', `translateY(${dy}px)`),
+    revenir: () => noeud.style.removeProperty('transform'),
+  };
+}
+
 /**
  * Affiche une feuille ou une alerte (nœud .feuille ou .al) sur un voile.
- * Options : label, onFermer, modifie() → true pour demander « Quitter sans enregistrer ? », focus, fermable.
+ * Options : label, onFermer, modifie() → true pour demander « Quitter sans enregistrer ? », focus, fermable,
+ * depuis (élément, ou fonction qui le retrouve) d'où le pop-up naît, sorte: 'detail' pour le détail d'un widget.
  */
-export function ouvrirVoile(noeud, { label = null, onFermer = null, modifie = null, focus = true, fermable = true, role = null, objet = null, signal = null } = {}) {
+export function ouvrirVoile(noeud, { label = null, onFermer = null, modifie = null, focus = true, fermable = true, role = null, objet = null, signal = null, depuis = null, sorte = null } = {}) {
+  // Le départ se mesure avant de poser le voile.
+  const source = typeof depuis === 'function' && visible(depuis()) ? depuis : depart(depuis);
+  const premier = !document.querySelector('.pf-voile:not(.is-sortie)');
   fermerCouche(false);
   const mobile = isMobileViewport();
   const retour = document.activeElement;
@@ -695,19 +796,50 @@ export function ouvrirVoile(noeud, { label = null, onFermer = null, modifie = nu
     if (titre) { numeroChamp += 1; titre.id = titre.id || `pf-titre-${numeroChamp}`; noeud.setAttribute('aria-labelledby', titre.id); }
   }
   let ferme = false;
+  let fin = null;
+  let vitesse = null;
+  let cache = null;
+  let mouvement = null;
+  const sortant = { retour, voile, r: null, terminer: null };
   const o = {
     noeud, voile, mobile,
+    /** Ferme tout de suite pour la logique ; l'écran suit. Renvoie la promesse de la fin du mouvement. */
     fermer(valeur) {
-      if (ferme) return;
+      if (ferme) return fin;
       ferme = true;
+      const immediat = valeur?.immediat === true;
       const i = feuilles.indexOf(o);
       if (i >= 0) feuilles.splice(i, 1);
+      voile.classList.add('is-sortie');
       voile.style.setProperty('pointer-events', 'none');
-      const sortie = noeud.classList.contains('pf-al') ? Promise.resolve() : fermerFeuille(noeud, { mobile });
-      if (!estMouvementReduit()) dim.animate([{ opacity: 1 }, { opacity: 0 }], { duration: mobile ? 220 : 180, fill: 'forwards' });
-      Promise.resolve(sortie).finally(() => voile.remove());
-      if (retour?.isConnected) retour.focus({ preventScroll: true });
-      onFermer?.(valeur);
+      const { forme, voir } = mouvement;
+      const retirer = () => {
+        if (reculDe === voir) { voir(0); reculDe = null; }
+        forme?.detruire();
+        cache?.style.removeProperty('opacity');
+        voile.remove();
+        sortants.delete(sortant);
+      };
+      sortant.r = mouvement.r;
+      sortant.terminer = () => { mouvement.r.poser(0); retirer(); };
+      sortants.add(sortant);
+      if (immediat) {
+        // La suite (une fenêtre) reprend la forme : seul le voile s'efface encore.
+        forme?.liberer();
+        noeud.remove();
+        fin = durer(estMouvementReduit() ? REGLAGES.reduit : 220, (q) => voir(1 - q)).then(retirer);
+      } else {
+        fin = Promise.resolve(mouvement.fermer(vitesse)).then(retirer);
+      }
+      voile.inert = true;
+      // Le bouton de départ, encore vide à l’écran, reprend tout de suite les clics et le focus.
+      cache = immediat ? null : forme?.source ?? null;
+      if (cache) { cache.style.removeProperty('visibility'); cache.style.opacity = '0'; }
+      if (retour?.isConnected) {
+        retour.focus({ preventScroll: true });
+      }
+      onFermer?.(immediat ? undefined : valeur);
+      return fin;
     },
     async demander() {
       if (!fermable) return;
@@ -722,7 +854,7 @@ export function ouvrirVoile(noeud, { label = null, onFermer = null, modifie = nu
   // Le focus peut retomber sur la page quand un bouton de la feuille est remplacé : Échap et Tab restent à la feuille.
   const secours = (e) => {
     if (!voile.isConnected) { document.removeEventListener('keydown', secours, true); return; }
-    if (e.target !== document.body || [...document.querySelectorAll('.pf-voile')].at(-1) !== voile) return;
+    if (e.target !== document.body || [...document.querySelectorAll('.pf-voile:not(.is-sortie)')].at(-1) !== voile) return;
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); o.demander(); } else if (e.key === 'Tab') { e.preventDefault(); noeud.focus({ preventScroll: true }); }
   };
   document.addEventListener('keydown', secours, true);
@@ -735,38 +867,34 @@ export function ouvrirVoile(noeud, { label = null, onFermer = null, modifie = nu
     }
   });
   noeud.addEventListener('click', (e) => { if (e.target.closest('[data-fermer]')) o.demander(); });
-  if (mobile) glisserPourFermer(noeud, o);
+  if (mobile) {
+    glisser(noeud, {
+      refuser: (e) => {
+        const corps = e.target.closest('.pf-corps');
+        return Boolean((corps && corps.scrollTop > 0) || e.target.closest('input, textarea, select'));
+      },
+      bouger: (dy) => mouvement.tirer(Math.max(0, dy)),
+      lacher: (dy, v) => {
+        const partir = fermable && (dy > 120 || v > 0.6);
+        // Pendant « Quitter sans enregistrer ? », la feuille revient à sa place.
+        if (!partir || modifie?.()) mouvement.revenir(v); else vitesse = v;
+        if (partir) o.demander();
+      },
+    });
+  }
+  // Rouvert pendant sa fermeture : le pop-up repart d'où l'ancien en est.
+  const reprise = retour && retour !== document.body ? Array.from(sortants).find((s) => s.retour === retour) : null;
+  const elan = reprise ? { p: reprise.r.p, v: reprise.r.v } : null;
+  reprise?.terminer();
   racine().appendChild(voile);
   feuilles.push(o);
-  if (!estMouvementReduit()) dim.animate([{ opacity: 0 }, { opacity: 1 }], { duration: mobile ? 320 : 240 });
-  if (noeud.classList.contains('pf-al')) {
-    if (!estMouvementReduit()) noeud.animate([{ transform: 'scale(.96)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 200, easing: 'cubic-bezier(.2,.8,.2,1)' });
-  } else ouvrirFeuille(noeud, { mobile });
+  mouvement = mouvementVoile(noeud, dim, { mobile, source, sorte, premier });
+  if (elan) { mouvement.r.p = borne(elan.p); mouvement.r.v = elan.v; }
+  mouvement.ouvrir();
   const cible = focus && !mobile ? noeud.querySelector('[data-focus], input:not([type=hidden], .pf-natif), textarea') : null;
   (cible || noeud).focus({ preventScroll: true });
   signal?.addEventListener('abort', () => o.fermer(), { once: true });
   return o;
-}
-
-function glisserPourFermer(noeud, o) {
-  let y0 = null;
-  let dy = 0;
-  noeud.addEventListener('touchstart', (e) => {
-    const corps = e.target.closest('.pf-corps');
-    y0 = (corps && corps.scrollTop > 0) || e.target.closest('input, textarea, select') ? null : e.touches[0].clientY;
-    dy = 0;
-  }, { passive: true });
-  noeud.addEventListener('touchmove', (e) => {
-    if (y0 === null) return;
-    dy = Math.max(0, e.touches[0].clientY - y0);
-    noeud.style.setProperty('transform', dy > 6 ? `translateY(${dy}px)` : 'none');
-  }, { passive: true });
-  noeud.addEventListener('touchend', () => {
-    if (y0 === null) return;
-    noeud.style.removeProperty('transform');
-    if (dy > 110) o.demander();
-    y0 = null;
-  });
 }
 
 /** Alerte (013, 014, 017). Renvoie une promesse : true si l'action est confirmée. */
@@ -794,9 +922,10 @@ export function confirmer({ icone = ['a-sin', 'app-sinistres'], titre, texte, no
 
 /** Actions au bas du téléphone (283, 282, 118, 125). entrees : { icone, label, danger, desactive, action }. */
 export function ouvrirActions(titre, entrees) {
+  const ouvreur = depart();
   const o = ouvrirVoile(h('div actions-m fx col gap-10',
     h('div r-28 bg-w97 p-4-18 sh-v26', h('div mut tc p-12-0 fs-13_5 fw-600', titre), entrees.filter(Boolean).map((e) => [hr(), h(`button ${e.danger ? 'red' : ''} h-56 w100 fx ac gap-15 fs-16_5 fw-550`,
-      { disabled: e.desactive, onClick: () => { o.fermer(); e.action(); } }, h(`span ${e.danger ? 'red' : 'blu'} fx`, ico(e.icone, 21, 2)), e.label)])),
+      { disabled: e.desactive, onClick: () => { o.fermer(); noterDepart(ouvreur); e.action(); } }, h(`span ${e.danger ? 'red' : 'blu'} fx`, ico(e.icone, 21, 2)), e.label)])),
     h('button h-54 r-27 bg-fff fs-16_5 fw-650', { data: { fermer: '1' } }, 'Annuler')), { label: titre });
   return o;
 }
