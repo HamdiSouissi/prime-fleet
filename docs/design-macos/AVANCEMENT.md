@@ -74,7 +74,7 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 3 | Accueils du gestionnaire, activité, essai, page Plus | `feature/design-macos-lot-3` | terminé |
 | 4 | Fenêtres de détail des widgets | `feature/design-macos-lot-4` | terminé |
 | 5 | Véhicules | `feature/design-macos-lot-5` | terminé |
-| 6 | Conducteurs | `feature/design-macos-lot-6` | à faire |
+| 6 | Conducteurs | `feature/design-macos-lot-6` | terminé |
 | 7 | Échéances | `feature/design-macos-lot-7` | à faire |
 | 8 | Coûts et factures | `feature/design-macos-lot-8` | à faire |
 | 9 | Sinistres et amendes | `feature/design-macos-lot-9` | à faire |
@@ -112,10 +112,10 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 021 | Écran verrouillé | Téléphone | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
 | 022 | Notifications | Téléphone | 1 | oui |  |
 | 023 | Message court | Téléphone | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
-| 024 | Conducteurs | Ordinateur | 6 | non vérifié | à faire |
-| 025 | Feuille, nouveau conducteur | Ordinateur | 6 | non vérifié | à faire |
+| 024 | Conducteurs | Ordinateur | 6 | oui |  |
+| 025 | Feuille, nouveau conducteur | Ordinateur | 6 | oui |  |
 | 026 | Plaque et téléphone | Ordinateur | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
-| 027 | Fiche conducteur | Téléphone | 6 | non vérifié | à faire |
+| 027 | Fiche conducteur | Téléphone | 6 | oui |  |
 | 028 | Connexion | Ordinateur | 2 | oui |  |
 | 029 | Inscription | Ordinateur | 2 | oui |  |
 | 030 | Connexion, erreur | Ordinateur | 2 | oui |  |
@@ -158,25 +158,25 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 067 | Fiche archivée | Téléphone | 5 | oui |  |
 | 068 | Restaurer | Téléphone | 5 | oui |  |
 | 069 | Plaque déjà archivée | Téléphone | 5 | oui |  |
-| 070 | Conducteurs, liste vide | Ordinateur | 6 | non vérifié | à faire |
-| 071 | Filtre En congé | Ordinateur | 6 | non vérifié | à faire |
-| 072 | Modifier le conducteur | Ordinateur | 6 | non vérifié | à faire |
-| 073 | Affecter un véhicule | Ordinateur | 6 | non vérifié | à faire |
-| 074 | Fiche, permis | Ordinateur | 6 | non vérifié | à faire |
-| 075 | Fiche, documents | Ordinateur | 6 | non vérifié | à faire |
-| 076 | Fiche, véhicules | Ordinateur | 6 | non vérifié | à faire |
-| 077 | Fiche, amendes et sinistres | Ordinateur | 6 | non vérifié | à faire |
-| 078 | Fiche, activité | Ordinateur | 6 | non vérifié | à faire |
-| 079 | Mot de passe réinitialisé | Ordinateur | 6 | non vérifié | à faire |
-| 080 | Désactiver | Ordinateur | 6 | non vérifié | à faire |
-| 081 | Conducteurs | Téléphone | 6 | non vérifié | à faire |
-| 082 | Liste vide | Téléphone | 6 | non vérifié | à faire |
-| 083 | Filtre Permis | Téléphone | 6 | non vérifié | à faire |
-| 084 | Nouveau conducteur | Téléphone | 6 | non vérifié | à faire |
-| 085 | Mot de passe réinitialisé | Téléphone | 6 | non vérifié | à faire |
-| 086 | Modifier | Téléphone | 6 | non vérifié | à faire |
-| 087 | Affecter un véhicule | Téléphone | 6 | non vérifié | à faire |
-| 088 | Fiche, activité | Téléphone | 6 | non vérifié | à faire |
+| 070 | Conducteurs, liste vide | Ordinateur | 6 | oui |  |
+| 071 | Filtre En congé | Ordinateur | 6 | oui |  |
+| 072 | Modifier le conducteur | Ordinateur | 6 | oui |  |
+| 073 | Affecter un véhicule | Ordinateur | 6 | oui |  |
+| 074 | Fiche, permis | Ordinateur | 6 | oui |  |
+| 075 | Fiche, documents | Ordinateur | 6 | oui |  |
+| 076 | Fiche, véhicules | Ordinateur | 6 | oui |  |
+| 077 | Fiche, amendes et sinistres | Ordinateur | 6 | oui |  |
+| 078 | Fiche, activité | Ordinateur | 6 | oui |  |
+| 079 | Mot de passe réinitialisé | Ordinateur | 6 | oui |  |
+| 080 | Désactiver | Ordinateur | 6 | oui |  |
+| 081 | Conducteurs | Téléphone | 6 | oui |  |
+| 082 | Liste vide | Téléphone | 6 | oui |  |
+| 083 | Filtre Permis | Téléphone | 6 | oui |  |
+| 084 | Nouveau conducteur | Téléphone | 6 | oui |  |
+| 085 | Mot de passe réinitialisé | Téléphone | 6 | oui |  |
+| 086 | Modifier | Téléphone | 6 | oui |  |
+| 087 | Affecter un véhicule | Téléphone | 6 | oui |  |
+| 088 | Fiche, activité | Téléphone | 6 | oui |  |
 | 089 | Vue Liste | Ordinateur | 7 | non vérifié | à faire |
 | 090 | Vue Année | Ordinateur | 7 | non vérifié | à faire |
 | 091 | Aucune échéance | Ordinateur | 7 | non vérifié | à faire |
@@ -356,10 +356,10 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 265 | Liste ouverte | Ordinateur | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
 | 266 | Ajouter une étape | Ordinateur | 9 | non vérifié | à faire |
 | 267 | Déclaré à l'assureur | Ordinateur | 9 | non vérifié | à faire |
-| 268 | Ajouter une qualification | Ordinateur | 6 | non vérifié | à faire |
-| 269 | Informations pour désigner | Ordinateur | 6 | non vérifié | à faire |
-| 270 | Menu contextuel, conducteur | Ordinateur | 6 | non vérifié | à faire |
-| 271 | Réinitialiser le mot de passe | Ordinateur | 6 | non vérifié | à faire |
+| 268 | Ajouter une qualification | Ordinateur | 6 | oui |  |
+| 269 | Informations pour désigner | Ordinateur | 6 | oui |  |
+| 270 | Menu contextuel, conducteur | Ordinateur | 6 | oui |  |
+| 271 | Réinitialiser le mot de passe | Ordinateur | 6 | oui |  |
 | 272 | Nouveau type d'échéance | Ordinateur | 10 | non vérifié | à faire |
 | 273 | Nouvelle catégorie | Ordinateur | 10 | non vérifié | à faire |
 | 274 | Vérifier le kilométrage | Ordinateur | 3 | oui |  |
@@ -371,7 +371,7 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 280 | E-mail, nouveau mot de passe | Ordinateur | 2, 12 | oui | Carte de l'e-mail ; fenêtre de messagerie = décor de la maquette |
 | 281 | Plus | Téléphone | 3 | oui |  |
 | 282 | Ajouter une amende ou un sinistre | Téléphone | 9 | non vérifié | à faire |
-| 283 | Actions sur un conducteur | Téléphone | 6 | non vérifié | à faire |
+| 283 | Actions sur un conducteur | Téléphone | 6 | oui |  |
 | 284 | Déclarer un sinistre | Téléphone | 9 | non vérifié | à faire |
 | 285 | Ajouter une étape | Téléphone | 9 | non vérifié | à faire |
 | 286 | Clore le sinistre | Téléphone | 9 | non vérifié | à faire |
