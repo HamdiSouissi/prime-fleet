@@ -268,46 +268,6 @@ export function attacherDockMagnification(dockEl, opts = {}) {
   };
 }
 
-/**
- * Rebond d'une icône du dock : deux sauts (−22 px puis −9 px) sur 620 ms.
- * Sur mobile (petit rebond 200 ms), passer { mobile: true }.
- */
-export function rebondIcone(el, opts = {}) {
-  if (!el || mouvementReduit) {
-    return Promise.resolve();
-  }
-  if (opts.mobile) {
-    return lancerAnimation(
-      el,
-      [
-        { transform: 'translateY(0) scale(1)' },
-        { transform: 'translateY(-6px) scale(1.06)', offset: 0.45 },
-        { transform: 'translateY(0) scale(1)' },
-      ],
-      {
-        duration: lireDureeMs('--pf-dur-dock-reset', 200),
-        easing: lireCourbe('--pf-ease-decel', 'cubic-bezier(.2, .8, .2, 1)'),
-      },
-      'transform'
-    );
-  }
-  return lancerAnimation(
-    el,
-    [
-      { transform: 'translateY(0)' },
-      { transform: 'translateY(-22px)', offset: 0.3 },
-      { transform: 'translateY(0)', offset: 0.55 },
-      { transform: 'translateY(-9px)', offset: 0.75 },
-      { transform: 'translateY(0)' },
-    ],
-    {
-      duration: lireDureeMs('--pf-dur-bounce', 620),
-      easing: lireCourbe('--pf-ease-bounce', 'cubic-bezier(.3, .6, .4, 1)'),
-    },
-    'transform'
-  );
-}
-
 // ============================================================================
 // 2. Fenêtres : ouverture FLIP, fermeture, réduction vers le dock, agrandir
 // ============================================================================
@@ -394,24 +354,6 @@ export function fermerVersRect(el, cibleRect, opts = {}) {
       { opacity: 0, transform: toTransform },
     ],
     { duration: duree, easing: courbe, fill: 'forwards' },
-    'transform, opacity',
-    [{ opacity: 1 }, { opacity: 0 }]
-  );
-}
-
-/** Fermeture standard d'une fenêtre (bouton rouge) : réduction 88 % + fondu, 220 ms. */
-export function fermerFenetre(el) {
-  return lancerAnimation(
-    el,
-    [
-      { opacity: 1, transform: 'scale(1)' },
-      { opacity: 0, transform: 'scale(0.88)' },
-    ],
-    {
-      duration: lireDureeMs('--pf-dur-close-win', 220),
-      easing: lireCourbe('--pf-ease-accel', 'cubic-bezier(.4, 0, 1, 1)'),
-      fill: 'forwards',
-    },
     'transform, opacity',
     [{ opacity: 1 }, { opacity: 0 }]
   );
@@ -601,32 +543,6 @@ export function restaurerDepuisDock(el, iconeRect) {
   return iconeRect && !mouvementReduit ? animerGenie(el, iconeRect, { ouvrir: true }) : ouvrirDepuisRect(el, null);
 }
 
-/** Agrandissement ou restauration d'une fenêtre (bouton vert) en FLIP : 260 ms. */
-export function agrandirFenetre(el, avantRect) {
-  if (!el || !avantRect) {
-    return Promise.resolve();
-  }
-  const apresRect = el.getBoundingClientRect();
-  if (apresRect.width <= 0 || apresRect.height <= 0) {
-    return Promise.resolve();
-  }
-  const fromTransform = calculFlipTransform(apresRect, avantRect, 0.2);
-
-  return lancerAnimation(
-    el,
-    [
-      { transform: fromTransform },
-      { transform: 'none' },
-    ],
-    {
-      duration: lireDureeMs('--pf-dur-zoom', 260),
-      easing: lireCourbe('--pf-ease-decel', 'cubic-bezier(.2, .8, .2, 1)'),
-    },
-    'transform',
-    [{ opacity: 0.85 }, { opacity: 1 }]
-  );
-}
-
 /** Passage d'une fenêtre au premier plan : légère impulsion 150 ms. */
 export function premierPlanFenetre(el) {
   if (!el || mouvementReduit) {
@@ -650,73 +566,6 @@ export function premierPlanFenetre(el) {
 // 3. Feuilles, segments, menus, notifications, toasts et pages mobiles
 // ============================================================================
 
-/**
- * Ouvre une feuille (formulaire) : descend depuis le haut sur ordinateur (240 ms),
- * ou monte depuis le bas avec ressort sur mobile (320 ms).
- */
-export function ouvrirFeuille(el, { mobile = false } = {}) {
-  if (mobile) {
-    return lancerAnimation(
-      el,
-      [
-        { opacity: 0.6, transform: 'translateY(100%)' },
-        { opacity: 1, transform: 'translateY(0)' },
-      ],
-      {
-        duration: lireDureeMs('--pf-dur-in', 320),
-        easing: lireCourbe('--pf-ease-spring', 'cubic-bezier(.32, .72, 0, 1)'),
-      },
-      'transform, opacity'
-    );
-  }
-  return lancerAnimation(
-    el,
-    [
-      { opacity: 0, transform: 'translateY(-18px) scale(0.985)' },
-      { opacity: 1, transform: 'translateY(0) scale(1)' },
-    ],
-    {
-      duration: lireDureeMs('--pf-dur-sheet-in', 240),
-      easing: lireCourbe('--pf-ease-decel', 'cubic-bezier(.2, .8, .2, 1)'),
-    },
-    'transform, opacity'
-  );
-}
-
-/** Referme une feuille : remonte sur ordinateur (180 ms) ou redescend sur mobile (220 ms). */
-export function fermerFeuille(el, { mobile = false } = {}) {
-  if (mobile) {
-    return lancerAnimation(
-      el,
-      [
-        { opacity: 1, transform: 'translateY(0)' },
-        { opacity: 0.4, transform: 'translateY(100%)' },
-      ],
-      {
-        duration: lireDureeMs('--pf-dur-sheet-out-m', 220),
-        easing: lireCourbe('--pf-ease-accel', 'cubic-bezier(.4, 0, 1, 1)'),
-        fill: 'forwards',
-      },
-      'transform, opacity',
-      [{ opacity: 1 }, { opacity: 0 }]
-    );
-  }
-  return lancerAnimation(
-    el,
-    [
-      { opacity: 1, transform: 'translateY(0) scale(1)' },
-      { opacity: 0, transform: 'translateY(-14px) scale(0.985)' },
-    ],
-    {
-      duration: lireDureeMs('--pf-dur-close', 180),
-      easing: lireCourbe('--pf-ease-accel', 'cubic-bezier(.4, 0, 1, 1)'),
-      fill: 'forwards',
-    },
-    'transform, opacity',
-    [{ opacity: 1 }, { opacity: 0 }]
-  );
-}
-
 /** Fondu croisé d'un conteneur de contenu (onglets / segments) : 160 ms. */
 export function fonduCroise(el) {
   return lancerAnimation(
@@ -727,22 +576,6 @@ export function fonduCroise(el) {
       easing: 'ease-out',
     },
     'opacity'
-  );
-}
-
-/** Menu de la barre des menus : fondu + échelle 0,98 -> 1 sur 120 ms. */
-export function ouvrirMenu(el) {
-  return lancerAnimation(
-    el,
-    [
-      { opacity: 0, transform: 'scale(0.98) translateY(-4px)' },
-      { opacity: 1, transform: 'scale(1) translateY(0)' },
-    ],
-    {
-      duration: lireDureeMs('--pf-dur-menu', 120),
-      easing: lireCourbe('--pf-ease-decel', 'cubic-bezier(.2, .8, .2, 1)'),
-    },
-    'transform, opacity'
   );
 }
 
@@ -812,50 +645,6 @@ export function animerToast(el, { sortir = false } = {}) {
     },
     'transform, opacity'
   );
-}
-
-/**
- * Transition de page mobile (300 ms) :
- * - sens 'avant' : entrante arrive par la droite, sortante recule de 30 % vers la gauche.
- * - sens 'retour' : inverse.
- */
-export function transitionPageMobile(entranteEl, sortanteEl = null, sens = 'avant') {
-  const duree = lireDureeMs('--pf-dur-open', 300);
-  const courbe = lireCourbe('--pf-ease-decel', 'cubic-bezier(.2, .8, .2, 1)');
-  const promesses = [];
-
-  if (entranteEl) {
-    const depart = sens === 'retour' ? 'translateX(-30%)' : 'translateX(100%)';
-    promesses.push(
-      lancerAnimation(
-        entranteEl,
-        [
-          { opacity: sens === 'retour' ? 0.7 : 1, transform: depart },
-          { opacity: 1, transform: 'translateX(0)' },
-        ],
-        { duration: duree, easing: courbe },
-        'transform, opacity'
-      )
-    );
-  }
-
-  if (sortanteEl) {
-    const fin = sens === 'retour' ? 'translateX(100%)' : 'translateX(-30%)';
-    promesses.push(
-      lancerAnimation(
-        sortanteEl,
-        [
-          { opacity: 1, transform: 'translateX(0)' },
-          { opacity: sens === 'retour' ? 0.8 : 0.7, transform: fin },
-        ],
-        { duration: duree, easing: courbe },
-        'transform, opacity',
-        [{ opacity: 1 }, { opacity: 0 }]
-      )
-    );
-  }
-
-  return Promise.all(promesses).then(() => undefined);
 }
 
 /**
