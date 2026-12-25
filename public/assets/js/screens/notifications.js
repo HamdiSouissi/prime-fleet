@@ -1,6 +1,7 @@
 // Centre de notifications : panneau du bureau (019), page du téléphone (022) et bannières (018).
 import { lireNotifications, listNotifications } from '../api.js';
 import { suivre } from '../donnees.js';
+import { abonnerAppareil } from '../notifications-push.js';
 import { boutonRond } from '../poche.js';
 import { avecSquelette, banniere, carteNotification, dateCourte, dateDe, erreurChargement, h, heure, ilYa, joursEntre, ligneOs, majuscule, pluriel, remplir, segment, toast } from '../ui.js';
 
@@ -118,6 +119,7 @@ export function ouvrirCentre(ancre, aller) {
 
 /** Page du téléphone (022). */
 export function pageNotifications(page, ctx) {
+  abonnerAppareil();
   let filtre = 'toutes';
   let data = null;
   page.classList.add('pf-p-52-12-110', 'pf-gap-10');

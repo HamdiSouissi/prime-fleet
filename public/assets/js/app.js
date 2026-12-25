@@ -19,13 +19,14 @@ import { renderEcheancesDesktop, renderEcheancesMobile } from './screens/echeanc
 import { renderPlusMobile } from './screens/plus.js';
 import { renderReglagesDesktop, renderReglagesMobile } from './screens/reglages.js';
 import { ouvrirEssaiTermine } from './screens/essai.js';
+import { ouvrirAnomalie } from './screens/activite.js';
 import { ouvrirCentre, surveillerNotifications } from './screens/notifications.js';
 import { afficherRetourPaiementC5 } from './screens/reglages-abonnement.js';
 import { renderSinistresDesktop, renderSinistresMobile } from './screens/sinistres.js';
 import { renderVehiculesDesktop, renderVehiculesMobile } from './screens/vehicules.js';
 import { monterWidgetsConducteur, renderAFaireMobile, renderAccueilConducteurDesktop, renderAccueilConducteurMobile } from './screens/conducteur-accueil.js';
 import { creerPlein, creerSinistre } from './screens/conducteur-donnees.js';
-import { renderHistoriqueConducteurDesktop, renderMesFacturesMobile } from './screens/conducteur-historique.js';
+import { ouvrirAmende, pageHistorique, renderHistoriqueConducteurDesktop, renderMesFacturesMobile } from './screens/conducteur-historique.js';
 import { renderReglagesConducteurDesktop, renderReglagesConducteurMobile } from './screens/conducteur-reglages.js';
 import { declarerSinistre, saisirFacture, saisirKm, saisirPlein, signalerAnomalie } from './screens/conducteur-saisies.js';
 import { renderMonVehiculeDesktop, renderMonVehiculeMobile } from './screens/conducteur-vehicule.js';
@@ -222,10 +223,11 @@ function mountShell() {
 
   bureau.aller('accueil');
   poche.aller('accueil', { initial: true });
+  const allerIci = Object.assign((id, o) => (isMobileViewport() ? poche : bureau).aller(id, o), { pousser: poche.pousser });
   if (gestionnaire) {
     monterWidgets(bureau.widgets, { aller: bureau.aller, signal });
     suivreAbonnement({ bureau, poche, lectureEl, signal });
-    surveillerNotifications((id, o) => (isMobileViewport() ? poche : bureau).aller(id, o), signal);
+    surveillerNotifications(allerIci, signal);
     proposerInstallation();
     window.addEventListener('pf:pwa-install-available', proposerInstallation, { signal });
   } else {
@@ -233,6 +235,9 @@ function mountShell() {
     poche.dock.querySelector('[aria-label^="À faire"]')?.addEventListener('click', abonnerAppareil, { signal });
   }
   preparerNotifications();
+  const ouvrirLien = () => suivreLien({ ...ctx, signal, aller: allerIci, pousser: poche.pousser });
+  ouvrirLien();
+  window.addEventListener('hashchange', ouvrirLien, { signal });
 }
 
 /** Essai, paiement refusé, lecture seule et retour de Stripe. */
@@ -254,6 +259,34 @@ function suivreAbonnement({ bureau, poche, lectureEl, signal }) {
   maj().then(() => { if (abo?.lectureSeule && abo.statut !== 'impaye') essaiTermine(); });
   window.addEventListener('pf:lecture-seule', () => { donnees.vider('abonnement'); maj().then(essaiTermine); }, { signal });
   suivre(['vehicules', 'abonnement'], maj, signal);
+}
+
+/** Écrans ouverts par les boutons des e-mails (178 à 184) : l'adresse finit par « #echeance=… ». */
+const LIENS = {
+  gestionnaire: {
+    echeance: (c, id) => c.aller('echeances', { id }),
+    'rendez-vous': (c, id) => c.aller('echeances', { id, action: 'rdv' }),
+    anomalie: (c, id) => ouvrirAnomalie(id, c),
+    amendes: (c) => c.aller('sinistres'),
+    amende: (c, amendeId) => c.aller('sinistres', { amendeId }),
+    sinistre: (c, sinistreId) => c.aller('sinistres', { sinistreId }),
+    abonnement: (c) => c.aller('reglages', { section: 'abonnement' }),
+    rappels: (c) => c.aller('reglages', { section: 'rappels' }),
+  },
+  conducteur: {
+    kilometrage: (c) => saisirKm(c),
+    'mon-anomalie': (c, id) => (isMobileViewport() ? c.pousser((p, x) => pageHistorique(p, x, 'anomalies')) : c.aller('historique', { filtre: 'anomalies', id })),
+    'mon-amende': (c, id) => ouvrirAmende(c, id),
+  },
+};
+
+/** Ouvre l'écran demandé par l'adresse, une fois connecté ; un lien inconnu ou d'un autre rôle est ignoré. */
+function suivreLien(ctx) {
+  const [, cle, id = ''] = /^#([a-z-]+)(?:=([0-9a-f-]{36}))?$/i.exec(location.hash) || [];
+  const ouvrir = cle && Object.hasOwn(LIENS[ctx.user.role] || {}, cle) ? LIENS[ctx.user.role][cle] : null;
+  if (!ouvrir) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  ouvrir(ctx, id);
 }
 
 /** Lien « Choisir mon mot de passe » de l'e-mail 280 ; retiré aussitôt de la barre d'adresse. */
