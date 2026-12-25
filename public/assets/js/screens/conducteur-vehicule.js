@@ -86,7 +86,7 @@ export function renderMonVehiculeDesktop(win, ctx) {
       if (ctx.signal.aborted) return;
       peindre(d);
       garder(d.fiche).then(async () => { if (!ctx.signal.aborted) { const g = await listerIdsDocumentsHorsLigne().catch(() => d.gardes); if (g.size !== d.gardes.size) peindre({ ...d, gardes: g }); } });
-    } catch { if (!ctx.signal.aborted) { remplir(gauche, tete(null), erreurChargement('Votre véhicule', () => charger(true), 'f1')); remplir(droite); } }
+    } catch { if (!ctx.signal.aborted) { remplir(gauche, tete(null), erreurChargement('votre véhicule', () => charger(true), 'f1')); remplir(droite); } }
   }
   charger();
   suivre(['conducteur'], () => charger(), ctx.signal);
@@ -111,7 +111,7 @@ export function renderMonVehiculeMobile(page, ctx) {
       if (ctx.signal.aborted) return;
       peindre(d);
       garder(d.fiche).then(async () => { if (!ctx.signal.aborted) { const g = await listerIdsDocumentsHorsLigne().catch(() => d.gardes); if (g.size !== d.gardes.size) peindre({ ...d, gardes: g }); } });
-    } catch { if (!ctx.signal.aborted) remplir(page, haut(null), erreurChargement('Votre véhicule', () => charger(true), 'wd r-26 p-26')); }
+    } catch { if (!ctx.signal.aborted) remplir(page, haut(null), erreurChargement('votre véhicule', () => charger(true), 'wd r-26 p-26')); }
   }
   charger();
   suivre(['conducteur'], () => charger(), ctx.signal);

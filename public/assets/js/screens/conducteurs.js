@@ -160,7 +160,7 @@ export function renderConducteursDesktop(win, ctx) {
   const lignes = () => trouver(filtre === 'desactives' ? d.inactifs : trier(d.actifs.filter(FILTRES[filtre][1]), d.amendes), q);
 
   function peindreCote() {
-    const l = (cle, label, couleur = null) => ({ id: cle, label, nombre: cle === 'desactives' ? d.inactifs.length : d.actifs.filter(FILTRES[cle][1]).length, point: couleur, action: () => filtrer(cle) });
+    const l = (cle, label, couleur = null) => ({ id: cle, label, nombre: !d ? null : cle === 'desactives' ? d.inactifs.length : d.actifs.filter(FILTRES[cle][1]).length, point: couleur, action: () => filtrer(cle) });
     garderFocus(cote, () => remplir(cote, barreLaterale([
       { titre: 'Équipe', lignes: [l('tous', 'Tous les conducteurs'), l('actifs', 'Actifs', '#2FB457'), l('conge', 'En congé', '#F09A0A'), l('sans_vehicule', 'Sans véhicule', '#8B93A1')] },
       { titre: 'Permis', lignes: [l('permis_B', 'Permis B'), l('permis_C', 'Permis C'), l('permis_CE', 'Permis CE'), l('permis_D', 'Permis D')] },
@@ -169,6 +169,7 @@ export function renderConducteursDesktop(win, ctx) {
     ], filtre)));
   }
   function filtrer(f) {
+    if (!d) return;
     filtre = f;
     const l = lignes();
     peindreCote();
@@ -343,7 +344,7 @@ export function renderConducteursDesktop(win, ctx) {
 
   async function charger() {
     try {
-      const x = await avecSquelette(lireListe(), () => { if (!d) remplir(corps, h('div', { 'aria-busy': 'true' }, Array.from({ length: 7 }, () => ligneOs()))); });
+      const x = await avecSquelette(lireListe(), () => { if (!d) { peindreCote(); remplir(corps, h('div', { 'aria-busy': 'true' }, Array.from({ length: 7 }, () => ligneOs()))); remplir(droite, volet(detailOs())); } });
       if (signal.aborted) return;
       d = x;
       if (id && !d.actifs.some((c) => c.id === id)) { if (d.inactifs.some((c) => c.id === id) && (filtre === 'desactives' || but.id === id)) filtre = 'desactives'; else id = null; }
@@ -355,11 +356,9 @@ export function renderConducteursDesktop(win, ctx) {
       if (but.nouveau) { but = {}; nouveau(); }
     } catch {
       if (!signal.aborted && !d) {
-        d = { actifs: [], inactifs: [], amendes: new Set(), lecture: true };
         peindreCote();
-        d = null;
         remplir(corps, erreurChargement('les conducteurs', charger));
-        remplir(droite, voletVide(VIDE_FICHE));
+        remplir(droite, voletVide('La fiche choisie apparaîtra ici.', ''));
       }
     }
   }

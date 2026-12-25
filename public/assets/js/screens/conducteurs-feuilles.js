@@ -101,7 +101,7 @@ export function montrerMotDePasse(c, motDePasse, { nouveau = false } = {}) {
 
 /** Alerte 271, puis 079. */
 export async function reinitialiserMotDePasse(c) {
-  if (!(await confirmer({ icone: ['a-fac', 'ico-cadenas'], titre: `Réinitialiser le mot de passe de ${c.prenom} ?`, action: 'Réinitialiser', texte: 'Son mot de passe actuel ne fonctionnera plus. Un mot de passe temporaire s’affichera une seule fois.' }))) return;
+  if (!(await confirmer({ icone: ['a-fac', 'ico-cadenas'], titre: `Réinitialiser le mot de passe de ${c.prenom}\u00a0?`, action: 'Réinitialiser', texte: 'Son mot de passe actuel ne fonctionnera plus. Un mot de passe temporaire s’affichera une seule fois.' }))) return;
   try {
     const r = await resetMembrePassword(c.id);
     montrerMotDePasse(c, r.mot_de_passe_temporaire);
@@ -119,7 +119,7 @@ export async function envoyerLien(c) {
 export async function desactiverConducteur(c, { apres = null } = {}) {
   const v = c.vehiculeActuel;
   const ok = await confirmer({
-    personne: c, titre: `Désactiver ${nomComplet(c)} ?`, action: 'Désactiver', danger: true,
+    personne: c, titre: `Désactiver ${nomComplet(c)}\u00a0?`, action: 'Désactiver', danger: true,
     texte: [`${c.prenom} ne pourra plus se connecter. Son historique est conservé${v ? `, et son affectation à la ${nomVehicule(v)} se termine aujourd’hui` : ''}.`, 'Vous pourrez réactiver ce compte depuis « Désactivés ».'],
   });
   if (!ok) return false;
@@ -258,7 +258,7 @@ const couleurTexte = (q) => ({ red: 'red', amb: 'amb', grn: '' })[tonQualificati
 
 /** Confirmation sur le modèle de l'alerte 013. */
 export async function retirerQualification(q, c, { apres = null } = {}) {
-  if (!(await confirmer({ icone: ['a-sin', 'ico-supprimer'], titre: `Supprimer « ${LIBELLES[q.type]} » ?`, texte: `La qualification est retirée de la fiche de ${nomComplet(c)}, avec son échéance.`, action: 'Supprimer', danger: true }))) return false;
+  if (!(await confirmer({ icone: ['a-sin', 'ico-supprimer'], titre: `Supprimer « ${LIBELLES[q.type]} »\u00a0?`, texte: `La qualification est retirée de la fiche de ${nomComplet(c)}, avec son échéance.`, action: 'Supprimer', danger: true }))) return false;
   try {
     await deleteQualification(q.id);
     toast('reussite', 'Qualification supprimée', LIBELLES[q.type]);

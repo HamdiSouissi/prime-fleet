@@ -2,12 +2,19 @@
 import { getEntreprise, logout, updateEntreprise } from '../api.js';
 import { donnees, suivre } from '../donnees.js';
 import { tetePage, chevron } from '../fiches.js';
-import { initialesEntreprise } from '../format.js';
 import { titrePage } from '../poche.js';
 import { app, avatar, avecSquelette, carteOs, champ, erreurChargement, erreurEmail, feux, h, hr, ligneOs, liste, occuper, recherche, remplir, simplifier, toast, toutValide, verifier } from '../ui.js';
 import { sectionAbonnement } from './reglages-abonnement.js';
 import { carteChamps, carteLignes, carteM, deux, enregistre, groupe, groupeM, ligne, ligneM, modifierReglage, noteM, choixM, texteIntro } from './reglages-outils.js';
 import { sectionAmendes, sectionApplication, sectionCategories, sectionLecture, sectionRappels, sectionTypes } from './reglages-sections.js';
+
+function initialesEntreprise(nom = '') {
+  const mots = (nom || '').trim().split(/\s+/).filter(Boolean);
+  if (mots.length >= 2) {
+    return `${mots[0].charAt(0)}${mots[1].charAt(0)}`.toUpperCase();
+  }
+  return (nom || 'PF').trim().slice(0, 2).toUpperCase() || 'PF';
+}
 
 /** id, titre, couleur, icône, rendu, mots trouvés par la recherche. */
 const SECTIONS = [

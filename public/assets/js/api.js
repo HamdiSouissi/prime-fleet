@@ -209,10 +209,6 @@ export function getMonVehicule() {
   return apiGet('vehicules.mine');
 }
 
-export function listQualifications(conducteurId) {
-  return apiGet('qualifications.list', { conducteur_id: conducteurId });
-}
-
 export function saveQualification(payload) {
   return apiPost('qualifications.save', payload, { write: true });
 }
@@ -387,10 +383,6 @@ export function validerFacture(payload) {
 
 export function refuserFacture(payload) {
   return apiPost('factures.refuser', payload, { write: true });
-}
-
-export function relancerFacture(id) {
-  return apiPost('factures.relancer', { id }, { write: true });
 }
 
 /** Adresse du fichier d'une facture (justificatif), servi par l'API après contrôle de session. */
@@ -622,10 +614,6 @@ export function getActiviteConducteur(id) {
   return apiGet('activite.conducteur', { id });
 }
 
-export function relancerKmConducteur(conducteurId) {
-  return apiPost('activite.relancer_km', { conducteur_id: conducteurId }, { write: true });
-}
-
 export function listAnomalies(params = {}) {
   return apiGet('anomalies.list', params);
 }
@@ -798,10 +786,6 @@ export function getSinistresAmendesConducteur(conducteurId) {
 }
 
 // ------------------------------------------------------------------ Phase 7 : Commercialisation
-
-export function getTextes() {
-  return apiGet('i18n.dict');
-}
 
 export function getAbonnement() {
   return apiGet('abonnement.get');

@@ -818,6 +818,7 @@
 :root:root .pf-mb-5 { margin-bottom: 5px; }
 :root:root .pf-mb-6 { margin-bottom: 6px; }
 :root:root .pf-mb-7 { margin-bottom: 7px; }
+:root:root .pf-mb-78 { margin-bottom: 78px; }
 :root:root .pf-mb-8 { margin-bottom: 8px; }
 :root:root .pf-mb-9 { margin-bottom: 9px; }
 :root:root .pf-mb-94 { margin-bottom: 94px; }
@@ -969,7 +970,6 @@
 :root:root .pf-pr-92 { padding-right: 92px; }
 
 /* padding-top */
-:root:root .pf-pt-12 { padding-top: 12px; }
 :root:root .pf-pt-14 { padding-top: 14px; }
 :root:root .pf-pt-16 { padding-top: 16px; }
 :root:root .pf-pt-18 { padding-top: 18px; }

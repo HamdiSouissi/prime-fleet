@@ -130,7 +130,7 @@ export function renderAuthScreen(root, { onAuthenticated, initialMode = 'login',
     avis.el, email.el, mdp.el,
     h('div fx jb ac fs-13_5 p-0-4 mnh-28',
       h('label fx ac gap-8', rester, 'Rester connecté'),
-      lien('Mot de passe oublié ?', () => oubli(email.valeur.trim()))),
+      lien('Mot de passe oublié\u00a0?', () => oubli(email.valeur.trim()))),
     bouton,
     h('p tc fs-14 c-3F4756', 'Pas encore de compte ? ', lien('Créer mon espace', () => inscription())),
     h('p tc fs-12_5 c-4A5568', SIGNATURE));
@@ -208,7 +208,7 @@ export function renderAuthScreen(root, { onAuthenticated, initialMode = 'login',
         avis.dire(err.message);
       }
     },
-    entete('Mot de passe oublié ?', 'Indiquez votre e-mail. Vous recevrez un lien pour en choisir un nouveau.'),
+    entete('Mot de passe oublié\u00a0?', 'Indiquez votre e-mail. Vous recevrez un lien pour en choisir un nouveau.'),
     avis.el, email.el, bouton,
     h('p tc fs-14', lien('Revenir à la connexion', () => connexion(email.valeur.trim()))),
     h('p tc fs-12_5 c-4A5568', SIGNATURE));

@@ -21,13 +21,6 @@
 :where(.pf-mac) a { color: inherit; text-decoration: none; }
 .pf-mac h1, .pf-mac h2, .pf-mac h3, .pf-mac p { margin: 0; }
 .pf-mac button:focus-visible, .pf-mac a:focus-visible { outline: 3px solid rgba(10,108,255,.55); outline-offset: 2px; }
-.pf-wall {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-}
 
 /* Verre : réservé à la navigation et aux widgets */
 .pf-glass {
@@ -728,7 +721,9 @@ textarea {
   .pf-lk:hover { text-decoration: underline; }
 }
 :is(button, a):is(.pf-go, .pf-b, .pf-soft, .pf-cta, .pf-wd):not(:disabled, [aria-disabled=true]):active, .pf-cap button:active, .pf-ts button:active { transform: scale(.97); }
-.pf-mac :is(.pf-go, .pf-b, .pf-cta):is(:disabled, [aria-disabled=true]) { background: #E3E7EE; color: #5F626A; box-shadow: none; cursor: default; }
+.pf-mac :is(.pf-go, .pf-b, .pf-cta):is(:disabled, [aria-disabled=true]):not(.pf-feuille > .pf-go) { background: #E3E7EE; color: #5F626A; box-shadow: none; cursor: default; }
+/* Téléphone : le bouton principal d'une feuille garde son dégradé, à 45 % (061, 062). */
+.pf-feuille > .pf-go:is(:disabled, [aria-disabled=true]) { opacity: .45; cursor: default; }
 .pf-soft:disabled, .pf-cap button:disabled { color: #5F626A; cursor: default; }
 .pf-mac [aria-busy=true] { cursor: progress; }
 .pf-mac [hidden] { display: none !important; }
@@ -762,7 +757,6 @@ textarea {
 .pf-mn button:disabled { color: #8B8E96; cursor: default; }
 .pf-menu-calendrier button:is(:hover, :focus-visible) { background: #E3E7EE; color: #16171A; }
 .pf-menu-calendrier button.pf-bg-16171A:is(:hover, :focus-visible) { background: #16171A; color: #fff; }
-.pf-ell2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 @supports not (backdrop-filter: blur(1px)) {
   :is(.pf-glass, .pf-wd, .pf-al, .pf-nt, .pf-mn, .pf-gcard, .pf-lq) { background-color: rgba(255,255,255,.92); }
 }

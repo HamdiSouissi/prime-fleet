@@ -64,7 +64,7 @@ export function renderReglagesConducteurDesktop(win, ctx) {
       remplir(gauche, moi(), g ? carte('Mon gestionnaire', ligne('mnh-62', g.prenom, g.entrepriseNom, g.telephone ? h('a soft ifx ac', { href: `tel:${g.telephone}` }, 'Appeler') : null, avatar(g, 'w-38 h-38 fs-13'))) : null);
       remplir(droite, carte('E-mails', ...EMAILS.map(([cle, titre, sous]) => ligne('mnh-56', titre, sous(d.reglagesEntreprise), bascule(d, cle, titre)))),
         carte('Compte', ligne('mnh-54', 'Mot de passe', null, h('button soft', { onClick: ouvrirMotDePasse }, 'Changer')), ligne('mnh-60', 'Session', 'Fermer la session sur cet appareil', h('button b d h-36 r-18 fs-13_5 p-0-16', { onClick: ctx.seDeconnecter }, 'Se déconnecter'))));
-    } catch { if (!ctx.signal.aborted) remplir(droite, erreurChargement('Vos réglages', () => { mes.vider(); charger(); }, 'f1')); }
+    } catch { if (!ctx.signal.aborted) remplir(droite, erreurChargement('vos réglages', () => { mes.vider(); charger(); }, 'f1')); }
   }
   charger();
   suivre(['reglages-conducteur'], charger, ctx.signal);
@@ -90,7 +90,7 @@ export function renderReglagesConducteurMobile(page, ctx) {
         carte(peutInstaller ? h('button fx ac gap-10 mnh-46 w100 tl', { onClick: installer }, h('span f1 mw0', 'Application'), h('b fw-600 nw tr blu', 'Installer')) : isStandalone() || d.preferences.pwaInstalleeLe ? h('div fx ac gap-10 mnh-46', h('span f1 mw0', 'Application'), h('b fw-600 nw tr', 'Installée')) : null,
           h('button fx ac gap-10 mnh-46 w100 tl', { onClick: ouvrirMotDePasse }, h('span f1 mw0', 'Mot de passe'), h('span mut fx mr-n4', ico('chevron-droite', 14, 2.4)))),
         h(`button cap ${GROS} c-A80F1C`, { onClick: ctx.seDeconnecter }, 'Se déconnecter'));
-    } catch { if (!ctx.signal.aborted) remplir(page, haut, erreurChargement('Vos réglages', () => { mes.vider(); charger(); }, 'wd r-26 p-26'), h(`button cap ${GROS} c-A80F1C`, { onClick: ctx.seDeconnecter }, 'Se déconnecter')); }
+    } catch { if (!ctx.signal.aborted) remplir(page, haut, erreurChargement('vos réglages', () => { mes.vider(); charger(); }, 'wd r-26 p-26'), h(`button cap ${GROS} c-A80F1C`, { onClick: ctx.seDeconnecter }, 'Se déconnecter')); }
   }
   charger();
   window.addEventListener('pf:pwa-install-available', charger, { signal: ctx.signal });

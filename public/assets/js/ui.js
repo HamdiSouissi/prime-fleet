@@ -82,7 +82,7 @@ export function ico(nom, taille = null, trait = null, classes = '') {
     const img = document.createElement('img');
     img.src = IMAGES[nom][0];
     img.alt = '';
-    img.className = `pf-dessin${c ? ` ${c}` : ''}`;
+    if (c) img.className = c;
     img.style.setProperty('aspect-ratio', String(IMAGES[nom][1]));
     if (taille) img.style.setProperty('width', `${taille}px`);
     return img;
@@ -599,7 +599,7 @@ export function ouvrirListe(ancre, options, valeur, onChoix, { largeur = 0 } = {
     if (on) b.dataset.focus = '1';
     m.appendChild(b);
   });
-  poserCouche(m, ancre, { focus: false, alignement: largeur > r.width ? 'droite' : 'gauche' });
+  poserCouche(m, ancre, { ecart: 13, focus: false, alignement: largeur > r.width ? 'droite' : 'gauche' });
   m.focus({ preventScroll: true });
   m.querySelector('[data-focus]')?.scrollIntoView({ block: 'nearest' });
   let tampon = '';
@@ -659,7 +659,7 @@ export function ouvrirCalendrier(ancre, valeur, onChoix, { min = null, max = nul
     m = d.getMonth();
     peindre(isoJour(d));
   });
-  poserCouche(p, ancre);
+  poserCouche(p, ancre, { ecart: 14 });
 }
 
 // ------------------------------------------------------------------ Feuilles et alertes
@@ -712,7 +712,7 @@ export function ouvrirVoile(noeud, { label = null, onFermer = null, modifie = nu
     async demander() {
       if (!fermable) return;
       if (modifie?.() && !(await confirmer({
-        icone: ['a-fac', 'app-factures'], titre: 'Quitter sans enregistrer ?',
+        icone: ['a-fac', 'app-factures'], titre: 'Quitter sans enregistrer\u00a0?',
         texte: objet ? `Les modifications de ${objet} seront perdues.` : 'Les modifications seront perdues.', annuler: 'Quitter', action: 'Continuer la saisie', inverse: true,
       }))) return;
       o.fermer();
@@ -779,7 +779,7 @@ export function confirmer({ icone = ['a-sin', 'app-sinistres'], titre, texte, no
     const finir = (v) => { reponse = v; o.fermer(); };
     const bAnnuler = annuler ? h(`button b ${gros}`, { onClick: () => finir(inverse) }, annuler) : null;
     const bAction = h(`button b ${danger ? 'd' : 'k'} ${gros}`, { data: { principal: '1' }, onClick: async () => { if (verif && !(await verif(bAction))) return; finir(!inverse); } }, action);
-    const al = h(`section al ${mobile ? (compact ? 'r-30 mt-12' : 'r-34') : classes}`,
+    const al = h(`section al ${mobile ? (compact ? 'r-30 mt-12' : 'r-34 mb-78') : classes}`,
       personne ? avatar(personne, 'w-60 h-60 fs-21') : app('w-60 h-60 r-18 '.concat(icone[0]), icone[1]),
       h(`h2 ${mobile ? 'm-16-0-8' : 'm-18-0-8'} fs-21`, titre),
       (Array.isArray(texte) ? texte : [texte]).filter(Boolean).map((t, i) => h(`p ${i ? 'mt-8' : ''} ${mobile ? 'fs-15' : ''}`, t)),
@@ -826,15 +826,9 @@ export function appuiLong(noeud, action) {
   return noeud;
 }
 
-/** En-tête d'une feuille de téléphone : poignée, titre à gauche, croix à droite (016). */
-export function teteFeuilleMobile(titre, sous = null) {
-  return [
-    h('span w-40 h-5 r-3 bg-B4BAC5 mxa fn', { 'aria-hidden': 'true' }),
-    h('div fx jb ac mt-n4 fn',
-      h('div', h('h1 fs-23 fw-700 ls-n0_03em', titre), sous ? h('span mut fs-14_5', sous) : null),
-      h('button w-44 h-44 r-22 bg-E3E7EE fx ac jc fn', { 'aria-label': 'Fermer', data: { fermer: '1' } }, ico('croix', 18, 2.5))),
-  ];
-}
+/** « La facture n'est pas partie » (014) : le serveur ne répond pas, la photo reste prête à renvoyer. */
+export const serveurMuet = (err) => !err?.status || err.status >= 500;
+export const factureNonPartie = () => confirmer({ icone: ['a-sin', 'ico-nuage'], titre: 'La facture n’est pas partie', texte: 'Le serveur ne répond pas. La photo est gardée\u00a0: vous pouvez réessayer sans la reprendre.', annuler: 'Plus tard', action: 'Réessayer' });
 
 // ------------------------------------------------------------------ Messages courts (020, 023) et bannières (018)
 

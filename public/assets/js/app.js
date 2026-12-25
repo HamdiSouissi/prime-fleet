@@ -1,9 +1,8 @@
 // Point d'entrée de Prime Fleet : session, puis bureau (ordinateur) et pages (téléphone).
 
-import { createAnomalie, createReleveKm, fetchMe, getTextes, logout, saveConducteurReglages, setCsrf } from './api.js';
+import { createAnomalie, createReleveKm, fetchMe, logout, saveConducteurReglages, setCsrf } from './api.js';
 import { boundsAccueil, boundsLarges, boundsPleines, creerBureau } from './bureau.js';
 import { donnees, suivre } from './donnees.js';
-import { initTextes } from './i18n.js';
 import { isMobileViewport } from './breakpoints.js';
 import { lireEtatLocal, sauverEtatLocal, synchroniserFileAttente } from './offline-conducteur.js';
 import { finirVersApplication, finirVersConnexion, image, suivreChargement } from './chargement.js';
@@ -52,15 +51,6 @@ async function handleAuthenticated(data) {
   donnees.vider();
   state.user = data.utilisateur;
   state.entreprise = data.entreprise;
-  if (data.i18n?.dict) {
-    initTextes(data.i18n.dict);
-  } else {
-    try {
-      const d = await getTextes();
-      if (d?.dict) initTextes(d.dict);
-    } catch { /* ignore */ }
-  }
-
   if (state.user?.role === 'conducteur') {
     sauverEtatLocal('sessionConducteur', { utilisateur: state.user, entreprise: state.entreprise }).catch(() => {});
   }
@@ -99,15 +89,15 @@ function renderPasswordRequired() {
 /** Applications du gestionnaire. dock : couleur de l'icône ; horsPoche : absente du Dock du téléphone. */
 function appsGestionnaire() {
   return [
-    { id: 'accueil', title: 'Accueil', dock: 'a-pf', icone: 'logo-volant', mac: true, defaultBounds: boundsAccueil, renderDesktop: renderAccueilDesktop, renderMobile: renderAccueilMobile },
-    { id: 'vehicules', title: 'Véhicules', dock: 'a-veh', icone: 'app-vehicules', mac: true, defaultBounds: boundsPleines, renderDesktop: renderVehiculesDesktop, renderMobile: renderVehiculesMobile },
-    { id: 'conducteurs', title: 'Conducteurs', dock: 'a-con', icone: 'app-conducteurs', mac: true, defaultBounds: boundsPleines, renderDesktop: renderConducteursDesktop, renderMobile: renderConducteursMobile },
-    { id: 'echeances', title: 'Échéances', dock: 'a-ech', icone: 'app-echeances', mac: true, defaultBounds: boundsPleines, renderDesktop: renderEcheancesDesktop, renderMobile: renderEcheancesMobile },
-    { id: 'couts', title: 'Coûts', dock: 'a-cou', icone: 'app-couts', mac: true, defaultBounds: boundsPleines, horsPoche: true, parent: 'plus', renderDesktop: renderCoutsDesktop, renderMobile: renderCoutsMobile },
+    { id: 'accueil', title: 'Accueil', dock: 'a-pf', icone: 'logo-volant', defaultBounds: boundsAccueil, renderDesktop: renderAccueilDesktop, renderMobile: renderAccueilMobile },
+    { id: 'vehicules', title: 'Véhicules', dock: 'a-veh', icone: 'app-vehicules', defaultBounds: boundsPleines, renderDesktop: renderVehiculesDesktop, renderMobile: renderVehiculesMobile },
+    { id: 'conducteurs', title: 'Conducteurs', dock: 'a-con', icone: 'app-conducteurs', defaultBounds: boundsPleines, renderDesktop: renderConducteursDesktop, renderMobile: renderConducteursMobile },
+    { id: 'echeances', title: 'Échéances', dock: 'a-ech', icone: 'app-echeances', defaultBounds: boundsPleines, renderDesktop: renderEcheancesDesktop, renderMobile: renderEcheancesMobile },
+    { id: 'couts', title: 'Coûts', dock: 'a-cou', icone: 'app-couts', defaultBounds: boundsPleines, horsPoche: true, parent: 'plus', renderDesktop: renderCoutsDesktop, renderMobile: renderCoutsMobile },
     { id: 'factures', title: 'Factures', dock: 'a-fac', icone: 'app-factures', ouvre: ['couts', { vue: 'factures' }], horsPoche: true },
-    { id: 'sinistres', title: 'Sinistres et amendes', dock: 'a-sin', icone: 'app-sinistres', mac: true, frameless: true, defaultBounds: boundsPleines, horsPoche: true, parent: 'plus', renderDesktop: renderSinistresDesktop, renderMobile: renderSinistresMobile },
-    { id: 'reglages', title: 'Réglages', dock: 'a-reg', icone: 'app-reglages', mac: true, trait: true, defaultBounds: boundsLarges(200, 1040), horsPoche: true, parent: 'plus', renderDesktop: renderReglagesDesktop, renderMobile: renderReglagesMobile },
-    { id: 'plus', title: 'Plus', dock: 'a-reg', icone: 'app-plus-mobile', mac: true, horsDock: true, pocheSeule: true, renderMobile: renderPlusMobile },
+    { id: 'sinistres', title: 'Sinistres et amendes', dock: 'a-sin', icone: 'app-sinistres', defaultBounds: boundsPleines, horsPoche: true, parent: 'plus', renderDesktop: renderSinistresDesktop, renderMobile: renderSinistresMobile },
+    { id: 'reglages', title: 'Réglages', dock: 'a-reg', icone: 'app-reglages', trait: true, defaultBounds: boundsLarges(200, 1040), horsPoche: true, parent: 'plus', renderDesktop: renderReglagesDesktop, renderMobile: renderReglagesMobile },
+    { id: 'plus', title: 'Plus', dock: 'a-reg', icone: 'app-plus-mobile', horsDock: true, pocheSeule: true, renderMobile: renderPlusMobile },
   ];
 }
 
@@ -115,12 +105,12 @@ function appsGestionnaire() {
 function appsConducteur() {
   const large = boundsLarges(84, 1272);
   return [
-    { id: 'accueil', title: 'Accueil', dock: 'a-pf', icone: 'logo-volant', mac: true, defaultBounds: boundsAccueil, renderDesktop: renderAccueilConducteurDesktop, renderMobile: renderAccueilConducteurMobile },
-    { id: 'mon-vehicule', title: 'Mon véhicule', dock: 'a-veh', icone: 'app-vehicules', mac: true, frameless: true, defaultBounds: large, renderDesktop: renderMonVehiculeDesktop, renderMobile: renderMonVehiculeMobile },
-    { id: 'factures-conducteur', title: 'Factures', dock: 'a-fac', icone: 'app-factures', mac: true, ouvreBureau: ['historique', { filtre: 'factures' }], renderMobile: renderMesFacturesMobile },
-    { id: 'historique', title: 'Mon historique', mac: true, horsDock: true, horsPoche: true, frameless: true, defaultBounds: large, renderDesktop: renderHistoriqueConducteurDesktop, renderMobile: renderMesFacturesMobile },
-    { id: 'a-faire', title: 'À faire', dock: 'a-ech', icone: 'app-echeances', mac: true, ouvreBureau: ['mon-vehicule', {}], renderMobile: renderAFaireMobile },
-    { id: 'reglages', title: 'Réglages', dock: 'a-reg', icone: 'app-reglages', mac: true, frameless: true, trait: true, defaultBounds: large, renderDesktop: renderReglagesConducteurDesktop, renderMobile: renderReglagesConducteurMobile },
+    { id: 'accueil', title: 'Accueil', dock: 'a-pf', icone: 'logo-volant', defaultBounds: boundsAccueil, renderDesktop: renderAccueilConducteurDesktop, renderMobile: renderAccueilConducteurMobile },
+    { id: 'mon-vehicule', title: 'Mon véhicule', dock: 'a-veh', icone: 'app-vehicules', defaultBounds: large, renderDesktop: renderMonVehiculeDesktop, renderMobile: renderMonVehiculeMobile },
+    { id: 'factures-conducteur', title: 'Factures', dock: 'a-fac', icone: 'app-factures', ouvreBureau: ['historique', { filtre: 'factures' }], renderMobile: renderMesFacturesMobile },
+    { id: 'historique', title: 'Mon historique', horsDock: true, horsPoche: true, defaultBounds: large, renderDesktop: renderHistoriqueConducteurDesktop, renderMobile: renderMesFacturesMobile },
+    { id: 'a-faire', title: 'À faire', dock: 'a-ech', icone: 'app-echeances', ouvreBureau: ['mon-vehicule', {}], renderMobile: renderAFaireMobile },
+    { id: 'reglages', title: 'Réglages', dock: 'a-reg', icone: 'app-reglages', trait: true, defaultBounds: large, renderDesktop: renderReglagesConducteurDesktop, renderMobile: renderReglagesConducteurMobile },
   ];
 }
 

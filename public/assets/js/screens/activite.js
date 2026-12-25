@@ -234,7 +234,7 @@ export async function ouvrirAnomalie(id, ctx) {
   const reponse = h('textarea h-60', { 'aria-label': `Répondre à ${prenom}`, maxlength: '500', placeholder: 'Par exemple : passe chez Speedy demain matin, c’est réservé.' });
   const info = (libelle, valeur, ton = '') => h('div fx ac gap-9 h-38', libelle, h(`b ${ton} mla fw-600 nw`, valeur));
   const infos = [info('Signalée par', `${nomCourt(a.conducteur)} · ${aujourdhui(a.creeLe) ? 'aujourd’hui' : dateCourte(a.creeLe)} à ${heure(a.creeLe)}`), info('Véhicule', plaque(v, 22)),
-    a.compteur !== null && a.compteur !== undefined ? info('Compteur', km(a.compteur)) : null, info('Catégorie', CATEGORIES[a.categorie] || a.categorie), info('Peut rouler ?', a.gravite === 'oui' ? 'Oui' : g[0], g[1])].filter(Boolean);
+    a.compteur !== null && a.compteur !== undefined ? info('Compteur', km(a.compteur)) : null, info('Catégorie', CATEGORIES[a.categorie] || a.categorie), info('Peut rouler\u00a0?', a.gravite === 'oui' ? 'Oui' : g[0], g[1])].filter(Boolean);
   const principal = ouverte ? h('button b k', { data: { principal: '1' }, onClick: async (e) => { if (await prendreEnCharge(e.currentTarget, a, reponse.value.trim())) o.fermer(); } }, a.statut === 'envoyee' ? 'Prendre en charge' : 'Envoyer la réponse') : null;
   if (principal && a.statut !== 'envoyee') {
     const etat = () => { principal.classList.toggle('pf-d', !reponse.value.trim()); principal.disabled = !reponse.value.trim(); };
@@ -312,7 +312,7 @@ async function pageAnomalie(page, ctx, id) {
   const g = gravite(a);
   const ouverte = a.statut !== 'reglee';
   const info = (libelle, valeur, ton = '') => h('div fx ac gap-10 mnh-46', h('span f1 mw0', libelle), h(`b ${ton} fw-600 nw tr`, valeur));
-  const infos = [info('Peut rouler ?', a.gravite === 'oui' ? 'Oui' : g[0], g[1]), a.compteur !== null && a.compteur !== undefined ? info('Compteur', km(a.compteur)) : null, info('Plaque', plaque(v, 24))].filter(Boolean);
+  const infos = [info('Peut rouler\u00a0?', a.gravite === 'oui' ? 'Oui' : g[0], g[1]), a.compteur !== null && a.compteur !== undefined ? info('Compteur', km(a.compteur)) : null, info('Plaque', plaque(v, 24))].filter(Boolean);
   const gros = 'h-52 r-26 fs-16 fw-600 w100 fn jc';
     remplir(page, teteePage(sansPoint(a.description.split(/[,.\n]/)[0]), `${nomV(v)} · ${nomCourt(a.conducteur)} · ${aujourdhui(a.creeLe) ? heure(a.creeLe) : dateCourte(a.creeLe)}`, ctx.retour),
     h('div fx ac gap-10 mw0 fn', photos(a, v, 'f1 mw0 h-130 r-24', 'w-144')),

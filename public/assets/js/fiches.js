@@ -17,7 +17,7 @@ export const colonneListe = (titre, bouton, champRecherche, corps) => h('div abs
 
 /** Volet de droite de la fenêtre. */
 export const volet = (...e) => h('div abs x-566 rt-0 y-0 bt-0 bg-F6F7FA sh-n1-0-0-n08 defile', ...e);
-export const voletVide = (texte) => volet(h('div h100 fx ac jc pb-40', h('div mut fs-14 mxw-300 tc', texte)));
+export const voletVide = (texte, classes = 'pb-40') => volet(h(`div h100 fx ac jc ${classes}`, h('div mut fs-14 mxw-300 tc', texte)));
 
 /** Ligne de la liste. droite : [couleur, texte]. */
 export const ligneListe = ({ id, actif, image, titre, sous, droite, onClick, onMenu = null, haut = 'h-66' }) => h(`button ${haut} fn r-16 p-0-12-0-9 fx ac gap-11 tl ${actif ? 'bg-DFEAFB' : 'bgt'}`,

@@ -5,7 +5,7 @@ import { signaler } from '../donnees.js';
 import { CHOIX_M, GROS, annuler, nomVehicule, piedFeuille, teteFeuille } from '../fiches.js';
 import { boutonRond } from '../poche.js';
 import {
-  app, champ, champDate, champDateHeure, champNombre, choix, dateCourte, euros, h, hr, ico, km, lireNombre, nombre, occuper, os, ouvrirActions, ouvrirMenuListe, ouvrirVoile, pluriel, plaque, remplir, toast, toutValide, verifier,
+  app, champ, champDate, champDateHeure, champNombre, choix, dateCourte, euros, factureNonPartie, h, hr, ico, km, lireNombre, nombre, occuper, os, ouvrirActions, ouvrirMenuListe, ouvrirVoile, pluriel, plaque, remplir, serveurMuet, toast, toutValide, verifier,
 } from '../ui.js';
 import {
   CARBURANTS, CATEGORIES_ANOMALIE, GRAVITES, TYPES_SINISTRE, carburantDe, champNu, consoTexte, consommation, contexteSaisie, deposerFacture, derniereSaisie, ecartSuspect, encadre, envoyerAnomalie, envoyerKm, envoyerPlein,
@@ -339,6 +339,13 @@ function feuilleFacture(c) {
 const GENRES = [['carburant', 'Carburant'], ['entretien', 'Entretien'], ['autre', 'Autre']];
 const genreDe = (cat) => ({ carburant: 'carburant', entretien: 'entretien', reparations: 'entretien' })[cat] ?? 'autre';
 
+/** Envoi impossible : hors ligne la facture attend le réseau, sinon le conducteur peut la renvoyer sans la reprendre (014). */
+async function envoiRefuse(err, renvoyer) {
+  if (!err) toast('info', HORS_LIGNE, 'La facture partira au retour du réseau.');
+  else if (!serveurMuet(err)) toast('erreur', err.message || 'Impossible d’envoyer la facture. Réessayez.');
+  else if (await factureNonPartie()) renvoyer();
+}
+
 /** Envoie le fichier puis suit sa lecture. change(facture) est appelé à chaque état ; .arreter() cesse le suivi. */
 function suivreLecture(fichier, change, refuse) {
   let f = null;
@@ -418,7 +425,7 @@ function lireFacture(c, fichier) {
   }
   enLecture();
   const o = ouvrirVoile(h('section feuille w-860', teteFeuille('Envoyer une facture', c.nom, c.plaque()), h('div p-18-28-22 fx col gap-16 corps', h('div gd gc-290-1fr gap-24', gauche, droite)), pied), { label: 'Envoyer une facture', focus: false, onFermer: () => suivi.arreter() });
-  const suivi = suivreLecture(fichier, lue, (err) => { o.fermer(); if (err) toast('erreur', err.message || 'Impossible d’envoyer la facture. Réessayez.'); else toast('info', HORS_LIGNE, 'La facture partira au retour du réseau.'); });
+  const suivi = suivreLecture(fichier, lue, (err) => { o.fermer(); envoiRefuse(err, () => lireFacture(c, fichier)); });
 }
 
 /** Appareil photo dans la page (213). Sans accès à la caméra, le bouton ouvre l'appareil du téléphone. */
@@ -490,7 +497,7 @@ function pageLecture(page, p, c, fichier) {
         h('p fs-13 tc c-fff', 'Votre gestionnaire la vérifie, la photo est conservée.')));
   }
   enLecture();
-  const suivi = suivreLecture(fichier, lue, (err) => { p.retour(); if (err) toast('erreur', err.message || 'Impossible d’envoyer la facture. Réessayez.'); else toast('info', HORS_LIGNE, 'La facture partira au retour du réseau.'); });
+  const suivi = suivreLecture(fichier, lue, (err) => { const { pousser } = p; p.retour(); envoiRefuse(err, () => pousser((q, x) => pageLecture(q, x, c, fichier))); });
   p.signal.addEventListener('abort', suivi.arreter, { once: true });
 }
 
@@ -516,7 +523,7 @@ function feuilleAnomalie(c) {
   feuille({
     titre: 'Signaler une anomalie', sous: c.nom, droite: c.plaque(), largeur: 'w-720', action: 'Envoyer à mon gestionnaire', focus: true, objet: 'ce signalement', modifie: () => texte.value.trim() !== '' || photos.fichiers.length > 0, defaut: 'Impossible d’envoyer le signalement.',
     corps: [h('div fl', 'Catégorie', choix(CATEGORIES_ANOMALIE, categorie, (v) => { categorie = v; }, { label: 'Catégorie' })), cT,
-      h('div gd gc-m2 gap-18', h('div', h('div fl mb-7', 'Photos (jusqu’à 5)'), photos), h('div fl', 'Pouvez-vous rouler ?', choix(GRAVITES, gravite, (v) => { gravite = v; }, { colonnes: 'repeat(3, auto)', label: 'Pouvez-vous rouler ?' }))),
+      h('div gd gc-m2 gap-18', h('div', h('div fl mb-7', 'Photos (jusqu’à 5)'), photos), h('div fl', 'Pouvez-vous rouler\u00a0?', choix(GRAVITES, gravite, (v) => { gravite = v; }, { colonnes: 'repeat(3, auto)', label: 'Pouvez-vous rouler\u00a0?' }))),
       champ('Compteur (km)', compteur), h('div mut', `${c.gestionnaire ? `${c.prenom}, votre gestionnaire,` : c.prenom} est prévenue tout de suite.`)],
     enregistrer: {
       lire: () => (toutValide([cT]) ? { categorie, gravite, description: texte.value.trim(), compteur: compteur.lire() } : null),
@@ -564,7 +571,7 @@ function pageAnomalie(page, p, c) {
     } catch (err) { toast('erreur', err?.message || 'Impossible d’envoyer le signalement.'); }
   });
   page.append(teteSaisie('Signaler une anomalie', null, p.retour, { classes: 'je pr-10' }), cats, carteM(texte), photos,
-    h('div', h('h2 fs-15 fw-650 p-0-6-8 c-10233F', 'Pouvez-vous rouler ?'), h('div fn', choix(GRAVITES, gravite, (v) => { gravite = v; }, { ...CHOIX_M(3), label: 'Pouvez-vous rouler ?' }))),
+    h('div', h('h2 fs-15 fw-650 p-0-6-8 c-10233F', 'Pouvez-vous rouler\u00a0?'), h('div fn', choix(GRAVITES, gravite, (v) => { gravite = v; }, { ...CHOIX_M(3), label: 'Pouvez-vous rouler\u00a0?' }))),
     carteM(ligneM('mnh-46', 'Véhicule', c.nom), hr(), lKm),
     h('div mta fx col gap-10', h(`button go ${GROS}`, { onClick: envoyer }, 'Envoyer à mon gestionnaire'), h('p fs-13 tc c-fff', `${c.gestionnaire ? `${c.prenom}, votre gestionnaire,` : c.prenom} est prévenue tout de suite.`)));
 }
@@ -588,8 +595,8 @@ const OUI_NON = [['oui', 'Oui'], ['non', 'Non']];
 
 function feuilleSinistre(c) {
   const o = ouvrirVoile(h('section feuille w-700', teteFeuille('Déclarer un sinistre', c.nom, c.plaque()), h('div p-18-28-22 fx col gap-16 corps',
-    h('div r-18 bg-FCE9EA p-15-18 fx ac gap-16', h('div f1', h('b fw-650 db fs-15_5 c-A80F1C', 'Tout le monde va bien ?'), CONSEIL), h('div fx ac gap-8 mw0', SECOURS.map((n) => h('a b d h-40 r-20 p-0-18', { href: `tel:${n}` }, n)))),
-    h('div', h('div fl mb-9', 'Que s’est-il passé ?'), h('div gd gc-m2 gap-10', TYPES_SINISTRE.map(([t, titre, sous], i) => h('button bg-fff sh-carte r-18 p-14-16 tl fx ac gap-13', { data: i ? {} : { focus: '1' }, onClick: () => { o.fermer(); detailsSinistre(c, t); } }, h('span f1', h('b fw-650 db fs-14_5', titre), h('div mut', sous)), ico('chevron-droite', 14, 2.4)))))),
+    h('div r-18 bg-FCE9EA p-15-18 fx ac gap-16', h('div f1', h('b fw-650 db fs-15_5 c-A80F1C', 'Tout le monde va bien\u00a0?'), CONSEIL), h('div fx ac gap-8 mw0', SECOURS.map((n) => h('a b d h-40 r-20 p-0-18', { href: `tel:${n}` }, n)))),
+    h('div', h('div fl mb-9', 'Que s’est-il passé\u00a0?'), h('div gd gc-m2 gap-10', TYPES_SINISTRE.map(([t, titre, sous], i) => h('button bg-fff sh-carte r-18 p-14-16 tl fx ac gap-13', { data: i ? {} : { focus: '1' }, onClick: () => { o.fermer(); detailsSinistre(c, t); } }, h('span f1', h('b fw-650 db fs-14_5', titre), h('div mut', sous)), ico('chevron-droite', 14, 2.4)))))),
   piedFeuille(h('span f1'), annuler())));
 }
 function detailsSinistre(c, type) {
@@ -620,8 +627,8 @@ function detailsSinistre(c, type) {
 function pageSinistre(page, p, c) {
   page.classList.add('pf-page-pleine');
   page.append(teteRetour('Déclarer un sinistre', `${c.nom} · ${c.vehicule.plaque}`, p.retour),
-    h('div r-26 bg-C31522 c-fff p-18 fn', h('h2 fs-21 fw-700 ls-n0_025em mb-5', 'Tout le monde va bien ?'), h('p lh-1_4', CONSEIL), h('div gd gc-x3 gap-9 mt-14', SECOURS.map((n) => h('a h-48 r-24 bg-fff c-A80F1C fw-700 fs-18 fx ac jc', { href: `tel:${n}` }, n)))),
-    h('div fn', h('h2 fs-15 fw-650 p-0-6-7 c-10233F', 'Que s’est-il passé ?'), carteM(TYPES_SINISTRE.map(([t, titre, sous], i) => [i ? hr() : null, h('button w100 tl fx ac gap-10 mnh-60', { onClick: () => p.pousser((q, x) => pageDetails(q, x, c, t)) }, h('div f1', h('b fw-650 db fs-15_5', titre), t === 'vandalisme' ? null : h('div mut fs-13_5', sous)), ico('chevron-droite', 14, 2.4))]))));
+    h('div r-26 bg-C31522 c-fff p-18 fn', h('h2 fs-21 fw-700 ls-n0_025em mb-5', 'Tout le monde va bien\u00a0?'), h('p lh-1_4', CONSEIL), h('div gd gc-x3 gap-9 mt-14', SECOURS.map((n) => h('a h-48 r-24 bg-fff c-A80F1C fw-700 fs-18 fx ac jc', { href: `tel:${n}` }, n)))),
+    h('div fn', h('h2 fs-15 fw-650 p-0-6-7 c-10233F', 'Que s’est-il passé\u00a0?'), carteM(TYPES_SINISTRE.map(([t, titre, sous], i) => [i ? hr() : null, h('button w100 tl fx ac gap-10 mnh-60', { onClick: () => p.pousser((q, x) => pageDetails(q, x, c, t)) }, h('div f1', h('b fw-650 db fs-15_5', titre), t === 'vandalisme' ? null : h('div mut fs-13_5', sous)), ico('chevron-droite', 14, 2.4))]))));
 }
 const teteRetour = (titre, sous, retour) => h('div fx ac rel jc mnh-44 fn', h('div abs x-0 y-0', boutonRond('chevron-gauche', 'Retour', retour)), h('div tc', h('h1 fs-17 fw-650', titre), h('div mut fs-12_5', sous)));
 
