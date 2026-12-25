@@ -1,5 +1,5 @@
 /* Prime Fleet — Service worker (coquille versionnée, API jamais mise en cache). */
-const ASSET_VERSION = '35';
+const ASSET_VERSION = '36';
 const CACHE_NAME = `pf-shell-v${ASSET_VERSION}`;
 
 const SHELL_ASSETS = [
@@ -43,11 +43,11 @@ const SHELL_ASSETS = [
   `/assets/js/echeances-ui.js`,
   `/assets/js/couts-ui.js`,
   `/assets/js/couts-feuilles.js`,
-  `/assets/js/conducteur-feuilles.js`,
   `/assets/js/format.js`,
   `/assets/js/i18n.js`,
   `/assets/js/icons.js`,
   `/assets/js/pwa.js`,
+  `/assets/js/notifications-push.js`,
   `/assets/js/offline-conducteur.js`,
   `/assets/js/window-manager.js`,
   `/assets/js/screens/auth.js`,
@@ -57,8 +57,12 @@ const SHELL_ASSETS = [
   `/assets/js/screens/details.js`,
   `/assets/js/screens/essai.js`,
   `/assets/js/screens/notifications.js`,
-  `/assets/js/screens/accueil-conducteur.js`,
-  `/assets/js/screens/conducteur-vues.js`,
+  `/assets/js/screens/conducteur-accueil.js`,
+  `/assets/js/screens/conducteur-donnees.js`,
+  `/assets/js/screens/conducteur-historique.js`,
+  `/assets/js/screens/conducteur-reglages.js`,
+  `/assets/js/screens/conducteur-saisies.js`,
+  `/assets/js/screens/conducteur-vehicule.js`,
   `/assets/js/screens/activite-gestionnaire.js`,
   `/assets/js/screens/conducteurs.js`,
   `/assets/js/screens/conducteurs-feuilles.js`,
@@ -84,7 +88,6 @@ const SHELL_ASSETS = [
   `/assets/js/screens/sinistres.js`,
   `/assets/js/screens/sinistres-feuilles.js`,
   `/assets/js/screens/sinistres-textes.js`,
-  `/assets/js/screens/sinistre-conducteur.js`,
   `/assets/js/screens/reglages-sinistres.js`,
   `/assets/js/screens/reglages-abonnement.js`,
   `/assets/brand/favicon.svg?v=${ASSET_VERSION}`,
@@ -155,4 +158,35 @@ self.addEventListener('fetch', (event) => {
       });
     })
   );
+});
+
+/** « Sara M., Inès D. et Yanis K. » */
+const enumerer = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} et ${l[l.length - 1]}` : l[0] || '');
+
+/** Affiche une notification (021). Les kilométrages du jour se regroupent en une seule. */
+async function notifier(m) {
+  let { titre, texte } = m;
+  let noms = [];
+  if (m.groupe) {
+    const [ouverte] = await self.registration.getNotifications({ tag: m.groupe });
+    const avant = ouverte?.data || {};
+    noms = avant.jour === new Date().toDateString() ? avant.noms || [] : [];
+    if (m.nom && !noms.includes(m.nom)) noms = [...noms, m.nom];
+    if (noms.length > 1) { titre = `${noms.length} kilométrages saisis`; texte = enumerer(noms); }
+  }
+  await self.registration.showNotification(titre || 'Prime Fleet', {
+    body: texte || '', icon: '/assets/icons/icone-192.png', badge: '/assets/icons/icone-192.png', lang: 'fr',
+    ...(m.groupe ? { tag: m.groupe } : {}), requireInteraction: Boolean(m.urgent), data: { noms, jour: new Date().toDateString() },
+  });
+}
+
+self.addEventListener('push', (event) => {
+  let message = {};
+  try { message = event.data?.json() || {}; } catch { /* message illisible : titre par défaut */ }
+  event.waitUntil(notifier(message));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((l) => (l[0] ? l[0].focus() : self.clients.openWindow('/'))));
 });

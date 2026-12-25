@@ -390,6 +390,8 @@ $router->register('sinistres.create', static function (Request $request) use (
         $request->ip()
     );
 
+    \PrimeFleet\Services\NotificationsPushService::apresReponse($entrepriseId);
+
     Response::success(['sinistre' => $formaterSinistre($sinistre, $estConducteur)], 201);
 }, ['POST']);
 

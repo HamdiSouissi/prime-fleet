@@ -91,6 +91,8 @@ final class Roles
         'factures.get' => self::TOUS,
         'factures.fichier' => self::TOUS,
         'factures.mine' => [self::CONDUCTEUR],
+        'factures.completer' => [self::CONDUCTEUR],
+        'factures.annuler' => [self::CONDUCTEUR],
         'factures.valider' => self::GESTION,
         'factures.refuser' => self::GESTION,
         'factures.relancer' => self::GESTION,
@@ -157,6 +159,9 @@ final class Roles
         'saisies.relancer' => self::GESTION,
         'notifications.list' => self::GESTION,
         'notifications.lire' => self::GESTION,
+        'push.cle' => self::TOUS,
+        'push.abonner' => self::TOUS,
+        'push.desabonner' => self::TOUS,
     ];
 
     /** @var list<string> Actions modifiant l'état serveur (exigent X-CSRF-Token si authentifiées). */
@@ -190,6 +195,8 @@ final class Roles
         'depenses.update',
         'depenses.delete',
         'factures.upload',
+        'factures.completer',
+        'factures.annuler',
         'factures.valider',
         'factures.refuser',
         'factures.relancer',
@@ -228,6 +235,8 @@ final class Roles
         'abonnement.export',
         'saisies.relancer',
         'notifications.lire',
+        'push.abonner',
+        'push.desabonner',
     ];
 
     /** @var list<string> Actions exigeant multipart/form-data. */
@@ -293,6 +302,7 @@ final class Roles
     {
         return str_starts_with($action, 'auth.')
             || str_starts_with($action, 'abonnement.')
+            || str_starts_with($action, 'push.')
             || $action === 'notifications.lire'
             || $action === 'entreprise.update';
     }

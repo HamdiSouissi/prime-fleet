@@ -66,6 +66,8 @@ final class RappelsService
                 ->envoyerEntreprise($entId, $entNom, $heureEnt);
             $stats['envoyes'] += $rSa['envoyes'];
             $stats['echecs'] += $rSa['echecs'];
+
+            NotificationsPushService::prevenirGestionnaires($this->pdo, $entId);
         }
 
         return $stats;
@@ -173,9 +175,10 @@ final class RappelsService
         }
         $requete = $this->pdo->prepare('SELECT nom FROM entreprises WHERE id = ?');
         $requete->execute([$entrepriseId]);
-        $dest = ['email' => (string) $row['c_email'], 'prenom' => (string) $row['c_prenom'], 'role' => 'conducteur'];
+        $dest = ['email' => (string) $row['c_email'], 'prenom' => (string) $row['c_prenom'], 'role' => 'conducteur', 'id' => (string) $row['c_id']];
         $calcul = EcheancesRepository::calculer($row, new \DateTimeImmutable('today'));
-        [$sujet, $texte, $html] = $this->composer((string) $requete->fetchColumn(), $row, $calcul, 'rdv', $dest);
+        [$sujet, $texte, $html, $ligne] = $this->composer((string) $requete->fetchColumn(), $row, $calcul, 'rdv', $dest);
+        NotificationsPushService::prevenir($this->pdo, $entrepriseId, $dest['id'], $sujet, $ligne);
 
         return $this->mailer->envoyer($dest['email'], $sujet, $texte, $html);
     }
@@ -200,7 +203,7 @@ final class RappelsService
         $conducteurConcerne = $row['c_id'] !== null && (int) $row['c_actif'] === 1 && $row['c_email'] !== null;
         $conducteurAutorise = $palier === 'veille' ? (int) $row['rdv_prevenir'] === 1 : (bool) $reglages['destConducteur'];
         if ($conducteurConcerne && $conducteurAutorise) {
-            $liste[] = ['email' => (string) $row['c_email'], 'prenom' => (string) $row['c_prenom'], 'role' => 'conducteur'];
+            $liste[] = ['email' => (string) $row['c_email'], 'prenom' => (string) $row['c_prenom'], 'role' => 'conducteur', 'id' => (string) $row['c_id']];
         }
         if ($reglages['adresseSupplementaire'] !== null) {
             $liste[] = ['email' => (string) $reglages['adresseSupplementaire'], 'prenom' => '', 'role' => 'gestionnaire'];
@@ -270,8 +273,12 @@ final class RappelsService
             return null;
         }
 
-        [$sujet, $texte, $html] = $this->composer($nomEntreprise, $row, $calcul, $palier, $dest);
+        [$sujet, $texte, $html, $ligne] = $this->composer($nomEntreprise, $row, $calcul, $palier, $dest);
         $ok = $this->mailer->envoyer($dest['email'], $sujet, $texte, $html);
+        // Les gestionnaires sont prévenus par le centre de notifications, le conducteur avec le même objet que l'e-mail.
+        if ($ok && isset($dest['id'])) {
+            NotificationsPushService::prevenir($this->pdo, $entrepriseId, $dest['id'], $sujet, $ligne);
+        }
         if (!$ok) {
             // On libère la clé pour réessayer à la prochaine exécution.
             $suppression = $this->pdo->prepare('DELETE FROM rappels_envoyes WHERE echeance_id = ? AND palier = ? AND cle = ? AND destinataire = ?');
@@ -285,7 +292,7 @@ final class RappelsService
      * @param array<string, mixed> $row
      * @param array<string, mixed> $calcul
      * @param array{email: string, prenom: string, role: string} $dest
-     * @return array{0: string, 1: string, 2: string}
+     * @return array{0: string, 1: string, 2: string, 3: string}
      */
     private function composer(string $nomEntreprise, array $row, array $calcul, string $palier, array $dest): array
     {
@@ -336,7 +343,7 @@ final class RappelsService
         $texte = $bonjour . "\n\n" . $sujet . "\n" . $ligne . "\n" . implode("\n", $details) . "\n\n" . $pied . "\n";
         $html = $this->gabarit($sujet, $this->e($bonjour), array_merge([$ligne], $details), $dest['role'] === 'gestionnaire' ? $bouton : null, $lien, $pied);
 
-        return [$sujet, $texte, $html];
+        return [$sujet, $texte, $html, $ligne];
     }
 
     /**
