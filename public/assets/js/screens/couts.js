@@ -501,7 +501,7 @@ function pageFacture(page, ctx, id, { nouvelle = false, valider = false } = {}) 
     if (f.statut === 'illisible') {
       remplir(page, tetePage('Facture illisible', `Ajoutée par ${auteur(f)} · ${quand}`, ctx.retour), h('div h-250 r-26 bg-w6 ovh fx jc ac fn', h('div fil-v2 op-0_75', recu(f, 'w-220 tf-v7'))),
         carte('p-18', h('b fw-650 fs-19 db mb-4', 'Nous n’avons pas pu la lire'), h('p c-3B3E45 lh-1_45', 'Photo floue ou coupée. Reprenez-la à plat, bien éclairée.')),
-        h('div mta fx col gap-10', bouton('go', 'Reprendre la photo', () => choisirFichier(async (x) => { const n = await remplacerPhoto(f, x); if (n) { ctx.retour(); setTimeout(() => ctx.pousser((p, c) => pageFacture(p, c, n.id, { nouvelle: true })), 420); } }, { photo: true }), lecture),
+        h('div mta fx col gap-10', bouton('go', 'Reprendre la photo', () => choisirFichier(async (x) => { const n = await remplacerPhoto(f, x); if (n) { await ctx.retour(); ctx.pousser((p, c) => pageFacture(p, c, n.id, { nouvelle: true })); } }, { photo: true }), lecture),
           h('div gd gc-m2 gap-10', bouton('cap', 'Saisir à la main', corriger, lecture), bouton('cap c-A80F1C', 'Refuser', refuser, lecture))));
       return;
     }

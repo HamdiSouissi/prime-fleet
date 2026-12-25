@@ -77,7 +77,8 @@
 
 /* Pages du téléphone empilées pendant la transition */
 .pf-pages { position: relative; overflow-x: clip; }
-.pf-page-sort { position: absolute !important; left: 0; right: 0; }
+.pf-page-cadre.is-vol { position: fixed; inset: 0; overflow: hidden; z-index: 1; background: #8FB4DE url("/assets/icons/fond-mobile.svg") center / cover no-repeat; }
+.pf-page-cadre.is-dessous { position: fixed; inset: 0; overflow: hidden; z-index: 0; }
 
 /* ------------------------------------------------- Chargement (036 à 039) */
 .pf-charge { position: fixed; inset: 0; z-index: 3000; display: flex; align-items: center; justify-content: center; color: #16171A; font-size: 14px; transition: opacity 200ms ease-out; }
@@ -152,7 +153,7 @@
 @media (max-width: 999px) {
   .pf-page.pf-page-pleine { padding-bottom: 24px; }
 .pf-vue-pleine { flex: none; display: flex; flex-direction: column; gap: 14px; min-height: calc(100dvh - max(52px, calc(env(safe-area-inset-top) + 8px))); padding-bottom: 24px; }
-  .pf-poche:has(.pf-page-pleine:last-child) .pf-dock-poche { display: none; }
+  .pf-poche:has(.pf-page-cadre.is-haut > .pf-page-pleine) .pf-dock-poche { display: none; }
 }
 
 .pf-win.pf-bienvenue { padding: 20px 34px 0; }
