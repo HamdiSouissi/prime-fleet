@@ -18,6 +18,31 @@ function testConfigPath(): string
     return __DIR__ . DIRECTORY_SEPARATOR . 'config-test.php';
 }
 
+/**
+ * Lance un script du projet avec la configuration de test et renvoie sa sortie.
+ * Variables passées par l'environnement : la forme « VAR=valeur commande » n'existe pas sous Windows.
+ *
+ * @param list<string> $arguments
+ * @param array<string, string> $env
+ */
+function testLancerScript(string $script, array $arguments = [], array $env = []): string
+{
+    $commande = 'php ' . implode(' ', array_map('escapeshellarg', [testProjectRoot() . '/scripts/' . $script, ...$arguments])) . ' 2>&1';
+    $variables = ['PRIME_FLEET_CONFIG' => testConfigPath()] + $env;
+    $avant = [];
+    foreach ($variables as $nom => $valeur) {
+        $avant[$nom] = getenv($nom);
+        putenv($nom . '=' . $valeur);
+    }
+    try {
+        return (string) shell_exec($commande);
+    } finally {
+        foreach ($avant as $nom => $valeur) {
+            putenv($valeur === false ? $nom : $nom . '=' . $valeur);
+        }
+    }
+}
+
 /** Charge la configuration de test et refuse immédiatement toute base ne finissant pas par `_test`. */
 function testLoadConfig(): array
 {

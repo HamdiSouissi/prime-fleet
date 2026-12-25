@@ -25,10 +25,10 @@ $iaRepond = static function (?array $lu, int $statut = 200) use ($reponseIa): vo
     file_put_contents($reponseIa, json_encode(['statut' => $statut, 'lu' => $lu]));
 };
 $lancerScript = static function () use ($envIa): string {
-    $env = 'PRIME_FLEET_CONFIG=' . escapeshellarg(testConfigPath()) . ' PF_TEST_IA_URL=' . escapeshellarg('http://127.0.0.1:8119')
-        . ' PF_FAUX_OLLAMA_REPONSE=' . escapeshellarg($envIa['PF_FAUX_OLLAMA_REPONSE']);
-
-    return (string) shell_exec($env . ' php ' . escapeshellarg(testProjectRoot() . '/scripts/lecture-factures.php') . ' 2>&1');
+    return testLancerScript('lecture-factures.php', [], [
+        'PF_TEST_IA_URL' => 'http://127.0.0.1:8119',
+        'PF_FAUX_OLLAMA_REPONSE' => $envIa['PF_FAUX_OLLAMA_REPONSE'],
+    ]);
 };
 $attendre = static function (callable $cond, int $secondes = 15): bool {
     for ($i = 0; $i < $secondes * 5; $i++) {

@@ -87,7 +87,7 @@ try {
         unlink($f);
     }
     $run = static function () use ($server): string {
-        return (string) shell_exec('PRIME_FLEET_CONFIG=' . escapeshellarg(testConfigPath()) . ' php ' . escapeshellarg(testProjectRoot() . '/scripts/rappels.php') . ' --heure=23:59 2>&1');
+        return testLancerScript('rappels.php', ['--heure=23:59']);
     };
     $out1 = $run();
     $n1 = mailsCount($mailDir);
@@ -171,8 +171,7 @@ try {
         unlink($f);
     }
     $lancer = static function (string $date, string $heure) use ($entId): string {
-        return (string) shell_exec('PRIME_FLEET_CONFIG=' . escapeshellarg(testConfigPath()) . ' php ' . escapeshellarg(testProjectRoot() . '/scripts/rappels.php')
-            . ' --entreprise=' . escapeshellarg($entId) . ' --date=' . $date . ' --heure=' . $heure . ' 2>&1');
+        return testLancerScript('rappels.php', ['--entreprise=' . $entId, '--date=' . $date, '--heure=' . $heure]);
     };
     $lancer('2026-12-21', '07:30');
     $apres1 = mailsContenant($mailDir, 'Renault Trafic');

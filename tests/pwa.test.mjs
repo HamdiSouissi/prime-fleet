@@ -4,11 +4,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { test } from 'node:test';
+import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright';
+import { bouton, champDe, chromium, feuille, iconeDock, nettoyer, ouvrirPage, pageM } from './support/navigateur.mjs';
 
 const RACINE = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const PREFIXE = `pwa.${Date.now()}.`;
 const APP_URL = (process.env.PF_APP_URL ?? 'http://127.0.0.1:8110/').replace(/\/$/, '') + '/';
 
 function extraireVersions() {
@@ -17,6 +18,36 @@ function extraireVersions() {
   const mSw = sw.match(/ASSET_VERSION\s*=\s*'([^']+)'/);
   const mIdx = idx.match(/\$assetVersion\s*=\s*'([^']+)'/);
   return { swVersion: mSw?.[1] ?? null, indexVersion: mIdx?.[1] ?? null };
+}
+
+/** Remplit « Créer mon espace » et attend l'accueil du gestionnaire. */
+async function creerEspace(page, { entreprise, prenom, nom, email, motDePasse }) {
+  await page.getByText('Créer mon espace', { exact: true }).click();
+  await page.locator('input[name="organization"]').fill(entreprise);
+  await page.locator('input[name="given-name"]').fill(prenom);
+  await page.locator('input[name="family-name"]').fill(nom);
+  await page.locator('input[name="email"]').fill(email);
+  await page.locator('input[name="new-password"]').fill(motDePasse);
+  await page.waitForTimeout(2300); // délai minimal anti-robot
+  await bouton(page, 'Commencer l’essai gratuit').click();
+  await page.locator('.pf-dockm:visible').waitFor({ timeout: 10000 });
+  await page.getByText('Ajoutez votre premier véhicule').filter({ visible: true }).first().waitFor({ timeout: 10000 });
+}
+
+/** Crée un conducteur depuis la feuille ouverte ; renvoie son mot de passe temporaire. */
+async function creerConducteur(page, prenom, nom, email) {
+  const f = feuille(page);
+  await champDe(f, 'Prénom').fill(prenom);
+  await f.locator('.pf-fl input').nth(1).fill(nom);
+  await champDe(f, 'E-mail').fill(email);
+  await bouton(f, 'Créer le conducteur').click();
+  return lireMotDePasse(page);
+}
+
+async function lireMotDePasse(page) {
+  const zone = page.locator('[aria-label="Mot de passe temporaire"]').filter({ visible: true }).last();
+  await zone.waitFor({ timeout: 8000 });
+  return ((await zone.textContent()) ?? '').replace(/\s+/g, '');
 }
 
 async function executerScenario(viewport) {
@@ -53,14 +84,14 @@ async function executerScenario(viewport) {
       });
     });
 
-    // 1. manifest.json valide et 4 icônes HTTP 200.
+    // 1. manifest.json valide et 3 icônes HTTP 200.
     const manifestRes = await page.request.get(`${APP_URL}manifest.json`);
     assert.equal(manifestRes.status(), 200, `[${label}] manifest.json HTTP 200`);
     const manifest = await manifestRes.json();
     assert.equal(manifest.name, 'Prime Fleet', `[${label}] manifest.name`);
     assert.equal(manifest.start_url, '/', `[${label}] manifest.start_url`);
     assert.equal(manifest.display, 'standalone', `[${label}] manifest.display`);
-    assert.ok(Array.isArray(manifest.icons) && manifest.icons.length === 4, `[${label}] 4 icônes dans manifest.json`);
+    assert.ok(Array.isArray(manifest.icons) && manifest.icons.length === 3, `[${label}] 3 icônes dans manifest.json`);
     for (const icon of manifest.icons) {
       const iconRes = await page.request.get(`${APP_URL}${icon.src.replace(/^\//, '')}`);
       assert.equal(iconRes.status(), 200, `[${label}] icône ${icon.src} répond en 200`);
@@ -79,9 +110,8 @@ async function executerScenario(viewport) {
 
     // Chargement initial de / (Connexion) : déclenche la 1re installation et activation du SW.
     const isMobile = viewport.width < 1000;
-    const prefix = isMobile ? '.pf-mobile' : '.pf-desktop';
     await page.goto(APP_URL, { waitUntil: 'networkidle' });
-    await page.waitForSelector(`${prefix} h2`, { timeout: 8000 });
+    await page.locator('.pf-gcard').waitFor({ timeout: 8000 });
     assert.equal(authMeCount, 1, `[${label}] un seul appel auth.me au chargement initial (reçu: ${authMeCount})`);
 
     const swActive = await page.evaluate(async () => {
@@ -107,19 +137,10 @@ async function executerScenario(viewport) {
     );
 
     // 4. Parcours Inscription -> Accueil gestionnaire (et appels API).
-    await page.locator(`${prefix} button:has-text("Créer le compte de mon entreprise")`).click();
-    await page.waitForSelector(`${prefix} input[type="email"]`);
-
     const unique = `${viewport.width}-${Date.now()}`;
-    const mgrEmail = `pwa.mgr.${unique}@pftest.local`;
-    await page.locator(`${prefix} #pf-su-company-${isMobile ? 'm' : 'd'}`).fill('Ent PWA Test');
-    await page.locator(`${prefix} #pf-su-first-${isMobile ? 'm' : 'd'}`).fill('Alice');
-    await page.locator(`${prefix} #pf-su-last-${isMobile ? 'm' : 'd'}`).fill('Pwa');
-    await page.locator(`${prefix} #pf-su-email-${isMobile ? 'm' : 'd'}`).fill(mgrEmail);
-    await page.locator(`${prefix} #pf-su-pw-${isMobile ? 'm' : 'd'}`).fill('PwaFleet2026');
-    await page.waitForTimeout(2300); // délai minimal anti-robot
-    await page.locator(`${prefix} button[type="submit"]`).click();
-    await page.waitForSelector(isMobile ? `${prefix} h2:has-text("Bienvenue")` : `${prefix} .pf-big:has-text("Bienvenue")`, { timeout: 8000 });
+    await creerEspace(page, {
+      entreprise: 'Ent PWA Test', prenom: 'Alice', nom: 'Pwa', email: `${PREFIXE}mgr.${unique}@pftest.local`, motDePasse: 'PwaFleet2026',
+    });
 
     // Vérifier aussi plusieurs appels API puis l'absence totale d'/api/ dans les caches.
     await page.evaluate(async () => {
@@ -143,12 +164,12 @@ async function executerScenario(viewport) {
     const apiInCache = cachedUrls.filter((u) => u.includes('/api/'));
     assert.equal(apiInCache.length, 0, `[${label}] aucune URL /api/ dans les caches (${apiInCache.join(', ')})`);
 
-    // Vérifier que les nouveaux modules de la phase 2 sont bien pré-cachés par le SW.
+    // Vérifier que les modules de l'interface sont bien pré-cachés par le SW.
     for (const mod of [
       '/assets/js/screens/vehicules.js',
-      '/assets/js/documents-ui.js',
+      '/assets/js/ui.js',
       '/assets/js/breakpoints.js',
-      '/assets/js/temp-password-sheet.js',
+      '/assets/js/window-manager.js',
     ]) {
       assert.ok(
         cachedUrls.some((u) => u.includes(mod)),
@@ -244,40 +265,29 @@ async function executerScenario(viewport) {
     assert.equal(docCheck.apiUrls.length, 0, `[${label}] aucune URL /api/ en cache après ouverture de document`);
 
     // Vérifier création d'un conducteur + connexion conducteur (accueil sans véhicule).
-    await page.locator(isMobile ? `${prefix} button:has-text("Ajouter un conducteur")` : `${prefix} button:has-text("＋ Ajouter un conducteur")`).click();
-    const drvEmail = `pwa.drv.${unique}@pftest.local`;
-    if (isMobile) {
-      await page.fill('#pf-nd-first-m', 'Bob');
-      await page.fill('#pf-nd-last-m', 'Driver');
-      await page.fill('#pf-nd-email-m', drvEmail);
-      await page.locator('.pf-sheetm button[type="submit"]').click();
-      await page.waitForSelector('.pf-pbox-m span', { timeout: 8000 });
-    } else {
-      await page.fill('#pf-nd-first', 'Bob');
-      await page.fill('#pf-nd-last', 'Driver');
-      await page.fill('#pf-nd-email', drvEmail);
-      await page.locator('.pf-sheet button[type="submit"]').click();
-      await page.waitForSelector('.pf-pbox-code', { timeout: 8000 });
-    }
-    const tempPw = (await page.locator(isMobile ? '.pf-pbox-m span' : '.pf-pbox-code').textContent() ?? '').replace(/\s+/g, '');
-    await page.locator(isMobile ? '.pf-sheetm button:has-text("Terminé")' : '.pf-sheet button:has-text("Terminé")').click();
+    await bouton(page, 'Ajouter un conducteur').click();
+    const drvEmail = `${PREFIXE}drv.${unique}@pftest.local`;
+    const tempPw = await creerConducteur(page, 'Bob', 'Driver', drvEmail);
+    await bouton(feuille(page), 'Terminé').click();
+    await page.waitForFunction(() => !document.querySelector('.pf-voile'));
 
-    // Déconnexion via Réglages -> Sécurité -> Déconnexion.
-    await page.locator(isMobile ? '.pf-mdock button[aria-label="Réglages"]' : '.pf-dock button[aria-label="Réglages"]').click();
-    await page.locator(`${prefix} button:has-text("Sécurité")`).click();
-    await page.locator(`${prefix} button:has-text("Déconnexion")`).click();
-    await page.waitForSelector(`${prefix} h2:has-text("Bienvenue sur Prime Fleet")`, { timeout: 8000 });
+    // Déconnexion par Réglages, Sécurité, « Se déconnecter ».
+    if (isMobile) await ouvrirPage(page, 'Réglages');
+    else await iconeDock(page, 'Réglages').click();
+    await page.getByText('Sécurité', { exact: true }).filter({ visible: true }).first().click();
+    await bouton(page, 'Se déconnecter').click();
+    await page.locator('.pf-gcard').waitFor({ timeout: 8000 });
 
-    // Connexion conducteur -> changement mdp obligatoire -> Accueil conducteur sans véhicule.
-    await page.fill(`#pf-login-email-${isMobile ? 'm' : 'd'}`, drvEmail);
-    await page.fill(`#pf-login-pw-${isMobile ? 'm' : 'd'}`, tempPw);
-    await page.locator(`${prefix} button[type="submit"]`).click();
-    await page.waitForSelector(`${prefix} h2:has-text("Choisissez votre mot de passe")`, { timeout: 8000 });
-    await page.fill(`#pf-pw-old-${isMobile ? 'm' : 'd'}`, tempPw);
-    await page.fill(`#pf-pw-new-${isMobile ? 'm' : 'd'}`, 'DriverPwa2026');
-    await page.fill(`#pf-pw-cfm-${isMobile ? 'm' : 'd'}`, 'DriverPwa2026');
-    await page.locator(`${prefix} button[type="submit"]`).click();
-    await page.waitForSelector(`${prefix} h2:has-text("Bonjour Bob")`, { timeout: 8000 });
+    // Connexion du conducteur, changement de mot de passe obligatoire, accueil sans véhicule.
+    await page.locator('input[name="email"]').fill(drvEmail);
+    await page.locator('input[name="password"]').fill(tempPw);
+    await bouton(page, 'Se connecter').click();
+    await page.getByText('Choisissez votre mot de passe', { exact: true }).waitFor({ timeout: 8000 });
+    await page.locator('input[name="password"]').fill(tempPw);
+    await page.locator('input[name="new-password"]').fill('DriverPwa2026');
+    await page.locator('input[name="confirm-password"]').fill('DriverPwa2026');
+    await bouton(page, 'Enregistrer et continuer').click();
+    await page.getByText('Bonjour Bob').filter({ visible: true }).waitFor({ timeout: 8000 });
 
     // 5. Vérifier absence de violation CSP et d'erreur console sur les écrans en ligne.
     const violations = await page.evaluate(() => window.__pfCspViolations || []);
@@ -285,11 +295,15 @@ async function executerScenario(viewport) {
     assert.equal(cspViolations.length, 0, `[${label}] violations CSP : ${cspViolations.join('; ')}`);
     assert.equal(consoleErrors.length, 0, `[${label}] erreurs console : ${consoleErrors.join('; ')}`);
 
-    // 6. Hors ligne : navigation vers / affiche offline.html.
+    // 6. Hors ligne : l'application s'ouvre depuis le cache ; sans elle, offline.html prend le relais.
     await context.setOffline(true);
     await page.goto(APP_URL, { waitUntil: 'domcontentloaded' });
-    const offlineText = await page.textContent('body');
-    assert.ok((offlineText ?? '').includes('Connexion indisponible'), `[${label}] offline.html affiché hors ligne`);
+    assert.equal(await page.locator('#app').count(), 1, `[${label}] l'application s'ouvre hors ligne`);
+    await page.evaluate(async () => {
+      for (const nom of await caches.keys()) await (await caches.open(nom)).delete('/');
+    });
+    await page.goto(APP_URL, { waitUntil: 'domcontentloaded' });
+    assert.ok(((await page.textContent('body')) ?? '').includes('Connexion indisponible'), `[${label}] offline.html affiché hors ligne`);
     await context.setOffline(false);
   } finally {
     await browser.close();
@@ -309,74 +323,49 @@ test('Mobile 390x844 : feuille mot de passe stable et aucun écouteur empilé', 
   try {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const page = await context.newPage();
-
     await page.goto(APP_URL, { waitUntil: 'networkidle' });
-    await page.waitForSelector('.pf-mobile h2', { timeout: 8000 });
+    await page.locator('.pf-gcard').waitFor({ timeout: 8000 });
 
-    // Inscription gestionnaire -> accueil mobile.
-    await page.locator('.pf-mobile button:has-text("Créer le compte de mon entreprise")').click();
-    await page.waitForSelector('.pf-mobile input[type="email"]');
-
+    // Inscription gestionnaire, puis accueil mobile.
     const unique = `reg-${Date.now()}`;
-    await page.locator('.pf-mobile #pf-su-company-m').fill('Ent Mobile Fix');
-    await page.locator('.pf-mobile #pf-su-first-m').fill('Alice');
-    await page.locator('.pf-mobile #pf-su-last-m').fill('Fix');
-    await page.locator('.pf-mobile #pf-su-email-m').fill(`mob.fix.${unique}@pftest.local`);
-    await page.locator('.pf-mobile #pf-su-pw-m').fill('MobFix2026AA');
-    await page.waitForTimeout(2300); // délai minimal anti-robot
-    await page.locator('.pf-mobile button[type="submit"]').click();
-    await page.waitForSelector('.pf-mobile h2:has-text("Bienvenue")', { timeout: 8000 });
+    await creerEspace(page, {
+      entreprise: 'Ent Mobile Fix', prenom: 'Alice', nom: 'Fix', email: `${PREFIXE}fix.${unique}@pftest.local`, motDePasse: 'MobFix2026AA',
+    });
 
-    // 1. Créer un premier conducteur : la feuille du mot de passe temporaire reste affichée 3 s puis jusqu'à « Terminé ».
-    await page.locator('.pf-mobile button:has-text("Ajouter un conducteur")').click();
-    await page.fill('#pf-nd-first-m', 'Marc');
-    await page.fill('#pf-nd-last-m', 'Un');
-    await page.fill('#pf-nd-email-m', `marc.un.${unique}@pftest.local`);
-    await page.locator('.pf-sheetm button[type="submit"]').click();
-    await page.waitForSelector('.pf-pbox-m span', { timeout: 8000 });
-    const initialPw = (await page.locator('.pf-pbox-m span').textContent() ?? '').replace(/\s+/g, '');
+    // 1. Premier conducteur : la feuille du mot de passe temporaire reste affichée jusqu'à « Terminé ».
+    await bouton(page, 'Ajouter un conducteur').click();
+    const initialPw = await creerConducteur(page, 'Marc', 'Un', `${PREFIXE}marc.${unique}@pftest.local`);
     assert.ok(initialPw.length >= 12, 'mot de passe temporaire initial affiché');
-
     await page.waitForTimeout(3000);
-    assert.equal(await page.locator('.pf-sheetm').isVisible(), true, 'la feuille reste visible après 3 s');
-    const pwAfter3s = (await page.locator('.pf-pbox-m span').textContent() ?? '').replace(/\s+/g, '');
-    assert.equal(pwAfter3s, initialPw, 'le même mot de passe reste affiché après 3 s');
+    assert.equal(await lireMotDePasse(page), initialPw, 'le même mot de passe reste affiché après 3 s');
+    await bouton(feuille(page), 'Terminé').click();
+    await page.waitForFunction(() => !document.querySelector('.pf-voile'));
 
-    await page.locator('.pf-sheetm button:has-text("Terminé")').click();
-    await page.waitForSelector('.pf-sheetm', { state: 'detached', timeout: 5000 });
-
-    // 2. Effectuer 5 allers-retours Accueil <-> Conducteurs via le dock mobile.
+    // 2. Cinq allers-retours entre l'accueil et Conducteurs par le dock.
     for (let i = 0; i < 5; i += 1) {
-      await page.locator('.pf-mdock button[aria-label="Prime Fleet"]').click();
-      await page.waitForSelector('.pf-mobile h2:has-text("Bienvenue")', { timeout: 8000 });
-      await page.locator('.pf-mdock button[aria-label="Conducteurs"]').click();
-      await page.waitForSelector('.pf-mobile h2:has-text("Conducteurs")', { timeout: 8000 });
-      await page.waitForSelector('.pf-mobile :text("Marc U.")', { timeout: 8000 });
+      await ouvrirPage(page, 'Accueil');
+      await ouvrirPage(page, 'Conducteurs');
+      await pageM(page).getByText('Marc Un').first().waitFor({ timeout: 8000 });
     }
 
-    // 3. Compter les requêtes equipe.list déclenchées lors de la création d'un 2e conducteur.
+    // 3. Compter les requêtes equipe.list déclenchées par la création d'un 2e conducteur.
     let equipeListCount = 0;
     const onRequest = (req) => {
-      if (req.url().includes('action=equipe.list')) {
-        equipeListCount += 1;
-      }
+      if (req.url().includes('action=equipe.list')) equipeListCount += 1;
     };
     page.on('request', onRequest);
-
-    await page.locator('.pf-mobile button[aria-label="Ajouter un conducteur"]').click();
-    await page.fill('#pf-nd-first-m', 'Luc');
-    await page.fill('#pf-nd-last-m', 'Deux');
-    await page.fill('#pf-nd-email-m', `luc.deux.${unique}@pftest.local`);
-    await page.locator('.pf-sheetm button[type="submit"]').click();
-    await page.waitForSelector('.pf-pbox-m span', { timeout: 8000 });
+    await page.locator('button[aria-label="Ajouter un conducteur"]:visible').click();
+    await creerConducteur(page, 'Luc', 'Deux', `${PREFIXE}luc.${unique}@pftest.local`);
     await page.waitForTimeout(1000);
     page.off('request', onRequest);
 
-    assert.equal(equipeListCount, 1, `une seule requête equipe.list attendue après 5 allers-retours (reçu: ${equipeListCount})`);
-    assert.equal(await page.locator('.pf-sheetm').isVisible(), true, 'la 2e feuille reste visible');
-    await page.locator('.pf-sheetm button:has-text("Terminé")').click();
-    await page.waitForSelector('.pf-sheetm', { state: 'detached', timeout: 5000 });
+    assert.equal(equipeListCount, 1, `une seule requête equipe.list attendue après 5 allers-retours (reçu : ${equipeListCount})`);
+    assert.equal(await feuille(page).isVisible(), true, 'la 2e feuille reste visible');
+    await bouton(feuille(page), 'Terminé').click();
+    await page.waitForFunction(() => !document.querySelector('.pf-voile'));
   } finally {
     await browser.close();
   }
 });
+
+after(() => nettoyer(PREFIXE));
