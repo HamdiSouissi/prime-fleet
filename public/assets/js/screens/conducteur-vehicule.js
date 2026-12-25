@@ -1,6 +1,7 @@
 // « Mon véhicule » du conducteur : fenêtre (201), page (227) et fenêtres de détail des widgets (256, 257, 260).
 import { documentDownloadUrl, fetchBlobApi, getAccueilDetail } from '../api.js';
 import { isMobileViewport } from '../breakpoints.js';
+import { visible } from '../mouvement.js';
 import { suivre } from '../donnees.js';
 import { FEUILLE_M, GROS, badgeFichier, cartePage, chevron, lignePage, nomVehicule, teteFeuille, teteFeuilleM, titreSection } from '../fiches.js';
 import { cacherDocumentHorsLigne, lireDocumentHorsLigne, listerIdsDocumentsHorsLigne } from '../offline-conducteur.js';
@@ -124,6 +125,9 @@ const kpi = (libelle, valeur, noir = false) => h(`div r-18 p-13-16 ${noir ? 'bg-
 const carteD = (titre, lignes) => h('div bg-fff r-18 sh-carte p-13-16-5', h('div fx ac gap-8 mw0 mb-4', h('h2 fs-14 fw-650 f1', titre)), lignes.map((l, i) => [i ? hr() : null, l]));
 const piedD = (texte, ...b) => h('div bdt-1-solid-n08 p-15-28-18 fx ac gap-10 fn', h('div mut f1 fs-12_5', texte), b);
 
+/** Widget visible qui porte cette clé : le détail en naît et y retourne. */
+const widget = (cle) => () => Array.from(document.querySelectorAll(`[data-widget="${cle}"]`)).find(visible) ?? null;
+
 export async function ouvrirVehicule(ctx) {
   let d; let x;
   try { [d, x] = await Promise.all([getAccueilDetail('mon_vehicule').catch(() => null), lire()]); } catch (err) { toast('erreur', err?.message || 'Impossible de charger votre véhicule. Réessayez.'); return; }
@@ -139,7 +143,7 @@ export async function ouvrirVehicule(ctx) {
     o.voile = ouvrirVoile(h(`section feuille haute-694 ${FEUILLE_M}`, teteFeuilleM('Mon véhicule', `${nomVehicule(v)} · ${v.plaque} · ${km(v.kilometrage)}`), h('div f1 mh0 corps fx col gap-13 m-0-n6 p-0-6',
       ech.length ? h('div bg-fff r-18 sh-carte p-2-16 fn', ech.map((l, i) => [i ? hr() : null, l56(l)])) : null,
       docs.length ? [h('h2 fs-15 fw-650 p-0-4 mb-n8 fn', 'Documents'), h('div bg-fff r-18 sh-carte p-2-16 fn', docs.map((q, i) => [i ? hr() : null, h('button fx ac gap-10 mnh-48 w100 tl', { onClick: () => { o.voile.fermer(); voir(q, x.fiche, ctx); } }, h('span f1 mw0 nw ovh ell', nomDocument(q)), h('span mut fx mr-n4', ico('chevron-droite', 14, 2.4)))]))] : null),
-    km1 ? h(`button go ${GROS}`, { onClick: puis(saisirKm) }, 'Saisir le kilométrage') : null), { label: 'Mon véhicule', focus: false });
+    km1 ? h(`button go ${GROS}`, { onClick: puis(saisirKm) }, 'Saisir le kilométrage') : null), { label: 'Mon véhicule', focus: false, sorte: 'detail', depuis: widget('mon-vehicule') });
     return;
   }
   const conso = d?.vehicule?.consoL100;
@@ -150,7 +154,7 @@ export async function ouvrirVehicule(ctx) {
       h('span fw-600 nw fx ac gap-10', h(`span ${l.e.rdv ? 'blu' : l.ton}`, droiteD(l)))))) : null,
     docs.length ? carteD('Documents', docs.map((q) => h('div fx ac gap-12 mnh-44', badgeFichier(q.mime), h('span f1 mw0', h('b db fw-600 fs-13_5 nw ovh ell', nomDocument(q))), h('span fw-600 nw fx ac gap-10', h('button lk', { 'aria-label': `Voir ${nomDocument(q)}`, onClick: () => { o.voile.fermer(); voir(q, x.fiche, ctx); } }, 'Voir'))))) : null),
   piedD(depuis ? `Affecté depuis le ${depuis.getDate() === 1 ? '1er' : depuis.getDate()} ${MOIS[depuis.getMonth()]}${depuis.getFullYear() === new Date().getFullYear() ? '' : ` ${depuis.getFullYear()}`}.` : '',
-    x.reglages.autoriserAnomalie !== false && !x.pause ? h('button b', { onClick: puis(signalerAnomalie) }, 'Signaler une anomalie') : null, km1 ? h('button b k', { onClick: puis(saisirKm) }, 'Saisir le kilométrage') : null)), { focus: false });
+    x.reglages.autoriserAnomalie !== false && !x.pause ? h('button b', { onClick: puis(signalerAnomalie) }, 'Signaler une anomalie') : null, km1 ? h('button b k', { onClick: puis(saisirKm) }, 'Saisir le kilométrage') : null)), { sorte: 'detail', depuis: widget('mon-vehicule'), focus: false });
 }
 /** « Dans 3 jours » pour un rendez-vous, « Dans 1 240 km », sinon la date. */
 function droiteD(l) {
@@ -170,9 +174,9 @@ export async function ouvrirKilometres(ctx) {
   const releves = (d.releves || []).slice(0, mobile ? 10 : 6).map((r) => h(`div fx ac gap-12 ${mobile ? 'mnh-48' : 'mnh-44'}`, h('span f1 mw0', h(`b db fw-600 ${mobile ? 'fs-15' : 'fs-13_5'}`, jour(r.releveLe))), h('span fw-600 nw fx ac gap-10', r.delta !== null ? h('span grn', `+ ${km(r.delta)}`) : null, h('span w-84 tr', km(r.valeur)))));
   const liste = releves.length ? carteD('Derniers relevés', releves) : h('div mut', 'Pas encore de relevé');
   if (mobile) {
-    o.voile = ouvrirVoile(h(`section feuille haute-694 ${FEUILLE_M}`, teteFeuilleM('Mes kilomètres', majuscule(moisDe(d.mois))), h('div f1 mh0 corps fx col gap-13 m-0-n6 p-0-6', h('div gd gc-m2 gap-12 fn', kpi('Ce mois', km(d.kmMois), true), kpi('Moyenne par jour', km(d.moyenneJour))), liste), bouton?.(`go ${GROS}`)), { label: 'Mes kilomètres', focus: false });
+    o.voile = ouvrirVoile(h(`section feuille haute-694 ${FEUILLE_M}`, teteFeuilleM('Mes kilomètres', majuscule(moisDe(d.mois))), h('div f1 mh0 corps fx col gap-13 m-0-n6 p-0-6', h('div gd gc-m2 gap-12 fn', kpi('Ce mois', km(d.kmMois), true), kpi('Moyenne par jour', km(d.moyenneJour))), liste), bouton?.(`go ${GROS}`)), { label: 'Mes kilomètres', focus: false, sorte: 'detail', depuis: widget('mes-kilometres') });
     return;
   }
   o.voile = ouvrirVoile(h('section feuille w-700', teteFeuille(titre, null, croix()), h('div p-18-28-22 fx col gap-16 corps', h('div gd gc-m3 gap-12', kpi('Ce mois', km(d.kmMois), true), kpi('Moyenne par jour', km(d.moyenneJour)), kpi('Pleins', nombre(d.pleinsMois))), liste),
-    piedD('Saisi chaque soir depuis l’application.', bouton?.('b k'))), { focus: false });
+    piedD('Saisi chaque soir depuis l’application.', bouton?.('b k'))), { focus: false, sorte: 'detail', depuis: widget('mes-kilometres') });
 }

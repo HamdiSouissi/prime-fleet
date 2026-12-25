@@ -2,6 +2,7 @@
 import { attacherDockMagnification } from './animations.js';
 import { ouvrirRecherche } from './recherche.js';
 import { createWindowManager } from './window-manager.js';
+import { depart, visible } from './mouvement.js';
 import { JOURS_COURTS, NBSP, app, fermerCouche, h, heure, ico, majuscule, moisCourt, ouvrirMenuListe } from './ui.js';
 
 /** « Sam. 19 déc.  13:02 ». */
@@ -99,7 +100,10 @@ export function creerBureau({ defs, menus, droite, centre = null, onHeure = null
     if (!def) return;
     if (def.ouvreBureau) { aller(def.ouvreBureau[0], def.ouvreBureau[1]); return; }
     if (def.ouvre) { aller(def.ouvre[0], def.ouvre[1]); return; }
-    const { depuis, retour, reglage, ...but } = opts;
+    let { depuis, retour, reglage, ...but } = opts;
+    // Ouverte depuis un widget : la fenêtre en naît et y retourne.
+    const cle = depuis ? null : depart()?.closest('[data-widget]')?.dataset.widget;
+    if (cle) depuis = retour = () => Array.from(document.querySelectorAll(`[data-widget="${cle}"]`)).find(visible) ?? null;
     const precis = Object.keys(but).length > 0;
     if (precis && wm.isOpen(id)) {
       if (api.get(id)?.ouvrir) { wm.focus(id); api.get(id).ouvrir(but); return; }
@@ -109,6 +113,8 @@ export function creerBureau({ defs, menus, droite, centre = null, onHeure = null
     wm.open(id, { depuis, retour, reglage, neuf: precis });
     options.delete(id);
   }
+  /** L'application est-elle déjà ouverte en fenêtre ? */
+  aller.ouverte = (id) => { const d = defs.find((x) => x.id === id); return wm.isOpen((d?.ouvreBureau ?? d?.ouvre)?.[0] ?? id); };
 
   defs.forEach((def) => {
     if (!def.ouvre && !def.ouvreBureau) {

@@ -64,7 +64,7 @@ function widgetsBureau(data, actions) {
   const { detail, aller } = actions;
   const petit = debut ? 'p-15-17' : '';
   const carte = (cle, classes, titre, ...enfants) => h(`button wd ${classes}`, { 'aria-label': titre, data: { widget: cle }, onClick: (e) => detail(cle, e.currentTarget) }, enfants);
-  const vide = (cle, classes, couleur, titre, phrase, sous = null, bouton = null) => h(`${bouton ? 'div' : 'button'} wd p-15-17 ${classes}`, bouton ? null : { onClick: (e) => detail(cle, e.currentTarget) },
+  const vide = (cle, classes, couleur, titre, phrase, sous = null, bouton = null) => h(`${bouton ? 'div' : 'button'} wd p-15-17 ${classes}`, { data: { widget: cle }, onClick: bouton ? null : (e) => detail(cle, e.currentTarget) },
     h(`span wt ${couleur}`, titre), h(`span ${VIDE} ${sous ? 'mt-10 lh-1_2' : 'mta lh-1_15'}`, phrase), sous ? h('span db mut mt-5 lh-1_4', sous) : null, bouton ? h('div mta', bouton) : null);
 
   const f = w.flotte;
@@ -78,7 +78,7 @@ function widgetsBureau(data, actions) {
 
   const actifs = c.actifs > 1 ? 'actifs' : 'actif';
   const conducteurs = debut
-    ? h(`div wd ${petit}`, h('span wt', 'Conducteurs'), h('span grand mt-8 fs-44', nombre(c.actifs)), h('div mut', actifs),
+    ? h(`div wd ${petit}`, { data: { widget: 'conducteurs' } }, h('span wt', 'Conducteurs'), h('span grand mt-8 fs-44', nombre(c.actifs)), h('div mut', actifs),
       h('div mta fx jb ac', h('span fx', c.avatars.slice(0, 2).map((a, i) => avatar(a, `w-32 h-32 fs-11 ${i ? 'ml-n8' : ''}`))), h('button soft', { onClick: () => aller('conducteurs', { nouveau: true }) }, 'Ajouter')))
     : carte('conducteurs', '', 'Conducteurs', h('span wt c-4B3FD0', 'Conducteurs'), h('span mt-12', h('span grand', nombre(c.actifs)), h('span mut', NBSP, actifs)),
       h('span fx mta', c.avatars.slice(0, 4).map((a, i) => avatar(a, `w-32 h-32 fs-11_5 ${i ? 'ml-n8' : ''}`)),
@@ -161,7 +161,7 @@ function abonnementBureau(b, { large, carte, vide, aller, vehicules }) {
     const j = b.joursEssaiRestants ?? 0;
     const fin = b.essaiJusquau ? dateCourte(b.essaiJusquau) : null;
     if (large) {
-      return h('div wd gcol-span-2 p-15-17', h('span wt blu', 'Abonnement'), h('div fx abl gap-7 mt-7', h('span grand fs-34', nombre(j)), j > 1 ? 'jours d’essai' : 'jour d’essai'),
+      return h('div wd gcol-span-2 p-15-17', { data: { widget: 'abonnement' } }, h('span wt blu', 'Abonnement'), h('div fx abl gap-7 mt-7', h('span grand fs-34', nombre(j)), j > 1 ? 'jours d’essai' : 'jour d’essai'),
         h('div mut mt-3', `Toutes les fonctions, sans carte bancaire${fin ? `, jusqu’au ${dateLongueSansAnnee(b.essaiJusquau)}` : ''}.`), h('div mta', choisir()));
     }
     return carte('abonnement', '', 'Abonnement', h('span wt', 'Abonnement'), h('span grand mt-12 fs-30', nombre(j)), h('span mut mt-4', j > 1 ? 'jours d’essai' : 'jour d’essai'), h('span fs-12 mta fw-500', fin ? `Jusqu’au ${fin}` : null));
@@ -206,17 +206,17 @@ export function duoPoche(w, detail) {
   const k = w.kilometres;
   const $ = w.cout;
   return h('div gd gc-1fr-1fr gap-14 h-156 fn',
-    h('button wd ink r-26', { onClick: (e) => detail('kilometres', e.currentTarget) }, h('span wt fs-14', 'Kilomètres'), k.vide
+    h('button wd ink r-26', { data: { widget: 'kilometres' }, onClick: (e) => detail('kilometres', e.currentTarget) }, h('span wt fs-14', 'Kilomètres'), k.vide
       ? [h('span fs-18 fw-650 mt-10 lh-1_2', 'Pas encore de relevé'), h('span c-C5C8CF mt-6 fs-12_5', 'Saisis par les conducteurs.')]
       : [ico('compteur-petit', null, null, 'w-112 mxa'), h('span fx jb abl mta', h('span grand fs-24', nombre(k.totalKm)), variation(k.variationPct) ? h('b c-6FE093 fs-13', variation(k.variationPct)) : null)]),
-    h('button wd r-26', { onClick: (e) => detail('cout', e.currentTarget) }, h('span wt grn fs-14', `Coût · ${moisC($.mois)}`), $.vide
+    h('button wd r-26', { data: { widget: 'cout' }, onClick: (e) => detail('cout', e.currentTarget) }, h('span wt grn fs-14', `Coût · ${moisC($.mois)}`), $.vide
       ? h(`span ${VIDE} mta lh-1_15`, 'Aucune dépense ce mois-ci')
       : [h('span grand fs-30 mt-10', euros($.totalCentimes, false)), h('span fs-13 mt-5', $.coutKmMoyenCentimes !== null ? `${euroKm($.coutKmMoyenCentimes)} ` : null, variation($.variationPct) ? h(`b ${$.variationPct > 0 ? 'amb' : 'grn'} fw-650`, variation($.variationPct)) : null),
         h('span fx gap-6 ae mta', barres($.sixMois, 34, 'f1 r-6 bg-C3CFDE'))]));
 }
 
 /** Coût sur une ligne, pendant l'essai (239). */
-export const coutLigne = (w, detail) => h('button wd r-26 p-4-18 bg-w95 fn', { onClick: (e) => detail('cout', e.currentTarget) },
+export const coutLigne = (w, detail) => h('button wd r-26 p-4-18 bg-w95 fn', { data: { widget: 'cout' }, onClick: (e) => detail('cout', e.currentTarget) },
   h('span fx ac gap-8 mw0 mnh-72 w100', h('span f1', h('span wt grn fs-14', `Coût · ${moisC(w.cout.mois)}`), h('span db grand fs-24 fw-700 mt-3', w.cout.vide ? '—' : euros(w.cout.totalCentimes, false))),
     h('span mut fs-13_5', [w.cout.coutKmMoyenCentimes !== null && !w.cout.vide ? euroKm(w.cout.coutKmMoyenCentimes) : null, pluriel(w.flotte.total, 'véhicule')].filter(Boolean).join(' · '))));
 
@@ -229,16 +229,16 @@ export function suitePoche(w, { detail, aller, activite }) {
   const a = w.activite.items;
   const titreA = (i) => ({ facture: [`${i.conducteur} · facture`, [enseigne(i.fournisseur), i.montantCentimes !== null ? euros(i.montantCentimes) : null].filter(Boolean).join(' · ')], anomalie: [`Anomalie · ${i.modele}`, i.description],
     anomalie_reglee: [`Anomalie réglée · ${i.modele}`, i.description], plein: [`${i.conducteur} · plein`, `${i.modele} · ${euros(i.montantCentimes)}`] }[i.type] || [`${i.conducteur || i.modele} · kilométrage`, `${i.modele} · ${km(i.km)}`]);
-  const tuile = (cle, noir, couleur, titre, valeur, unite, bas, basTon) => h(`button wd ${noir ? 'ink' : ''} r-26 p-14-16 mnh-118`, { onClick: (e) => { if (e.target.closest('[data-relancer]')) relancerConducteur(e.target.closest('[data-relancer]'), w.saisies.premier.conducteurId, w.saisies.premier.nom); else detail(cle, e.currentTarget); } },
+  const tuile = (cle, noir, couleur, titre, valeur, unite, bas, basTon) => h(`button wd ${noir ? 'ink' : ''} r-26 p-14-16 mnh-118`, { data: { widget: cle }, onClick: (e) => { if (e.target.closest('[data-relancer]')) relancerConducteur(e.target.closest('[data-relancer]'), w.saisies.premier.conducteurId, w.saisies.premier.nom); else detail(cle, e.currentTarget); } },
     h(`span wt ${couleur} fs-14 nw`, titre), h('span grand fs-30 mta nw', valeur, h('span fs-14 fw-500 ls-0 op-0_75', ` ${unite}`)), h(`span ${basTon} fs-13 mt-3 fw-600 nw ovh ell`, bas));
   const n = w.anomalies;
   const m = w.amendesSinistres;
   const s = w.saisies;
   return [
-    h('div wd r-26 p-4-18 bg-w95 fn', h('span wt red fs-14 p-11-0-3 db', r.items.length ? `Rendez-vous pris · ${r.totalProchains} à venir` : 'Rendez-vous pris'),
+    h('div wd r-26 p-4-18 bg-w95 fn', { data: { widget: 'rendez_vous' } }, h('span wt red fs-14 p-11-0-3 db', r.items.length ? `Rendez-vous pris · ${r.totalProchains} à venir` : 'Rendez-vous pris'),
       r.items.length ? r.items.map((i, q) => [q ? hr() : null, lignePoche(`${i.titre} · ${i.cible}`, [jourR(i.rdvLe), i.lieu].filter(Boolean).join(' · '), heure(i.rdvLe), () => aller('echeances', { id: i.id }))])
         : h('div mut fs-14 pb-14', 'Aucun rendez-vous pris')),
-    h('div wd r-26 p-4-18 bg-w95 fn', h('div fx ac gap-8 mw0', h('span wt blu fs-14 f1 p-11-0-3', 'Activité des conducteurs'), h('button lk fs-14', { onClick: activite }, 'Tout voir')),
+    h('div wd r-26 p-4-18 bg-w95 fn', { data: { widget: 'activite' } }, h('div fx ac gap-8 mw0', h('span wt blu fs-14 f1 p-11-0-3', 'Activité des conducteurs'), h('button lk fs-14', { onClick: activite }, 'Tout voir')),
       a.length ? a.slice(0, 3).map((i, q) => { const [t, d] = titreA(i); return [q ? hr() : null, lignePoche(t, d, ilYa(i.date), activite)]; }) : h('div mut fs-14 pb-14', 'Les saisies de vos conducteurs arriveront ici')),
     h('div gd gc-m2 gap-12 fn',
       tuile('anomalies', false, '', 'Anomalies', nombre(n.ouvertes), n.ouvertes > 1 ? 'ouvertes' : 'ouverte', n.items.map((i) => i.vehiculeModele).join(', ') || NBSP, 'mut'),

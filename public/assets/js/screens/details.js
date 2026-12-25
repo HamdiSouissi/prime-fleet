@@ -7,6 +7,7 @@ import {
   JOURS, JOURS_COURTS, MOIS, app, avatar, avecSquelette, dateCourte, dateDe, erreurChargement, euroKm, euros, h, heure, hr, ico, ilYa, joursEntre, km, ligneOs, majuscule, moisCourt, nombre, occuper, ouvrirVoile, plaque, pluriel, remplir, segment, toast, virgule,
 } from '../ui.js';
 import { texteMoyen } from './reglages-abonnement.js';
+import { REGLAGES, changerHauteur, noterDepart, visible } from '../mouvement.js';
 
 const moisDe = (ym) => MOIS[Number(String(ym).slice(5, 7)) - 1] || '';
 const moisC = (ym) => moisCourt(new Date(2026, Number(String(ym).slice(5, 7)) - 1, 1));
@@ -305,15 +306,25 @@ const ECRITURES = /^(Valider|Tout valider|Corriger|Relancer|Prendre en charge|Ma
 /** Ouvre le détail d'un widget, en feuille. */
 export function ouvrirDetail(cle, { aller, pousser = null }) {
   const mobile = isMobileViewport();
+  // Le widget visible, même redessiné entre-temps : le détail en naît et y retourne.
+  const widget = () => Array.from(document.querySelectorAll(`[data-widget="${cle}"]`)).find(visible) ?? null;
   const fin = new AbortController();
   let periode = 'mois';
   let filtre = 'tout';
   let data = null;
-  const vers = (id, o) => { voile.fermer(); aller(id, o); };
+  const vers = (id, o) => {
+    // Application déjà ouverte : le détail rentre dans son widget. Sinon il devient la fenêtre.
+    if (aller.ouverte?.(id)) { voile.fermer(); aller(id, o); return; }
+    n.style.display = 'flex';
+    n.style.flexDirection = 'column';
+    widget()?.focus({ preventScroll: true });
+    aller(id, { ...o, depuis: n, retour: widget, reglage: REGLAGES.widgetEnFenetre });
+    voile.fermer({ immediat: true });
+  };
   const outils = {
     mobile, aller: vers, fermer: () => voile.fermer(),
     bouton: (texte, id, o, noir = false) => h(`button b ${noir ? 'k' : ''}`, { onClick: () => vers(id, o) }, texte),
-    ouvrirAnomalie: async (id) => { voile.fermer(); (await import('./activite.js')).ouvrirAnomalie(id, { aller, pousser }); },
+    ouvrirAnomalie: async (id) => { await voile.fermer(); noterDepart(widget()); (await import('./activite.js')).ouvrirAnomalie(id, { aller, pousser }); },
     changerPeriode: (v) => { periode = v; charger(); }, changerFiltre: (v) => { filtre = v; peindre(); },
   };
   const n = h(mobile ? 'section feuille r-34-34-0-0 bg-F3F5F9 p-12-18-26 fx col gap-14 fs-15 sh-v16' : 'section feuille');
@@ -335,14 +346,16 @@ export function ouvrirDetail(cle, { aller, pousser = null }) {
     n.querySelector('.pf-corps').scrollTop = y;
     n.setAttribute('aria-label', titre);
   }
+  // Feuille ouverte et immobile : sa hauteur suit le nouveau contenu sur un ressort.
+  const afficher = (vue) => { if (voile && !voile.bouge) changerHauteur(n, () => poser(vue), { bas: mobile }); else poser(vue); };
   const LARGEURS = { flotte: 'w-940', conducteurs: 'w-940', cout: 'w-960', kilometres: 'w-860', amendes_sinistres: 'w-860', saisies: 'w-740', abonnement: 'w-740' };
-  const attente = (contenu) => poser({ titre: TITRES[cle], largeur: LARGEURS[cle] || 'w-800', haut: ['cout', 'kilometres'].includes(cle) ? 'haute-780' : '', corps: contenu });
+  const attente = (contenu) => afficher({ titre: TITRES[cle], largeur: LARGEURS[cle] || 'w-800', haut: ['cout', 'kilometres'].includes(cle) ? 'haute-780' : '', corps: contenu });
   async function peindre() {
     const avant = document.activeElement;
     const libelle = n.contains(avant) ? avant.textContent : null;
     const vue = await DETAILS[cle](data, { ...outils, periode, filtre });
     if (fin.signal.aborted) return;
-    poser(vue);
+    afficher(vue);
     if (data.lectureSeule) n.querySelectorAll('button').forEach((b) => { if (ECRITURES.test(b.textContent)) b.disabled = true; });
     if (libelle !== null) ([...n.querySelectorAll('button')].find((b) => b.textContent === libelle && libelle) || n).focus({ preventScroll: true });
   }
@@ -356,8 +369,9 @@ export function ouvrirDetail(cle, { aller, pousser = null }) {
       if (!fin.signal.aborted && !data) attente(erreurChargement(minuscule(TITRES[cle]), charger, ''));
     }
   }
+  let voile = null;
   attente(null);
-  const voile = ouvrirVoile(n, { label: TITRES[cle], onFermer: () => fin.abort(), focus: false });
+  voile = ouvrirVoile(n, { label: TITRES[cle], onFermer: () => fin.abort(), focus: false, depuis: widget, sorte: 'detail' });
   charger();
   suivre(['vehicules', 'conducteurs', 'echeances', 'couts', 'sinistres', 'activite', 'abonnement'], charger, fin.signal);
 }

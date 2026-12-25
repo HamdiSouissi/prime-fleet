@@ -800,9 +800,11 @@ export function ouvrirVoile(noeud, { label = null, onFermer = null, modifie = nu
   let vitesse = null;
   let cache = null;
   let mouvement = null;
-  const sortant = { retour, voile, r: null, terminer: null };
+  const sortant = { retour, voile, source: typeof source === 'function' ? source() : source, r: null, terminer: null };
   const o = {
     noeud, voile, mobile,
+    /** Vrai tant que le pop-up bouge. */
+    get bouge() { return mouvement ? (mouvement.forme ? mouvement.forme.bouge : mouvement.r.p !== 1 || mouvement.r.cible !== 1) : true; },
     /** Ferme tout de suite pour la logique ; l'écran suit. Renvoie la promesse de la fin du mouvement. */
     fermer(valeur) {
       if (ferme) return fin;
@@ -835,7 +837,8 @@ export function ouvrirVoile(noeud, { label = null, onFermer = null, modifie = nu
       // Le bouton de départ, encore vide à l’écran, reprend tout de suite les clics et le focus.
       cache = immediat ? null : forme?.source ?? null;
       if (cache) { cache.style.removeProperty('visibility'); cache.style.opacity = '0'; }
-      if (retour?.isConnected) {
+      // Une fenêtre reprend la forme (immédiat) : elle prend aussi le focus.
+      if (!immediat && retour?.isConnected) {
         retour.focus({ preventScroll: true });
       }
       onFermer?.(immediat ? undefined : valeur);
@@ -883,7 +886,8 @@ export function ouvrirVoile(noeud, { label = null, onFermer = null, modifie = nu
     });
   }
   // Rouvert pendant sa fermeture : le pop-up repart d'où l'ancien en est.
-  const reprise = retour && retour !== document.body ? Array.from(sortants).find((s) => s.retour === retour) : null;
+  const noeudSource = typeof source === 'function' ? source() : source;
+  const reprise = Array.from(sortants).find((s) => (retour !== document.body && s.retour === retour) || (noeudSource && s.source === noeudSource));
   const elan = reprise ? { p: reprise.r.p, v: reprise.r.v } : null;
   reprise?.terminer();
   racine().appendChild(voile);
