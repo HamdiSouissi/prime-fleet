@@ -21,6 +21,7 @@ Réponds UNIQUEMENT par un objet JSON valide sans texte autour, avec exactement 
   "date_avis": "YYYY-MM-DD"|null,
   "lieu": string|null,
   "infraction": string|null,
+  "vitesse": string|null,
   "montant_forfaitaire_euros": number|null,
   "montant_minore_euros": number|null,
   "montant_majore_euros": number|null,
@@ -30,6 +31,7 @@ Réponds UNIQUEMENT par un objet JSON valide sans texte autour, avec exactement 
 }
 Règles :
 - Les montants sont en euros (nombre décimal, ex. 135 ou 90.00).
+- "vitesse" ne concerne que les excès de vitesse, au format "87 km/h, limite 70" (vitesse retenue puis limite).
 - "points" est un entier entre 0 et 12 (ou null si inconnu).
 - "plaque" est l'immatriculation du véhicule (ex. "GE-482-KL").
 - N'invente jamais une information absente du document.
@@ -181,6 +183,7 @@ TXT;
             'dateAvis' => $dateYmd($r['date_avis'] ?? null),
             'lieu' => $texte($r['lieu'] ?? null, 180),
             'infraction' => $texte($r['infraction'] ?? null, 160),
+            'vitesse' => $texte($r['vitesse'] ?? null, 40),
             'montantForfaitaireCentimes' => $eurosEnCentimes($r['montant_forfaitaire_euros'] ?? null),
             'montantMinoreCentimes' => $eurosEnCentimes($r['montant_minore_euros'] ?? null),
             'montantMajoreCentimes' => $eurosEnCentimes($r['montant_majore_euros'] ?? null),

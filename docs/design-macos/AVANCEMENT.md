@@ -77,7 +77,7 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 6 | Conducteurs | `feature/design-macos-lot-6` | terminé |
 | 7 | Échéances | `feature/design-macos-lot-7` | terminé |
 | 8 | Coûts et factures | `feature/design-macos-lot-8` | fait le 25/12/2026 : 26 écrans comparés, actions vérifiées (validation, correction, refus, saisie, modification, suppression, export CSV, PDF et ZIP, envoi d'une photo), sans erreur de console |
-| 9 | Sinistres et amendes | `feature/design-macos-lot-9` | à faire |
+| 9 | Sinistres et amendes | `feature/design-macos-lot-9` | terminé |
 | 10 | Réglages et abonnement | `feature/design-macos-lot-10` | à faire |
 | 11 | Espace conducteur, hors ligne, installation | `feature/design-macos-lot-11` | à faire |
 | 12 | E-mails | `feature/design-macos-lot-12` | à faire |
@@ -216,27 +216,27 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 125 | Refuser | Téléphone | 8 | oui |  |
 | 126 | Nouvelle dépense | Téléphone | 8 | oui |  |
 | 127 | Détail | Téléphone | 8 | oui |  |
-| 128 | Amende à désigner | Ordinateur | 9 | non vérifié | à faire |
-| 129 | Conducteur à choisir | Ordinateur | 9 | non vérifié | à faire |
-| 130 | Amende désignée | Ordinateur | 9 | non vérifié | à faire |
-| 131 | Sinistre en cours | Ordinateur | 9 | non vérifié | à faire |
-| 132 | Aucun dossier | Ordinateur | 9 | non vérifié | à faire |
-| 133 | Ajouter | Ordinateur | 9 | non vérifié | à faire |
-| 134 | Avis lu, à vérifier | Ordinateur | 9 | non vérifié | à faire |
-| 135 | Désigner le conducteur | Ordinateur | 9 | non vérifié | à faire |
-| 136 | Payer | Ordinateur | 9 | non vérifié | à faire |
-| 137 | Contester | Ordinateur | 9 | non vérifié | à faire |
-| 138 | Déclarer un sinistre | Ordinateur | 9 | non vérifié | à faire |
-| 139 | Clore le sinistre | Ordinateur | 9 | non vérifié | à faire |
-| 140 | Amendes | Téléphone | 9 | non vérifié | à faire |
-| 141 | Sinistres | Téléphone | 9 | non vérifié | à faire |
-| 142 | Amende | Téléphone | 9 | non vérifié | à faire |
-| 143 | Avis lu | Téléphone | 9 | non vérifié | à faire |
-| 144 | Désigner | Téléphone | 9 | non vérifié | à faire |
-| 145 | Amende désignée | Téléphone | 9 | non vérifié | à faire |
-| 146 | Payer | Téléphone | 9 | non vérifié | à faire |
-| 147 | Sinistre en cours | Téléphone | 9 | non vérifié | à faire |
-| 148 | Sinistre à déclarer | Téléphone | 9 | non vérifié | à faire |
+| 128 | Amende à désigner | Ordinateur | 9 | oui |  |
+| 129 | Conducteur à choisir | Ordinateur | 9 | oui |  |
+| 130 | Amende désignée | Ordinateur | 9 | oui |  |
+| 131 | Sinistre en cours | Ordinateur | 9 | oui |  |
+| 132 | Aucun dossier | Ordinateur | 9 | oui |  |
+| 133 | Ajouter | Ordinateur | 9 | oui |  |
+| 134 | Avis lu, à vérifier | Ordinateur | 9 | oui |  |
+| 135 | Désigner le conducteur | Ordinateur | 9 | oui |  |
+| 136 | Payer | Ordinateur | 9 | oui |  |
+| 137 | Contester | Ordinateur | 9 | oui |  |
+| 138 | Déclarer un sinistre | Ordinateur | 9 | oui |  |
+| 139 | Clore le sinistre | Ordinateur | 9 | oui |  |
+| 140 | Amendes | Téléphone | 9 | oui |  |
+| 141 | Sinistres | Téléphone | 9 | oui |  |
+| 142 | Amende | Téléphone | 9 | oui |  |
+| 143 | Avis lu | Téléphone | 9 | oui |  |
+| 144 | Désigner | Téléphone | 9 | oui |  |
+| 145 | Amende désignée | Téléphone | 9 | oui |  |
+| 146 | Payer | Téléphone | 9 | oui |  |
+| 147 | Sinistre en cours | Téléphone | 9 | oui |  |
+| 148 | Sinistre à déclarer | Téléphone | 9 | oui |  |
 | 149 | Entreprise | Ordinateur | 10 | non vérifié | à faire |
 | 150 | Utilisateurs | Ordinateur | 10 | non vérifié | à faire |
 | 151 | Rappels et notifications | Ordinateur | 10 | non vérifié | à faire |
@@ -354,8 +354,8 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 263 | Recherche | Ordinateur | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
 | 264 | Choix d'une date | Ordinateur | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
 | 265 | Liste ouverte | Ordinateur | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
-| 266 | Ajouter une étape | Ordinateur | 9 | non vérifié | à faire |
-| 267 | Déclaré à l'assureur | Ordinateur | 9 | non vérifié | à faire |
+| 266 | Ajouter une étape | Ordinateur | 9 | oui |  |
+| 267 | Déclaré à l'assureur | Ordinateur | 9 | oui |  |
 | 268 | Ajouter une qualification | Ordinateur | 6 | oui |  |
 | 269 | Informations pour désigner | Ordinateur | 6 | oui |  |
 | 270 | Menu contextuel, conducteur | Ordinateur | 6 | oui |  |
@@ -370,12 +370,12 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 279 | Page impossible à charger | Ordinateur | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
 | 280 | E-mail, nouveau mot de passe | Ordinateur | 2, 12 | oui | Carte de l'e-mail ; fenêtre de messagerie = décor de la maquette |
 | 281 | Plus | Téléphone | 3 | oui |  |
-| 282 | Ajouter une amende ou un sinistre | Téléphone | 9 | non vérifié | à faire |
+| 282 | Ajouter une amende ou un sinistre | Téléphone | 9 | oui |  |
 | 283 | Actions sur un conducteur | Téléphone | 6 | oui |  |
-| 284 | Déclarer un sinistre | Téléphone | 9 | non vérifié | à faire |
-| 285 | Ajouter une étape | Téléphone | 9 | non vérifié | à faire |
-| 286 | Clore le sinistre | Téléphone | 9 | non vérifié | à faire |
-| 287 | Contester l'amende | Téléphone | 9 | non vérifié | à faire |
+| 284 | Déclarer un sinistre | Téléphone | 9 | oui |  |
+| 285 | Ajouter une étape | Téléphone | 9 | oui |  |
+| 286 | Clore le sinistre | Téléphone | 9 | oui |  |
+| 287 | Contester l'amende | Téléphone | 9 | oui |  |
 | 288 | Vérifier le kilométrage | Téléphone | 3 | oui |  |
 | 289 | Modifier un réglage | Téléphone | 10 | non vérifié | à faire |
 | 290 | Lien envoyé | Téléphone | 2 | oui |  |

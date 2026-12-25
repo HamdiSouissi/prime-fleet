@@ -771,6 +771,10 @@ export function declarerSinistreAssureur(payload) {
   return apiPost('sinistres.declarer_assureur', payload, { write: true });
 }
 
+export function completerSinistre(payload) {
+  return apiPost('sinistres.completer', payload, { write: true });
+}
+
 export function addEtapeSinistre(payloadOrFormData) {
   if (payloadOrFormData instanceof FormData) {
     return apiPostMultipart('sinistres.etapes.add', payloadOrFormData);

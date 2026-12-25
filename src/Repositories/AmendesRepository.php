@@ -182,11 +182,11 @@ final class AmendesRepository extends Repository
         $this->run(
             'INSERT INTO amendes (
                 id, entreprise_id, vehicule_id, conducteur_id, conducteur_propose_id, raison_proposition,
-                numero_avis, date_infraction, date_avis, lieu, infraction,
+                numero_avis, date_infraction, date_avis, lieu, infraction, vitesse,
                 montant_forfaitaire_centimes, montant_minore_centimes, montant_majore_centimes,
                 date_limite_minore, date_limite_designation, points, plaque_lue, lue_automatiquement,
                 statut, avis_nom, avis_chemin, avis_miniature, avis_mime, avis_taille, avis_sha256, cree_par
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [
                 $id,
                 $this->entreprise(),
@@ -199,6 +199,7 @@ final class AmendesRepository extends Repository
                 (string) $data['date_avis'],
                 $data['lieu'] ?? null,
                 (string) $data['infraction'],
+                $data['vitesse'] ?? null,
                 (int) $data['montant_forfaitaire_centimes'],
                 isset($data['montant_minore_centimes']) ? (int) $data['montant_minore_centimes'] : null,
                 isset($data['montant_majore_centimes']) ? (int) $data['montant_majore_centimes'] : null,

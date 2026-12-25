@@ -21,8 +21,7 @@ import { renderReglagesDesktop, renderReglagesMobile } from './screens/reglages.
 import { ouvrirEssaiTermine } from './screens/essai.js';
 import { ouvrirCentre, surveillerNotifications } from './screens/notifications.js';
 import { afficherRetourPaiementC5 } from './screens/reglages-abonnement.js';
-import { renderSinistresDesktop } from './screens/sinistres.js';
-import { renderSinistresMobile } from './screens/sinistres-mobile.js';
+import { renderSinistresDesktop, renderSinistresMobile } from './screens/sinistres.js';
 import { renderVehiculesDesktop, renderVehiculesMobile } from './screens/vehicules.js';
 import {
   renderAccueilConducteurDesktop,
@@ -111,7 +110,7 @@ function appsGestionnaire() {
     { id: 'echeances', title: 'Échéances', dock: 'a-ech', icone: 'app-echeances', mac: true, defaultBounds: boundsPleines, renderDesktop: renderEcheancesDesktop, renderMobile: renderEcheancesMobile },
     { id: 'couts', title: 'Coûts', dock: 'a-cou', icone: 'app-couts', mac: true, defaultBounds: boundsPleines, horsPoche: true, parent: 'plus', renderDesktop: renderCoutsDesktop, renderMobile: renderCoutsMobile },
     { id: 'factures', title: 'Factures', dock: 'a-fac', icone: 'app-factures', ouvre: ['couts', { vue: 'factures' }], horsPoche: true },
-    { id: 'sinistres', title: 'Sinistres et amendes', dock: 'a-sin', icone: 'app-sinistres', frameless: true, defaultBounds: boundsPleines, horsPoche: true, parent: 'plus', renderDesktop: renderSinistresDesktop, renderMobile: renderSinistresMobile },
+    { id: 'sinistres', title: 'Sinistres et amendes', dock: 'a-sin', icone: 'app-sinistres', mac: true, frameless: true, defaultBounds: boundsPleines, horsPoche: true, parent: 'plus', renderDesktop: renderSinistresDesktop, renderMobile: renderSinistresMobile },
     { id: 'reglages', title: 'Réglages', dock: 'a-reg', icone: 'app-reglages', frameless: true, trait: true, defaultBounds: boundsLarges(200, 1040), horsPoche: true, parent: 'plus', renderDesktop: renderReglagesDesktop, renderMobile: renderReglagesMobile },
     { id: 'plus', title: 'Plus', dock: 'a-reg', icone: 'app-plus-mobile', mac: true, horsDock: true, pocheSeule: true, renderMobile: renderPlusMobile },
   ];
