@@ -100,10 +100,11 @@ final class LectureFactureService
 
         $lu['vehicule_id'] = $this->proposerVehicule($entrepriseId, $lu['plaque'], $f['cree_par'] !== null ? (string) $f['cree_par'] : null);
         $lu['doublon_de'] = $this->chercherDoublon($entrepriseId, $factureId, $lu);
-        $factures->enregistrerLecture($factureId, 'a_verifier', $lu);
+        // Le lecteur d'abord : quand la facture passe à « à vérifier », il est déjà visible.
         if ($this->lecturePar !== null) {
             $factures->noterLecteur($factureId, $this->lecturePar['fournisseur'], $this->lecturePar['modele']);
         }
+        $factures->enregistrerLecture($factureId, 'a_verifier', $lu);
     }
 
     /**
