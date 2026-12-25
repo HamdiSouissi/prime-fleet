@@ -151,6 +151,7 @@
 }
 @media (max-width: 999px) {
   .pf-page.pf-page-pleine { padding-bottom: 24px; }
+.pf-vue-pleine { flex: none; display: flex; flex-direction: column; gap: 14px; min-height: calc(100dvh - max(52px, calc(env(safe-area-inset-top) + 8px))); padding-bottom: 24px; }
   .pf-poche:has(.pf-page-pleine:last-child) .pf-dock-poche { display: none; }
 }
 

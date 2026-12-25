@@ -123,7 +123,7 @@ function feuilleKm(c) {
   const info = h('b fw-650 db c-6FE093');
   const sous = h('span fs-12_5 c-C5C8CF', derniereSaisie(c.base));
   const date = champQuand(maintenant(), 'Date et heure');
-  const photo = pieces({ texte: 'Glissez une photo', max: 1 });
+  const photo = pieces({ texte: 'Glissez une photo', max: 1, photo: true });
   const corps = h('div p-18-28-22 fx col gap-16 corps');
   const pied = piedFeuille();
   const ecran = h('div r-22 bg-noir c-fff p-20-24 fx ac gap-24 ink-saisie', { onPointerdown: (e) => { if (e.target !== nu.input) { e.preventDefault(); nu.input.focus(); } } }, h('div w-168 fn', ico('compteur-grand', null, null, 'w100')),
@@ -188,13 +188,19 @@ function pageKm(page, p, c) {
   const info = h('b');
   const sous = h('span fs-13 c-C5C8CF mt-3');
   const pied = h('div mb-0 fn');
+  const dire = (v) => { date.querySelector('span').textContent = quand(v); };
+  const date = champDateHeure(maintenant(), dire, { label: 'Date et heure', max: maintenant(), classes: 'h-52 r-16 fs-16' });
+  dire(date.lire());
+  const photo = pieces({ bouton: 'Photo du compteur', max: 1, photo: true });
   let alerte = null;
   const envoyer = (bouton, forcer) => occuper(bouton, async () => {
     const v = valeur();
+    const le = date.lire();
     if (v === null) { toast('erreur', 'Indiquez un kilométrage valide.'); return; }
+    if (!le || le > maintenant()) { toast('erreur', 'Indiquez une date et une heure valides.'); return; }
     if (!forcer) { alerte = ecartSuspect(v, c.base, c.reglages.seuilEcartKm); if (alerte) { peindre(); return; } }
     try {
-      const r = await envoyerKm({ valeur: v, le: maintenant(), forcer });
+      const r = await envoyerKm({ valeur: v, le, photo: photo.fichiers[0] || null, forcer });
       p.retour();
       enregistreKm(r, v, c.base);
     } catch (err) {
@@ -219,11 +225,13 @@ function pageKm(page, p, c) {
   }
   const taper = (x) => { alerte = null; texte = x === null ? texte.slice(0, -1) : `${texte}${x}`.replace(/^0+(?=\d)/, '').slice(0, 7); peindre(); };
   const touche = (x) => h('button cap h-56 r-28 bg-fff jc fs-25 fw-500', { onClick: () => taper(x) }, x);
-  page.append(teteSaisie('Kilométrage', null, p.retour),
+  // La première vue garde la hauteur de l'écran (010) ; la date et la photo (187) viennent dessous, au défilement.
+  page.append(h('div vue-pleine', teteSaisie('Kilométrage', null, p.retour),
     h('div wd ink r-32 p-22-22-20 ac', h('div w-268', ico('compteur-grand', null, null, 'w100')), h('div fx abl gap-8 mt-6', chiffre, h('span fs-20 c-C5C8CF', 'km')), info, sous),
-    h('div gd gc-x3 gap-9 mta', ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(touche), h('span'), touche('0'), h('button cap h-56 r-28 bg-fff jc fs-25 fw-500', { 'aria-label': 'Effacer', onClick: () => taper(null) }, ico('effacer', 24, 2))), pied);
+    h('div gd gc-x3 gap-9 mta', ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(touche), h('span'), touche('0'), h('button cap h-56 r-28 bg-fff jc fs-25 fw-500', { 'aria-label': 'Effacer', onClick: () => taper(null) }, ico('effacer', 24, 2))), pied),
+  h('div wd r-26 bg-w95 fn p-16-18 fx col gap-16', h('div fl', 'Date et heure ', date), h('div fl', 'Photo du compteur (facultatif) ', photo), h('div mut', `${c.prenom} voit le relevé tout de suite.`)));
   document.addEventListener('keydown', (e) => {
-    if (!isMobileViewport() || page.hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!isMobileViewport() || page.hidden || e.ctrlKey || e.metaKey || e.altKey || e.target.matches?.('input')) return;
     if (/^\d$/.test(e.key)) taper(e.key);
     else if (e.key === 'Backspace') taper(null);
   }, { signal: p.signal });
@@ -524,7 +532,7 @@ function feuilleAnomalie(c) {
     titre: 'Signaler une anomalie', sous: c.nom, droite: c.plaque(), largeur: 'w-720', action: 'Envoyer à mon gestionnaire', focus: true, objet: 'ce signalement', modifie: () => texte.value.trim() !== '' || photos.fichiers.length > 0, defaut: 'Impossible d’envoyer le signalement.',
     corps: [h('div fl', 'Catégorie', choix(CATEGORIES_ANOMALIE, categorie, (v) => { categorie = v; }, { label: 'Catégorie' })), cT,
       h('div gd gc-m2 gap-18', h('div', h('div fl mb-7', 'Photos (jusqu’à 5)'), photos), h('div fl', 'Pouvez-vous rouler\u00a0?', choix(GRAVITES, gravite, (v) => { gravite = v; }, { colonnes: 'repeat(3, auto)', label: 'Pouvez-vous rouler\u00a0?' }))),
-      champ('Compteur (km)', compteur), h('div mut', `${c.gestionnaire ? `${c.prenom}, votre gestionnaire,` : c.prenom} est prévenue tout de suite.`)],
+      champ('Compteur (km)', compteur), h('div mut', `${c.gestionnaire ? `${c.prenom}, votre gestionnaire,` : c.prenom} reçoit le message tout de suite.`)],
     enregistrer: {
       lire: () => (toutValide([cT]) ? { categorie, gravite, description: texte.value.trim(), compteur: compteur.lire() } : null),
       envoyer: async (p) => { p.reponse = await envoyerAnomalie({ categorie: p.categorie, gravite: p.gravite, description: p.description, compteur: p.compteur }, photos.fichiers); },
@@ -533,7 +541,7 @@ function feuilleAnomalie(c) {
   });
 }
 function alerteEnvoi(c, texte, ...e) {
-  ouvrirVoile(h('section al w-460', app('a-cou w-60 h-60 r-18', 'ico-valide'), h('h2 m-18-0-8 fs-21', `${c.prenom} est prévenue`), h('p mb-8', texte), e, h('div gd gc-x1 gap-10 mt-16', h('button b k', { data: { fermer: '1', focus: '1', principal: '1' } }, 'Revenir à l’accueil'))), { role: 'alertdialog' });
+  ouvrirVoile(h('section al w-460', app('a-cou w-60 h-60 r-18', 'ico-valide'), h('h2 m-18-0-8 fs-21', `${c.prenom} est au courant`), h('p mb-8', texte), e, h('div gd gc-x1 gap-10 mt-16', h('button b k', { data: { fermer: '1', focus: '1', principal: '1' } }, 'Revenir à l’accueil'))), { role: 'alertdialog' });
 }
 const anomalieEnvoyee = (c, p, n) => {
   const fiche = lignesFiche([['Anomalie', resumeAnomalie(p)], ['Véhicule', c.nom], ['Compteur', compteurTexte(p.compteur)]]);
@@ -543,7 +551,7 @@ const anomalieEnvoyee = (c, p, n) => {
 /** Page de confirmation du téléphone (218, 221). */
 function pageEnvoyee(page, p, c, texte, encart, lignes) {
   page.classList.add('pf-page-pleine');
-  page.append(h('div f1 fx col jc gap-14', h('div wd r-26 bg-w95 fn p-14-18', h('div fx col ac tc p-14-4-8', app('a-cou w-72 h-72 r-22', 'ico-valide'), h('h1 fs-25 fw-700 ls-n0_03em m-16-0-7', `${c.prenom} est prévenue`), h('p c-3B3E45 lh-1_45', texte))),
+  page.append(h('div f1 fx col jc gap-14', h('div wd r-26 bg-w95 fn p-14-18', h('div fx col ac tc p-14-4-8', app('a-cou w-72 h-72 r-22', 'ico-valide'), h('h1 fs-25 fw-700 ls-n0_03em m-16-0-7', `${c.prenom} est au courant`), h('p c-3B3E45 lh-1_45', texte))),
     encart, carteM(lignes.map(([l, v], i) => [i ? hr() : null, ligneM('mnh-46', l, v)]))), h(`button go ${GROS}`, { onClick: () => p.aller('accueil') }, 'Revenir à l’accueil'));
 }
 
@@ -573,7 +581,7 @@ function pageAnomalie(page, p, c) {
   page.append(teteSaisie('Signaler une anomalie', null, p.retour, { classes: 'je pr-10' }), cats, carteM(texte), photos,
     h('div', h('h2 fs-15 fw-650 p-0-6-8 c-10233F', 'Pouvez-vous rouler\u00a0?'), h('div fn', choix(GRAVITES, gravite, (v) => { gravite = v; }, { ...CHOIX_M(3), label: 'Pouvez-vous rouler\u00a0?' }))),
     carteM(ligneM('mnh-46', 'Véhicule', c.nom), hr(), lKm),
-    h('div mta fx col gap-10', h(`button go ${GROS}`, { onClick: envoyer }, 'Envoyer à mon gestionnaire'), h('p fs-13 tc c-fff', `${c.gestionnaire ? `${c.prenom}, votre gestionnaire,` : c.prenom} est prévenue tout de suite.`)));
+    h('div mta fx col gap-10', h(`button go ${GROS}`, { onClick: envoyer }, 'Envoyer à mon gestionnaire'), h('p fs-13 tc c-fff', `${c.gestionnaire ? `${c.prenom}, votre gestionnaire,` : c.prenom} reçoit le message tout de suite.`)));
 }
 
 // ------------------------------------------------------------------ Sinistre (195 à 197, 219 à 221)
@@ -585,9 +593,9 @@ export async function declarerSinistre(ctx) {
 }
 const SECOURS = ['112', '15', '17'];
 const CONSEIL = 'En cas de blessé, appelez les secours avant tout. Mettez votre gilet et le triangle.';
-const pieceTexte = (n, constat) => {
+const pieceTexte = (prenom, n, constat) => {
   const l = ['Votre déclaration', n ? pluriel(n, 'photo') : null, constat ? 'le constat' : null].filter(Boolean);
-  return `${l.length > 1 ? `${l.slice(0, -1).join(', ')} et ${l.at(-1)} sont arrivés` : `${l[0]} est arrivée`}. Elle s’occupe de l’assureur.`;
+  return `${l.length > 1 ? `${l.slice(0, -1).join(', ')} et ${l.at(-1)} sont arrivés` : `${l[0]} est arrivée`}. ${prenom} s’occupe de l’assureur.`;
 };
 const sinistreHorsLigne = () => toast('info', 'Déclaration enregistrée hors ligne', 'Elle partira automatiquement dès que le réseau reviendra.');
 const donneesSinistre = (c, type, le, x) => ({ type, titre: titreSinistre(type), date_sinistre: le, lieu: x.lieu, autre_vehicule: x.autre === 'oui' ? '1' : '0', blesses: x.blesses === 'oui' ? '1' : '0', description: x.description, compteur: c.base.valeur || null });
@@ -616,7 +624,7 @@ function detailsSinistre(c, type) {
       apres: (p) => {
         if (p.r.attente) { sinistreHorsLigne(); return; }
         const n = constat.fichiers.length;
-        alerteEnvoi(c, pieceTexte(photos.fichiers.length, n), n ? encadre('k-b', 'info', h('b fw-650 db', 'Gardez le constat original'), `Remettez-le à ${c.prenom} dès que possible.`) : null);
+        alerteEnvoi(c, pieceTexte(c.prenom, photos.fichiers.length, n), n ? encadre('k-b', 'info', h('b fw-650 db', 'Gardez le constat original'), `Remettez-le à ${c.prenom} dès que possible.`) : null);
       },
     },
   });
@@ -653,7 +661,7 @@ function pageDetails(page, p, c, type) {
       const { pousser } = p;
       if (r.attente) { p.aller('accueil'); sinistreHorsLigne(); return; }
       p.retour();
-      pousser((q, y) => pageEnvoyee(q, y, c, pieceTexte(photos.fichiers.length, constat.length), constat.length ? h('div r-24 bg-E5EFFD p-15-18', h('b fw-650 db fs-16 c-0A4DB0', 'Gardez le constat original'), `Remettez-le à ${c.prenom} dès que possible.`) : null,
+      pousser((q, y) => pageEnvoyee(q, y, c, pieceTexte(c.prenom, photos.fichiers.length, constat.length), constat.length ? h('div r-24 bg-E5EFFD p-15-18', h('b fw-650 db fs-16 c-0A4DB0', 'Gardez le constat original'), `Remettez-le à ${c.prenom} dès que possible.`) : null,
         [['Sinistre', titreSinistre(type)], ['Véhicule', c.nom], ['Compteur', compteurTexte(c.base.valeur || null)]]));
     } catch (err) { toast('erreur', err?.message || 'Impossible d’envoyer la déclaration.'); }
   });

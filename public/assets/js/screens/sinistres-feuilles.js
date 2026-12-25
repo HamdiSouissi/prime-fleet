@@ -43,10 +43,11 @@ function listeLibre(valeurs, valeur, { label, attrs = {} }) {
   return n;
 }
 
-const verifie = (f, mobile, types = null) => {
+const PHOTO = /(image\/|\.)(jpe?g|png|heic|heif)$/i;
+const verifie = (f, mobile, types = null, conseil = 'Utilisez un PDF, une photo JPG ou PNG.') => {
   const r = refus(f, mobile);
   if (r) toast('erreur', r[0], r[1]);
-  else if (types && !types.test(f.type || f.name)) toast('erreur', 'Format non accepté', `« ${f.name} » n’est pas pris en charge. Utilisez un PDF, une photo JPG ou PNG.`);
+  else if (types && !types.test(f.type || f.name)) toast('erreur', 'Format non accepté', `« ${f.name} » n’est pas pris en charge. ${conseil}`);
   else return true;
   return false;
 };
@@ -58,14 +59,14 @@ export function brancherDepot(zone, suite) {
 }
 
 /** Pièces jointes : zone à déposer sur ordinateur, ligne « Joindre… » sur téléphone. .fichiers contient la sélection. */
-export function pieces({ texte, bouton, max = 5 }) {
+export function pieces({ texte, bouton, max = 5, photo = false }) {
   const mobile = isMobileViewport();
   const n = h('div fx col gap-8');
   n.fichiers = [];
   const ajouter = (l) => {
     for (const f of l) {
       if (n.fichiers.length >= max) { toast('info', max === 1 ? 'Un seul fichier peut être joint.' : `${max} fichiers au plus.`); break; }
-      if (verifie(f, mobile)) n.fichiers.push(f);
+      if (verifie(f, mobile, photo ? PHOTO : null, photo ? 'Utilisez une photo JPG ou PNG.' : undefined)) n.fichiers.push(f);
     }
     peindre();
   };
@@ -74,7 +75,7 @@ export function pieces({ texte, bouton, max = 5 }) {
     const l = n.fichiers;
     if (mobile) {
       remplir(n, h('button sl h-52 r-16 fs-16 js', { onClick: () => (l.length ? actionsBas(bouton, null, [
-        { icone: 'envoyer-fichier', label: 'Choisir une photo ou un PDF', action: choisir }, { icone: 'croix', label: 'Retirer', action: () => { n.fichiers = []; peindre(); } }]) : choisir()) },
+        { icone: 'envoyer-fichier', label: photo ? 'Choisir une photo' : 'Choisir une photo ou un PDF', action: choisir }, { icone: 'croix', label: 'Retirer', action: () => { n.fichiers = []; peindre(); } }]) : choisir()) },
       h('span blu fx', ico('appareil-photo', 20, 2)), h('span f1 mw0 nw', bouton), h('span mut nw ovh ell mxw-160', l.length > 1 ? `${l.length} fichiers` : l[0]?.name ?? 'Facultatif')));
       return;
     }
@@ -600,7 +601,7 @@ export function ouvrirClore(s, { apres = null } = {}) {
   const remb = euro(mobile ? 'Remboursé' : 'Remboursé par l’assureur', 0);
   const fran = euro('Franchise payée', s.franchiseCentimes);
   const date = dateFeuille(mobile ? 'Clos le' : 'Date de clôture', aujourdhuiIso());
-  const j = pieces({ texte: 'Glissez les documents\u00a0: la facture est lue comme les autres.', bouton: 'Joindre la facture' });
+  const j = pieces({ texte: 'Glissez la facture et le courrier de l’assureur.', bouton: 'Joindre la facture' });
   const tR = h('div grand fs-23 mt-6');
   const tA = h('div grand fs-23 mt-6');
   const tC = mobile ? h('span grand fs-22') : h('div grand red fs-23 mt-6');

@@ -42,7 +42,7 @@ const CARTES = [
   ['autoriserAnomalie', 'a-sin', 'app-sinistres', 'Signaler une anomalie', 'Avec des photos', 'Anomalie', signalerAnomalie],
 ];
 const cartesOuvertes = (d) => CARTES.filter(([r]) => d.reglages[r] !== false);
-const textePause = (ctx, d) => `L’espace de ${ctx.entreprise.nom} est en pause. ${d.contexte.gestionnaire ? `${d.contexte.gestionnaire.prenom}, votre gestionnaire,` : 'Votre gestionnaire'} est prévenue.`;
+const textePause = (ctx, d) => `L’espace de ${ctx.entreprise.nom} est en pause. ${d.contexte.gestionnaire ? `${d.contexte.gestionnaire.prenom}, votre gestionnaire,` : 'Votre gestionnaire'} est au courant.`;
 const resume = (it) => (it.erreur ? `Refusé : ${it.erreur}` : `Enregistré à ${heure(it.creeLe, true)}`);
 const iconeAttente = (type) => ({ kilometrage: ['a-veh', 'ico-kilometrage'], plein: ['a-log', 'ico-plein'], facture: ['a-fac', 'app-factures'] })[type] ?? ['a-sin', 'app-sinistres'];
 const retirer = async (it) => { await supprimerEnAttente(it.clientId); signaler('conducteur'); };
