@@ -1,4 +1,5 @@
 // Centre de notifications : panneau du bureau (019), page du téléphone (022) et bannières (018).
+import { Bulle, REGLAGES } from '../mouvement.js';
 import { lireNotifications, listNotifications } from '../api.js';
 import { suivre } from '../donnees.js';
 import { abonnerAppareil } from '../notifications-push.js';
@@ -66,7 +67,8 @@ const avecNombre = (texte, n) => (n ? `${texte} · ${n}` : texte);
 
 /** Panneau du bureau, ouvert par l'heure de la barre de menus (019). */
 export function ouvrirCentre(ancre, aller) {
-  if (document.querySelector('.pf-centre')) return;
+  if (document.querySelector('.pf-centre:not(.is-sortie)')) return;
+  document.querySelector('.pf-centre.is-sortie')?.remove();
   let filtre = 'toutes';
   let data = null;
   const barre = h('div fx fn');
@@ -84,7 +86,10 @@ export function ouvrirCentre(ancre, aller) {
   function fermer() {
     if (ferme.signal.aborted) return;
     ferme.abort();
-    voile.remove();
+    voile.classList.add('is-sortie');
+    voile.style.pointerEvents = 'none';
+    voile.inert = true;
+    bulle.fermer().then(() => voile.remove());
     ancre?.setAttribute('aria-expanded', 'false');
     if (ancre?.isConnected) ancre.focus({ preventScroll: true });
   }
@@ -103,8 +108,11 @@ export function ouvrirCentre(ancre, aller) {
       if (!ferme.signal.aborted && !data) remplir(liste, erreurChargement('les notifications', charger, ''));
     }
   }
-  voile.append(h('div dim bg-v8', { onClick: fermer }), panneau);
+  const dim = h('div dim bg-v8', { onClick: fermer });
+  const bulle = new Bulle(panneau, { de: 0.82, origine: '100% 0', voir: (p) => { if (p >= 1) dim.style.removeProperty('opacity'); else dim.style.opacity = String(p); } });
+  voile.append(dim, panneau);
   (document.getElementById('app') || document.body).appendChild(voile);
+  bulle.ouvrir(REGLAGES.menu);
   ancre?.setAttribute('aria-expanded', 'true');
   panneau.focus({ preventScroll: true });
   document.addEventListener('keydown', (e) => {

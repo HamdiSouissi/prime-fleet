@@ -6,6 +6,7 @@ import { donnees, suivre } from './donnees.js';
 import { isMobileViewport } from './breakpoints.js';
 import { lireEtatLocal, sauverEtatLocal, synchroniserFileAttente } from './offline-conducteur.js';
 import { finirVersApplication, finirVersConnexion, image, suivreChargement } from './chargement.js';
+import { suivreDepart } from './mouvement.js';
 import { creerPoche } from './poche.js';
 import { initPwa, isStandalone, proposerInstallation } from './pwa.js';
 import { h } from './ui.js';
@@ -323,4 +324,5 @@ window.addEventListener('hashchange', () => {
 });
 
 initPwa();
+suivreDepart();
 boot();

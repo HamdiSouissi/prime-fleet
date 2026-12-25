@@ -16,15 +16,18 @@ async function api(page, action, body, csrf = '') {
 
 const fenetreDe = (page, nom) => page.locator(`.pf-win[aria-label="${nom}"]`);
 
-/** Laisse finir les animations d'ouverture et le recalage au redimensionnement. */
+/** Laisse finir les mouvements : plus rien de marqué, et fenêtres et feuilles immobiles. */
 async function stabiliser(page) {
-  await page.waitForFunction(() => !document.querySelector('.pf-win.is-animating'));
-  await page.evaluate(async () => {
-    const deuxImages = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    await deuxImages();
-    await Promise.allSettled([...document.querySelectorAll('.pf-win')].flatMap((w) => w.getAnimations().map((a) => a.finished)));
-    await deuxImages();
-  });
+  await page.waitForTimeout(100);
+  // Repartir de zéro, puis laisser passer deux images (recalage au redimensionnement).
+  await page.evaluate(() => new Promise((ok) => { window.pfVu = undefined; window.pfFige = 0; requestAnimationFrame(() => requestAnimationFrame(ok)); }));
+  await page.waitForFunction(() => {
+    const vu = [...document.querySelectorAll('.pf-win, .pf-voile .pf-feuille')]
+      .map((n) => { const r = n.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].join(); }).join('|');
+    window.pfFige = vu === window.pfVu ? (window.pfFige ?? 0) + 1 : 0;
+    window.pfVu = vu;
+    return window.pfFige >= 6 && !document.querySelector('.pf-win.is-animating, .pf-win[style*="border-radius"], .pf-en-mouvement, .is-sortie');
+  }, null, { polling: 'raf' });
 }
 
 /** Relève tout ce qui serait coupé, ou caché sans recours par le dock. */
@@ -140,7 +143,7 @@ async function verifierFormulaire(page) {
   const feuille = page.locator('.pf-voile').last();
   const enregistrer = feuille.locator('[data-principal]').last();
   await enregistrer.waitFor();
-  await page.waitForTimeout(500);
+  await stabiliser(page);
   // Molette et non défilement par script : une zone `overflow: hidden` ne compterait pas.
   await page.mouse.move(640, 300);
   await page.mouse.wheel(0, 2000);

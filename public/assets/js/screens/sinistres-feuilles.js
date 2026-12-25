@@ -7,7 +7,7 @@ import { isMobileViewport } from '../breakpoints.js';
 import { donnees, signaler } from '../donnees.js';
 import { CHOIX_M, FEUILLE_M, GROS, annuler, aujourdhuiIso, badgeFichier, jourPlus, nomVehicule, piedFeuille, poidsFichier, teteFeuille, teteFeuilleM } from '../fiches.js';
 import {
-  avatar, champ, champDate, champDateHeure, champNombre, choix, dateCourte, dateLongue, euros, h, hr, ico, interrupteur, isoJour, heure, liste, nomCourt, occuper, ouvrirListe, ouvrirVoile, plaque, remplir, toast,
+  avatar, champ, champDate, champDateHeure, champNombre, choix, dateCourte, dateLongue, euros, h, hr, ico, interrupteur, isoJour, heure, liste, nomCourt, occuper, ouvrirListe, ouvrirVoile, plaque, remplir, toast, enDouceur
 } from '../ui.js';
 import { ouvrirDesignation } from './conducteurs-feuilles.js';
 import { actionsBas, champDecimal, direErreur, zoneErreur } from './couts-feuilles.js';
@@ -37,7 +37,7 @@ function listeLibre(valeurs, valeur, { label, attrs = {} }) {
   const options = [...new Set([...valeurs, valeur].filter(Boolean))].map((v) => [v, v]);
   const libre = saisie('', { 'aria-label': label, maxlength: '160', ...attrs });
   const zone = h('div vide-cache');
-  const l = liste([...options, [AUTRE, 'Autre']], valeur || null, (v) => { remplir(zone, v === AUTRE ? h('div pt-8', libre) : null); if (v === AUTRE) libre.focus(); n.dispatchEvent(new Event('change')); }, { label, classes: taille() });
+  const l = liste([...options, [AUTRE, 'Autre']], valeur || null, (v) => enDouceur(zone, () => { remplir(zone, v === AUTRE ? h('div pt-8', libre) : null); if (v === AUTRE) libre.focus(); n.dispatchEvent(new Event('change')); }), { label, classes: taille() });
   const n = h('div', l, zone);
   n.lire = () => (l.lire() === AUTRE ? libre.value.trim() : l.lire()) || null;
   return n;
@@ -72,6 +72,9 @@ export function pieces({ texte, bouton, max = 5, photo = false }) {
   };
   const choisir = () => choisirFichier((x) => { if (max === 1) n.fichiers = []; ajouter(Array.isArray(x) ? x : [x]); }, { plusieurs: max > 1 });
   function peindre() {
+    enDouceur(n, montrerFichiers);
+  }
+  function montrerFichiers() {
     const l = n.fichiers;
     if (mobile) {
       remplir(n, h('button sl h-52 r-16 fs-16 js', { onClick: () => (l.length ? actionsBas(bouton, null, [
@@ -128,7 +131,7 @@ export function ouvrirAjouter(suites = {}) {
   const zone = h('div');
   let actif = true;
   const lire = async (f) => {
-    remplir(zone, h('div depot h-210', { role: 'status' }, h('span mb-11 fx', ico('chargement', 26, null, 'tourne')), h('b fw-650 fs-15_5 c-16171A', 'Lecture de l’avis en cours…'), h('span mt-4 mxw-420 ovh ell', f.name)));
+    enDouceur(zone, () => remplir(zone, h('div depot h-210', { role: 'status' }, h('span mb-11 fx', ico('chargement', 26, null, 'tourne')), h('b fw-650 fs-15_5 c-16171A', 'Lecture de l’avis en cours…'), h('span mt-4 mxw-420 ovh ell', f.name))));
     const r = await lireAvis(f);
     if (!actif) return;
     if (!r) { peindre(); return; }
@@ -202,6 +205,9 @@ export function formulaireAmende(refs, r, { onConducteur = null } = {}) {
   const prendre = (id) => { vehicule = refs.vehicules.find((v) => v.id === id) || null; cVeh.erreur?.(null); peindreVehicule(); proposer(); };
   const cVeh = h('div');
   function peindreVehicule() {
+    enDouceur(cVeh, montrerVehicule);
+  }
+  function montrerVehicule() {
     if (vehicule && !mobile) {
       const b = h('button fx ac gap-10 mw0 h-42 tl', { 'aria-label': `Véhicule : ${nomVehicule(vehicule)}, ${vehicule.plaque}`, 'aria-haspopup': 'listbox', onClick: () => ouvrirListe(b, options(), vehicule.id, prendre) }, plaque(vehicule, 32),
         h('b grn fw-650', `${nomVehicule(vehicule)}${vehicule.id === r?.vehicule?.id ? ' trouvé' : ''}`));
@@ -220,6 +226,9 @@ export function formulaireAmende(refs, r, { onConducteur = null } = {}) {
   let tour = 0;
   const carte = h('div vide-cache');
   function peindreConducteur() {
+    enDouceur(carte, montrerConducteur);
+  }
+  function montrerConducteur() {
     const p = personne(rap?.propose);
     const n = rap?.candidats?.length || 0;
     const ou = quand.lire();

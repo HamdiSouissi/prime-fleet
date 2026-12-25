@@ -41,6 +41,8 @@ const CARTES = [
   ['autoriserFacture', 'a-fac', 'app-factures', 'Envoyer une facture', 'Photo ou fichier PDF', 'Facture', saisirFacture],
   ['autoriserAnomalie', 'a-sin', 'app-sinistres', 'Signaler une anomalie', 'Avec des photos', 'Anomalie', signalerAnomalie],
 ];
+/** Clé d'un widget du conducteur, tirée de son titre : « Mes km · déc. » et « Mes kilomètres » donnent la même. */
+const cleWidget = (titre) => String(titre || '').split(' ·')[0].normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ /g, '-').replace('mes-km', 'mes-kilometres');
 const cartesOuvertes = (d) => CARTES.filter(([r]) => d.reglages[r] !== false);
 const textePause = (ctx, d) => `L’espace de ${ctx.entreprise.nom} est en pause. ${d.contexte.gestionnaire ? `${d.contexte.gestionnaire.prenom}, votre gestionnaire,` : 'Votre gestionnaire'} est au courant.`;
 const resume = (it) => (it.erreur ? `Refusé : ${it.erreur}` : `Enregistré à ${heure(it.creeLe, true)}`);
@@ -120,7 +122,7 @@ export function monterWidgetsConducteur(zone, { aller, signal, ctx, badge }) {
   let anime = false;
   const jourSeul = (v) => { const d = dateDe(v); const j = joursEntre(d, new Date()); return j === 0 ? 'aujourd’hui' : j === 1 ? 'hier' : j < 7 ? JOURS[d.getDay()] : dateCourte(d); };
   /** Un widget sans rien à ouvrir reste un simple cadre. */
-  const carte = (classes, titre, action, ...e) => h(`${action ? 'button' : 'div'} wd ${classes}`, action ? { 'aria-label': titre, onClick: action } : {}, e);
+  const carte = (classes, titre, action, ...e) => h(`${action ? 'button' : 'div'} wd ${classes}`, { data: { widget: cleWidget(titre || e[0]?.textContent) }, ...(action ? { 'aria-label': titre, onClick: action } : {}) }, e);
   function construire(d) {
     const { w } = d;
     const v = d.vehicule;
@@ -198,7 +200,7 @@ export function renderAccueilConducteurMobile(page, ctx) {
     const cartes = h(`div gd gc-1fr-1fr gap-12 fn ${actif ? '' : 'op-0_5'}`, cartesOuvertes(d).map(([, c, i, , , titre, ouvrir]) => h(`${actif ? 'button' : 'div'} wd r-26 ${calme ? 'h-104 bg-w93' : 'h-116'} p-15 jb`, actif ? { onClick: () => ouvrir(ctx) } : { 'aria-disabled': 'true' }, app(`${c} w-46 h-46 r-15`, i), h('b fw-650 fs-16', titre))));
     const etat = v ? vehiculeOk(d) : null;
     const hero = !v ? h('div h-210 r-26 fn bg-scene rel ovh p-18', h('div abs rt-10 bt-6 op-0_25 fil-v3', ico('fourgon', null, null, 'w-250')), h('div rel', h('h2 fs-21 fw-700 ls-n0_025em mb-5', 'Aucun véhicule'), h('p c-3B3E45 lh-1_45', 'Votre gestionnaire doit vous en affecter un.')))
-      : h(`button rel ${calme ? 'h-170' : 'h-204'} r-26 fn bg-scene ovh sh-scene w100 tl`, { 'aria-label': `Mon véhicule · ${nomVehicule(v)}`, onClick: () => ouvrirVehicule(ctx) }, dessinVehicule(v, calme ? 'abs x-88 bt-9 w-252' : 'abs x-58 bt-10 w-292'),
+      : h(`button rel ${calme ? 'h-170' : 'h-204'} r-26 fn bg-scene ovh sh-scene w100 tl`, { data: { widget: 'mon-vehicule' }, 'aria-label': `Mon véhicule · ${nomVehicule(v)}`, onClick: () => ouvrirVehicule(ctx) }, dessinVehicule(v, calme ? 'abs x-88 bt-9 w-252' : 'abs x-58 bt-10 w-292'),
         h(`div abs x-18 rt-18 ${calme ? 'y-14' : 'y-15'} fx jb ac`, h(calme ? 'b fw-650 fs-19' : 'b fs-20 fw-700 ls-n0_02em', nomVehicule(v)), plaque(v, 25)), calme ? null : h(`b ${etat ? etat[0] : 'grn'} abs x-18 y-44 fw-650 fs-14`, etat ? etat[1] : 'En règle'));
     const taches = d.lignes.filter((l) => !l.km).slice(0, 2);
     const aFaire = taches.length ? h('div wd r-26 p-2-16 bg-w93 fn', taches.map((l, i) => [i ? hr('ml-50') : null, lignePoche(l, () => ouvrirTache(l, ctx, d), 'mut')])) : h('div wd r-26 p-4-18 bg-w95 fn', h('div mut mnh-64 fx ac jc', 'Rien à faire pour le moment.'));
@@ -218,7 +220,7 @@ export function renderAccueilConducteurMobile(page, ctx) {
     const p = w.dernierPlein;
     const f = w.mesFactures;
     const am = w.mesAmendes;
-    const tuile = (noir, action, ...e) => h(`button wd ${noir ? 'ink' : ''} r-26 p-15-16 mnh-132`, { onClick: action }, e);
+    const tuile = (noir, action, ...e) => h(`button wd ${noir ? 'ink' : ''} r-26 p-15-16 mnh-132`, { data: { widget: cleWidget(e[0]?.textContent) }, onClick: action }, e);
     const quandR = k?.dernierReleveLe ? `${{ 0: 'Aujourd’hui', 1: 'Hier' }[joursEntre(dateDe(k.dernierReleveLe), new Date())] ?? dateCourte(k.dernierReleveLe, { annee: false })} à ${heure(k.dernierReleveLe)}` : 'Pas encore de relevé';
     const jourP = (x) => { const g = dateDe(x); const j = joursEntre(g, new Date()); return j === 0 ? 'aujourd’hui' : j === 1 ? 'hier' : j < 7 ? JOURS[g.getDay()] : dateCourte(g, { annee: false }); };
     const ech = echeancesVehicule(d.toutes, 3);
@@ -227,10 +229,10 @@ export function renderAccueilConducteurMobile(page, ctx) {
     return [h('h2 fs-22 fw-700 ls-n0_03em p-0-4 mt-14', 'Ce mois'),
       h('div gd gc-m2 gap-12 fn', tuile(true, () => ouvrirKilometres(ctx), h('span wt fs-14', `Mes km · ${moisCourt(new Date())}`), h('span grand fs-33 mta', nombre(k?.totalKm || 0)), h('span c-C5C8CF fs-13 mt-4', quandR)),
         tuile(false, hist('tout'), h('span wt fs-14', 'Dernier plein'), p ? [h('span grand fs-33 mta', nombre(Math.round(p.litres)), h('span fs-17 c-5A5C63', '\u00a0L')), h('span mut fs-13 mt-4 nw', `${euros(p.montantCentimes, true)} · ${jourP(p.pleinLe)}`)] : h('span fs-21 fw-650 mta', 'Aucun plein'))),
-      ech.length ? h('button wd r-26 bg-w95 fn p-4-18 tl', { onClick: () => ouvrirVehicule(ctx) }, h('span wt blu fs-14 p-12-0-2', 'Mon véhicule'), ech.map((l, i) => [i ? hr() : null, h('span fx ac gap-10 mnh-46 w100', h('span f1 mw0 nw ovh ell', l.titre), h(`b ${l.retard ? 'red' : ''} fw-600 nw tr`, l.e.mode === 'km' ? l.delai.replace(/^D/, 'd') : l.e.rdv ? l.court : l.retard ? l.delai : l.date))])) : null,
+      ech.length ? h('button wd r-26 bg-w95 fn p-4-18 tl', { data: { widget: 'mon-vehicule' }, onClick: () => ouvrirVehicule(ctx) }, h('span wt blu fs-14 p-12-0-2', 'Mon véhicule'), ech.map((l, i) => [i ? hr() : null, h('span fx ac gap-10 mnh-46 w100', h('span f1 mw0 nw ovh ell', l.titre), h(`b ${l.retard ? 'red' : ''} fw-600 nw tr`, l.e.mode === 'km' ? l.delai.replace(/^D/, 'd') : l.e.rdv ? l.court : l.retard ? l.delai : l.date))])) : null,
       h('div gd gc-m2 gap-12 fn', tuile(false, () => ctx.aller('factures-conducteur'), h('span wt amb fs-14', 'Mes factures'), h('span grand fs-33 mt-10', nombre(f?.ceMois || 0), h('span fs-14 c-5A5C63', ' ce mois')),
         der ? h('span mta fs-13_5', [enseigne(der.fournisseur) || 'Facture', der.montantCentimes !== null ? euros(der.montantCentimes) : null].filter(Boolean).join(' · '), h('br'), h(`b ${(STATUTS.facture[der.statut] || ['amb'])[0]} fw-650`, (STATUTS.facture[der.statut] || ['', 'À vérifier'])[1])) : null),
-      h(`${am?.items?.length ? 'button' : 'div'} wd r-26 p-15-16 mnh-132`, am?.items?.length ? { onClick: () => ouvrirAmende(ctx, am.items[0].id) } : {}, h('span wt red fs-14', 'Mes amendes'), h('span fs-21 fw-650 mta', am?.items?.length ? pluriel(am.enCours, 'amende') : 'Aucune'))),
+      h(`${am?.items?.length ? 'button' : 'div'} wd r-26 p-15-16 mnh-132`, { data: { widget: 'mes-amendes' }, ...(am?.items?.length ? { onClick: () => ouvrirAmende(ctx, am.items[0].id) } : {}) }, h('span wt red fs-14', 'Mes amendes'), h('span fs-21 fw-650 mta', am?.items?.length ? pluriel(am.enCours, 'amende') : 'Aucune'))),
       d.pause ? null : h('button wd r-26 p-13-16 flexdi-row ac gap-13 bg-w95 fn tl', { onClick: () => declarerSinistre(ctx) }, app('sm a-sin w-44 h-44 r-14', 'app-sinistres'), h('span f1', h('b fw-650 db fs-16', 'Déclarer un sinistre'), h('span mut', 'Accident, vol, bris de glace')), ico('chevron-droite', 14, 2.4))];
   }
   async function charger(frais = false) {

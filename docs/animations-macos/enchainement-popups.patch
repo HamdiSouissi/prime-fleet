@@ -1,0 +1,92 @@
+--- a/public/assets/js/ui.js
++++ b/public/assets/js/ui.js
+@@ -696,6 +696,8 @@
+ const sortants = new Set();
+ const ouverts = new WeakMap();
+ let reculDe = null;
++/** Recul affiché en ce moment, de 0 à 1 : un pop-up qui en suit un autre le garde. */
++let reculActuel = 0;
+ 
+ /** Arrière-plan qui recule : la scène sur ordinateur, la page visible sur téléphone. Origine : 50 % et 46 % de l'écran. */
+ function preparerRecul(mobile, facteur) {
+@@ -705,6 +707,7 @@
+   const r = rect();
+   const origine = `${window.innerWidth / 2 - r.left}px ${window.innerHeight * 0.46 - r.top}px`;
+   const poser = (p) => {
++    reculActuel = p;
+     if (p > 0.001 && !estMouvementReduit()) {
+       el.style.transformOrigin = origine;
+       el.style.transform = `scale(${1 - facteur * borne(p)})`;
+@@ -729,11 +732,17 @@
+   let facteur = 0;
+   if (premier && !al && !vignette && !noeud.classList.contains('pf-ecran-plein')) facteur = mobile ? 0.06 : (detail ? 0 : 0.018);
+   const recul = facteur ? preparerRecul(mobile, facteur) : null;
++  // Un autre pop-up vient de reculer l'arrière-plan : il reste où il est au lieu de revenir puis de repartir.
++  let garde = reculDe ? reculActuel : 0;
++  let rapport = 1;
+   const voir = (p) => {
++    if (p >= 1) { garde = 0; rapport = 1; }
+     if (p >= 1) dim.style.removeProperty('opacity'); else dim.style.opacity = String(p);
+-    if (recul && reculDe === voir) recul.poser(p);
++    if (recul && reculDe === voir) recul.poser(borne(garde ? garde + (1 - garde) * p : p * rapport));
+   };
+   if (recul) reculDe = voir;
++  // Fermé avant la fin de l'ouverture : le recul repart de sa valeur affichée et finit à zéro.
++  const lacherRecul = (p) => { if (garde && p > 0) { const total = garde + (1 - garde) * p; garde = 0; rapport = total / p; } };
+ 
+   if (enForme) {
+     const style = getComputedStyle(noeud);
+@@ -746,7 +755,7 @@
+     const suffixe = mobile && detail ? 'M' : '';
+     const famille = detail ? 'widget' : 'formulaire';
+     return {
+-      r: forme.r, forme, voir,
++      r: forme.r, forme, voir, lacherRecul,
+       ouvrir: () => forme.ouvrir(REGLAGES[`${famille}Ouvrir${suffixe}`]),
+       fermer: (v) => forme.fermer(REGLAGES[`${famille}Fermer${suffixe}`], v ? -borne(v, 0, 2) / 700 : null),
+       tirer: (dy) => forme.tirer(dy),
+@@ -756,7 +765,7 @@
+   if (bas) {
+     const f = new FeuilleBasse(noeud, { voir });
+     return {
+-      r: f.r, voir,
++      r: f.r, voir, lacherRecul,
+       // Reprise d'une fermeture : la feuille repart d'où elle en est.
+       ouvrir: () => (f.r.p > 0 ? (f.rendre(f.r.p), f.r.vers(1, REGLAGES.feuilleOuvrir)) : f.ouvrir()),
+       fermer: (v) => f.fermer(v),
+@@ -766,7 +775,7 @@
+   }
+   const b = new Bulle(noeud, { de: al && mobile ? 1.12 : 0.9, voir });
+   return {
+-    r: b.r, voir,
++    r: b.r, voir, lacherRecul,
+     ouvrir: () => b.ouvrir(al && mobile ? REGLAGES.alerteM : REGLAGES.alerte),
+     fermer: () => b.fermer(al && mobile ? REGLAGES.alerteFermerM : REGLAGES.bulleFermer),
+     tirer: (dy) => noeud.style.setProperty('transform', `translateY(${dy}px)`),
+@@ -813,7 +822,8 @@
+   let cache = null;
+   let mouvement = null;
+   let base = 0;
+-  const sortant = { retour, voile, source: typeof source === 'function' ? source() : source, r: null, terminer: null };
++  const nom = noeud.getAttribute('aria-label') || noeud.querySelector('h1, h2')?.textContent || '';
++  const sortant = { nom, retour, voile, source: typeof source === 'function' ? source() : source, r: null, terminer: null };
+   const o = {
+     noeud, voile, mobile,
+     /** Vrai tant que le pop-up bouge. */
+@@ -828,6 +838,7 @@
+       voile.classList.add('is-sortie');
+       voile.style.setProperty('pointer-events', 'none');
+       const { forme, voir } = mouvement;
++      mouvement.lacherRecul(mouvement.r.p);
+       const retirer = () => {
+         if (reculDe === voir) { voir(0); reculDe = null; }
+         forme?.detruire();
+@@ -915,7 +926,7 @@
+   }
+   // Rouvert pendant sa fermeture : le pop-up repart d'où l'ancien en est.
+   const noeudSource = typeof source === 'function' ? source() : source;
+-  const reprise = Array.from(sortants).find((s) => (retour !== document.body && s.retour === retour) || (noeudSource && s.source === noeudSource));
++  const reprise = Array.from(sortants).find((s) => s.nom === nom && s.r.p < 1 && ((retour !== document.body && s.retour === retour) || (noeudSource && s.source === noeudSource)));
+   const elan = reprise ? { p: reprise.r.p, v: reprise.r.v } : null;
+   reprise?.terminer();
+   racine().appendChild(voile);

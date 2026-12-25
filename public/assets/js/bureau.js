@@ -1,7 +1,8 @@
 // Bureau de l'ordinateur : barre de menus, zone des fenêtres, Dock (DESIGN-MACOS.md § 5).
-import { attacherDockMagnification, rebondIcone } from './animations.js';
+import { attacherDockMagnification } from './animations.js';
 import { ouvrirRecherche } from './recherche.js';
 import { createWindowManager } from './window-manager.js';
+import { depart, visible } from './mouvement.js';
 import { JOURS_COURTS, NBSP, app, fermerCouche, h, heure, ico, majuscule, moisCourt, ouvrirMenuListe } from './ui.js';
 
 /** « Sam. 19 déc.  13:02 ». */
@@ -83,6 +84,7 @@ export function creerBureau({ defs, menus, droite, centre = null, onHeure = null
   const wm = createWindowManager(scene, {
     signal,
     getOriginRect: (id) => (icones.get(id) ?? icones.get('accueil'))?.getBoundingClientRect() ?? null,
+    getIcone: (id) => icones.get(id) ?? icones.get('accueil') ?? null,
     onStateChange: (etat) => {
       icones.forEach((b, id) => {
         const e = etat.find((x) => x.id === id);
@@ -91,23 +93,28 @@ export function creerBureau({ defs, menus, droite, centre = null, onHeure = null
     },
   });
 
-  /** Ouvre une application, avec un but précis s'il y en a un. */
+  /** Ouvre une application, avec un but précis s'il y en a un. depuis, retour, reglage : le mouvement, hors du but. */
   function aller(id, opts = {}) {
     fermerCouche(false);
     const def = defs.find((d) => d.id === id);
     if (!def) return;
     if (def.ouvreBureau) { aller(def.ouvreBureau[0], def.ouvreBureau[1]); return; }
     if (def.ouvre) { aller(def.ouvre[0], def.ouvre[1]); return; }
-    const { originRect, ...but } = opts;
+    let { depuis, retour, reglage, ...but } = opts;
+    // Ouverte depuis un widget : la fenêtre en naît et y retourne.
+    const cle = depuis ? null : depart()?.closest('[data-widget]')?.dataset.widget;
+    if (cle) depuis = retour = () => Array.from(document.querySelectorAll(`[data-widget="${cle}"]`)).find(visible) ?? null;
     const precis = Object.keys(but).length > 0;
     if (precis && wm.isOpen(id)) {
       if (api.get(id)?.ouvrir) { wm.focus(id); api.get(id).ouvrir(but); return; }
       wm.close(id, { immediate: true });
     }
     options.set(id, but);
-    wm.open(id, { originRect });
+    wm.open(id, { depuis, retour, reglage, neuf: precis });
     options.delete(id);
   }
+  /** L'application est-elle déjà ouverte en fenêtre ? */
+  aller.ouverte = (id) => { const d = defs.find((x) => x.id === id); return wm.isOpen((d?.ouvreBureau ?? d?.ouvre)?.[0] ?? id); };
 
   defs.forEach((def) => {
     if (!def.ouvre && !def.ouvreBureau) {
@@ -121,7 +128,7 @@ export function creerBureau({ defs, menus, droite, centre = null, onHeure = null
     }
     if (def.horsDock) return;
     if (def.trait) dock.appendChild(h('span sep', { 'aria-hidden': 'true' }));
-    const b = iconeDock(def, () => { if (!def.ouvre && !def.ouvreBureau && !wm.isOpen(def.id)) rebondIcone(b); aller(def.id); });
+    const b = iconeDock(def, () => aller(def.id));
     icones.set(def.id, b);
     dock.appendChild(b);
   });

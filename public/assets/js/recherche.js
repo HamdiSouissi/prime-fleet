@@ -61,7 +61,7 @@ export function ouvrirRecherche(aller, { conducteur = false } = {}) {
   champ.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); marquer(choisi + (e.key === 'ArrowDown' ? 1 : -1)); } else if (e.key === 'Enter') { e.preventDefault(); lignes[choisi]?.click(); }
   });
-  poserCouche(panneau, { left: window.innerWidth / 2 - 320, right: 0, top: 150, bottom: 150 }, { teinte: true, y: 150, x: Math.round(window.innerWidth / 2 - 320) });
+  poserCouche(panneau, { left: window.innerWidth / 2 - 320, right: 0, top: 150, bottom: 150 }, { teinte: true, y: 150, x: Math.round(window.innerWidth / 2 - 320), de: 0.9, origine: '50% 50%' });
 
   const vide = () => [];
   Promise.all([

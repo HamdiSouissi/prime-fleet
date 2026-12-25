@@ -1,11 +1,12 @@
 // Feuilles des échéances : rendez-vous (011, 016), nouvelle (093, 102), marquer comme fait (094, 100), reporter (095, 101) et annulation.
+import { Pli } from '../mouvement.js';
 import { annulerEcheance, createEcheance, getEcheance, marquerEcheanceFaite, planifierRdv, reporterEcheance } from '../api.js';
 import { isMobileViewport } from '../breakpoints.js';
 import { donnees, signaler } from '../donnees.js';
 import { cibleEcheance, paliersRappel, titreEcheance } from '../echeances-textes.js';
 import { CHOIX_M, FEUILLE_M, GROS, annuler, aujourdhuiIso, badgeFichier, jourPlus, nomVehicule, piedFeuille, poidsFichier, teteFeuille, teteFeuilleM } from '../fiches.js';
 import {
-  JOURS_COURTS, MOIS, casesMois, champ, champDate, champNombre, choix, confirmer, dateCourte, dateDe, dateLongue, dessinVehicule, h, heure, ico, interrupteur, isoJour, km, liste, majuscule, nomCourt, occuper, ouvrirCalendrier, ouvrirVoile, plaque, remplir, toast,
+  JOURS_COURTS, MOIS, casesMois, champ, champDate, champNombre, choix, confirmer, dateCourte, dateDe, dateLongue, dessinVehicule, h, heure, ico, interrupteur, isoJour, km, liste, majuscule, nomCourt, occuper, ouvrirCalendrier, ouvrirVoile, plaque, remplir, toast, enDouceur
 } from '../ui.js';
 import { choisirFichier, envoyerDocument, refus } from './documents.js';
 
@@ -89,8 +90,18 @@ export async function ouvrirRdv(e, { detail = null } = {}) {
   const titre = r ? 'Modifier le rendez-vous' : 'Prendre rendez-vous';
 
   const cNote = champ('Note (facultatif)', note, { classes: mobile ? 'fs-13_5' : '' });
-  cNote.hidden = !r?.note;
-  const cLieu = h(`div fl ${mobile ? 'fs-13_5' : ''}`, h('span fx jb', h('span', 'Lieu'), r?.note ? null : h('button lk fw-600', { onClick: (ev) => { cNote.hidden = false; ev.currentTarget.remove(); note.focus(); } }, 'Note (facultatif)')), lieu);
+  // La note est repliée dans un Pli ; une note déjà enregistrée s'affiche dépliée.
+  const pliNote = h('div', cNote);
+  let pli = null;
+  const dire = (ouvert) => lienNote.setAttribute('aria-expanded', String(ouvert));
+  const lienNote = r?.note ? null : h('button lk fw-600', { 'aria-expanded': 'false', onClick: () => {
+    const ouvrir = pli.r.cible < 0.5;
+    if (!ouvrir && note.value) return;
+    pli.vers(ouvrir);
+    dire(ouvrir);
+    if (ouvrir) { pli.pli.style.visibility = 'visible'; note.focus({ preventScroll: true }); }
+  } }, 'Note (facultatif)');
+  const cLieu = h(`div fl ${mobile ? 'fs-13_5' : ''}`, h('span fx jb', h('span', 'Lieu'), lienNote), lieu);
   lieu.setAttribute('aria-label', 'Lieu');
 
   const zoneJours = h('div');
@@ -160,12 +171,12 @@ export async function ouvrirRdv(e, { detail = null } = {}) {
     n = h('section feuille r-38 p-10-18-18 fx col gap-17 feuille-flottante', h('span w-40 h-5 r-3 bg-B4BAC5 mxa fn', { 'aria-hidden': 'true' }),
       h('div fx jb ac mt-n4 fn', h('div mw0', h('h1 fs-23 fw-700 ls-n0_03em', titre), h('span mut fs-14_5 db nw ovh ell', `${titreEcheance(e)} · ${e.vehicule ? e.vehicule.modele : cibleEcheance(e)}`)),
         h('button w-44 h-44 r-22 bg-E3E7EE fx ac jc fn', { 'aria-label': 'Fermer', data: { fermer: '1' } }, ico('croix', 18, 2.5))),
-      h('div f1 mh0 fx col gap-17 corps', zoneJours, zoneHeures, cLieu, cNote, cPrevenir, zone), bouton);
+      h('div f1 mh0 fx col gap-17 corps', zoneJours, zoneHeures, cLieu, pliNote, cPrevenir, zone), bouton);
     peindreJours();
   } else {
     n = h('section feuille w-780 mb-104',
       h('div rel h-128 bg-scene p-24-28 fn', e.vehicule ? dessinVehicule(e.vehicule, 'abs rt-26 bt-8 w-238') : null, h('h1 fs-25 fw-700 ls-n0_03em', titre), h('div fs-14 m-5-0-10', sousTitre(e)), e.vehicule ? plaque(e.vehicule, 25) : null),
-      h('div p-22-28-24 gd gc-316-1fr gap-24 corps', h('div bg-fff r-18 sh-carte p-14', zoneJours), h('div fx col gap-16', zoneHeures, cLieu, cNote, cPrevenir, zone)),
+      h('div p-22-28-24 gd gc-316-1fr gap-24 corps', h('div bg-fff r-18 sh-carte p-14', zoneJours), h('div fx col gap-16', zoneHeures, cLieu, pliNote, cPrevenir, zone)),
       h('div bdt-1-solid-n08 p-16-28-20 fx jb fn', annuler(), bouton));
     peindreMois();
   }
@@ -173,6 +184,11 @@ export async function ouvrirRdv(e, { detail = null } = {}) {
   const lire = () => JSON.stringify([jour, hr, lieu.value, note.value, prevenir]);
   const depart = lire();
   const o = ouvrirVoile(n, { label: titre, focus: false, modifie: () => lire() !== depart, objet: 'ce rendez-vous' });
+  if (lienNote) {
+    pli = new Pli(pliNote);
+    o.pli = pli;
+    o.surPli = dire;
+  }
   if (mobile) montrer();
 }
 
@@ -230,11 +246,11 @@ export async function ouvrirNouvelleEcheance({ preCible = null, proposee = null,
   }
   function peindreType() {
     etat.types[pour] ??= typesDe()[0]?.id ?? null;
-    remplir(zoneType, champ('Type', liste(typesDe().map((t) => [t.id, t.nom]), etat.types[pour], (x) => { etat.types[pour] = x; proposer(); peindreValeur(); }, { label: 'Type', classes: m })));
+    remplir(zoneType, champ('Type', liste(typesDe().map((t) => [t.id, t.nom]), etat.types[pour], (x) => enDouceur(zoneType, () => { etat.types[pour] = x; proposer(); peindreValeur(); }), { label: 'Type', classes: m })));
   }
   function peindreMode() {
     if (pour !== 'vehicule') { if (mobile) remplir(zoneMode); else remplir(zoneMode, champ('Échéance', choix([['date', 'À une date']], 'date', null, { label: 'Échéance' }), { bloc: true })); return; }
-    const c = choix([['date', 'À une date'], ['km', 'À un kilométrage']], mode, (x) => { mode = x; proposer(); peindreValeur(); }, { label: 'Échéance', ...CH });
+    const c = choix([['date', 'À une date'], ['km', 'À un kilométrage']], mode, (x) => enDouceur(zoneMode, () => { mode = x; proposer(); peindreValeur(); }), { label: 'Échéance', ...CH });
     remplir(zoneMode, mobile ? c : champ('Échéance', c, { bloc: true }));
   }
   /** Valeurs proposées d'après la fréquence du type. */
@@ -258,7 +274,7 @@ export async function ouvrirNouvelleEcheance({ preCible = null, proposee = null,
     const nom = (x) => repetition({ mode, repetitionMois: x, repetitionKm: x });
     remplir(zoneRepete, champ('Se répète', liste([[null, 'Ne se répète pas'], ...l.map((x) => [x, nom(x)])], etat.repete, (x) => { etat.repete = x; }, { label: 'Se répète', classes: m, vide: 'Ne se répète pas' })));
   }
-  const cPour = choix([['vehicule', 'Un véhicule'], ['conducteur', 'Un conducteur']], pour, (x) => { pour = x; mode = 'date'; peindreCible(); peindreType(); peindreMode(); proposer(); peindreValeur(); dire(); }, { label: 'Pour', ...CH });
+  const cPour = choix([['vehicule', 'Un véhicule'], ['conducteur', 'Un conducteur']], pour, (x) => enDouceur(zonePour, () => { pour = x; mode = 'date'; peindreCible(); peindreType(); peindreMode(); proposer(); peindreValeur(); dire(); }), { label: 'Pour', ...CH });
   remplir(zonePour, mobile ? cPour : champ('Pour', cPour, { bloc: true }));
   peindreCible(); peindreType(); peindreMode(); proposer(); peindreValeur(); dire();
 
@@ -357,7 +373,7 @@ export async function ouvrirFait(e, { detail = null } = {}) {
     const sous = p === null ? 'Ce type ne se répète pas : vous pourrez en ajouter une quand vous voulez.' : choisie !== null ? null : e.mode === 'km' ? `${repetition(e)}, comme le prévoit le type.` : `Dans ${duree(e.repetitionMois)}, comme le prévoit le type.`;
     const garde = suite.contains(document.activeElement);
     const b = h(mobile ? 'button lk rel' : 'button soft bg-fff', { onClick: () => {
-      if (e.mode === 'km') { cKmSuite.hidden = false; kmSuite.value = p === null ? '' : String(p); kmSuite.focus(); return; }
+      if (e.mode === 'km') { enDouceur(cKmSuite, () => { cKmSuite.hidden = false; kmSuite.value = p === null ? '' : String(p); kmSuite.focus(); }); return; }
       if (!mobile) ouvrirCalendrier(b, p, (x) => { choisie = x; peindreSuite(); }, { min: jourPlus(faitLe.controle.lire() || aujourdhuiIso(), 1) });
     } }, 'Modifier');
     if (mobile && e.mode !== 'km') {

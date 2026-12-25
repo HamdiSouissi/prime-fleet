@@ -6,7 +6,7 @@ import { isMobileViewport } from '../breakpoints.js';
 import { donnees, signaler } from '../donnees.js';
 import { FEUILLE_M, GROS, annuler, aujourdhuiIso, nomVehicule, piedFeuille, poidsFichier, teteFeuille, teteFeuilleM } from '../fiches.js';
 import {
-  champ, champDate, champNombre, choix, confirmer, factureNonPartie, serveurMuet, dateCourte, dateDe, dateLongue, euros, h, hr, ico, interrupteur, km, liste, lireNombre, majuscule, nomCourt, occuper, os, ouvrirVoile, remplir, toast, virgule,
+  champ, champDate, champNombre, choix, confirmer, factureNonPartie, serveurMuet, dateCourte, dateDe, dateLongue, euros, h, hr, ico, interrupteur, km, liste, lireNombre, majuscule, nomCourt, occuper, os, ouvrirVoile, remplir, toast, virgule, enDouceur,
 } from '../ui.js';
 import { choisirFichier, refus } from './documents.js';
 
@@ -190,6 +190,9 @@ export function formulaire(refs, valeurs = {}, forme = 'feuille', { signalerManq
   const deux = (gap, ...e) => h(`div gd gc-m2 ${gap}`, ...e);
   const node = h(`div fx col ${forme === 'feuille' ? 'gap-16' : forme === 'volet' ? 'gap-12' : 'gap-13'}`);
   function disposer() {
+    enDouceur(node, rangerChamps);
+  }
+  function rangerChamps() {
     const actif = document.activeElement;
     if (v.lire() === FLOTTE && categorie !== 'assurance') v.definir(null);
     const plein = categorie === 'carburant';
@@ -329,6 +332,9 @@ export function ouvrirLecture(facture, fichier) {
   }) }, texte);
   const fermer = (k = false) => h(`button b ${k ? 'k' : ''}`, { data: { fermer: '1' } }, 'Fermer');
   function saisir(main) {
+    enDouceur(droite, () => montrerSaisie(main));
+  }
+  function montrerSaisie(main) {
     form = formulaire(refs, main ? { vehicule: f.vehicule } : f, 'volet', { signalerManques: !main });
     remplir(droite, form.node, zone);
     remplir(pied, bAnnuler('Annuler l’envoi'), h('span f1'), fermer(), h('button b k', { data: { principal: '1' }, onClick: (e) => {
@@ -348,8 +354,10 @@ export function ouvrirLecture(facture, fichier) {
     refs = refs || await references(f.vehicule).catch(() => null);
     if (!refs) return;
     if (f.statut === 'illisible') {
-      remplir(droite, noticeIllisible(), zone);
-      remplir(pied, bAnnuler('Annuler l’envoi'), h('span f1'), fermer(), h('button b k', { onClick: () => saisir(true) }, 'Saisir à la main'));
+      enDouceur(droite, () => {
+        remplir(droite, noticeIllisible(), zone);
+        remplir(pied, bAnnuler('Annuler l’envoi'), h('span f1'), fermer(), h('button b k', { onClick: () => saisir(true) }, 'Saisir à la main'));
+      });
     } else saisir(false);
   }
   const o = ouvrirVoile(h('section feuille w-780', teteFeuille('Nouvelle dépense', `${fichier.name} · ${poidsFichier(fichier.size)}`), h('div p-18-28-22 fx col gap-16 corps', h('div gd gc-300-1fr gap-24', gauche, droite)), pied),

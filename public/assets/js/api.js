@@ -58,7 +58,12 @@ async function request(...args) {
   }
 }
 
+let ecritures = 0;
+/** Nombre d'écritures envoyées : un écran gardé en mémoire sait s'il est encore à jour. */
+export const nbEcritures = () => ecritures;
+
 async function envoyer(action, body = null, { write = false, method = 'POST', query = null } = {}) {
+  if (write) ecritures += 1;
   const headers = {
     'X-Requested-With': 'PrimeFleet',
   };
@@ -649,6 +654,7 @@ export function envoyerLienApplication(conducteurId = null) {
 // ------------------------------------------------------------------ Phase 6 : Amendes & Sinistres
 
 async function apiPostMultipart(action, formData) {
+  ecritures += 1;
   const headers = { 'X-Requested-With': 'PrimeFleet' };
   if (csrfToken !== '') {
     headers['X-CSRF-Token'] = csrfToken;

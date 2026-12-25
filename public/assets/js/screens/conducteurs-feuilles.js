@@ -6,7 +6,7 @@ import { isMobileViewport } from '../breakpoints.js';
 import { donnees, signaler } from '../donnees.js';
 import { CHOIX_M, FEUILLE_M, GROS, annuler, aujourdhuiIso, carte, jourPlus, nomVehicule, piedFeuille, rangee, teteFeuille, teteFeuilleM, vide, vignette } from '../fiches.js';
 import {
-  app, avatar, champ, champDate, champTel, choix, confirmer, couleurPersonne, dateCourte, dateDe, dateLongue, erreurEmail, erreurTel, h, hr, ico, joursEntre, liste, majuscule, moisCourt, nomCourt, occuper, ouvrirVoile, remplir, telAffiche, toast, toutValide, verifier,
+  app, avatar, champ, champDate, champTel, choix, confirmer, couleurPersonne, dateCourte, dateDe, dateLongue, erreurEmail, erreurTel, h, hr, ico, joursEntre, liste, majuscule, moisCourt, nomCourt, occuper, ouvrirVoile, remplir, telAffiche, toast, toutValide, verifier, enDouceur
 } from '../ui.js';
 import { choisirFichier, envoyerDocument, refus } from './documents.js';
 
@@ -372,8 +372,7 @@ export async function ouvrirAffecterVehicule(c, { apres = null } = {}) {
     const phrases = [];
     if (actuel && id !== null) phrases.push(`L’affectation à la ${nomVehicule(actuel)} se terminera le ${dateLongue(fin(), { jour: false, annee: false })}.`, ...(mobile ? [] : ['Elle n’aura plus de conducteur.']));
     if (v?.conducteur) phrases.push(`${nomCourt(v.conducteur)} n’aura plus de véhicule.`);
-    note.textContent = phrases.join(' ');
-    info.hidden = !phrases.length;
+    enDouceur(info, () => { note.textContent = phrases.join(' '); info.hidden = !phrases.length; });
   }
   dire();
   const bouton = h(mobile ? `button go ${GROS}` : 'button b k', { data: { principal: '1' }, onClick: async () => {

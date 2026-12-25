@@ -449,7 +449,7 @@ async function pageAvis(page, ctx, fichier) {
   const enregistrer = (e) => {
     const p = formulaireAmende(refs, r).lire();
     if (!p) { corriger(); return; }
-    occuper(e.currentTarget, async () => { try { const a = await enregistrerAmende(p); ctx.retour(); setTimeout(() => ctx.pousser((pg, c) => pageAmende(pg, c, a.id)), 420); } catch (err) { toast('erreur', err?.message || 'Impossible d’enregistrer l’amende.'); } });
+    occuper(e.currentTarget, async () => { try { const a = await enregistrerAmende(p); await ctx.retour(); ctx.pousser((pg, c) => pageAmende(pg, c, a.id)); } catch (err) { toast('erreur', err?.message || 'Impossible d’enregistrer l’amende.'); } });
   };
   function peindre() {
     const l = r.lecture;

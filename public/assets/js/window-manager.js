@@ -2,15 +2,8 @@
 // Les applications s'y branchent avec { id, title, defaultBounds, render }. defaultBounds : objet ou fonction (largeur, hauteur).
 // mac : true pour une fenêtre dessinée en entier par render(fenêtre), pastilles comprises (feux() de ui.js).
 
-import {
-  agrandirFenetre,
-  annulerAnimation,
-  fermerFenetre,
-  ouvrirDepuisRect,
-  premierPlanFenetre,
-  reduireVersDock,
-  restaurerDepuisDock,
-} from './animations.js';
+import { annulerAnimation, premierPlanFenetre, reduireVersDock, restaurerDepuisDock } from './animations.js';
+import { Cadre, Forme, REGLAGES, coupIcone, optionsDepart, visible } from './mouvement.js';
 import { h } from './ui.js';
 
 /** Marge autour d'une fenêtre à l'ouverture. */
@@ -22,8 +15,12 @@ const BARRE = 60;
 const LARGEUR_VISIBLE = 120;
 /** Éléments qui gardent leur propre clic au lieu de déplacer la fenêtre. */
 const INTERACTIF = 'button, a, input, select, textarea, label, [role="button"]';
+/** Partie extérieure de l'ombre de .pf-win, redessinée pendant le mouvement. */
+const OMBRE_FENETRE = '0 0 0 .5px rgba(8,16,36,.22),0 30px 80px rgba(10,24,54,.32),0 6px 18px rgba(10,24,54,.12)';
+/** Rayon d'une fenêtre. */
+const RAYON = 26;
 
-export function createWindowManager(stageEl, { onStateChange, signal, getOriginRect } = {}) {
+export function createWindowManager(stageEl, { onStateChange, signal, getOriginRect, getIcone } = {}) {
   const apps = new Map();
   const instances = new Map();
   let zCounter = 10;
@@ -57,6 +54,12 @@ export function createWindowManager(stageEl, { onStateChange, signal, getOriginR
     }
   }
 
+  /** La fenêtre, son image de départ et son ombre gardent le même plan. */
+  function empiler(inst, z) {
+    inst.el.style.zIndex = String(z);
+    [inst.forme.fantome, inst.forme.omb].forEach((n) => n?.style.setProperty('z-index', String(z)));
+  }
+
   function register(appDef) {
     apps.set(appDef.id, appDef);
   }
@@ -81,7 +84,7 @@ export function createWindowManager(stageEl, { onStateChange, signal, getOriginR
     majRecouvrement(inst);
 
     zCounter += 1;
-    inst.el.style.zIndex = String(zCounter);
+    empiler(inst, zCounter);
     activeId = id;
     syncFocusClasses();
 
@@ -90,7 +93,7 @@ export function createWindowManager(stageEl, { onStateChange, signal, getOriginR
       restaurerDepuisDock(inst.el, originRectFor(id)).finally(() => {
         inst.el.classList.remove('is-animating');
       });
-    } else if (etaitArrierePlan && impulsion) {
+    } else if (etaitArrierePlan && impulsion && !inst.forme.bouge) {
       premierPlanFenetre(inst.el);
     }
 
@@ -102,10 +105,16 @@ export function createWindowManager(stageEl, { onStateChange, signal, getOriginR
 
   function finaliserFermeture(id, inst) {
     inst.controller.abort();
+    inst.forme.detruire();
     inst.el.remove();
     if (instances.get(id) === inst) {
       instances.delete(id);
     }
+    passerLaMain(id);
+  }
+
+  /** La fenêtre active s'en va : la suivante prend la main tout de suite. */
+  function passerLaMain(id) {
     if (activeId === id) {
       activeId = null;
       const remaining = Array.from(instances.entries())
@@ -118,6 +127,27 @@ export function createWindowManager(stageEl, { onStateChange, signal, getOriginR
     }
     syncFocusClasses();
     notify();
+  }
+
+  /** Ouverture depuis la place préparée ; à l'arrivée, l'élément de départ réapparaît. */
+  async function deployer(id, inst, reglage) {
+    await inst.forme.ouvrir(reglage);
+    if (instances.get(id) === inst && !inst.closing && inst.forme.r.p === 1) inst.forme.liberer();
+  }
+
+  /** Termine tout de suite un agrandissement en cours. */
+  function finirCadre(inst) {
+    if (!inst.cadreBouge) return;
+    inst.cadre.r.poser(inst.maximized ? 1 : 0);
+    poserCadre(inst);
+  }
+
+  /** Fin d'un agrandissement ou d'un retour : le CSS reprend la main. */
+  function poserCadre(inst) {
+    inst.cadreBouge = false;
+    inst.el.classList.toggle('is-maximized', inst.maximized);
+    placer(inst);
+    inst.el.style.removeProperty('border-radius');
   }
 
   function close(id, { immediate = false } = {}) {
@@ -140,10 +170,33 @@ export function createWindowManager(stageEl, { onStateChange, signal, getOriginR
       return;
     }
 
-    inst.el.classList.add('is-animating');
-    fermerFenetre(inst.el).finally(() => {
-      inst.el.classList.remove('is-animating');
-      if (instances.get(id) === inst && inst.closing) {
+    finirCadre(inst);
+    const { forme } = inst;
+    forme.rayon = inst.maximized ? 0 : RAYON;
+    forme.rayonBas = forme.rayon;
+    inst.el.style.pointerEvents = 'none';
+    const dessus = Number(inst.el.style.zIndex);
+    passerLaMain(id);
+    // La fenêtre qui part reste au-dessus de celle qui reprend la main.
+    if (dessus) empiler(inst, ++zCounter);
+
+    const widget = inst.retour?.();
+    let fin;
+    if (visible(widget)) {
+      forme.partir(inst.retour, optionsDepart(widget));
+      fin = forme.fermer(REGLAGES.fenetreEnWidget);
+      // Le widget, encore vide à l’écran, reprend tout de suite les clics.
+      const cache = forme.source;
+      if (cache) {
+        cache.style.removeProperty('visibility');
+        cache.style.opacity = '0';
+        fin.then(() => cache.style.removeProperty('opacity'));
+      }
+    } else {
+      fin = forme.fermerSurPlace();
+    }
+    fin.then((parti) => {
+      if (parti && instances.get(id) === inst && inst.closing) {
         finaliserFermeture(id, inst);
       }
     });
@@ -154,6 +207,9 @@ export function createWindowManager(stageEl, { onStateChange, signal, getOriginR
     if (!inst || inst.closing || inst.minimized) {
       return;
     }
+    finirCadre(inst);
+    inst.forme.r.poser(1);
+    inst.forme.liberer();
     inst.minimized = true;
     if (activeId === id) {
       activeId = null;
@@ -167,6 +223,7 @@ export function createWindowManager(stageEl, { onStateChange, signal, getOriginR
       inst.el.classList.remove('is-animating');
       if (instances.get(id) === inst && inst.minimized && !inst.closing) {
         inst.el.classList.add('is-hidden');
+        coupIcone(getIcone?.(id));
       }
     });
   }
@@ -176,20 +233,24 @@ export function createWindowManager(stageEl, { onStateChange, signal, getOriginR
     if (!inst || inst.closing) {
       return;
     }
-    const avantRect = inst.el.getBoundingClientRect();
-    inst.maximized = !inst.maximized;
-    inst.el.classList.toggle('is-maximized', inst.maximized);
-    majRecouvrement(inst);
-    focus(id, { animateRestore: false });
-    inst.el.classList.add('is-animating');
-    agrandirFenetre(inst.el, avantRect).finally(() => {
-      inst.el.classList.remove('is-animating');
+    focus(id, { animateRestore: false, impulsion: false });
+    inst.forme.r.poser(1);
+    inst.forme.liberer();
+    const agrandir = !inst.maximized;
+    inst.maximized = agrandir;
+    inst.cadreBouge = true;
+    inst.el.classList.remove('is-maximized');
+    inst.el.style.setProperty('--pf-sous-dock', `${hauteurDock()}px`);
+    const normal = clampBounds(inst.bounds, inst.deplacee);
+    const entier = { left: 0, top: HAUT, width: stageEl.clientWidth, height: stageEl.clientHeight - HAUT };
+    inst.cadre.vers(agrandir, normal, entier).then((arrive) => {
+      if (arrive && instances.get(id) === inst && inst.cadreBouge && inst.maximized === agrandir) poserCadre(inst);
     });
   }
 
   function attachDrag(winEl, inst) {
     winEl.addEventListener('pointerdown', (event) => {
-      if (event.target.closest(INTERACTIF) || inst.maximized) {
+      if (event.target.closest(INTERACTIF) || inst.maximized || inst.cadreBouge || inst.forme.bouge) {
         return;
       }
       // Tout le bandeau du haut sert de poignée.
@@ -289,11 +350,20 @@ export function createWindowManager(stageEl, { onStateChange, signal, getOriginR
   function open(id, options = {}) {
     const existing = instances.get(id);
     if (existing) {
-      if (existing.closing) {
+      if (!existing.closing) {
+        focus(id);
+        return;
+      }
+      if (options.neuf) {
         annulerAnimation(existing.el);
         finaliserFermeture(id, existing);
       } else {
-        focus(id);
+        // Rouverte pendant sa fermeture : elle repart d'où elle en est.
+        existing.closing = false;
+        existing.el.style.removeProperty('pointer-events');
+        existing.forme.ouvert = true;
+        focus(id, { animateRestore: false, impulsion: false });
+        deployer(id, existing, options.reglage ?? REGLAGES.fenetreOuvrir);
         return;
       }
     }
@@ -324,11 +394,13 @@ export function createWindowManager(stageEl, { onStateChange, signal, getOriginR
 
     const controller = new AbortController();
     const bounds = options.bounds ?? appDef.defaultBounds ?? {};
-    const inst = { id, el: winEl, bounds, deplacee: false, controller, minimized: false, maximized: false, closing: false };
+    const inst = { id, el: winEl, bounds, deplacee: false, controller, minimized: false, maximized: false, closing: false, retour: options.retour ?? null, cadreBouge: false };
+    inst.cadre = new Cadre(winEl, RAYON);
     instances.set(id, inst);
     attachDrag(winEl, inst);
     stageEl.appendChild(winEl);
     placer(inst);
+    inst.forme = new Forme(winEl, { rayon: RAYON, ombre: OMBRE_FENETRE });
 
     appDef.render(winEl, {
       close: () => close(id),
@@ -341,17 +413,14 @@ export function createWindowManager(stageEl, { onStateChange, signal, getOriginR
         placer(inst);
       },
     });
-    focus(id, { animateRestore: false });
+    focus(id, { animateRestore: false, impulsion: false });
 
-    if (options.animate !== false) {
-      const origin = options.originRect || originRectFor(id);
-      if (origin) {
-        winEl.classList.add('is-animating');
-        ouvrirDepuisRect(winEl, origin).finally(() => {
-          winEl.classList.remove('is-animating');
-        });
-      }
-    }
+    // Départ : l'élément donné, sinon l'icône du Dock. Préparé avant la première image.
+    const donne = typeof options.depuis === 'function' ? options.depuis() : options.depuis;
+    const source = visible(donne) ? options.depuis : getIcone?.(id);
+    const noeud = typeof source === 'function' ? source() : source;
+    if (noeud) inst.forme.partir(source, optionsDepart(noeud));
+    deployer(id, inst, options.reglage ?? REGLAGES.fenetreOuvrir);
   }
 
   function closeActive() {
@@ -361,9 +430,9 @@ export function createWindowManager(stageEl, { onStateChange, signal, getOriginR
   }
 
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && activeId !== null && !event.defaultPrevented && !document.querySelector('.pf-voile')) {
+    if (event.key === 'Escape' && activeId !== null && !event.defaultPrevented) {
       // Laisser les feuilles/alertes modales et fenêtres de détail intercepter Échap en priorité.
-      if (document.querySelector('.pf-voile, .pf-couche')) {
+      if (document.querySelector('.pf-voile:not(.is-sortie), .pf-couche:not(.is-sortie)')) {
         return;
       }
       close(activeId);
@@ -373,7 +442,7 @@ export function createWindowManager(stageEl, { onStateChange, signal, getOriginR
   // Écran rétréci ou agrandi : les fenêtres ouvertes se recalent.
   const observateurBureau = new ResizeObserver(() => {
     if (stageEl.clientWidth > 0) {
-      instances.forEach(placer);
+      instances.forEach((inst) => { if (!inst.cadreBouge) placer(inst); });
     }
   });
   observateurBureau.observe(stageEl);
@@ -383,6 +452,7 @@ export function createWindowManager(stageEl, { onStateChange, signal, getOriginR
       observateurBureau.disconnect();
       for (const inst of instances.values()) {
         annulerAnimation(inst.el);
+        inst.forme.detruire();
         inst.controller.abort();
       }
       instances.clear();

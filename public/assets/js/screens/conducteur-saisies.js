@@ -5,7 +5,7 @@ import { signaler } from '../donnees.js';
 import { CHOIX_M, GROS, annuler, nomVehicule, piedFeuille, teteFeuille } from '../fiches.js';
 import { boutonRond } from '../poche.js';
 import {
-  app, champ, champDate, champDateHeure, champNombre, choix, dateCourte, euros, factureNonPartie, h, hr, ico, km, lireNombre, nombre, occuper, os, ouvrirActions, ouvrirMenuListe, ouvrirVoile, pluriel, plaque, remplir, serveurMuet, toast, toutValide, verifier,
+  app, champ, champDate, champDateHeure, champNombre, choix, dateCourte, euros, factureNonPartie, h, hr, ico, km, lireNombre, nombre, occuper, os, ouvrirActions, ouvrirMenuListe, ouvrirVoile, pluriel, plaque, remplir, serveurMuet, toast, toutValide, verifier, enDouceur
 } from '../ui.js';
 import {
   CARBURANTS, CATEGORIES_ANOMALIE, GRAVITES, TYPES_SINISTRE, carburantDe, champNu, consoTexte, consommation, contexteSaisie, deposerFacture, derniereSaisie, ecartSuspect, encadre, envoyerAnomalie, envoyerKm, envoyerPlein,
@@ -412,6 +412,9 @@ function lireFacture(c, fichier) {
     remplir(pied, h('span f1'), bAnnuler(), h('button b', { onClick: () => { suivi.arreter(); fini(); } }, 'Envoyer sans attendre'), h('button b c-5F626A bg-E3E7EE', { disabled: true }, 'Envoyer la facture'));
   }
   function lue(x) {
+    enDouceur(droite, () => montrerLecture(x));
+  }
+  function montrerLecture(x) {
     f = x;
     if (!touche) genre = genreDe(f.categorie);
     if (f.statut === 'illisible') {

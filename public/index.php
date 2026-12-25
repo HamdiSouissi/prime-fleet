@@ -9,7 +9,7 @@ require __DIR__ . '/../src/bootstrap.php';
 
 Response::applySecurityHeaders();
 
-$assetVersion = '39';
+$assetVersion = '41';
 // Simple indice d'affichage : la session est toujours vérifiée par l'API.
 $rapide = isset($_COOKIE[AuthService::nomCookie()]);
 $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');

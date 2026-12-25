@@ -324,27 +324,18 @@ Vagues : trois calques déplacés avec `transform` (`.wv1` à `.wv3`), jamais le
 
 ## 12. Animations
 
-Durées et courbes dans `tokens.css`, code dans `public/assets/js/animations.js` (déjà en place, à garder).
+> **Décision de Hamdi, 25 décembre 2026** : l'ouverture, la fermeture, la réduction et l'agrandissement des fenêtres, widgets, pages et pop-up suivent `docs/animations-macos/GUIDE.md` et sa démonstration. Moteur : `public/assets/js/mouvement.js`. Le tableau ci-dessous garde les autres animations, dans `public/assets/js/animations.js`.
 
 | Geste | Effet | Durée et courbe |
 |---|---|---|
 | Survol du Dock | l'icône grossit jusqu'à × 1,6, les voisines suivent ; nom au-dessus | suit la souris ; retour 200 ms `cubic-bezier(.2,.8,.2,1)` |
-| Clic dans le Dock | rebond de l'icône si la fenêtre n'était pas ouverte | 620 ms |
-| Ouvrir une fenêtre | part de l'icône du Dock | 380 ms `cubic-bezier(.2,.8,.2,1)` |
-| Fermer / réduire / agrandir | réduction à 88 % et fondu / effet génie / étirement | 220 / 520 / 260 ms |
-| Feuille ordinateur | descend de 24 px avec fondu, voile en fondu | 240 ms, sortie 180 ms |
-| Alerte | échelle 0,96 → 1 et fondu | 200 ms |
-| Menu, calendrier, liste | échelle 0,98 → 1 et fondu | 120 ms |
 | Segment, onglet | la pastille glisse ; contenu en fondu croisé | 200 / 160 ms |
-| Widget → fenêtre de détail | le widget devient la fenêtre, puis y retourne | 360 ms `cubic-bezier(.2,.9,.25,1)`, retour 280 ms |
 | Bannière | glisse depuis la droite | 320 ms |
 | Message court | descend de 12 px avec fondu | 260 ms |
 | Appui | échelle 0,97 | 90 ms |
-| Page suivante (téléphone) | arrive par la droite, la précédente recule de 30 % | 300 ms |
-| Feuille (téléphone) | monte du bas | 320 ms `cubic-bezier(.32,.72,0,1)`, sortie 220 ms |
 | Ouverture de l'accueil | widgets un par un, 30 ms d'écart, une fois par session | 320 ms |
 
-Seuls `transform`, `opacity` et `filter` sont animés. Pas de `backdrop-filter` sur un élément qui change d'échelle : fond opaque pendant l'animation. Avec « Réduire les animations » : des fondus de 120 ms au plus, logo et vagues fixes.
+Seuls `transform`, `opacity`, `filter` et `clip-path` sont animés, sauf la taille d'une fenêtre qu'on agrandit et la hauteur d'un pop-up, qui changent vraiment pour que les textes restent nets. Pas de `backdrop-filter` sur un élément qui change d'échelle : fond opaque pendant l'animation. Avec « Réduire les animations » : des fondus de 120 ms au plus, logo et vagues fixes.
 
 ## 13. Accessibilité et technique
 
