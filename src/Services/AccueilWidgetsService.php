@@ -192,6 +192,7 @@ final class AccueilWidgetsService
                 'type' => 'echeance',
                 'id' => $ec['id'],
                 'titre' => $ec['nom'],
+                'categorie' => $ec['categorie'],
                 'dateEcheance' => $ec['dateEcheance'],
                 'rdvLe' => $ec['rdvLe'],
                 'rdvLieu' => $ec['rdvLieu'],
@@ -204,6 +205,7 @@ final class AccueilWidgetsService
                     'type' => 'rdv',
                     'id' => $ec['id'],
                     'titre' => $ec['nom'],
+                    'categorie' => $ec['categorie'],
                     'dateEcheance' => $ec['dateEcheance'],
                     'rdvLe' => $ec['rdvLe'],
                     'rdvLieu' => $ec['rdvLieu'],
@@ -1594,6 +1596,7 @@ final class AccueilWidgetsService
                 'id' => (string) $d['id'],
                 'type' => (string) $d['type'],
                 'nomAffiche' => (string) $d['nom_affiche'],
+                'mime' => (string) $d['mime'],
             ], array_slice($docs, 0, 5)),
         ];
     }

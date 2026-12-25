@@ -107,7 +107,8 @@
 .pf-entree > .pf-gcard { position: relative; flex: none; width: 420px; max-width: 100%; margin: auto; padding: 34px 34px 26px; }
 .pf-entree > .pf-gcard-l { width: 440px; }
 .pf-entree > .pf-gcard-s { padding: 28px 34px 22px; }
-.pf-entree .pf-er:empty { display: none; }
+.pf-defile-y { overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; }
+.pf-entree .pf-er:empty, .pf-feuille .pf-er:empty { display: none; }
 .pf-entree-barre { position: relative; z-index: 2; }
 @media (max-width: 999px) {
   .pf-entree-barre { display: none; }
@@ -178,6 +179,19 @@
   .pf-voile > .pf-feuille-flottante { width: calc(100% - 16px); max-width: 576px; min-height: min(618px, calc(100dvh - 32px)); max-height: calc(100dvh - 32px); margin-bottom: calc(8px + env(safe-area-inset-bottom)); }
 }
 
+/* Espace conducteur */
+.pf-deux-lignes { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.pf-mxw-250 { max-width: 250px; }
+.pf-ts.pf-ts-court { margin: 8px 2px 0; width: calc(100% - 4px); }
+.pf-mesure { position: absolute; visibility: hidden; white-space: pre; }
+.pf-champ-nu { display: block; height: 1em; padding: 0; border: 0; background: none; box-shadow: none; max-width: 100%; }
+.pf-champ-nu::placeholder { color: currentColor; opacity: .45; }
+.pf-mac .pf-champ-nu:focus-visible { outline: none; }
+.pf-ink-saisie:focus-within { box-shadow: 0 0 0 1.5px #0A6CFF, 0 0 0 5px rgba(10,108,255,.2); }
+.pf-page.pf-page-photo { isolation: isolate; padding-bottom: 34px; gap: 18px; color: #fff; }
+.pf-page.pf-page-photo::before { content: ""; position: fixed; inset: 0; z-index: -1; background: linear-gradient(170deg, #3A3E46, #15171B); }
+.pf-viseur { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
 /* Coûts et factures */
 .pf-recu { overflow: hidden; }
 .pf-recu > img { display: block; width: 100%; height: auto; }
@@ -199,6 +213,7 @@
   .pf-voile > .pf-haute-324 { min-height: min(324px, calc(100dvh - 60px)); }
   .pf-actions-m > .pf-wd { max-height: calc(100dvh - 150px); overflow-y: auto; }
   .pf-voile > .pf-haute-664 { min-height: min(664px, calc(100dvh - 60px)); }
+  .pf-voile > .pf-haute-614 { min-height: min(614px, calc(100dvh - 60px)); }
   .pf-voile > .pf-haute-644 { min-height: min(644px, calc(100dvh - 60px)); }
   .pf-voile > .pf-haute-724 { min-height: min(724px, calc(100dvh - 60px)); }
 }

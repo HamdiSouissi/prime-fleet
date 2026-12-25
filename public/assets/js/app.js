@@ -1,6 +1,6 @@
 // Point d'entrée de Prime Fleet : session, puis bureau (ordinateur) et pages (téléphone).
 
-import { createAnomalie, createPlein, createReleveKm, createSinistre, fetchMe, getTextes, logout, saveConducteurReglages, setCsrf } from './api.js';
+import { createAnomalie, createReleveKm, fetchMe, getTextes, logout, saveConducteurReglages, setCsrf } from './api.js';
 import { boundsAccueil, boundsLarges, boundsPleines, creerBureau } from './bureau.js';
 import { donnees, suivre } from './donnees.js';
 import { initTextes } from './i18n.js';
@@ -8,7 +8,7 @@ import { isMobileViewport } from './breakpoints.js';
 import { lireEtatLocal, sauverEtatLocal, synchroniserFileAttente } from './offline-conducteur.js';
 import { finirVersApplication, finirVersConnexion, image, suivreChargement } from './chargement.js';
 import { creerPoche } from './poche.js';
-import { initPwa, isStandalone } from './pwa.js';
+import { initPwa, isStandalone, proposerInstallation } from './pwa.js';
 import { h } from './ui.js';
 import { renderAuthScreen, renderPasswordRequiredScreen } from './screens/auth.js';
 import { renderAccueilDesktop, renderAccueilMobile } from './screens/accueil.js';
@@ -23,20 +23,14 @@ import { ouvrirCentre, surveillerNotifications } from './screens/notifications.j
 import { afficherRetourPaiementC5 } from './screens/reglages-abonnement.js';
 import { renderSinistresDesktop, renderSinistresMobile } from './screens/sinistres.js';
 import { renderVehiculesDesktop, renderVehiculesMobile } from './screens/vehicules.js';
-import {
-  renderAccueilConducteurDesktop,
-  renderAccueilConducteurMobile,
-  renderAFaireDesktop,
-  renderCeMoisConducteurDesktop,
-  renderMesDocumentsDesktop,
-  renderMonVehiculeMobile,
-} from './screens/accueil-conducteur.js';
-import {
-  renderHistoriqueConducteurDesktop,
-  renderMesFacturesMobile,
-  renderMonVehiculeDesktop,
-  renderReglagesConducteurMobile,
-} from './screens/conducteur-vues.js';
+import { monterWidgetsConducteur, renderAFaireMobile, renderAccueilConducteurDesktop, renderAccueilConducteurMobile } from './screens/conducteur-accueil.js';
+import { creerPlein, creerSinistre } from './screens/conducteur-donnees.js';
+import { renderHistoriqueConducteurDesktop, renderMesFacturesMobile } from './screens/conducteur-historique.js';
+import { renderReglagesConducteurDesktop, renderReglagesConducteurMobile } from './screens/conducteur-reglages.js';
+import { declarerSinistre, saisirFacture, saisirKm, saisirPlein, signalerAnomalie } from './screens/conducteur-saisies.js';
+import { renderMonVehiculeDesktop, renderMonVehiculeMobile } from './screens/conducteur-vehicule.js';
+import { envoyerFacture } from './screens/couts-feuilles.js';
+import { abonnerAppareil, detacherAppareil, preparerNotifications } from './notifications-push.js';
 
 const appRoot = document.getElementById('app');
 const state = {
@@ -120,14 +114,12 @@ function appsGestionnaire() {
 function appsConducteur() {
   const large = boundsLarges(84, 1272);
   return [
-    { id: 'accueil', title: 'Accueil', dock: 'a-pf', icone: 'logo-volant', defaultBounds: large, renderDesktop: renderAccueilConducteurDesktop, renderMobile: renderAccueilConducteurMobile },
-    { id: 'mon-vehicule', title: 'Mon véhicule', dock: 'a-veh', icone: 'app-vehicules', frameless: true, defaultBounds: large, renderDesktop: renderMonVehiculeDesktop, renderMobile: renderMonVehiculeMobile },
-    { id: 'factures-conducteur', title: 'Factures', dock: 'a-fac', icone: 'app-factures', frameless: true, defaultBounds: large, renderDesktop: renderHistoriqueConducteurDesktop, renderMobile: renderMesFacturesMobile },
-    { id: 'historique', title: 'Mon historique', horsDock: true, horsPoche: true, frameless: true, defaultBounds: large, renderDesktop: renderHistoriqueConducteurDesktop, renderMobile: renderMesFacturesMobile },
-    { id: 'a-faire', title: 'À faire', dock: 'a-ech', icone: 'app-echeances', defaultBounds: large, renderDesktop: renderAFaireDesktop, renderMobile: renderMonVehiculeMobile },
-    { id: 'ce-mois', title: 'Ce mois', horsDock: true, horsPoche: true, defaultBounds: { left: 860, top: 245, width: 380, height: 140 }, renderDesktop: renderCeMoisConducteurDesktop, renderMobile: renderMonVehiculeMobile },
-    { id: 'mes-documents', title: 'Mes documents', horsDock: true, horsPoche: true, defaultBounds: { left: 860, top: 40, width: 380, height: 280 }, renderDesktop: renderMesDocumentsDesktop, renderMobile: renderMonVehiculeMobile },
-    { id: 'reglages', title: 'Réglages', dock: 'a-reg', icone: 'app-reglages', mac: true, trait: true, defaultBounds: large, renderDesktop: renderReglagesDesktop, renderMobile: renderReglagesConducteurMobile },
+    { id: 'accueil', title: 'Accueil', dock: 'a-pf', icone: 'logo-volant', mac: true, defaultBounds: boundsAccueil, renderDesktop: renderAccueilConducteurDesktop, renderMobile: renderAccueilConducteurMobile },
+    { id: 'mon-vehicule', title: 'Mon véhicule', dock: 'a-veh', icone: 'app-vehicules', mac: true, frameless: true, defaultBounds: large, renderDesktop: renderMonVehiculeDesktop, renderMobile: renderMonVehiculeMobile },
+    { id: 'factures-conducteur', title: 'Factures', dock: 'a-fac', icone: 'app-factures', mac: true, ouvreBureau: ['historique', { filtre: 'factures' }], renderMobile: renderMesFacturesMobile },
+    { id: 'historique', title: 'Mon historique', mac: true, horsDock: true, horsPoche: true, frameless: true, defaultBounds: large, renderDesktop: renderHistoriqueConducteurDesktop, renderMobile: renderMesFacturesMobile },
+    { id: 'a-faire', title: 'À faire', dock: 'a-ech', icone: 'app-echeances', mac: true, ouvreBureau: ['mon-vehicule', {}], renderMobile: renderAFaireMobile },
+    { id: 'reglages', title: 'Réglages', dock: 'a-reg', icone: 'app-reglages', mac: true, frameless: true, trait: true, defaultBounds: large, renderDesktop: renderReglagesConducteurDesktop, renderMobile: renderReglagesConducteurMobile },
   ];
 }
 
@@ -139,20 +131,10 @@ function synchroniser(signal) {
       if (me?.csrf) setCsrf(me.csrf);
     },
     kilometrage: (it) => createReleveKm(it.payload, it.fichiers?.[0] || null),
-    plein: (it) => createPlein(it.payload),
+    plein: creerPlein,
+    facture: (it) => envoyerFacture(it.fichiers[0]),
     anomalie: (it) => createAnomalie(it.payload, it.fichiers || []),
-    sinistre: (it) => {
-      const fd = new FormData();
-      Object.entries(it.payload || {}).forEach(([k, v]) => {
-        if (v !== null && v !== undefined) fd.append(k, String(v));
-      });
-      for (const item of it.fichiers || []) {
-        if (item && item.role === 'constat' && item.file) fd.append('constat[]', item.file);
-        else if (item && item.file) fd.append('photos[]', item.file);
-        else if (item instanceof Blob) fd.append('photos[]', item);
-      }
-      return createSinistre(fd);
-    },
+    sinistre: creerSinistre,
   }).catch(() => {});
   envoyer();
   window.addEventListener('online', envoyer, { signal });
@@ -174,6 +156,7 @@ function mountShell() {
   const lectureEl = h('span abs x-50pc y-3 tf-centre h-24 r-12 bg-16171A c-fff fx ac p-0-13 fs-12_5 fw-600 nw z-5', { hidden: true }, 'Lecture seule');
   const seDeconnecter = async () => {
     try {
+      await detacherAppareil();
       await logout();
     } finally {
       handleLogout();
@@ -203,10 +186,11 @@ function mountShell() {
   ] : [
     { label: 'Fichier', entrees: [{ label: 'Accueil', action: () => aller('accueil') }, { label: 'Réglages', raccourci: '⌘,', action: () => aller('reglages') }, 'sep', { label: 'Se déconnecter', action: seDeconnecter }] },
     { label: 'Mon véhicule', action: () => aller('mon-vehicule') },
+    { label: 'Saisir', entrees: [['Saisir le kilométrage', saisirKm], ['Ajouter un plein', saisirPlein], ['Envoyer une facture', saisirFacture], ['Signaler une anomalie', signalerAnomalie], ['Déclarer un sinistre', declarerSinistre]].map(([label, ouvrir]) => ({ label, action: () => ouvrir({ ...ctx, aller, signal }) })) },
     { label: 'Aide', entrees: [{ label: 'Mon historique', action: () => aller('historique') }, { label: 'Réglages', action: () => aller('reglages') }] },
   ]);
 
-  const bureau = creerBureau({ defs: defs.filter((d) => !d.pocheSeule), menus, droite: [nomEl], centre: gestionnaire ? lectureEl : null, onHeure: gestionnaire ? (b) => ouvrirCentre(b, bureau.aller) : null, ctx, signal, conducteur: !gestionnaire });
+  const bureau = creerBureau({ defs: defs.filter((d) => !d.pocheSeule), menus, droite: [nomEl], centre: gestionnaire ? lectureEl : null, onHeure: gestionnaire ? (b) => { abonnerAppareil(); ouvrirCentre(b, bureau.aller); } : null, ctx, signal, conducteur: !gestionnaire });
   const poche = creerPoche({ defs, ctx, signal });
   appRoot.append(h('div fond', { 'aria-hidden': 'true' }), bureau.el, poche.el);
 
@@ -242,7 +226,13 @@ function mountShell() {
     monterWidgets(bureau.widgets, { aller: bureau.aller, signal });
     suivreAbonnement({ bureau, poche, lectureEl, signal });
     surveillerNotifications((id, o) => (isMobileViewport() ? poche : bureau).aller(id, o), signal);
+    proposerInstallation();
+    window.addEventListener('pf:pwa-install-available', proposerInstallation, { signal });
+  } else {
+    monterWidgetsConducteur(bureau.widgets, { aller: bureau.aller, signal, ctx, badge: (n) => [bureau, poche].forEach((l) => l.pastille('a-faire', n, 'à faire')) });
+    poche.dock.querySelector('[aria-label^="À faire"]')?.addEventListener('click', abonnerAppareil, { signal });
   }
+  preparerNotifications();
 }
 
 /** Essai, paiement refusé, lecture seule et retour de Stripe. */

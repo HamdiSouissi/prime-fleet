@@ -12,8 +12,8 @@ const IMAGES = {
   'anneau-flotte': ['/assets/icons/anneau-flotte.svg', 1],
   'compteur-petit': ['/assets/icons/compteur-petit.svg', 140 / 92],
   'compteur-widget': ['/assets/icons/compteur-widget.svg', 140 / 92],
-  'compteur-grand': ['/assets/icons/compteur-grand.svg', 1],
-  'compteur-grand-vide': ['/assets/icons/compteur-grand-vide.svg', 1],
+  'compteur-grand': ['/assets/icons/compteur-grand.svg', 320 / 220],
+  'compteur-grand-vide': ['/assets/icons/compteur-grand-vide.svg', 320 / 220],
 };
 
 /** Liste de classes sans préfixe → attribut class. */
@@ -845,13 +845,15 @@ const TOASTS = {
 let toastActif = null;
 
 /** Une seule capsule à la fois. type : reussite, encours, info, attention, erreur, horsligne. */
-export function toast(type, titre, detail = null, { action = null, onAction = null } = {}) {
+export function toast(type, titre, detail = null, { action = null, onAction = null, dure = false, compact = false } = {}) {
   toastActif?.retirer(true);
   const [fond, icone, duree] = TOASTS[type];
   const mobile = isMobileViewport();
   const rond = h(`span r ${fond} ${mobile ? 'w-44 h-44' : ''}`, type === 'encours' ? ico(icone, mobile ? 34 : 30, null, 'tourne') : ico(icone, mobile ? 23 : 19, mobile ? 2.8 : 2.6));
   const bouton = action ? h('button', { onClick: () => { t.retirer(); onAction?.(); } }, action) : null;
-  const n = mobile
+  const n = mobile && compact
+    ? h('div ts ts-court h-auto mnh-58 r-29 p-9-18-9-10', h(`span w-34 h-34 rond ${fond} c-fff fx ac jc fn`, ico(icone, 18, 3)), h('span f1 wn', h('b db fw-650', titre), detail ? h('small', detail) : null), bouton)
+    : mobile
     ? h('div ts w100 h-auto mnh-72 r-35 p-10-20-10-13 gap-13', rond, h('span f1 lh-1_3 fs-16 wn', titre, detail ? h('small db fs-14', detail) : null), bouton)
     : h(`div ts ${bouton ? '' : 'pr-22'}`, rond, h('span', titre, detail ? ' ' : null, detail ? h('small', `${NBSP}${detail}`) : null), bouton);
   const hote = racine().querySelector('.pf-toasts') || racine().appendChild(h('div toasts mac'));
@@ -869,7 +871,7 @@ export function toast(type, titre, detail = null, { action = null, onAction = nu
   };
   toastActif = t;
   if (type === 'erreur' && !action) n.addEventListener('click', () => t.retirer());
-  const d = type === 'erreur' && !action ? 8000 : duree;
+  const d = dure ? 0 : type === 'erreur' && !action ? 8000 : duree;
   if (d) minuteur = setTimeout(() => t.retirer(), d);
   return t;
 }

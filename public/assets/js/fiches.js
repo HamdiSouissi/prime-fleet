@@ -117,7 +117,7 @@ export const annuler = () => h('button b', { data: { fermer: '1' } }, 'Annuler')
 
 /** En-tête d'une page intérieure : retour, titre centré, bouton à droite. */
 export const tetePage = (titre, sous, retour, droite = null) => h('div fx ac rel jc mnh-44 fn', h('div abs x-0 y-0', boutonRond('chevron-gauche', 'Retour', retour)),
-  h('div tc mxw-200 mw0', h('h1 fs-17 fw-650 nw ovh ell', titre), sous ? h('div mut fs-12_5 nw ovh ell', sous) : null), droite ? h('div abs rt-0 y-0', droite) : null);
+  h(`div tc ${droite ? 'mxw-200' : 'mxw-250'} mw0`, h('h1 fs-17 fw-650 nw ovh ell', titre), sous ? h('div mut fs-12_5 nw ovh ell', sous) : null), droite ? h('div abs rt-0 y-0', droite) : null);
 
 /** Ligne d'une carte du téléphone (64 px). */
 export const lignePage = ({ gauche, titre, sous, droite = null, onClick = null }) => h(`${onClick ? 'button w100 tl' : 'div'} fx ac gap-12 mnh-64`, { onClick },

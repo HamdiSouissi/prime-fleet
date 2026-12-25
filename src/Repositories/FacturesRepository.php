@@ -156,6 +156,16 @@ final class FacturesRepository extends Repository
         );
     }
 
+    /** Informations relues par le conducteur avant la validation du gestionnaire. @param array<string, mixed> $lu */
+    public function completer(string $id, string $conducteurId, array $lu): void
+    {
+        $this->run(
+            "UPDATE factures SET statut = 'a_verifier', categorie = ?, fournisseur = ?, date_facture = ?, montant_centimes = ?, litres = ?, km = ?
+             WHERE entreprise_id = ? AND id = ? AND cree_par = ? AND statut IN ('a_verifier', 'illisible')",
+            [$lu['categorie'], $lu['fournisseur'], $lu['date'], $lu['montant'], $lu['litres'], $lu['km'], $this->entreprise(), $id, $conducteurId]
+        );
+    }
+
     /** Annule l'essai compté par reserverLecture (aucun fournisseur n'a été interrogé). La facture reste réservée 5 minutes. */
     public function rendreEssai(string $id): void
     {

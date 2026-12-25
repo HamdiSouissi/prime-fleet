@@ -124,6 +124,14 @@ return [
         'username' => '',
         'password' => '',
     ],
+    // Notifications sur l'écran des téléphones et des ordinateurs (Web Push, gratuit, sans compte à créer).
+    // Clés à créer une seule fois avec `php scripts/cles-push.php`. Vides : les notifications restent dans l'application.
+    'push' => [
+        'cle_publique' => '',
+        'cle_privee' => '',
+        // Adresse de contact donnée aux services de notification ; vide : l'expéditeur du bloc mail.
+        'contact' => '',
+    ],
     // Commercialisation : essai gratuit, forfaits, TVA et clés Stripe (jamais dans le code ni versionnées).
     'abonnement' => [
         'essai_jours' => 14,

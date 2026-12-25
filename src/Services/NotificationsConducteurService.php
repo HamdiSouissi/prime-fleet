@@ -92,6 +92,7 @@ final class NotificationsConducteurService
             $gestionnairePrenom . ' a répondu concernant votre anomalie sur le ' . $vehicule . ' :',
             '« ' . $message . ' »',
         ];
+        NotificationsPushService::prevenir($this->pdo, $entrepriseId, $conducteurId, $gestionnairePrenom . ' a répondu à votre signalement', '« ' . $message . ' »');
         $bonjour = 'Bonjour ' . (string) ($anomalie['c_prenom'] ?? '') . ',';
         $pied = $nomEntreprise . ' · Message envoyé via Prime Fleet.';
         $texte = $bonjour . "\n\n" . $sujet . "\n\n" . implode("\n", $lignes) . "\n\n" . $pied . "\n";
@@ -126,6 +127,7 @@ final class NotificationsConducteurService
         if ($note !== null && trim($note) !== '') {
             $lignes[] = 'Ce qui a été fait : ' . trim($note);
         }
+        NotificationsPushService::prevenir($this->pdo, $entrepriseId, $conducteurId, $sujet, $lignes[0]);
         $bonjour = 'Bonjour ' . (string) ($anomalie['c_prenom'] ?? '') . ',';
         $pied = $nomEntreprise . ' · Message envoyé via Prime Fleet.';
         $texte = $bonjour . "\n\n" . $sujet . "\n\n" . implode("\n", $lignes) . "\n\n" . $pied . "\n";
@@ -165,6 +167,7 @@ final class NotificationsConducteurService
             'Aucun relevé kilométrique n’a été saisi depuis ' . $jours . ' jour' . ($jours > 1 ? 's' : '') . '.',
             $vehicule !== '' ? 'Véhicule : ' . $vehicule . (!empty($conducteur['plaque']) ? ' · ' . $conducteur['plaque'] : '') : 'Ouvrez Prime Fleet pour enregistrer votre compteur.',
         ];
+        NotificationsPushService::prevenir($this->pdo, $entrepriseId, $conducteurId, $sujet, $lignes[0]);
         $bonjour = 'Bonjour ' . (string) ($conducteur['prenom'] ?? '') . ',';
         $pied = $nomEntreprise . ' · Rappel automatique Prime Fleet.';
         $texte = $bonjour . "\n\n" . $sujet . "\n\n" . implode("\n", $lignes) . "\n\n" . $pied . "\n";
@@ -276,6 +279,7 @@ final class NotificationsConducteurService
         }
         $lignes[] = 'Une question ? Répondez à ' . $prenomGestionnaire . ' depuis l’application.';
 
+        NotificationsPushService::prevenir($this->pdo, $entrepriseId, (string) ($conducteur['id'] ?? ''), $sujet, $intro);
         $pied = $nomEntreprise . ' · Vous recevez cet e-mail parce que vous êtes conducteur chez ' . $nomEntreprise . '.';
         $texte = "Bonjour " . (string) ($conducteur['prenom'] ?? '') . ",\n\n" . $intro . "\n\n" . implode("\n", $lignes) . "\n\n" . $pied . "\n";
         $html = $this->gabarit($sujet, $this->e($intro), $lignes, 'Voir dans Prime Fleet', $this->lienPublic(), $pied);
