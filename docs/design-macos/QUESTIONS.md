@@ -2,6 +2,18 @@
 
 Une ligne par information manquante ou point bloqué pendant les lots 1 à 13. Hamdi tranche à la fin.
 
+## Décisions de Hamdi, 25/12/2026
+
+- **41** : le choix Liste, Semaine, Mois reste sur 008. L'écran est conforme par décision.
+- **62** : la phrase fausse est remplacée par « Glissez la facture et le courrier de l'assureur. »
+- **76** : textes neutres partout où le gestionnaire était au féminin. « Claire est au courant », « Claire, votre gestionnaire, reçoit le message tout de suite. », « Claire s'occupe de l'assureur. »
+- **81** : la photo du compteur (facultatif) et la date du relevé reviennent sur le téléphone, sous la première vue de 010, avec les composants et les textes de 187, aussi hors ligne.
+- Tous les autres choix de ce fichier sont acceptés.
+
+Restent des actions, pas des choix : **77** (clés des notifications à créer) et **71** (relance d'un paiement à essayer avec une clé de test Stripe).
+
+## Liste des choix
+
 | # | Lot | Écran | Problème | Choix fait | Fichier concerné |
 |---|---|---|---|---|---|
 | 1 | 1 | 261, 262, 015 | Les raccourcis ⌘1 à ⌘5, ⌘D et ⌘R sont déjà pris par le navigateur (onglets, favoris, recharger). | Affichés comme sur la maquette ; la touche seule (1, 2, D, R…) agit quand le menu est ouvert. Ctrl + , ouvre Réglages partout. | public/assets/js/ui.js |
@@ -44,7 +56,7 @@ Une ligne par information manquante ou point bloqué pendant les lots 1 à 13. H
 | 38 | 6 | 070, 270 | Le menu affiche ⌘E, déjà pris par les navigateurs. | Affiché comme sur la maquette, sans être branché. | public/assets/js/screens/conducteurs.js |
 | 39 | 6 | 025, 084 | Les anciens numéros étaient enregistrés sous plusieurs formes. | Migration 017 : numéros français mis au format international, les autres laissés tels quels. | database/migrations/017_telephones_internationaux.sql |
 | 40 | 6 | 078, 088 | « lue automatiquement » n’est pas dans les données de l’activité. | Mention non affichée. | public/assets/js/screens/conducteurs.js |
-| 41 | 7 | 008 | La capture n’a pas le choix Liste, Semaine, Mois, alors que sa fiche renvoie vers 096 et 097. | Choix ajouté à la place qu’il occupe sur 096 et 097. Le contenu de 008 descend de 60 px. | public/assets/js/screens/echeances.js |
+| 41 | 7 | 008 | La capture n’a pas le choix Liste, Semaine, Mois, alors que sa fiche renvoie vers 096 et 097. | Choix ajouté à la place qu’il occupe sur 096 et 097. Le contenu de 008 descend de 60 px. **Décision du 25/12/2026** : choix gardé, 008 conforme par décision. | public/assets/js/screens/echeances.js |
 | 42 | 7 | 003, 092 | La vue Mois montre cinq semaines qui ne correspondent pas à un mois civil. | Par défaut, cinq semaines à partir de la semaine passée. Les flèches montrent ensuite des mois entiers. | public/assets/js/screens/echeances.js |
 | 43 | 7 | 003, 099 | Annuler une échéance n’a pas de maquette (F2). | Lien rouge « Annuler l’échéance » en bas du détail, puis alerte du modèle 013. | public/assets/js/screens/echeances.js, public/assets/js/screens/echeances-feuilles.js |
 | 44 | 7 | 011, 016 | Les maquettes n’offrent que quelques heures et jours, sans note, alors que l’application les accepte tous. | Liens « Modifier » et « Note (facultatif) » en bout de libellé, sans déplacer le reste. | public/assets/js/screens/echeances-feuilles.js |
@@ -65,7 +77,7 @@ Une ligne par information manquante ou point bloqué pendant les lots 1 à 13. H
 | 59 | 9 | 128 à 131 | Le document dessiné à droite du titre est un dessin, pas la photo envoyée. | Avis et constat dessinés avec les informations lues, comme sur la maquette ; un clic ouvre le vrai fichier. Dans 134 et 143, la photo envoyée remplace le dessin. | public/assets/js/screens/sinistres.js |
 | 60 | 9 | 131, 145, 147, 148 | Photos, tiers, description, pièces, conducteur et événements existent dans l’application mais pas sur ces maquettes. | Affichés plus bas dans le dossier, en faisant défiler ; la première vue reste celle de la maquette. | public/assets/js/screens/sinistres.js |
 | 61 | 9 | 138, 284 | La maquette n’a pas les champs Tiers, Description et Devis, présents dans l’application. | Saisis ensuite dans le dossier avec « Compléter » (nouvelle action sinistres.completer). | public/assets/js/screens/sinistres-feuilles.js |
-| 62 | 9 | 139, 286 | « la facture est lue comme les autres » : les pièces de clôture ne passent pas par la lecture automatique. | Texte de la maquette gardé, pièces rangées dans le dossier ; la dépense vient du reste à charge. | public/assets/js/screens/sinistres-feuilles.js |
+| 62 | 9 | 139, 286 | « la facture est lue comme les autres » : les pièces de clôture ne passent pas par la lecture automatique. | Texte de la maquette gardé, pièces rangées dans le dossier ; la dépense vient du reste à charge. **Décision du 25/12/2026** : texte remplacé par « Glissez la facture et le courrier de l'assureur. » | public/assets/js/screens/sinistres-feuilles.js |
 | 63 | 9 | 128, 129 | Aucune maquette quand aucun conducteur n’est trouvé, ni pour « Personne de la liste ». | Liste de 129 avec toute l’équipe active, sans pastille « Proposé ». | public/assets/js/screens/sinistres.js |
 | 64 | 9 | 130 | Aucune maquette du dossier d’une amende payée, contestée ou classée. | Même dossier que 130 avec les montants, le motif, le justificatif et la dépense. | public/assets/js/screens/sinistres.js |
 | 65 | 9 | 142, 134 | La vitesse relevée (« 87 km/h, limite 70 ») n’était pas enregistrée. | Colonne amendes.vitesse ajoutée (migration 018), remplie par la lecture de l’avis. | database/migrations/018_amendes_vitesse.sql |
@@ -79,12 +91,12 @@ Une ligne par information manquante ou point bloqué pendant les lots 1 à 13. H
 | 73 | 10 | 159, 176 | « Premier prélèvement le … » : Stripe prélève tout de suite s'il reste moins de deux jours d'essai. | Phrase affichée seulement s'il reste plus de deux jours. | screens/reglages-abonnement.js |
 | 74 | 10 | 164 | Où garder la réponse à « Pourquoi partez-vous ? ». | Colonne entreprises.resiliation_motif, migration 019, vidée si l'abonnement est repris. | database/migrations/019_resiliation_motif.sql |
 | 75 | 10 | 157 | Les réglages du conducteur sur ordinateur ne montrent que la sécurité jusqu'ici. | Réglé au lot 11 : réglages complets de l’écran 202. | screens/reglages.js |
-| 76 | 11 | 194, 197, 209, 218, 221 | Textes au féminin pour le gestionnaire (« est prévenue », « Elle s'occupe »), or l'application ne connaît pas son genre. | Textes de la maquette gardés mot pour mot. | screens/conducteur-saisies.js |
+| 76 | 11 | 194, 197, 209, 218, 221 | Textes au féminin pour le gestionnaire (« est prévenue », « Elle s'occupe »), or l'application ne connaît pas son genre. | Textes de la maquette gardés mot pour mot. **Décision du 25/12/2026** : textes neutres (« est au courant », « reçoit le message tout de suite », « {prénom} s'occupe de l'assureur »). | screens/conducteur-saisies.js |
 | 77 | 11 | 021 | Clés des notifications à créer et à placer par Hamdi. | Marche à suivre : 1) php scripts/migrate.php ; 2) php scripts/cles-push.php ; 3) copier le bloc push affiché dans config/config.php ; 4) recharger l'application et ouvrir la cloche. Sans clés, rien n'est demandé et les e-mails partent comme avant. | config/config.example.php, scripts/cles-push.php |
 | 78 | 11 | 021 | À quel moment demander l'accord du téléphone. | Une seule fois par appareil, après un geste : ouvrir la cloche, toucher « À faire » ou « Installer ». | notifications-push.js |
 | 79 | 11 | 021 | Une notification créée pendant que le gestionnaire regarde l'application. | Elle s'affiche dans la cloche sans être renvoyée sur le téléphone. | src/Services/NotificationsPushService.php |
 | 80 | 11 | 192, 215 | Enregistrer les corrections du conducteur et annuler un envoi : aucune action n'existait. | Actions factures.completer et factures.annuler ajoutées ; la dépense reste à valider par le gestionnaire. « Entretien » range en réparations, « Autre » en autre. | src/Api/routes-couts.php |
-| 81 | 11 | 010 | Pas de photo du compteur ni de date sur le téléphone, l'ancienne page les proposait. | La maquette est suivie ; photo et date restent sur l'ordinateur (187). | screens/conducteur-saisies.js |
+| 81 | 11 | 010 | Pas de photo du compteur ni de date sur le téléphone, l'ancienne page les proposait. | La maquette est suivie ; photo et date restent sur l'ordinateur (187). **Décision du 25/12/2026** : photo et date remises sous la première vue de 010, aussi hors ligne. | screens/conducteur-saisies.js |
 | 82 | 11 | 005 | « À faire » et « Factures » du Dock n'ont pas de fenêtre propre sur ordinateur. | « À faire » ouvre Mon véhicule (échéances), « Factures » ouvre Mon historique filtré. | app.js |
 | 83 | 11 | 222 | La maquette n'indique pas quel bouton ouvre l'historique sur le téléphone. | La tuile « Dernier plein » l'ouvre en entier. | screens/conducteur-accueil.js |
 | 84 | 11 | 207 | La tuile « Mes km » n'a pas de détail dessiné sur le téléphone. | Feuille faite sur le modèle de 257 et 260. | screens/conducteur-vehicule.js |

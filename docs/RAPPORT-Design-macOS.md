@@ -6,11 +6,11 @@
 
 | Résultat | Nombre | Écrans |
 |---|---|---|
-| Conformes | 288 | voir `docs/design-macos/AVANCEMENT.md` |
-| Avec écart | 3 | 008, 014, 023 |
+| Conformes | 289 | voir `docs/design-macos/AVANCEMENT.md` |
+| Avec écart accepté | 2 | 014, 023 |
 | Non vérifiés | 2 | 021, 205 |
 
-- **008** : le choix Liste, Semaine, Mois a été ajouté, car sa fiche renvoie vers ces vues. Le contenu descend de 60 px.
+- **008** : le choix Liste, Semaine, Mois a été ajouté, car sa fiche renvoie vers ces vues. Le contenu descend de 60 px. Conforme par décision de Hamdi.
 - **014** : planche de six alertes. Les titres sont à 21 px comme sur les écrans d'alerte pris seuls, 19 px sur la planche. « Contrôle technique fait ? » est remplacée par la feuille complète 094.
 - **023** : le message est un peu plus petit que sur la capture. Le format de l'écran 211 a été repris, les deux captures se contredisent.
 - **021 et 205** : écran verrouillé et écran d'accueil, dessinés par le téléphone lui-même. Les textes, le manifeste et les icônes ont été contrôlés.
@@ -37,9 +37,15 @@
 - Quand le serveur ne répond pas à l'envoi d'une facture, une alerte propose maintenant de la renvoyer sans reprendre la photo.
 - Sur le téléphone, « Ajouter le document » restait actif avec un fichier refusé.
 
+## Corrections après la relecture de Hamdi
+
+- La déconnexion détache l'appareil des notifications par tous les boutons : Réglages du gestionnaire et du conducteur, menu Fichier, écran du mot de passe temporaire. Sans réponse du serveur, le navigateur coupe quand même l'abonnement.
+- Photo du compteur et date du relevé de retour sur le téléphone, sous la première vue de 010, aussi hors ligne. Cette photo n'accepte plus les PDF, que le serveur refusait déjà.
+- Textes neutres pour le gestionnaire (194, 197, 209, 217, 218, 221) et texte de la zone de facture de 139 corrigé.
+
 ## Tests
 
-Passe complète du 25/12/2026 (`node scripts/tests-complets.mjs`) : **20 suites sur 20 réussies**, 14 suites PHP (438 vérifications) et 6 suites navigateur.
+Passe complète du 25/12/2026, après les corrections (`node scripts/tests-complets.mjs`) : **21 suites sur 21 réussies**, 14 suites PHP (438 vérifications) et 7 suites navigateur, dont une nouvelle pour la déconnexion et le relevé du téléphone.
 
 - Tests adaptés : les six suites navigateur suivent les nouveaux écrans, avec des outils communs dans `tests/support/navigateur.mjs`.
 - `CoutsTest` et `EcheancesTest` échouaient sous Windows à cause de la façon de lancer un script. Ce lancement est corrigé, les vérifications n'ont pas changé.
@@ -53,12 +59,9 @@ Non testé en réel : paiement Stripe, notifications sur un téléphone, envoi d
 2. Renseigner `app.public_url` dans `config/config.php`, sinon les e-mails n'ont pas de bouton.
 3. Notifications : `php scripts/cles-push.php`, puis copier le bloc affiché dans `config/config.php`.
 
-## À trancher
+## Choix tranchés
 
-Les 97 choix faits sont dans `docs/design-macos/QUESTIONS.md`. Ceux qui méritent une réponse :
+Les choix de `docs/design-macos/QUESTIONS.md` sont tous tranchés le 25/12/2026. Il reste deux actions :
 
-- **81** : la photo du compteur et la date du relevé ne sont plus proposées sur le téléphone, la maquette 010 ne les a pas. Elles restent sur l'ordinateur.
-- **41** : garder ou non le choix Liste, Semaine, Mois sur l'écran 008.
-- **76** : textes au féminin pour le gestionnaire (« Claire est prévenue »), l'application ne connaît pas son genre.
 - **77** : clés des notifications à créer.
 - **71** : relance d'un paiement à essayer avec une clé de test Stripe.

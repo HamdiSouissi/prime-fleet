@@ -82,6 +82,7 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 11 | Espace conducteur, hors ligne, installation | `feature/design-macos-lot-11` | terminé |
 | 12 | E-mails | `feature/design-macos-lot-12` | terminé |
 | 13 | Nettoyage et contrôle final | `feature/design-macos-lot-13` | terminé le 25/12/2026, voir docs/RAPPORT-Design-macOS.md |
+| Après relecture | Corrections demandées par Hamdi | `feature/design-macos` | terminé le 25/12/2026 : déconnexion, choix 41, 62, 76 et 81, autres choix acceptés |
 
 ## Écrans
 
@@ -96,9 +97,9 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 005 | Accueil conducteur | Ordinateur | 11 | oui |  |
 | 006 | Accueil | Téléphone | 3 | oui |  |
 | 007 | Fiche véhicule | Téléphone | 5 | oui |  |
-| 008 | Échéances | Téléphone | 7 | non | contenu plus bas de 60 px, choix de vue ajouté, QUESTIONS 41 |
+| 008 | Échéances | Téléphone | 7 | oui | conforme par décision de Hamdi (25/12/2026) : choix Liste, Semaine, Mois gardé, QUESTIONS 41 |
 | 009 | Accueil conducteur | Téléphone | 11 | oui |  |
-| 010 | Kilométrage | Téléphone | 11 | oui |  |
+| 010 | Kilométrage | Téléphone | 11 | oui | première vue inchangée ; date et photo du compteur dessous, au défilement (décision du 25/12/2026, QUESTIONS 81) |
 | 011 | Feuille, prendre rendez-vous | Ordinateur | 1, 7 | oui | données et liens ajoutés, voir QUESTIONS 42 à 50 |
 | 012 | Feuille, nouveau véhicule | Ordinateur | 1, 5 | oui |  |
 | 013 | Alerte, archiver | Ordinateur | 1, 5 | oui |  |
@@ -227,7 +228,7 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 136 | Payer | Ordinateur | 9 | oui |  |
 | 137 | Contester | Ordinateur | 9 | oui |  |
 | 138 | Déclarer un sinistre | Ordinateur | 9 | oui |  |
-| 139 | Clore le sinistre | Ordinateur | 9 | oui |  |
+| 139 | Clore le sinistre | Ordinateur | 9 | oui | texte de la zone de dépôt remplacé (décision du 25/12/2026, QUESTIONS 62) |
 | 140 | Amendes | Téléphone | 9 | oui |  |
 | 141 | Sinistres | Téléphone | 9 | oui |  |
 | 142 | Amende | Téléphone | 9 | oui |  |
@@ -282,10 +283,10 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 191 | Lecture en cours | Ordinateur | 11 | oui |  |
 | 192 | Facture lue | Ordinateur | 11 | oui |  |
 | 193 | Signaler une anomalie | Ordinateur | 11 | oui |  |
-| 194 | Anomalie envoyée | Ordinateur | 11 | oui |  |
+| 194 | Anomalie envoyée | Ordinateur | 11 | oui | texte neutre pour le gestionnaire (décision du 25/12/2026, QUESTIONS 76) |
 | 195 | Déclarer un sinistre | Ordinateur | 11 | oui |  |
 | 196 | Sinistre, détails | Ordinateur | 11 | oui |  |
-| 197 | Sinistre envoyé | Ordinateur | 11 | oui |  |
+| 197 | Sinistre envoyé | Ordinateur | 11 | oui | texte neutre pour le gestionnaire (décision du 25/12/2026, QUESTIONS 76) |
 | 198 | Amende à votre nom | Ordinateur | 11 | oui |  |
 | 199 | Mon historique | Ordinateur | 11 | oui |  |
 | 200 | Suivi d'une anomalie | Ordinateur | 11 | oui |  |
@@ -297,7 +298,7 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 206 | Sans véhicule | Téléphone | 11 | oui |  |
 | 207 | Accueil, suite | Téléphone | 11 | oui | Bloc identique ; le défilement s'arrête 80 px plus haut, marge du Dock comprise |
 | 208 | Hors ligne | Téléphone | 11 | oui |  |
-| 209 | Saisies en pause | Téléphone | 11 | oui |  |
+| 209 | Saisies en pause | Téléphone | 11 | oui | texte neutre pour le gestionnaire (décision du 25/12/2026, QUESTIONS 76) |
 | 210 | Kilométrage à vérifier | Téléphone | 11 | oui |  |
 | 211 | Saisie enregistrée | Téléphone | 11 | oui |  |
 | 212 | Plein | Téléphone | 11 | oui |  |
@@ -305,11 +306,11 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 214 | Lecture en cours | Téléphone | 11 | oui |  |
 | 215 | Facture lue | Téléphone | 11 | oui |  |
 | 216 | Facture illisible | Téléphone | 11 | oui |  |
-| 217 | Anomalie | Téléphone | 11 | oui |  |
-| 218 | Anomalie envoyée | Téléphone | 11 | oui |  |
+| 217 | Anomalie | Téléphone | 11 | oui | texte neutre pour le gestionnaire (décision du 25/12/2026, QUESTIONS 76) |
+| 218 | Anomalie envoyée | Téléphone | 11 | oui | texte neutre pour le gestionnaire (décision du 25/12/2026, QUESTIONS 76) |
 | 219 | Sinistre | Téléphone | 11 | oui |  |
 | 220 | Sinistre, détails | Téléphone | 11 | oui |  |
-| 221 | Sinistre envoyé | Téléphone | 11 | oui |  |
+| 221 | Sinistre envoyé | Téléphone | 11 | oui | texte neutre pour le gestionnaire (décision du 25/12/2026, QUESTIONS 76) |
 | 222 | Mon historique | Téléphone | 11 | oui |  |
 | 223 | Suivi | Téléphone | 11 | oui |  |
 | 224 | Mes factures | Téléphone | 11 | oui |  |
