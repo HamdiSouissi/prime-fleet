@@ -209,7 +209,7 @@ export function ouvrirModifierConducteur(c, { apres = null } = {}) {
     const autres = quals.filter((q) => !estPermis(q));
     const cp = { ...c, qualifications: quals };
     if (mobile) {
-      remplir(zoneQ, h('div bg-fff r-18 sh-carte p-2-16', autres.map((q) => [h('button fx ac gap-10 mnh-44 w100 tl', { onClick: () => ouvrirQ(q) }, h('span f1 mw0', LIBELLES[q.type]), h(`b ${couleurTexte(q)} fw-600 nw tr`, q.dateExpiration && joursEntre(new Date(), dateDe(q.dateExpiration)) <= 60 ? dateCourte(q.dateExpiration) : dateQualification(q)), h('span mut fx mr-n4', ico('chevron-droite', 14, 2.4))), hr()]),
+      remplir(zoneQ, h('div bg-fff r-18 sh-carte p-2-16', autres.map((q) => [h('button fx ac gap-10 mnh-44 w100 tl', { onClick: () => ouvrirQ(q) }, h('span f1 mw0', LIBELLES[q.type]), h(`b ${couleurTexte(q)} fw-600 nw tr`, q.dateExpiration && joursEntre(new Date(), dateDe(q.dateExpiration)) <= 60 ? dateCourte(q.dateExpiration, { annee: false }) : dateQualification(q)), h('span mut fx mr-n4', ico('chevron-droite', 14, 2.4))), hr()]),
         h('button blu fw-600 mnh-44 w100 tl', { onClick: () => ouvrirQ() }, 'Ajouter une qualification')));
     } else {
       remplir(zoneQ, carte('Qualifications', h('button soft', { onClick: () => ouvrirQ() }, 'Ajouter une qualification'), autres.length ? autres.map((q) => rangee('mnh-44', { titre: nomQualification(q.type, cp), droite: [

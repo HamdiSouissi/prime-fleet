@@ -904,11 +904,12 @@ export async function avecSquelette(promesse, afficher) {
 
 /** Barre latérale de verre. sections : [{ titre, lignes: [{ id, label, nombre, point, action }] }]. */
 export function barreLaterale(sections, actif, { bas = null, classes = '' } = {}) {
+  const choisi = (id) => (Array.isArray(actif) ? actif.includes(id) : id === actif);
   return h(`aside glass abs x-10 y-10 bt-10 w-206 r-18 bg-cote p-17-10-10 fx col ${classes}`, { 'aria-label': 'Filtres' },
     feux('p-0-7-12'),
     h('div f1 mnh-0 fx col defile m-0-n10 p-0-10', sections.filter(Boolean).map((s) => [
       s.titre ? h('h3 fs-11_5 fw-600 c-545B68 p-12-9-5', s.titre) : null,
-      s.lignes.map((l) => h(`button h-32 r-11 p-0-9 fx ac gap-9 tl fn ${l.id === actif ? 'fw-650 bg-w82' : 'fw-500 bgt'}`, { 'aria-pressed': String(l.id === actif), onClick: l.action },
+      s.lignes.map((l) => h(`button h-32 r-11 p-0-9 fx ac gap-9 tl fn ${choisi(l.id) ? 'fw-650 bg-w82' : 'fw-500 bgt'}`, { 'aria-pressed': String(choisi(l.id)), onClick: l.action },
         l.point ? point(l.point) : null, h('span f1 nw', l.label), h('span mut', l.nombre === null || l.nombre === undefined ? '' : nombre(l.nombre)))),
     ])),
     bas);
