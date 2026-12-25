@@ -92,6 +92,16 @@ final class UtilisateursRepository extends Repository
         return $statement->rowCount();
     }
 
+    public function updateEmail(string $id, string $email): int
+    {
+        $statement = $this->run(
+            'UPDATE utilisateurs SET email = ? WHERE entreprise_id = ? AND id = ?',
+            [mb_strtolower(trim($email), 'UTF-8'), $this->entreprise(), $id]
+        );
+
+        return $statement->rowCount();
+    }
+
     public function setActif(string $id, bool $actif): int
     {
         $statement = $this->run(

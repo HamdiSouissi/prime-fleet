@@ -5,6 +5,7 @@ use PrimeFleet\Config;
 use PrimeFleet\Http\Request;
 use PrimeFleet\Http\Response;
 use PrimeFleet\Repositories\AffectationsRepository;
+use PrimeFleet\Repositories\DemandesMotDePasseRepository;
 use PrimeFleet\Repositories\JournalAuditRepository;
 use PrimeFleet\Repositories\QualificationsRepository;
 use PrimeFleet\Repositories\Repository;
@@ -64,6 +65,7 @@ $router->register('equipe.list', static function () use (&$sessionCourante): voi
                     'plaque' => (string) $open['plaque'],
                     'paysPlaque' => (string) $open['pays_plaque'],
                     'departement' => $open['departement'] ?? null,
+                    'categorie' => $open['categorie'] ?? null,
                     'statut' => (string) $open['statut'],
                     'depuis' => (string) $open['debut'],
                 ] : null,
@@ -87,7 +89,7 @@ $router->register('equipe.create', static function (Request $request) use (&$ses
     $nom = Validator::text($payload['nom'] ?? null, 'Le nom', 80, 1);
     $email = Validator::email($payload['email'] ?? null);
     $role = Validator::role($payload['role'] ?? Roles::CONDUCTEUR);
-    $telephone = Validator::optionalText($payload['telephone'] ?? null, 'Le téléphone', 30);
+    $telephone = Validator::telephone($payload['telephone'] ?? null);
 
     $rawVehiculeId = $payload['vehicule_id'] ?? null;
     $vehiculeId = null;
@@ -214,8 +216,24 @@ $router->register('equipe.update', static function (Request $request) use (&$ses
         ? Validator::text($payload['nom'], 'Le nom', 80, 1)
         : (string) $existing['nom'];
     $telephone = array_key_exists('telephone', $payload)
-        ? Validator::optionalText($payload['telephone'], 'Le téléphone', 30)
+        ? Validator::telephone($payload['telephone'])
         : ($existing['telephone'] !== null ? (string) $existing['telephone'] : null);
+    $email = (string) $existing['email'];
+    $emailChange = false;
+    if (array_key_exists('email', $payload)) {
+        $nouvelEmail = Validator::email($payload['email']);
+        if ($nouvelEmail !== mb_strtolower($email, 'UTF-8')) {
+            // L'adresse sert à se connecter : un gestionnaire ne change que celle d'un conducteur.
+            if ((string) $existing['role'] !== Roles::CONDUCTEUR) {
+                Response::error('FORBIDDEN', 'L’adresse e-mail de ce compte ne peut pas être modifiée ici.', 403);
+            }
+            if (UtilisateursRepository::emailExiste($pdo, $nouvelEmail)) {
+                Response::error('EMAIL_TAKEN', 'Cette adresse e-mail est déjà utilisée.', 409);
+            }
+            $email = $nouvelEmail;
+            $emailChange = true;
+        }
+    }
     $disponibilite = array_key_exists('disponibilite', $payload)
         ? Validator::enum($payload['disponibilite'], ['active', 'conge'], 'La disponibilité')
         : (string) ($existing['disponibilite'] ?? 'active');
@@ -253,29 +271,42 @@ $router->register('equipe.update', static function (Request $request) use (&$ses
         ];
     }
 
-    $updated = Repository::enTransaction($pdo, static function () use (
-        $pdo,
-        $entrepriseId,
-        $acteurId,
-        $targetId,
-        $prenom,
-        $nom,
-        $telephone,
-        $disponibilite,
-        $infosDesignation,
-        $request
-    ): array {
-        $repo = new UtilisateursRepository($pdo, $entrepriseId);
-        $repo->updateProfile($targetId, $prenom, $nom, $telephone, $disponibilite);
-        if ($infosDesignation !== null) {
-            $repo->updateInfosDesignation($targetId, $infosDesignation);
+    try {
+        $updated = Repository::enTransaction($pdo, static function () use (
+            $pdo,
+            $entrepriseId,
+            $acteurId,
+            $targetId,
+            $prenom,
+            $nom,
+            $telephone,
+            $disponibilite,
+            $infosDesignation,
+            $email,
+            $emailChange,
+            $request
+        ): array {
+            $repo = new UtilisateursRepository($pdo, $entrepriseId);
+            $repo->updateProfile($targetId, $prenom, $nom, $telephone, $disponibilite);
+            if ($infosDesignation !== null) {
+                $repo->updateInfosDesignation($targetId, $infosDesignation);
+            }
+            if ($emailChange) {
+                $repo->updateEmail($targetId, $email);
+                (new DemandesMotDePasseRepository($pdo, $entrepriseId))->fermerToutes($targetId);
+            }
+
+            $audit = new JournalAuditRepository($pdo, $entrepriseId);
+            $audit->enregistrer($acteurId, 'compte_modification', 'utilisateur', $targetId, $request->ip());
+
+            return $repo->findById($targetId) ?? [];
+        });
+    } catch (\PDOException $error) {
+        if ($error->getCode() === '23000') {
+            Response::error('EMAIL_TAKEN', 'Cette adresse e-mail est déjà utilisée.', 409);
         }
-
-        $audit = new JournalAuditRepository($pdo, $entrepriseId);
-        $audit->enregistrer($acteurId, 'compte_modification', 'utilisateur', $targetId, $request->ip());
-
-        return $repo->findById($targetId) ?? [];
-    });
+        throw $error;
+    }
 
     Response::success([
         'utilisateur' => [
