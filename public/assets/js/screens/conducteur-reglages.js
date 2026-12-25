@@ -50,7 +50,7 @@ export function ouvrirMotDePasse() {
 
 export function renderReglagesConducteurDesktop(win, ctx) {
   const gauche = h('div abs x-0 y-0 bt-0 w-560 p-15-18-0 fx col');
-  const droite = h('div abs x-560 rt-0 y-0 bt-0 bg-F6F7FA sh-n1-0-0-n08 p-24-30-0 fx col gap-14 defile-y');
+  const droite = h('div abs x-560 rt-0 y-0 bt-0 bg-F6F7FA sh-n1-0-0-n08 p-24-30-0 fx col gap-14 defile-y defile');
   remplir(win, gauche, droite);
   const carte = (titre, ...lignes) => h('div bg-fff r-18 sh-carte p-13-16-5 fn', h('div fx ac gap-8 mw0 mb-4', h('h2 fs-14 fw-650 f1', titre)), lignes.map((l, i) => [i ? hr() : null, l]));
   const ligne = (haut, titre, sous, action, avant = null) => h(`div fx ac gap-12 ${haut}`, avant, h('span f1 mw0', h('b db fw-600 fs-13_5', titre), sous ? h('span mut fs-12', sous) : null), h('span fw-600 nw fx ac gap-10', action));

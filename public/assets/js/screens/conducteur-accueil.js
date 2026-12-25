@@ -93,10 +93,10 @@ export function renderAccueilConducteurDesktop(win, ctx) {
     else if (d.pause) bas = h(`div ${repos} c-3B3E45 fx col ac jc tc p-0-70 fs-14`, h('b db fw-650 c-16171A', 'Saisies en pause'), textePause(ctx, d));
     else if (d.attente.length) bas = h('div f1 mh0 defile bg-fff r-22 sh-carte p-13-16-5', h('h2 fs-14 fw-650', 'En attente d’envoi'), listeAttente(d, 'mnh-52'));
     else if (d.reglages.autoriserFacture !== false) {
-      bas = h(`button ${depot} c-3B3E45 p-0-70 fs-14 depot-accueil`, { onClick: () => saisirFacture(ctx) }, h('b db fw-650 c-16171A', 'Glissez une facture ici'), 'Elle sera lue automatiquement et envoyée à votre gestionnaire.');
+      bas = h(`button ${depot} c-3B3E45 p-0-70 fs-14`, { onClick: () => saisirFacture(ctx) }, h('b db fw-650 c-16171A', 'Glissez une facture ici'), 'Elle sera lue automatiquement et envoyée à votre gestionnaire.');
       brancherDepot(bas, ([f]) => { if (f) saisirFacture(ctx, { fichier: f }); });
     }
-    remplir(win, entete(Boolean(v)), h('div f1 mh0 p-8-28-26 fx col gap-18 defile-y', bonjour(`${auj()}${v ? derniere(d.w.mesKilometres?.dernierReleveLe) : ''}`), hero, h('div gd gc-m2 gap-12 fn', cartes), bas));
+    remplir(win, entete(Boolean(v)), h('div f1 mh0 p-8-28-26 fx col gap-18 defile-y defile', bonjour(`${auj()}${v ? derniere(d.w.mesKilometres?.dernierReleveLe) : ''}`), hero, h('div gd gc-m2 gap-12 fn', cartes), bas));
   }
   async function charger(frais = false) {
     const n = ++tour;
