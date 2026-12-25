@@ -22,6 +22,7 @@ const SHELL_ASSETS = [
   '/assets/fonts/inter-latin-ext-wght-normal.woff2',
   `/assets/js/app.js?v=${ASSET_VERSION}`,
   `/assets/js/animations.js`,
+  `/assets/js/mouvement.js`,
   `/assets/js/api.js`,
   `/assets/js/breakpoints.js`,
   `/assets/js/bureau.js`,

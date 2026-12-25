@@ -227,3 +227,5 @@
 }
 /* Fenêtre étroite : le document laisse la place au titre. */
 @media (min-width: 1000px) and (max-width: 1180px) { .pf-papier-coin { display: none; } }
+/* Le verre coûte cher : coupé seulement pendant le mouvement. */
+.pf-en-mouvement .pf-glass, .pf-en-mouvement .pf-wd, .pf-en-mouvement .pf-cap { -webkit-backdrop-filter: none; backdrop-filter: none; }
