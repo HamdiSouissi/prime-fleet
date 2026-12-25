@@ -1,6 +1,7 @@
 // Interface du téléphone : pages empilées et Dock de cinq icônes (DESIGN-MACOS.md § 6).
 import { estMouvementReduit, fonduCroise } from './animations.js';
 import { ancien, iconeDock } from './bureau.js';
+import { nbEcritures } from './api.js';
 import { Forme, REGLAGES, borne, depart, optionsDepart, visible } from './mouvement.js';
 import { fermerCouche, h, ico } from './ui.js';
 
@@ -40,7 +41,7 @@ export function creerPoche({ defs, ctx, signal, accueil = 'accueil', onChange = 
   function creer(rendre, options) {
     const controller = new AbortController();
     const el = h('main page');
-    const page = { el, cadre: h('div page-cadre', el), controller, scroll: 0, source: null, widget: false };
+    const page = { el, cadre: h('div page-cadre', el), controller, scroll: 0, source: null, widget: false, ecritures: nbEcritures() };
     const contexte = {
       ...ctx, signal: controller.signal, options, aller, navigate: aller, pousser, retour, ...ancien(options),
       ouvrirDepense: options.ouvrirDepense ?? null, coutsVehicule: options.coutsVehicule ?? null,
@@ -162,7 +163,7 @@ export function creerPoche({ defs, ctx, signal, accueil = 'accueil', onChange = 
       forme.partir(icone, optionsDepart(icone));
       forme.ouvert = true;
       forme.r.poser(1);
-      voler(forme, page, 'fermer', () => { avant.cadre.remove(); poser(page); }, () => forme.fermer(REGLAGES.pageFermer));
+      voler(forme, page, 'fermer', () => { forme.liberer(); avant.cadre.remove(); poser(page); }, () => forme.fermer(REGLAGES.pageFermer));
       return;
     }
 
@@ -209,10 +210,17 @@ export function creerPoche({ defs, ctx, signal, accueil = 'accueil', onChange = 
     const page = creer(def.renderMobile, options);
     const empiler = !initial && pile.length > 0 && (Object.keys(options).length > 0 || !icones.has(id));
     const ancien_ = actif;
+    // Page née d'un widget de l'accueil et rien n'a été enregistré : l'accueil gardé dessous est à jour, on y revient.
+    if (id === accueil && !initial && pile.length === 2 && pile[1].widget && pile[0].onglet === accueil && pile[0].ecritures === nbEcritures() && !Object.keys(options).length) {
+      page.controller.abort();
+      marquer(id);
+      retour();
+      return;
+    }
     if (!empiler) marquer(id);
     page.onglet = empiler ? ancien_ : id;
     // L'onglet déjà ouvert se recharge en fondu ; les autres volent depuis ou vers le Dock.
-    const sens = empiler ? 'avant' : initial ? 'debut' : id === ancien_ ? 'fondu' : id === accueil ? 'accueil' : 'onglet';
+    const sens = empiler ? 'avant' : initial ? 'debut' : id === accueil && (pile.length > 1 || ancien_ !== accueil) ? 'accueil' : id === ancien_ ? 'fondu' : 'onglet';
     afficher(page, sens, { depuis, retour: versWidget });
   }
 
