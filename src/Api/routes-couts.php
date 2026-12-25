@@ -255,10 +255,11 @@ $router->register('couts.resume', static function (Request $request) use (&$sess
     if ($p['periode'] !== 'annee') {
         $debut = $fin->modify('first day of -5 months');
     }
+    $parMois = $p['periode'] === 'annee' ? $agg['parMois'] : $depenses->agregats($debut->format('Y-m-d'), $p['au'])['parMois'];
     for ($m = $debut; $m <= $fin; $m = $m->modify('+1 month')) {
         $cle = $m->format('Y-m');
         $parCat = array_fill_keys(DepensesRepository::CATEGORIES, 0);
-        foreach ($agg['parMois'][$cle] ?? [] as $c => $v) {
+        foreach ($parMois[$cle] ?? [] as $c => $v) {
             $parCat[$c] = $v;
         }
         $moisListe[] = ['mois' => $cle, 'totalCentimes' => array_sum($parCat), 'parCategorie' => $parCat];
