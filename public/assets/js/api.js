@@ -854,6 +854,27 @@ export function getAccueilDetail(widget, periode = null) {
   return apiGet('accueil.detail', params);
 }
 
+/** Le conducteur relit sa facture avant la validation, ou annule son envoi. */
+export function completerFacture(payload) {
+  return apiPost('factures.completer', payload, { write: true });
+}
+
+export function annulerFacture(id, { remplacee = false } = {}) {
+  return apiPost('factures.annuler', { id, remplacee }, { write: true });
+}
+
+export function getClePush() {
+  return apiGet('push.cle');
+}
+
+export function abonnerPush(payload) {
+  return apiPost('push.abonner', payload, { write: true });
+}
+
+export function desabonnerPush(adresse) {
+  return apiPost('push.desabonner', { adresse }, { write: true });
+}
+
 export function relancerSaisies({ conducteurId = null, tous = false } = {}) {
   return apiPost('saisies.relancer', tous ? { tous: true } : { conducteur_id: conducteurId }, { write: true });
 }

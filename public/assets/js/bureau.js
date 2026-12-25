@@ -96,6 +96,7 @@ export function creerBureau({ defs, menus, droite, centre = null, onHeure = null
     fermerCouche(false);
     const def = defs.find((d) => d.id === id);
     if (!def) return;
+    if (def.ouvreBureau) { aller(def.ouvreBureau[0], def.ouvreBureau[1]); return; }
     if (def.ouvre) { aller(def.ouvre[0], def.ouvre[1]); return; }
     const { originRect, ...but } = opts;
     const precis = Object.keys(but).length > 0;
@@ -109,7 +110,7 @@ export function creerBureau({ defs, menus, droite, centre = null, onHeure = null
   }
 
   defs.forEach((def) => {
-    if (!def.ouvre) {
+    if (!def.ouvre && !def.ouvreBureau) {
       wm.register({
         id: def.id, title: def.title, mac: def.mac, frameless: def.frameless, defaultBounds: def.defaultBounds,
         render: (corps, win) => {
@@ -120,7 +121,7 @@ export function creerBureau({ defs, menus, droite, centre = null, onHeure = null
     }
     if (def.horsDock) return;
     if (def.trait) dock.appendChild(h('span sep', { 'aria-hidden': 'true' }));
-    const b = iconeDock(def, () => { if (!def.ouvre && !wm.isOpen(def.id)) rebondIcone(b); aller(def.id); });
+    const b = iconeDock(def, () => { if (!def.ouvre && !def.ouvreBureau && !wm.isOpen(def.id)) rebondIcone(b); aller(def.id); });
     icones.set(def.id, b);
     dock.appendChild(b);
   });

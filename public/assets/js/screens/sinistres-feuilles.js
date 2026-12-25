@@ -58,7 +58,7 @@ export function brancherDepot(zone, suite) {
 }
 
 /** Pièces jointes : zone à déposer sur ordinateur, ligne « Joindre… » sur téléphone. .fichiers contient la sélection. */
-function pieces({ texte, bouton, max = 5 }) {
+export function pieces({ texte, bouton, max = 5 }) {
   const mobile = isMobileViewport();
   const n = h('div fx col gap-8');
   n.fichiers = [];

@@ -33,7 +33,7 @@ function entete(titre, texte, icone = null, petit = false) {
     h(`p ${petit ? 'fs-14' : 'fs-14_5'} lh-1_4 c-3F4756 bal`, texte));
 }
 
-function champ(libelle, attrs, bouton = false) {
+export function champ(libelle, attrs, bouton = false) {
   numero += 1;
   const id = `pf-e-${numero}`;
   const input = h(`input${bouton ? ' pr-92' : ''}`, { id, 'aria-invalid': 'false', autocapitalize: 'none', ...attrs });
