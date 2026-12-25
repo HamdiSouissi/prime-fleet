@@ -3,7 +3,7 @@
 import { plaqueSvg } from './plaque.js';
 import { isMobileViewport } from './breakpoints.js';
 import { animerToast, estMouvementReduit, fermerNotification, glisserNotification } from './animations.js';
-import { Bulle, FeuilleBasse, Forme, REGLAGES, borne, depart, durer, glisser, noterDepart, optionsDepart, visible } from './mouvement.js';
+import { Bulle, FeuilleBasse, Forme, REGLAGES, borne, changerHauteur, depart, durer, glisser, noterDepart, optionsDepart, visible } from './mouvement.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const SPRITE = '/assets/icons/icones.svg';
@@ -694,6 +694,7 @@ const OMBRE_FEUILLE = '0 0 0 .5px rgba(8,16,36,.3),0 40px 100px rgba(8,18,42,.42
 const OMBRE_FEUILLE_M = '0 -10px 40px rgba(8,18,42,.3)';
 /** Pop-up en train de se fermer, et voir() de celui qui fait reculer l'arrière-plan. */
 const sortants = new Set();
+const ouverts = new WeakMap();
 let reculDe = null;
 
 /** Arrière-plan qui recule : la scène sur ordinateur, la page visible sur téléphone. Origine : 50 % et 46 % de l'écran. */
@@ -774,6 +775,17 @@ function mouvementVoile(noeud, dim, { mobile, source, sorte, premier }) {
 }
 
 /**
+ * Le contenu d'un pop-up ouvert change de hauteur (clic ou données qui arrivent) : le bas suit sur un ressort.
+ * dans : un nœud du pop-up. Pop-up fermé ou encore en mouvement : le changement est immédiat.
+ */
+export function enDouceur(dans, modifier) {
+  const feuille = dans.closest?.('.pf-feuille');
+  const o = feuille && ouverts.get(feuille);
+  if (!o || !feuille.isConnected || o.bouge) { modifier(); return; }
+  changerHauteur(feuille, modifier, { bas: o.mobile });
+}
+
+/**
  * Affiche une feuille ou une alerte (nœud .feuille ou .al) sur un voile.
  * Options : label, onFermer, modifie() → true pour demander « Quitter sans enregistrer ? », focus, fermable,
  * depuis (élément, ou fonction qui le retrouve) d'où le pop-up naît, sorte: 'detail' pour le détail d'un widget.
@@ -800,6 +812,7 @@ export function ouvrirVoile(noeud, { label = null, onFermer = null, modifie = nu
   let vitesse = null;
   let cache = null;
   let mouvement = null;
+  let base = 0;
   const sortant = { retour, voile, source: typeof source === 'function' ? source() : source, r: null, terminer: null };
   const o = {
     noeud, voile, mobile,
@@ -876,9 +889,24 @@ export function ouvrirVoile(noeud, { label = null, onFermer = null, modifie = nu
         const corps = e.target.closest('.pf-corps');
         return Boolean((corps && corps.scrollTop > 0) || e.target.closest('input, textarea, select'));
       },
-      bouger: (dy) => mouvement.tirer(Math.max(0, dy)),
+      debut: () => { base = o.pli?.r.p ?? 0; },
+      // Vers le haut, le champ replié se déplie sous le doigt ; vers le bas, il se replie avant que la feuille parte.
+      bouger: (dy) => mouvement.tirer(o.pli ? o.pli.tirer(dy, base) : Math.max(0, dy)),
       lacher: (dy, v) => {
-        const partir = fermable && (dy > 120 || v > 0.6);
+        let tire = dy;
+        if (o.pli) {
+          tire = dy - base * o.pli.hauteur();
+          if (tire <= 0) {
+            mouvement.revenir(v);
+            const ouvert = v < -0.4 || (v <= 0.4 && o.pli.r.p > 0.5);
+            o.pli.vers(ouvert, true, -v / o.pli.hauteur());
+            o.surPli?.(ouvert);
+            return;
+          }
+          o.pli.vers(false, true);
+          o.surPli?.(false);
+        }
+        const partir = fermable && (tire > 120 || v > 0.6);
         // Pendant « Quitter sans enregistrer ? », la feuille revient à sa place.
         if (!partir || modifie?.()) mouvement.revenir(v); else vitesse = v;
         if (partir) o.demander();
@@ -892,6 +920,7 @@ export function ouvrirVoile(noeud, { label = null, onFermer = null, modifie = nu
   reprise?.terminer();
   racine().appendChild(voile);
   feuilles.push(o);
+  ouverts.set(noeud, o);
   mouvement = mouvementVoile(noeud, dim, { mobile, source, sorte, premier });
   if (elan) { mouvement.r.p = borne(elan.p); mouvement.r.v = elan.v; }
   mouvement.ouvrir();

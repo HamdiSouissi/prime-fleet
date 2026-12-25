@@ -3,7 +3,7 @@ import { archiveVehicule, assignAffectation, createVehicule, endAffectation, res
 import { isMobileViewport } from '../breakpoints.js';
 import { donnees, signaler } from '../donnees.js';
 import { CHOIX_M, FEUILLE_M, GROS, annuler, aujourdhuiIso, carte, jourPlus, nomVehicule, piedFeuille, rangee, teteFeuille, teteFeuilleM, vide } from '../fiches.js';
-import { avatar, brancherPlaque, champ, champDate, champNombre, choix, confirmer, dateCourte, dateLongue, dessinVehicule, fermerCouche, h, ico, joursEntre, km, dateDe, liste, nomCourt, occuper, ouvrirVoile, plaque, poserCouche, remplir, simplifier, toast, toutValide, verifier } from '../ui.js';
+import { avatar, brancherPlaque, champ, champDate, champNombre, choix, confirmer, dateCourte, dateLongue, dessinVehicule, fermerCouche, h, ico, joursEntre, km, dateDe, liste, nomCourt, occuper, ouvrirVoile, plaque, poserCouche, remplir, simplifier, toast, toutValide, verifier, enDouceur } from '../ui.js';
 import { ouvrirFeuilleForfaitDepasse } from './reglages-abonnement.js';
 
 const CATEGORIES = [['utilitaire', 'Utilitaire'], ['voiture', 'Voiture'], ['poids_lourd', 'Poids lourd']];
@@ -229,8 +229,7 @@ export async function ouvrirChangerConducteur(v, affectations, { apres = null } 
     if (actuel && id !== null) phrases.push(`L’affectation de ${nomCourt(actuel)} se terminera le ${dateLongue(fin(), { jour: false, annee: false })}.`);
     if (id === '') phrases.push(`La ${nomVehicule(v)} n’aura plus de conducteur.`);
     if (c?.vehiculeActuel) phrases.push(`${nomCourt(c)} quitte la ${nomVehicule(c.vehiculeActuel)}, qui n’aura plus de conducteur.`);
-    note.textContent = phrases.join(' ');
-    info.hidden = !phrases.length;
+    enDouceur(info, () => { note.textContent = phrases.join(' '); info.hidden = !phrases.length; });
   }
   const bouton = h(mobile ? `button go ${GROS}` : 'button b k', { data: { principal: '1' }, onClick: async () => {
     const id = choixC.controle.lire();
