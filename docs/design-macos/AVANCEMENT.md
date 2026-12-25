@@ -75,7 +75,7 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 4 | Fenêtres de détail des widgets | `feature/design-macos-lot-4` | terminé |
 | 5 | Véhicules | `feature/design-macos-lot-5` | terminé |
 | 6 | Conducteurs | `feature/design-macos-lot-6` | terminé |
-| 7 | Échéances | `feature/design-macos-lot-7` | à faire |
+| 7 | Échéances | `feature/design-macos-lot-7` | terminé |
 | 8 | Coûts et factures | `feature/design-macos-lot-8` | à faire |
 | 9 | Sinistres et amendes | `feature/design-macos-lot-9` | à faire |
 | 10 | Réglages et abonnement | `feature/design-macos-lot-10` | à faire |
@@ -91,20 +91,20 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 |---|---|---|---|---|---|
 | 001 | Accueil gestionnaire | Ordinateur | 3 | oui |  |
 | 002 | Véhicules | Ordinateur | 5 | oui |  |
-| 003 | Échéances | Ordinateur | 7 | non vérifié | à faire |
+| 003 | Échéances | Ordinateur | 7 | oui | données et liens ajoutés, voir QUESTIONS 42 à 50 |
 | 004 | Coûts | Ordinateur | 8 | non vérifié | à faire |
 | 005 | Accueil conducteur | Ordinateur | 11 | non vérifié | à faire |
 | 006 | Accueil | Téléphone | 3 | oui |  |
 | 007 | Fiche véhicule | Téléphone | 5 | oui |  |
-| 008 | Échéances | Téléphone | 7 | non vérifié | à faire |
+| 008 | Échéances | Téléphone | 7 | non | contenu plus bas de 60 px, choix de vue ajouté, QUESTIONS 41 |
 | 009 | Accueil conducteur | Téléphone | 11 | non vérifié | à faire |
 | 010 | Kilométrage | Téléphone | 11 | non vérifié | à faire |
-| 011 | Feuille, prendre rendez-vous | Ordinateur | 1, 7 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
+| 011 | Feuille, prendre rendez-vous | Ordinateur | 1, 7 | oui | données et liens ajoutés, voir QUESTIONS 42 à 50 |
 | 012 | Feuille, nouveau véhicule | Ordinateur | 1, 5 | oui |  |
 | 013 | Alerte, archiver | Ordinateur | 1, 5 | oui |  |
 | 014 | Les autres alertes | Ordinateur | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
 | 015 | Menu contextuel et panneau | Ordinateur | 1, 5 | oui |  |
-| 016 | Feuille mobile | Téléphone | 1, 7 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
+| 016 | Feuille mobile | Téléphone | 1, 7 | oui | données et liens ajoutés, voir QUESTIONS 42 à 50 |
 | 017 | Alerte mobile | Téléphone | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
 | 018 | Bannières | Ordinateur | 1 | oui |  |
 | 019 | Centre de notifications | Ordinateur | 1 | oui |  |
@@ -177,20 +177,20 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 086 | Modifier | Téléphone | 6 | oui |  |
 | 087 | Affecter un véhicule | Téléphone | 6 | oui |  |
 | 088 | Fiche, activité | Téléphone | 6 | oui |  |
-| 089 | Vue Liste | Ordinateur | 7 | non vérifié | à faire |
-| 090 | Vue Année | Ordinateur | 7 | non vérifié | à faire |
-| 091 | Aucune échéance | Ordinateur | 7 | non vérifié | à faire |
-| 092 | Rendez-vous pris | Ordinateur | 7 | non vérifié | à faire |
-| 093 | Nouvelle échéance | Ordinateur | 7 | non vérifié | à faire |
-| 094 | Marquer comme fait | Ordinateur | 7 | non vérifié | à faire |
-| 095 | Reporter | Ordinateur | 7 | non vérifié | à faire |
-| 096 | Liste | Téléphone | 7 | non vérifié | à faire |
-| 097 | Mois | Téléphone | 7 | non vérifié | à faire |
-| 098 | Aucune échéance | Téléphone | 7 | non vérifié | à faire |
-| 099 | Détail | Téléphone | 7 | non vérifié | à faire |
-| 100 | Marquer comme fait | Téléphone | 7 | non vérifié | à faire |
-| 101 | Reporter | Téléphone | 7 | non vérifié | à faire |
-| 102 | Nouvelle échéance | Téléphone | 7 | non vérifié | à faire |
+| 089 | Vue Liste | Ordinateur | 7 | oui | données et liens ajoutés, voir QUESTIONS 42 à 50 |
+| 090 | Vue Année | Ordinateur | 7 | oui | données et liens ajoutés, voir QUESTIONS 42 à 50 |
+| 091 | Aucune échéance | Ordinateur | 7 | oui |  |
+| 092 | Rendez-vous pris | Ordinateur | 7 | oui | données et liens ajoutés, voir QUESTIONS 42 à 50 |
+| 093 | Nouvelle échéance | Ordinateur | 7 | oui | données |
+| 094 | Marquer comme fait | Ordinateur | 7 | oui | données et liens ajoutés, voir QUESTIONS 42 à 50 |
+| 095 | Reporter | Ordinateur | 7 | oui | données et liens ajoutés, voir QUESTIONS 42 à 50 |
+| 096 | Liste | Téléphone | 7 | oui | données et liens ajoutés, voir QUESTIONS 42 à 50 |
+| 097 | Mois | Téléphone | 7 | oui | données et liens ajoutés, voir QUESTIONS 42 à 50 |
+| 098 | Aucune échéance | Téléphone | 7 | oui |  |
+| 099 | Détail | Téléphone | 7 | oui | données et liens ajoutés, voir QUESTIONS 42 à 50 |
+| 100 | Marquer comme fait | Téléphone | 7 | oui | données et liens ajoutés, voir QUESTIONS 42 à 50 |
+| 101 | Reporter | Téléphone | 7 | oui | données et liens ajoutés, voir QUESTIONS 42 à 50 |
+| 102 | Nouvelle échéance | Téléphone | 7 | oui | champ Note ajouté dessous, QUESTIONS 48 |
 | 103 | Aucune dépense | Ordinateur | 8 | non vérifié | à faire |
 | 104 | Par conducteur | Ordinateur | 8 | non vérifié | à faire |
 | 105 | Toutes les factures | Ordinateur | 8 | non vérifié | à faire |

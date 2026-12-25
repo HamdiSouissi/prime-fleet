@@ -107,7 +107,7 @@ export function dateArchive(v) {
 
 /** En-tête d'une feuille de téléphone : poignée, titre, croix (058 à 062). */
 export const teteFeuilleM = (titre, sous = null) => [h('i w-40 h-5 r-3 bg-C2C7D1 sfc fn', { 'aria-hidden': 'true' }),
-  h('div fx ac gap-12 p-0-2 fn', h('div f1 mw0', h('h1 fs-25 fw-700 ls-n0_03em lh-1_15', titre), sous ? h('div mut fs-14 mt-2 nw ovh ell', sous) : null),
+  h('div fx ac gap-12 p-0-2 fn', h('div f1 mw0', h('h1 fs-25 fw-700 ls-n0_03em lh-1_15', titre), sous ? h(`div mut fs-14 mt-2 ${sous instanceof Node ? '' : 'nw ovh ell'}`, sous) : null),
     h('button w-44 h-44 r-22 bg-E3E7EE fx ac jc fn', { 'aria-label': 'Fermer', data: { fermer: '1' } }, ico('croix', 17, 2.6)))];
 
 /** En-tête d'une feuille d'ordinateur. */

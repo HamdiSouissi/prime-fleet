@@ -160,6 +160,26 @@ final class RappelsService
         return $stats;
     }
 
+    /**
+     * Prévient tout de suite le conducteur concerné d'un rendez-vous pris ou modifié.
+     *
+     * @param array<string, mixed> $row échéance lue par EcheancesRepository::find
+     * @return bool|null true envoyé, false échec, null aucun conducteur à prévenir
+     */
+    public function prevenirRendezVous(string $entrepriseId, array $row): ?bool
+    {
+        if (($row['rdv_le'] ?? null) === null || $row['c_id'] === null || (int) $row['c_actif'] !== 1 || $row['c_email'] === null) {
+            return null;
+        }
+        $requete = $this->pdo->prepare('SELECT nom FROM entreprises WHERE id = ?');
+        $requete->execute([$entrepriseId]);
+        $dest = ['email' => (string) $row['c_email'], 'prenom' => (string) $row['c_prenom'], 'role' => 'conducteur'];
+        $calcul = EcheancesRepository::calculer($row, new \DateTimeImmutable('today'));
+        [$sujet, $texte, $html] = $this->composer((string) $requete->fetchColumn(), $row, $calcul, 'rdv', $dest);
+
+        return $this->mailer->envoyer($dest['email'], $sujet, $texte, $html);
+    }
+
     /** E-mail d'essai envoyé depuis les réglages. */
     public function envoyerEssai(string $entrepriseId, string $email, string $prenom): bool
     {
@@ -285,6 +305,10 @@ final class RappelsService
             $sujet = $titre . ' : rendez-vous demain · ' . $cible;
             $lieu = $row['rdv_lieu'] !== null ? ' · ' . $row['rdv_lieu'] : '';
             $ligne = 'Rendez-vous demain à ' . substr((string) $row['rdv_le'], 11, 5) . $lieu . '.';
+        } elseif ($palier === 'rdv') {
+            $lieu = $row['rdv_lieu'] !== null ? ' · ' . $row['rdv_lieu'] : '';
+            $sujet = $titre . ' : rendez-vous le ' . $this->dateFr(substr((string) $row['rdv_le'], 0, 10)) . ' · ' . $cible;
+            $ligne = 'Rendez-vous le ' . $this->dateFr(substr((string) $row['rdv_le'], 0, 10)) . ' à ' . substr((string) $row['rdv_le'], 11, 5) . $lieu . '.';
         } elseif ($palier === 'km' || $palier === 'kmdepasse') {
             $sujet = $titre . ($palier === 'km' ? ' bientôt dû · ' : ' dépassé · ') . $cible;
             $ligne = $palier === 'km'

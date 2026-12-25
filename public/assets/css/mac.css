@@ -165,3 +165,15 @@
 .pf-depot.pf-survol { background: #DFEAFB; box-shadow: inset 0 0 0 1.5px #0A62E6; }
 .pf-pleine-largeur { position: absolute; top: 0; left: 50%; width: 100vw; margin-left: -50vw; }
 .pf-poche { overflow-x: clip; }
+
+/* Échéances */
+.pf-jour-rdv { box-shadow: 0 0 0 .5px rgba(12,20,40,.14); }
+.pf-jours-rdv { margin: -1px -18px; padding: 1px 18px; }
+.pf-jours-rdv > button { flex: 0 0 calc((100% - 28px) / 5); }
+.pf-mois-annee { cursor: default; }
+.pf-win .pf-panneau .pf-defile::after { content: none; }
+.pf-lk.pf-rel { position: relative; overflow: hidden; }
+.pf-annee-echeances { margin: 0 -10px; padding-left: 10px; padding-right: 10px; }
+@media (max-width: 999px) {
+  .pf-voile > .pf-feuille-flottante { width: calc(100% - 16px); max-width: 576px; min-height: min(618px, calc(100dvh - 32px)); max-height: calc(100dvh - 32px); margin-bottom: calc(8px + env(safe-area-inset-bottom)); }
+}
