@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace PrimeFleet\Services;
 
-use PrimeFleet\Config;
 use PrimeFleet\Repositories\AmendesRepository;
 use PrimeFleet\Repositories\SinistresAmendesReglagesRepository;
 use PrimeFleet\Repositories\SinistresRepository;
@@ -61,33 +60,32 @@ final class RappelsSinistresAmendesService
                 $nb = count($aRappeler);
                 $premiereLimite = (string) $aRappeler[0]['amende']['date_limite_designation'];
                 $sujet = $nb === 1
-                    ? '1 amende à désigner avant le ' . $this->formaterDateFr($premiereLimite)
-                    : $nb . ' amendes à désigner avant le ' . $this->formaterDateFr($premiereLimite);
+                    ? '1 amende à désigner avant le ' . ModeleEmail::dateCourte($premiereLimite, false)
+                    : $nb . ' amendes à désigner avant le ' . ModeleEmail::dateCourte($premiereLimite, false);
 
-                $lignes = [];
+                $infos = [];
                 foreach ($aRappeler as $item) {
                     $a = $item['amende'];
                     $veh = trim((string) ($a['v_marque'] ?? '') . ' ' . (string) ($a['v_modele'] ?? ''));
-                    $cond = $a['c_prenom'] !== null
-                        ? trim((string) $a['c_prenom'] . ' ' . mb_substr((string) ($a['c_nom'] ?? ''), 0, 1, 'UTF-8') . '.')
-                        : ($a['cp_prenom'] !== null
-                            ? trim((string) $a['cp_prenom'] . ' ' . mb_substr((string) ($a['cp_nom'] ?? ''), 0, 1, 'UTF-8') . '.')
-                            : 'À choisir');
-                    $lignes[] = (string) $a['infraction']
-                        . ($veh !== '' ? ' · ' . $veh : '')
-                        . ' — ' . $cond
-                        . ' · avant le ' . $this->formaterDateFr((string) $a['date_limite_designation']);
+                    $infos[] = [
+                        preg_replace('/ (inférieur|supérieur|dangereux|gênant|très gênant|franchi).*$/iu', '', (string) $a['infraction']) . ($veh !== '' ? ' · ' . $veh : ''),
+                        'avant le ' . ModeleEmail::dateCourte((string) $a['date_limite_designation'], false),
+                    ];
                 }
-
-                $intro = 'Sans désignation dans le délai légal, une amende pour non-désignation s’ajoute, à la charge de l’entreprise.';
-                $note = 'Prochain rappel 10 jours avant la fin du délai.';
+                $paliers = array_column($aRappeler, 'palier');
+                [$texte, $html] = ModeleEmail::composer([
+                    'titre' => $nb . ($nb === 1 ? ' amende à désigner' : ' amendes à désigner'),
+                    'couleur' => ModeleEmail::ORANGE,
+                    'message' => 'Sans désignation dans les 45 jours, une amende pour non-désignation s’ajoute, à la charge de l’entreprise.',
+                    'infos' => $infos,
+                    'bouton' => ['texte' => $nb === 1 ? 'Désigner le conducteur' : 'Désigner les conducteurs', 'lien' => ModeleEmail::lien($nb === 1 ? 'amende=' . $aRappeler[0]['amende']['id'] : 'amendes')],
+                    'note' => in_array('amende_30j', $paliers, true) ? 'Prochain rappel 10 jours avant la fin du délai.' : null,
+                    'pied' => $nomEntreprise . '. Vous recevez cet e-mail parce que vous êtes gestionnaire dans Prime Fleet.',
+                    'reglages' => true,
+                ]);
                 $ok = false;
 
                 foreach ($gestionnaires as $g) {
-                    $pied = $nomEntreprise . ' · Vous recevez ce rappel parce que vous êtes gestionnaire dans Prime Fleet.';
-                    $texte = "Bonjour {$g['prenom']},\n\n{$sujet}\n\n{$intro}\n\n"
-                        . implode("\n", $lignes) . "\n\n{$note}\n\n{$pied}\n";
-                    $html = $this->gabarit($sujet, $intro, $lignes, 'Désigner les conducteurs', $this->lienPublic(), $note, $pied);
                     if ($this->mailer->envoyer($g['email'], $sujet, $texte, $html)) {
                         $stats['envoyes']++;
                         $ok = true;
@@ -119,20 +117,26 @@ final class RappelsSinistresAmendesService
                 $sujet = 'Sinistre à déclarer à l’assureur · ' . $veh;
                 $delai = (string) $s['type'] === 'vol' ? '2 jours ouvrés (vol)' : '5 jours ouvrés';
                 $intro = 'Ce sinistre n’est pas encore marqué comme déclaré à l’assureur. Délai légal : ' . $delai . '.';
-                $lignes = [
-                    'Sinistre : ' . $titre,
-                    'Véhicule : ' . $veh . (!empty($s['v_plaque']) ? ' · ' . (string) $s['v_plaque'] : ''),
-                    'Date : ' . substr((string) $s['date_sinistre'], 0, 16),
-                ];
-                if (!empty($s['lieu'])) {
-                    $lignes[] = 'Lieu : ' . (string) $s['lieu'];
+                $infos = [['Sinistre', $titre], ['Véhicule', $veh]];
+                if (!empty($s['v_plaque'])) {
+                    $infos[] = ['Plaque', ['plaque' => (string) $s['v_plaque'], 'departement' => $s['v_departement'] ?? null]];
                 }
+                $infos[] = ['Date', ModeleEmail::dateCourte((string) $s['date_sinistre']) . ' à ' . substr((string) $s['date_sinistre'], 11, 5)];
+                if (!empty($s['lieu'])) {
+                    $infos[] = ['Lieu', (string) $s['lieu']];
+                }
+                [$texte, $html] = ModeleEmail::composer([
+                    'titre' => 'Sinistre à déclarer à l’assureur',
+                    'couleur' => ModeleEmail::ORANGE,
+                    'message' => $intro,
+                    'infos' => $infos,
+                    'bouton' => ['texte' => 'Ouvrir dans Prime Fleet', 'lien' => ModeleEmail::lien('sinistre=' . $s['id'])],
+                    'pied' => $nomEntreprise . '. Vous recevez ce rappel parce que vous êtes gestionnaire dans Prime Fleet.',
+                    'reglages' => true,
+                ]);
 
                 $ok = false;
                 foreach ($gestionnaires as $g) {
-                    $pied = $nomEntreprise . ' · Vous recevez ce rappel parce que vous êtes gestionnaire dans Prime Fleet.';
-                    $texte = "Bonjour {$g['prenom']},\n\n{$sujet}\n\n{$intro}\n\n" . implode("\n", $lignes) . "\n\n{$pied}\n";
-                    $html = $this->gabarit($sujet, $intro, $lignes, 'Ouvrir dans Prime Fleet', $this->lienPublic(), null, $pied);
                     if ($this->mailer->envoyer($g['email'], $sujet, $texte, $html)) {
                         $stats['envoyes']++;
                         $ok = true;
@@ -165,52 +169,5 @@ final class RappelsSinistresAmendesService
         }
 
         return $out;
-    }
-
-    private function lienPublic(): string
-    {
-        return rtrim((string) Config::get('app.url', 'http://localhost/prime-fleet/public/'), '/') . '/';
-    }
-
-    private function formaterDateFr(string $ymd): string
-    {
-        $mois = ['', 'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
-        $parts = explode('-', substr($ymd, 0, 10));
-        if (count($parts) !== 3) {
-            return $ymd;
-        }
-        $j = (int) $parts[2];
-        $m = (int) $parts[1];
-
-        return $j . ' ' . ($mois[$m] ?? $parts[1]);
-    }
-
-    /** @param list<string> $lignes */
-    private function gabarit(
-        string $titre,
-        string $intro,
-        array $lignes,
-        string $libelleBouton,
-        string $lien,
-        ?string $note,
-        string $pied
-    ): string {
-        $e = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        $items = '';
-        foreach ($lignes as $l) {
-            $items .= '<li style="margin:6px 0;color:#1D1D1F;font-size:14px;">' . $e($l) . '</li>';
-        }
-        $noteHtml = $note !== null ? '<p style="margin:14px 0 0;color:#6E6E73;font-size:13px;">' . $e($note) . '</p>' : '';
-
-        return '<!doctype html><html lang="fr"><body style="margin:0;padding:24px;background:#F5F5F7;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;">'
-            . '<div style="max-width:540px;margin:0 auto;background:#FFFFFF;border-radius:16px;padding:28px;border:1px solid #E5E5EA;">'
-            . '<div style="font-size:13px;font-weight:600;color:#007AFF;margin-bottom:8px;">Prime Fleet</div>'
-            . '<h1 style="margin:0 0 10px;font-size:20px;color:#1D1D1F;">' . $e($titre) . '</h1>'
-            . '<p style="margin:0 0 16px;font-size:14px;line-height:1.5;color:#3A3A3C;">' . $e($intro) . '</p>'
-            . '<ul style="margin:0 0 20px;padding-left:18px;">' . $items . '</ul>'
-            . '<a href="' . $e($lien) . '" style="display:inline-block;background:#007AFF;color:#FFFFFF;text-decoration:none;padding:10px 18px;border-radius:10px;font-size:14px;font-weight:600;">' . $e($libelleBouton) . '</a>'
-            . $noteHtml
-            . '<p style="margin:24px 0 0;padding-top:14px;border-top:1px solid #E5E5EA;font-size:12px;color:#8E8E93;">' . $e($pied) . '</p>'
-            . '</div></body></html>';
     }
 }

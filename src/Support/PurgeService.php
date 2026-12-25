@@ -24,6 +24,10 @@ final class PurgeService
         $stmtSessions = $pdo->prepare('DELETE FROM sessions WHERE expire_le <= NOW()');
         $stmtSessions->execute();
 
+        $pdo->exec('DELETE FROM demandes_mot_de_passe WHERE cree_le < DATE_SUB(NOW(), INTERVAL 1 DAY)');
+        // Une échéance encore ouverte garde sa notification : elle ne doit pas revenir comme nouvelle.
+        $pdo->exec("DELETE FROM notifications WHERE type <> 'echeance' AND survenu_le < DATE_SUB(NOW(), INTERVAL 90 DAY)");
+
         return [
             'tentatives' => $stmtTentatives->rowCount(),
             'sessions' => $stmtSessions->rowCount(),

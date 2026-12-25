@@ -1,0 +1,229 @@
+/* Prime Fleet : bureau, fenêtres, Dock, voiles et page de téléphone (DESIGN-MACOS.md § 4 à § 6). */
+
+/* Fond d'écran : fixe, identique avant et après la connexion */
+.pf-fond { position: fixed; inset: 0; z-index: 0; background: #8FB4DE url("/assets/icons/fond-ordinateur.svg") center / cover no-repeat; pointer-events: none; }
+
+/* --------------------------------------------------------------- Ordinateur */
+.pf-bureau { position: fixed; inset: 0; overflow: clip; }
+.pf-scene { --pf-dock-zone: 112px; position: absolute; inset: 0; overflow: clip; }
+.pf-scene.is-dragging { user-select: none; }
+.pf-mb { z-index: 1000; user-select: none; }
+.pf-mb button { position: relative; height: 32px; white-space: nowrap; }
+.pf-mb button::before { content: ""; position: absolute; inset: 4px -8px; border-radius: 7px; z-index: -1; }
+.pf-mb button[aria-expanded=true]::before, .pf-mb button:hover::before { background: rgba(255,255,255,.34); }
+.pf-win { display: block; outline: none; }
+.pf-win.is-animating { will-change: transform, opacity; }
+.pf-win.is-hidden { display: none; }
+/* Effet génie : la fenêtre s'efface derrière ses bandes découpées */
+.pf-win.is-genie { opacity: 0; pointer-events: none; }
+.pf-genie { position: absolute; inset: 0; pointer-events: none; }
+.pf-genie-bande { position: absolute; left: 0; top: 0; overflow: hidden; contain: strict; transform-origin: 0 0; will-change: transform; }
+.pf-genie-bande > .pf-win { box-shadow: none; transition: none; }
+.pf-win.is-maximized { left: 0 !important; top: 32px !important; width: 100% !important; height: calc(100% - 32px) !important; border-radius: 0; }
+/* Zones défilantes : la fin du contenu remonte au-dessus du Dock quand la fenêtre passe dessous */
+.pf-defile { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(12,20,40,.22) transparent; }
+.pf-win .pf-defile { scroll-padding-bottom: var(--pf-sous-dock, 0px); }
+.pf-win .pf-defile::after { content: ""; display: block; flex: none; height: var(--pf-sous-dock, 0px); }
+
+.pf-dockm { z-index: 950; }
+.pf-dockm > .pf-app { transform-origin: 50% 100%; transform: scale(var(--pf-dock-scale, 1)); margin: 0 var(--pf-dock-margin, 0px); transition: transform 200ms cubic-bezier(.2,.8,.2,1), margin 200ms cubic-bezier(.2,.8,.2,1); }
+.pf-dockm.is-dock-live > .pf-app { transition: transform 60ms linear, margin 60ms linear; }
+.pf-dockm > .pf-app:active { transform: scale(calc(var(--pf-dock-scale, 1) * .97)); }
+.pf-dockm::after { z-index: 0; }
+.pf-dock-nom { position: fixed; left: var(--pf-tip-x, 50%); bottom: 112px; transform: translateX(-50%); z-index: 960; background: rgba(30,30,30,.82); color: #fff; font-size: 12px; padding: 3px 9px; border-radius: 6px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 120ms ease-out; }
+.pf-dock-nom.is-visible { opacity: 1; }
+
+/* -------------------------------------------------------- Feuilles et menus */
+.pf-voile { position: fixed; inset: 0; z-index: 1200; display: flex; align-items: center; justify-content: center; padding: 20px 20px 84px; outline: none; }
+.pf-voile > .pf-dim { z-index: 0; }
+.pf-voile > :is(.pf-feuille, .pf-al) { position: relative; z-index: 1; max-width: 100%; max-height: 100%; }
+.pf-voile > .pf-feuille { display: flex; flex-direction: column; }
+.pf-voile > .pf-feuille:focus { outline: none; }
+.pf-voile > .pf-feuille > .pf-corps { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.pf-voile > .pf-al { width: 430px; overflow-y: auto; }
+.pf-voile > .pf-actions-m { position: relative; z-index: 1; width: calc(100% - 24px); max-width: 568px; max-height: calc(100dvh - 48px); margin-bottom: calc(24px + env(safe-area-inset-bottom)); overflow-y: auto; border-radius: 28px; outline: none; }
+.pf-gc-1_25fr-1fr > * { min-width: 0; }
+.pf-aucun-clic { pointer-events: none; }
+.pf-appui-long { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.pf-couche { position: fixed; inset: 0; z-index: 1400; }
+.pf-couche.is-teinte { background: rgba(16,28,54,.18); }
+.pf-couche > .pf-mn { max-height: calc(100vh - 24px); overflow-y: auto; }
+.pf-toasts { position: fixed; left: 50%; top: 42px; transform: translateX(-50%); z-index: 1500; }
+.pf-bannieres { position: fixed; right: 24px; top: 44px; width: 364px; z-index: 1100; display: flex; flex-direction: column; gap: 12px; }
+.pf-bannieres:empty { display: none; }
+
+/* --------------------------------------------------------------- Téléphone */
+.pf-poche { display: none; }
+@media (max-width: 999px) {
+  .pf-fond { background-image: url("/assets/icons/fond-mobile.svg"); }
+  .pf-bureau { display: none; }
+  .pf-poche { display: block; position: relative; z-index: 1; min-height: 100dvh; }
+  .pf-page { position: relative; max-width: 592px; min-height: 100dvh; margin: 0 auto; padding: max(52px, calc(env(safe-area-inset-top) + 8px)) 16px calc(110px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; font-size: 15px; }
+  .pf-dockm.pf-dock-poche { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom)); gap: 13px; padding: 0 14px; border-radius: 34px; }
+  .pf-voile { align-items: flex-end; padding: 0; }
+  .pf-voile > .pf-feuille { width: 100%; max-width: 592px; max-height: calc(100dvh - 24px); }
+  .pf-voile:has(> .pf-al) { align-items: center; padding: 24px; }
+  .pf-voile > .pf-al { width: 100%; max-width: 430px; border-radius: 34px; }
+  .pf-toasts { left: 12px; right: 12px; transform: none; top: max(42px, calc(env(safe-area-inset-top) + 8px)); }
+  .pf-bannieres { left: 12px; right: 12px; width: auto; }
+}
+@media (max-width: 359px) {
+  .pf-dockm.pf-dock-poche { gap: 7px; padding: 0 9px; }
+  .pf-dockm.pf-dock-poche > .pf-app { width: 52px; height: 52px; }
+}
+@media (min-width: 1000px) and (max-width: 1100px) {
+  .pf-mb { gap: 14px; }
+}
+
+/* Pages du téléphone empilées pendant la transition */
+.pf-pages { position: relative; overflow-x: clip; }
+.pf-page-sort { position: absolute !important; left: 0; right: 0; }
+
+/* ------------------------------------------------- Chargement (036 à 039) */
+.pf-charge { position: fixed; inset: 0; z-index: 3000; display: flex; align-items: center; justify-content: center; color: #16171A; font-size: 14px; transition: opacity 200ms ease-out; }
+.pf-charge.is-parti { opacity: 0; pointer-events: none; }
+.pf-mur { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pf-charge-carte { position: relative; width: 260px; padding: 30px 20px 26px; border-radius: 26px; background: linear-gradient(165deg,rgba(255,255,255,.96),rgba(243,247,252,.92)); box-shadow: 0 0 0 .5px rgba(10,20,40,.14),inset 0 1px 0 #fff,0 24px 60px rgba(14,28,56,.24); display: flex; flex-direction: column; align-items: center; animation: pf-charge-entree 200ms ease-out; }
+.pf-charge-carte .pf-pfl { width: 112px; height: 112px; display: block; }
+.pf-charge-carte > b { font-size: 21px; font-weight: 700; letter-spacing: -.025em; margin-top: 18px; }
+.pf-charge-texte { display: grid; justify-items: center; font-size: 13.5px; color: #3F4756; margin-top: 5px; }
+@keyframes pf-charge-entree { from { opacity: 0; } }
+/* Rapide : le fond seul pendant 150 ms, puis le carré de verre ; l'application arrive floutée derrière. */
+.pf-charge.is-rapide > .pf-fond { position: absolute; z-index: auto; }
+.pf-charge.is-rapide.is-monte > .pf-fond { display: none; }
+.pf-charge-voile { position: absolute; inset: 0; }
+.is-monte > .pf-charge-voile { background: rgba(255,255,255,.28); }
+.pf-charge-carre { position: relative; width: 96px; height: 96px; border-radius: 23px; display: flex; align-items: center; justify-content: center; animation: pf-charge-entree 200ms 150ms ease-out backwards; }
+.pf-charge-carre .pf-pfl { width: 65px; height: 65px; display: block; }
+#app.is-flou { position: fixed; inset: 0; overflow: hidden; filter: blur(14px) saturate(1.1); transform: scale(1.04); }
+@media (max-width: 999px) {
+  .pf-charge-carte { width: 232px; }
+  .pf-charge-carte .pf-pfl { width: 100px; height: 100px; }
+  .pf-charge-carre { width: 88px; height: 88px; border-radius: 21px; }
+  .pf-charge-carre .pf-pfl { width: 60px; height: 60px; }
+}
+@media (prefers-reduced-motion: reduce) { .pf-charge, .pf-charge * { animation-duration: 1ms; } }
+
+/* ------------------------------------------------- Connexion (028 à 033, 185, 203, 275, 276, 290, 291) */
+.pf-entree { position: fixed; inset: 0; z-index: 1; overflow-y: auto; display: flex; padding: 40px 20px 12px; }
+.pf-entree > .pf-gcard { position: relative; flex: none; width: 420px; max-width: 100%; margin: auto; padding: 34px 34px 26px; }
+.pf-entree > .pf-gcard-l { width: 440px; }
+.pf-entree > .pf-gcard-s { padding: 28px 34px 22px; }
+.pf-defile-y { overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; }
+.pf-entree .pf-er:empty, .pf-feuille .pf-er:empty { display: none; }
+.pf-entree-barre { position: relative; z-index: 2; }
+@media (max-width: 999px) {
+  .pf-entree-barre { display: none; }
+  .pf-entree { padding: 14px; }
+  .pf-entree > .pf-gcard { padding: 28px 20px 22px; }
+  .pf-entree > .pf-gcard-s { padding: 26px 20px 20px; }
+}
+.pf-lecteur { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pf-entree .pf-lk:disabled { color: #5F626A; text-decoration: none; cursor: default; }
+@media (max-width: 999px) { .pf-entree > .pf-gcard-l:not(.pf-gcard-s) .pf-a-pf { width: 64px; height: 64px; border-radius: 17px; } }
+
+/* ------------------------------------------------- Accueil et notifications (001, 006, 018 à 022, 230 à 244) */
+.pf-win [hidden], .pf-mb [hidden], .pf-widgets [hidden] { display: none !important; }
+/* Calendrier du mois : 4 à 6 semaines de même hauteur. */
+.pf-gr-m4 { grid-template-rows: repeat(4, minmax(0, 1fr)); }
+.pf-gr-m5 { grid-template-rows: repeat(5, minmax(0, 1fr)); }
+.pf-gr-m6 { grid-template-rows: repeat(6, minmax(0, 1fr)); }
+.pf-grille-widgets { position: absolute; left: 672px; top: 44px; width: min(900px, calc(100% - 696px)); height: calc(100% - 156px); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(174px, 1fr)); gap: 16px; }
+.pf-grille-widgets > .pf-wd { contain: layout paint; min-width: 0; cursor: pointer; }
+.pf-bg-barre { background: linear-gradient(180deg, #3FC46C, #13803B) !important; }
+.pf-bg-barre-rouge { background: linear-gradient(180deg, #F0505C, #C31522) !important; }
+.pf-bg-barre-bleue { background: linear-gradient(180deg, #3C94FF, #0A5BDB) !important; }
+.pf-defile-libre, .pf-defile-x { scrollbar-width: none; overscroll-behavior: contain; }
+.pf-defile-libre { overflow-y: auto; margin: 0 -16px; padding: 0 16px 6px; }
+.pf-defile-x { overflow-x: auto; }
+.pf-centre { position: fixed; inset: 0; z-index: 1150; }
+.pf-centre > .pf-glass { outline: none; }
+.pf-nt.pf-lue { opacity: .72; }
+@media (min-width: 1000px) and (max-height: 899px) { .pf-grille-widgets { overflow-y: auto; scrollbar-width: none; } }
+.pf-photo { object-fit: cover; }
+.pf-photo-grande { max-width: 100%; max-height: calc(100vh - 180px); border-radius: 22px; margin: 0 auto; }
+.pf-voile > :is(.pf-visionneuse, .pf-ecran-plein) { position: relative; z-index: 1; outline: none; }
+.pf-voile > .pf-visionneuse { align-self: center; padding: 16px; }
+.pf-voile > .pf-ecran-plein { width: 100%; max-width: 592px; height: 100dvh; }
+.pf-voile:has(> .pf-ecran-plein) > .pf-dim { background: url("/assets/icons/fond-mobile.svg") center / cover no-repeat; }
+@media (min-width: 1000px) and (max-width: 1359px) {
+  .pf-grille-widgets { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: 174px; overflow-y: auto; scrollbar-width: none; }
+}
+@media (max-width: 999px) {
+  .pf-page.pf-page-pleine { padding-bottom: 24px; }
+.pf-vue-pleine { flex: none; display: flex; flex-direction: column; gap: 14px; min-height: calc(100dvh - max(52px, calc(env(safe-area-inset-top) + 8px))); padding-bottom: 24px; }
+  .pf-poche:has(.pf-page-pleine:last-child) .pf-dock-poche { display: none; }
+}
+
+.pf-win.pf-bienvenue { padding: 20px 34px 0; }
+.pf-vide-cache:empty { display: none; }
+
+/* Feuilles du téléphone : hauteur des maquettes, réduite sur un petit écran. */
+@media (max-width: 999px) {
+  .pf-voile > .pf-haute-514 { min-height: min(514px, calc(100dvh - 60px)); }
+  .pf-voile > .pf-haute-694 { min-height: min(694px, calc(100dvh - 60px)); }
+  .pf-voile > .pf-haute-704 { min-height: min(704px, calc(100dvh - 60px)); }
+  .pf-voile > .pf-haute-780 { min-height: min(780px, calc(100dvh - 60px)); }
+  .pf-voile > .pf-haute-792 { height: min(792px, calc(100dvh - 52px)); max-height: none; }
+}
+
+/* Fiches de véhicules et documents */
+.pf-contenu { display: contents; }
+.pf-wrap { flex-wrap: wrap; }
+.pf-photo-entiere { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
+.pf-depot.pf-survol { background: #DFEAFB; box-shadow: inset 0 0 0 1.5px #0A62E6; }
+.pf-pleine-largeur { position: absolute; top: 0; left: 50%; width: 100vw; margin-left: -50vw; }
+.pf-poche { overflow-x: clip; }
+
+/* Échéances */
+.pf-jour-rdv { box-shadow: 0 0 0 .5px rgba(12,20,40,.14); }
+.pf-jours-rdv { margin: -1px -18px; padding: 1px 18px; }
+.pf-jours-rdv > button { flex: 0 0 calc((100% - 28px) / 5); }
+.pf-mois-annee { cursor: default; }
+.pf-win .pf-panneau .pf-defile::after { content: none; }
+.pf-lk.pf-rel { position: relative; overflow: hidden; }
+.pf-annee-echeances { margin: 0 -10px; padding-left: 10px; padding-right: 10px; }
+@media (max-width: 999px) {
+  .pf-voile > .pf-feuille-flottante { width: calc(100% - 16px); max-width: 576px; min-height: min(618px, calc(100dvh - 32px)); max-height: calc(100dvh - 32px); margin-bottom: calc(8px + env(safe-area-inset-bottom)); }
+}
+
+/* Espace conducteur */
+.pf-deux-lignes { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.pf-mxw-250 { max-width: 250px; }
+.pf-ts.pf-ts-court { margin: 8px 2px 0; width: calc(100% - 4px); }
+.pf-mesure { position: absolute; visibility: hidden; white-space: pre; }
+.pf-champ-nu { display: block; height: 1em; padding: 0; border: 0; background: none; box-shadow: none; max-width: 100%; }
+.pf-champ-nu::placeholder { color: currentColor; opacity: .45; }
+.pf-mac .pf-champ-nu:focus-visible { outline: none; }
+.pf-ink-saisie:focus-within { box-shadow: 0 0 0 1.5px #0A6CFF, 0 0 0 5px rgba(10,108,255,.2); }
+.pf-page.pf-page-photo { isolation: isolate; padding-bottom: 34px; gap: 18px; color: #fff; }
+.pf-page.pf-page-photo::before { content: ""; position: fixed; inset: 0; z-index: -1; background: linear-gradient(170deg, #3A3E46, #15171B); }
+.pf-viseur { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+/* Coûts et factures */
+.pf-recu { overflow: hidden; }
+.pf-recu > img { display: block; width: 100%; height: auto; }
+.pf-recu-texte { padding: 18px 20px; font: 400 12px/1.6 ui-monospace, Consolas, monospace; letter-spacing: 0; color: #16171A; overflow-wrap: anywhere; }
+.pf-recu-nu { box-shadow: none; }
+.pf-couts-tete { flex-wrap: wrap; }
+.pf-depot-ligne.pf-survol { background: #DFEAFB; box-shadow: inset 0 0 0 1.5px #0A62E6; }
+.pf-page.pf-couts-page { gap: 12px; }
+.pf-ac:has(> .pf-recu), .pf-ac:has(> .pf-op-0_75 > .pf-recu) { align-items: safe center; }
+
+/* Sinistres et amendes */
+.pf-au-survol { opacity: 0; transition: opacity 120ms ease-out; }
+:is(:hover, :focus-within) > .pf-au-survol { opacity: 1; }
+@media (hover: none) { .pf-au-survol { opacity: 1; } }
+.pf-papier-lien { display: block; text-align: left; transition: transform 160ms cubic-bezier(.2,.8,.2,1); }
+@media (max-width: 999px) {
+  .pf-premier-ecran { min-height: calc(100dvh - 76px); display: flex; flex-direction: column; gap: 14px; margin-bottom: 10px; }
+  .pf-premier-ecran.pf-ecran-13 { gap: 13px; min-height: calc(100dvh - 119px); }
+  .pf-voile > .pf-haute-324 { min-height: min(324px, calc(100dvh - 60px)); }
+  .pf-actions-m > .pf-wd { max-height: calc(100dvh - 150px); overflow-y: auto; }
+  .pf-voile > .pf-haute-664 { min-height: min(664px, calc(100dvh - 60px)); }
+  .pf-voile > .pf-haute-614 { min-height: min(614px, calc(100dvh - 60px)); }
+  .pf-voile > .pf-haute-644 { min-height: min(644px, calc(100dvh - 60px)); }
+  .pf-voile > .pf-haute-724 { min-height: min(724px, calc(100dvh - 60px)); }
+}
+/* Fenêtre étroite : le document laisse la place au titre. */
+@media (min-width: 1000px) and (max-width: 1180px) { .pf-papier-coin { display: none; } }

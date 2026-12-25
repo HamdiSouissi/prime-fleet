@@ -17,6 +17,7 @@ $config = require __DIR__ . '/../src/bootstrap.php';
 use PrimeFleet\Repositories\FacturesRepository;
 use PrimeFleet\Services\DocumentStorageService;
 use PrimeFleet\Services\LectureFactureService;
+use PrimeFleet\Services\NotificationsPushService;
 use PrimeFleet\Support\Database;
 
 $pdo = Database::get($config);
@@ -40,14 +41,20 @@ if ($cible !== null) {
     $entreprise = $s->fetchColumn();
     if (is_string($entreprise)) {
         $service->lire($entreprise, $cible);
+        NotificationsPushService::prevenirGestionnaires($pdo, $entreprise);
     }
     exit(0);
 }
 
 FacturesRepository::abandonnerLecturesEpuisees($pdo);
 $lues = 0;
+$entreprises = [];
 foreach (FacturesRepository::enAttenteDeLecture($pdo) as $f) {
     $service->lire($f['entreprise_id'], $f['id']);
     $lues++;
+    $entreprises[$f['entreprise_id']] = true;
+}
+foreach (array_keys($entreprises) as $e) {
+    NotificationsPushService::prevenirGestionnaires($pdo, (string) $e);
 }
 echo $lues . " facture(s) traitée(s).\n";

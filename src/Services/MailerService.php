@@ -68,10 +68,23 @@ final class MailerService
             'MIME-Version: 1.0',
             'Content-Type: multipart/alternative; boundary="' . $frontiere . '"',
         ];
+        $partieHtml = "Content-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n"
+            . chunk_split(base64_encode($html));
+        // Symbole et plaques joints au message : affichés sans charger d'image distante.
+        $images = ModeleEmail::images($html);
+        if ($images !== []) {
+            $lot = $frontiere . '_l';
+            $partieHtml = 'Content-Type: multipart/related; boundary="' . $lot . "\"\r\n\r\n--$lot\r\n" . $partieHtml;
+            foreach ($images as $id => $png) {
+                $nom = str_starts_with($id, 'symbole') ? 'prime-fleet.png' : 'plaque.png';
+                $partieHtml .= "--$lot\r\nContent-Type: image/png\r\nContent-Transfer-Encoding: base64\r\nContent-ID: <$id>\r\n"
+                    . "Content-Disposition: inline; filename=\"$nom\"\r\n\r\n" . chunk_split(base64_encode($png));
+            }
+            $partieHtml .= "--$lot--\r\n";
+        }
         $corps = "--$frontiere\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n"
             . chunk_split(base64_encode($texte))
-            . "--$frontiere\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n"
-            . chunk_split(base64_encode($html))
+            . "--$frontiere\r\n" . $partieHtml
             . "--$frontiere--\r\n";
 
         return ['entetes' => implode("\r\n", $entetes), 'corps' => $corps];

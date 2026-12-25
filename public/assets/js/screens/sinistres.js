@@ -1,1433 +1,502 @@
-// Phase 6 — Application « Sinistres et amendes » bureau (A1 à A11 + maquette 6).
-// Aucun innerHTML avec donnée externe, aucun style en ligne (CSP stricte).
-
+// Sinistres et amendes : fenêtre à trois colonnes (128 à 132) et pages du téléphone (140 à 143, 145, 147, 148, 282).
+import { getAmende, getSinistre, urlFichierAmende, urlFichierSinistre } from '../api.js';
+import { donnees, suivre } from '../donnees.js';
+import { CHOIX_M, GROS, badgeFichier, capsules, carte, cartePage, chevron, colonneListe, flechesListe, garderFocus, kpi, ligneListe, lignePage, nomVehicule, rangee, tetePage, titreSection, volet, voletVide } from '../fiches.js';
+import { boutonRond } from '../poche.js';
 import {
-  addEtapeSinistre,
-  choisirConducteurAmende,
-  cloreSinistre,
-  contesterAmende,
-  createAmende,
-  createSinistre,
-  declarerSinistreAssureur,
-  designerAmende,
-  fetchBlobApi,
-  getAmende,
-  getSinistre,
-  listAmendes,
-  listEquipe,
-  listSinistres,
-  listVehicules,
-  payerAmende,
-  preparerDesignation,
-  proposerConducteurSinistre,
-  uploadAmende,
-  urlFichierAmende,
-  urlFichierSinistre,
-} from '../api.js';
-import { buildPlaque, el, initiales } from '../format.js';
-import { t } from '../i18n.js';
-import { iconAlert, iconDocument, iconPlus, iconSearch } from '../icons.js';
-import { interrupteur } from './reglages-echeances.js';
+  JOURS, app, avatar, avecSquelette, barreLaterale, carteOs, choix, dateCourte, dateDe, detailOs, erreurChargement, euros, h, hr, heure, ico, joursEntre, ligneOs, nomCourt, occuper, ouvrirActions, plaque, pluriel, recherche, remplir, simplifier, toast,
+} from '../ui.js';
+import { ouvrirDepense } from './couts-feuilles.js';
+import { choisirFichier } from './documents.js';
+import {
+  apercuAvis, enregistrerAmende, formulaireAmende, imageApi, lireAvis, ouvrirAjouter, ouvrirClore, ouvrirCompleter, ouvrirContester, ouvrirCorrectionAvis, ouvrirDeclare, ouvrirDesigner, ouvrirEtape, ouvrirFichier, ouvrirNouvelleAmende, ouvrirPayer, ouvrirSinistre, refsAmende, titreCandidats,
+} from './sinistres-feuilles.js';
+import {
+  avisPapier, conducteurRetenu, constatPapier, court, etapesAmende, etapesSinistre, etatAmende, etatLong, etatSinistre, frise, garage, iconeInfraction, jourHeure, leJour, lireTiers, montant, nomMotif, nomResponsabilite, personne, phraseConducteur, phraseCourte, raisonCandidat, sansSeuil,
+} from './sinistres-textes.js';
+import { conducteursActifs } from './vehicules-feuilles.js';
 
-const TYPES_SINISTRE = [
-  ['accrochage', 'Accrochage'],
-  ['collision', 'Collision'],
-  ['bris_de_glace', 'Bris de glace'],
-  ['vol', 'Vol'],
-  ['vandalisme', 'Vandalisme'],
-  ['autre', 'Autre'],
-];
+const FILTRES = {
+  a_designer: ['À désigner', '#F09A0A', 'Amendes à désigner'], designee: ['Désignées', '#2FB457', 'Amendes désignées'], payee: ['Payées', '#8B93A1', 'Amendes payées'], contestee: ['Contestées', '#5346D6', 'Amendes contestées'], classee: ['Classées', '#8B93A1', 'Amendes classées'],
+  en_cours: ['En cours', '#0A62E6', 'Sinistres en cours'], clos: ['Clos', '#8B93A1', 'Sinistres clos'],
+};
+const DE_SINISTRE = ['en_cours', 'clos', 'declare'];
+const dansFiltre = (s, f) => (f === 'en_cours' ? s.statut !== 'clos' : s.statut === f);
+const chercher = (l, q) => {
+  const mots = simplifier(q).trim();
+  const brut = mots.replace(/[\s-]/g, '');
+  return !mots ? l : l.filter((x) => simplifier([x.infraction, x.titre, x.numeroAvis, x.numeroDossier, x.lieu, x.vehicule ? nomVehicule(x.vehicule) : '', x.conducteur ? `${x.conducteur.prenom} ${x.conducteur.nom}` : '', x.conducteurPropose ? `${x.conducteurPropose.prenom} ${x.conducteurPropose.nom}` : ''].join(' ')).includes(mots)
+    || simplifier(`${x.vehicule?.plaque ?? x.plaqueLue ?? ''} ${x.numeroAvis ?? ''}`).replace(/[\s-]/g, '').includes(brut));
+};
+const coche = () => ico('coche', 14, 3);
+const icone = (a, classes) => app(`sm ${iconeInfraction(a.infraction)[0]} ${classes}`, iconeInfraction(a.infraction)[1]);
+const quiDe = (a) => (a.statut === 'a_designer' ? null : a.conducteur);
+const lienTel = (n) => `tel:${String(n).replace(/\s/g, '')}`;
+/** E-mail de déclaration à l'assureur, prêt à envoyer. */
+const lienEcrire = (s, ass) => `mailto:${encodeURIComponent(ass.email)}?subject=${encodeURIComponent(`Déclaration sinistre · ${s.vehicule.plaque}`)}&body=${encodeURIComponent(`Bonjour,\n\nContrat : ${ass.contrat || '—'}\nVéhicule : ${nomVehicule(s.vehicule)} (${s.vehicule.plaque})\nSinistre : ${s.titre}\nDate : ${jourHeure(s.dateSinistre)}\nLieu : ${s.lieu || '—'}\nDescription : ${s.description || '—'}\n`)}`;
+const plaqueAmende = (a, haut) => (a.vehicule ? plaque(a.vehicule, haut) : a.plaqueLue ? plaque({ plaque: a.plaqueLue }, haut) : null);
+/** « mercredi » dans la semaine, sinon « le 26 janvier ». */
+function avant(v) {
+  const n = joursEntre(new Date(), dateDe(v));
+  return n >= 0 && n < 7 ? (n === 0 ? 'ce soir' : JOURS[dateDe(v).getDay()]) : `le ${leJour(v)}`;
+}
+const delaiTexte = (s) => `${s.delaiAssureurJoursOuvres === 2 && s.type !== 'vol' ? 2 : 5} jours ouvrés après le sinistre (2 pour un vol).`;
 
-const RESPONSABILITES = [
-  ['a_determiner', 'À déterminer'],
-  ['non_responsable', 'Non responsable'],
-  ['partagee', 'Partagée'],
-  ['responsable', 'Responsable'],
-];
-
-const MOTIFS_CONTESTATION = [
-  ['plaque_usurpee', 'Plaque usurpée'],
-  ['vehicule_vendu', 'Véhicule vendu'],
-  ['vehicule_vole', 'Véhicule volé'],
-  ['autre', 'Autre'],
-];
-
-export function formatEuros(centimes) {
-  if (centimes == null) return '—';
-  const euros = centimes / 100;
-  return `${euros.toLocaleString('fr-FR', { minimumFractionDigits: euros % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 })} €`;
+/** Photos, constat et pièces d'un sinistre ; chaque élément ouvre le fichier. */
+function vignettesFichiers(fichiers, taille = 'w-64 h-64 r-16') {
+  return h('div fx ac gap-8 mw0 wrap', fichiers.map((f) => (/^image\/(jpeg|png)$/.test(f.mime) || f.aMiniature
+    ? h(`button ${taille} ovh fn p-0`, { 'aria-label': `Ouvrir ${f.nom}`, title: f.nom, onClick: ouvrirFichier(urlFichierSinistre(f.id)) }, imageApi(urlFichierSinistre(f.id, f.aMiniature), taille, ''))
+    : h(`button ${taille} bg-E6EBF3 fx ac jc fn p-0`, { 'aria-label': `Ouvrir ${f.nom}`, title: f.nom, onClick: ouvrirFichier(urlFichierSinistre(f.id)) }, badgeFichier(f.mime)))));
 }
 
-export function formatDateCourte(iso) {
-  if (!iso) return '—';
-  const d = new Date(iso.includes('T') ? iso : iso.replace(' ', 'T'));
-  if (Number.isNaN(d.getTime())) return String(iso).slice(0, 10);
-  return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
-}
+// ------------------------------------------------------------------ Ordinateur
 
-export function formatDateHeure(iso) {
-  if (!iso) return '—';
-  const d = new Date(iso.includes('T') ? iso : iso.replace(' ', 'T'));
-  if (Number.isNaN(d.getTime())) return String(iso);
-  return `${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} à ${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`;
-}
+export function renderSinistresDesktop(win, ctx) {
+  const { signal, aller } = ctx;
+  let filtre = 'a_designer';
+  let q = '';
+  let id = null;
+  let liste = null; // { amendes, sinistres, cA, cS, tA, tS }
+  let dossier = null;
+  let lecture = false;
+  let equipe = [];
+  let choisi = null; // conducteur coché dans la liste des candidats
+  let tous = false; // liste de tous les conducteurs actifs
+  let but = {};
+  let tour = 0;
+  let tourD = 0;
+  let attendu = null; // dossier qui vient de changer de vue, en attendant la liste à jour
 
-export function statutAmendeInfo(statut) {
-  switch (statut) {
-    case 'a_designer': return { label: 'À désigner', cls: 'is-red' };
-    case 'designee': return { label: 'Désignée', cls: 'is-green' };
-    case 'payee': return { label: 'Payée', cls: 'is-green' };
-    case 'contestee': return { label: 'Contestée', cls: 'is-amber' };
-    default: return { label: 'Classée', cls: '' };
-  }
-}
+  const cote = h('div contenu');
+  const titre = h('h2 fs-18 fw-700 ls-n0_02em', '');
+  const champQ = recherche('Plaque, conducteur, n° d’avis', (v) => { q = v; peindreListe(); });
+  const corps = flechesListe(h('div f1 mnh-0 defile fx col m-0-n10 p-0-10'));
+  const suites = { amende: (a) => montrer('a_designer', a.id), sinistre: (s) => montrer('en_cours', s.id) };
+  const bAjouter = h('button go', { onClick: () => ouvrirAjouter(suites) }, 'Ajouter');
+  const droite = h('div contenu');
+  win.append(cote, colonneListe(titre, bAjouter, champQ, corps), droite);
 
-export function statutSinistreInfo(statut) {
-  switch (statut) {
-    case 'declare': return { label: 'À déclarer', cls: 'is-red' };
-    case 'chez_assureur': return { label: 'Chez l’assureur', cls: 'is-amber' };
-    case 'clos': return { label: 'Clos', cls: 'is-green' };
-    default: return { label: statut, cls: '' };
-  }
-}
+  const estSinistre = () => DE_SINISTRE.includes(filtre);
+  const base = () => (estSinistre() ? liste.sinistres.filter((s) => dansFiltre(s, filtre)) : liste.amendes.filter((a) => a.statut === filtre));
+  const lignes = () => chercher(base(), q);
+  const rien = () => !liste.amendes.length && !liste.sinistres.length;
 
-export function respLabel(r) {
-  const f = RESPONSABILITES.find(([k]) => k === r);
-  return f ? f[1] : r;
-}
-
-function plaqueEl(plaque, pays = 'FR') {
-  if (!plaque) return null;
-  return buildPlaque(plaque, pays);
-}
-
-function ouvrirFeuille(titre, sousTitre, corps, actions, large = false) {
-  const backdrop = el('div', { className: 'pf-sheet-backdrop', role: 'dialog', 'aria-modal': 'true' });
-  const sheet = el('div', { className: `pf-sheet${large ? ' is-wide' : ''}` }, [
-    el('div', { className: 'pf-shh' }, [
-      el('div', {}, [
-        el('h4', { textContent: titre }),
-        sousTitre ? el('span', { className: 'pf-mut2', textContent: sousTitre }) : null,
-      ]),
-    ]),
-    ...(Array.isArray(corps) ? corps : [corps]),
-    actions ? el('div', { className: 'pf-shf' }, actions) : null,
-  ]);
-  const fermer = () => { backdrop.remove(); };
-  backdrop.addEventListener('click', (ev) => {
-    if (ev.target === backdrop) fermer();
-  });
-  backdrop.appendChild(sheet);
-  document.body.appendChild(backdrop);
-  return { fermer, sheet };
-}
-
-function blocAvisApercu(amende, blobUrl) {
-  if (blobUrl && amende.avisMime && amende.avisMime.startsWith('image/')) {
-    return el('div', { className: 'pf-sa-avis' }, [
-      el('img', { className: 'pf-sa-avis-img', src: blobUrl, alt: 'Avis de contravention' }),
-    ]);
-  }
-  return el('div', { className: 'pf-sa-avis' }, [
-    el('b', { textContent: 'AVIS DE CONTRAVENTION' }),
-    el('span', { textContent: `N° ${amende.numeroAvis || '—'}` }),
-    el('hr'),
-    el('span', { textContent: `Le ${formatDateHeure(amende.dateInfraction)}` }),
-    amende.lieu ? el('span', { textContent: amende.lieu }) : null,
-    el('span', { textContent: amende.infraction || '' }),
-    amende.vehicule?.plaque ? el('span', { textContent: `Véhicule ${amende.vehicule.plaque}` }) : null,
-    el('hr'),
-    el('b', { textContent: `Amende forfaitaire ${formatEuros(amende.montantForfaitaireCentimes)}` }),
-  ]);
-}
-
-export function renderSinistresDesktop(container, ctx) {
-  const { signal, openApp } = ctx;
-  let filtre = 'a_designer'; // a_designer | designee | payee | contestee | sinistres_en_cours | sinistres_clos
-  let recherche = '';
-  let selection = null; // { kind: 'amende'|'sinistre', id }
-  let etatAmendes = { amendes: [], compteurs: {}, totauxAnnee: { nb: 0, montantCentimes: 0 } };
-  let etatSinistres = { sinistres: [], compteurs: {}, totauxAnnee: { nb: 0, montantCentimes: 0 } };
-  let vehiculesCache = [];
-  let conducteursCache = [];
-
-  const sideEl = el('aside', { className: 'pf-side' });
-  const midEl = el('div', { className: 'pf-mid' });
-  const detEl = el('div', { className: 'pf-det' });
-  const root = el('div', { className: 'pf-finder' }, [sideEl, midEl, detEl]);
-  container.replaceChildren(root);
-
-  const notifierMaj = () => window.dispatchEvent(new CustomEvent('pf:sinistres-changed'));
-
-  async function chargerCaches() {
-    const [vRes, eRes] = await Promise.all([
-      listVehicules().catch(() => ({ vehicules: [] })),
-      listEquipe().catch(() => ({ utilisateurs: [] })),
-    ]);
-    vehiculesCache = vRes.vehicules || [];
-    conducteursCache = (eRes.utilisateurs || []).filter((u) => u.actif);
+  function montrer(f, nid = null) {
+    filtre = f;
+    q = '';
+    champQ.input.value = '';
+    dossier = null;
+    choisi = null;
+    tous = false;
+    id = nid;
+    attendu = nid;
+    if (liste) peindre();
   }
 
+  function peindreCote() {
+    const n = liste ? { ...liste.cA, ...{ en_cours: liste.cS.en_cours, clos: liste.cS.clos } } : {};
+    const l = (cles) => cles.map((f) => ({ id: f, label: FILTRES[f][0], point: FILTRES[f][1], nombre: liste ? n[f] ?? 0 : null, action: () => liste && montrer(f) }));
+    garderFocus(cote, () => remplir(cote, barreLaterale([
+      { titre: 'Amendes', lignes: l(['a_designer', 'designee', 'payee', 'contestee', ...(n.classee ? ['classee'] : [])]) }, { titre: 'Sinistres', lignes: l(['en_cours', 'clos']) },
+      { titre: 'Cette année', lignes: [{ id: 'tA', label: 'Amendes', total: liste ? euros(liste.tA.montantCentimes, false) : '' }, { id: 'tS', label: 'Sinistres', total: liste ? euros(liste.tS.montantCentimes, false) : '' }] },
+    ], filtre)));
+  }
+
+  function ligne(x) {
+    const commun = { id: x.id, actif: x.id === id, onClick: () => choisir(x.id) };
+    if (estSinistre()) return ligneListe({ ...commun, image: app('sm a-sin w-42 h-42 r-13', 'app-sinistres'), titre: x.titre, sous: [nomVehicule(x.vehicule), x.conducteur ? nomCourt(x.conducteur) : null, dateCourte(x.dateSinistre)].filter(Boolean).join(' · '), droite: etatSinistre(x) });
+    return ligneListe({ ...commun, image: icone(x, 'w-42 h-42 r-13'), titre: `${court(x.infraction)} · ${montant(x.montantForfaitaireCentimes)}`,
+      sous: [x.vehicule ? nomVehicule(x.vehicule) : x.plaqueLue || 'Véhicule', quiDe(x) ? nomCourt(x.conducteur) : dateCourte(x.dateInfraction)].join(' · '), droite: etatAmende(x) });
+  }
+  function peindreListe() {
+    titre.textContent = FILTRES[filtre][2];
+    bAjouter.disabled = lecture;
+    if (rien()) {
+      remplir(corps, h('div f1 fx col ac jc tc p-0-26-40', app('a-sin w-70 h-70 r-21', 'app-sinistres'), h('h3 fs-18 fw-700 ls-n0_02em m-16-0-6', 'Aucune amende ni sinistre'),
+        h('p c-3B3E45 lh-1_45 mxw-320', 'Photographiez ou glissez un avis de contravention\u00a0: il est lu tout seul et le conducteur est retrouvé. Pour un accident, déclarez un sinistre.'),
+        h('div mt-18 fx col gap-9 ac', h('button go h-42 r-21 p-0-20', { disabled: lecture, onClick: () => ouvrirAjouter(suites) }, 'Ajouter une amende'), h('button lk h-32', { disabled: lecture, onClick: () => ouvrirSinistre(suites.sinistre) }, 'Déclarer un sinistre'))));
+      return;
+    }
+    const l = lignes();
+    garderFocus(corps, () => remplir(corps, l.length ? l.map(ligne) : h('p mut tc p-28-22-26', q ? 'Aucun dossier dans cette vue.' : estSinistre() ? 'Aucun sinistre.' : 'Aucune amende dans cette catégorie.')));
+  }
+  function peindre() {
+    if (lignes().some((x) => x.id === id)) attendu = null;
+    else if (!id || id !== attendu) { id = lignes()[0]?.id ?? null; dossier = null; }
+    peindreCote();
+    peindreListe();
+    chargerDossier();
+  }
+
+  // ---- Dossier
+  function choisir(nid) {
+    if (nid !== id) { choisi = null; tous = false; dossier = null; }
+    id = nid;
+    peindreListe();
+    chargerDossier();
+  }
+  async function chargerDossier() {
+    const moi = tourD += 1;
+    if (!id) { remplir(droite, voletVide(rien() ? 'Le dossier choisi apparaîtra ici\u00a0: l’avis ou le constat, le conducteur, les délais.' : 'Le dossier choisi apparaîtra ici.')); return; }
+    const voulu = id;
+    const s = estSinistre();
+    try {
+      const r = await avecSquelette(s ? getSinistre(voulu) : getAmende(voulu), () => { if (moi === tourD && !dossier) remplir(droite, volet(detailOs())); });
+      if (moi !== tourD || signal.aborted) return;
+      dossier = r;
+      peindreDossier();
+      agir();
+    } catch {
+      if (moi === tourD && !signal.aborted) remplir(droite, volet(h('div h100 fx ac jc', erreurChargement('ce dossier', chargerDossier))));
+    }
+  }
+  function peindreDossier() {
+    const avant0 = droite.querySelector('.pf-defile')?.scrollTop ?? 0;
+    const v = volet(dossier.sinistre ? voletSinistre(dossier) : voletAmende(dossier));
+    garderFocus(droite, () => remplir(droite, v));
+    v.scrollTop = avant0;
+  }
+  const heros = ({ papier, boutons, etat, nom, pl, sous }) => h('div rel h-286 bg-v11 ovh', h('div abs rt-34 y-66 papier-coin', papier), h('div abs rt-16 y-14 fx gap-10', boutons),
+    h('div abs x-28 bt-26 w-430', h(`span ${etat[0]} fw-650`, etat[1]), h('h1 fs-30 lh-1_1 fw-700 ls-n0_03em m-5-0-12', nom), h('div fx ac gap-10 mw0', pl, h('span c-454850', sous))));
+  const kpis = (...l) => h('div gd gc-m3 gap-12', l);
+  const cap = (texte, onClick, libre = false) => h('button', { disabled: lecture && !libre, onClick }, texte);
+  const barre = (...b) => { const l = b.filter(Boolean); return l.length ? l.map((x) => h('span cap', x)) : null; };
+
+  function voletAmende({ amende: a, rapprochement: rap, evenements, pieces }) {
+    const papier = a.aAvis ? h('button papier-lien', { 'aria-label': 'Ouvrir l’avis', title: 'Ouvrir l’avis', onClick: ouvrirFichier(urlFichierAmende(a.id, 'avis')) }, avisPapier(a)) : avisPapier(a);
+    const tete = (boutons) => heros({ papier, boutons, etat: etatLong(a), nom: a.infraction.replace(/(\d) (?=km)/g, '$1\u00a0'), pl: plaqueAmende(a, 25), sous: [a.vehicule?.modele, jourHeure(a.dateInfraction)].filter(Boolean).join(' · ') });
+    const contester = cap('Contester', () => ouvrirContester(a, { apres: () => montrer('contestee', a.id) }));
+    const payer = cap('Payer', () => ouvrirPayer(a, { apres: () => montrer('payee', a.id) }));
+    const kMontant = (sous) => kpi('Montant', montant(a.montantForfaitaireCentimes), sous);
+    const etapes = etapesAmende(a, evenements, false);
+    const suivi = etapes.length ? carte('Suivi', null, [h('div p-6-0-10', frise(etapes, { coche }))]) : null;
+
+    if (a.statut === 'a_designer') {
+      return [tete(barre(contester, payer)), h('div p-16-28-0 fx col gap-13 pb-24', kpis(kMontant('amende forfaitaire'),
+        a.montantMinoreCentimes ? kpi('Minoré si payé vite', montant(a.montantMinoreCentimes), a.dateLimiteMinore ? `jusqu’au ${leJour(a.dateLimiteMinore)}` : null) : kpi('Majoré', a.montantMajoreCentimes ? montant(a.montantMajoreCentimes) : '—'),
+        kpi('Points', String(a.points ?? 0), a.points ? 'sur le permis du conducteur' : 'aucun retrait')), choixConducteur(a, rap))];
+    }
+    if (a.statut === 'designee') {
+      const c = a.conducteur;
+      return [tete(c ? barre(cap(`Voir la fiche de ${c.prenom}`, () => aller('conducteurs', { id: c.id }), true)) : null), h('div p-16-28-0 fx col gap-13 pb-24',
+        kpis(kMontant('à la charge du conducteur'), kpi('Payé par', c ? nomCourt(c) : '—', 'avis reçu à son nom'), kpi('Points', String(a.points ?? 0), a.points ? 'sur son permis' : 'aucun retrait')), suivi,
+        h('div mut fs-12_5', 'Une amende désignée ne compte pas dans les coûts de l’entreprise.'))];
+    }
+    const qui = a.conducteur ? h('div bg-fff r-18 sh-carte p-4-16', rangee('mnh-48', { gauche: avatar(a.conducteur, 'w-32 h-32 fs-11'), titre: nomCourt(a.conducteur), sous: 'Conducteur', onClick: () => aller('conducteurs', { id: a.conducteur.id }) })) : null;
+    if (a.statut === 'payee') {
+      return [tete(barre(a.aJustificatif ? cap('Justificatif', ouvrirFichier(urlFichierAmende(a.id, 'justificatif')), true) : null, a.depenseId ? cap('Ouvrir la dépense', () => ouvrirDepense(a.depenseId, { lecture }), true) : null)), h('div p-16-28-0 fx col gap-13 pb-24',
+        kpis(kpi('Montant payé', montant(a.payeeMontantCentimes ?? a.montantForfaitaireCentimes), a.payeeMontantCentimes === a.montantMinoreCentimes ? 'minoré' : a.payeeMontantCentimes === a.montantForfaitaireCentimes ? 'amende forfaitaire' : a.payeeMontantCentimes === a.montantMajoreCentimes ? 'majoré' : null),
+          kpi('Date du paiement', dateCourte(a.payeeLe, { annee: false }), a.payeeMoyen), kpi('Points', String(a.points ?? 0), a.points ? 'sur le permis du conducteur' : 'aucun retrait')), qui, suivi)];
+    }
+    const x = a.contestation;
+    return [tete(barre(a.statut === 'contestee' ? payer : null)), h('div p-16-28-0 fx col gap-13 pb-24', kpis(kMontant('amende forfaitaire'), kpi('Envoyée le', x?.envoyeeLe ? dateCourte(x.envoyeeLe, { annee: false }) : '—', x?.reference || null), kpi('Points', String(a.points ?? 0), a.points ? 'sur le permis du conducteur' : 'aucun retrait')),
+      x ? carte('Motif', null, [h('div p-4-0-12 lh-1_45', h('b fw-600 db', nomMotif(x.motif)), x.explication ? h('span c-3B3E45', x.explication) : null)]) : null,
+      pieces?.length ? carte('Pièces envoyées', null, pieces.map((p) => rangee('mnh-48', { gauche: badgeFichier(p.mime), titre: p.nom, onClick: ouvrirFichier(urlFichierAmende(a.id, 'piece', p.id)) }))) : null, qui, suivi)];
+  }
+
+  /** Conducteur retrouvé (128), plusieurs conducteurs possibles (129) ou choix dans l'équipe. */
+  function choixConducteur(a, rap) {
+    const cands = rap?.candidats || [];
+    const retenu = cands.length > 1 ? a.conducteur : conducteurRetenu(a, rap);
+    const designer = (c) => ouvrirDesigner(a, c.id, { apres: () => montrer('designee', a.id) });
+    const delai = a.dateLimiteDesignation ? (() => {
+      const total = a.regles?.delaiDesignationJours || 45;
+      const passes = total - joursEntre(new Date(), dateDe(a.dateLimiteDesignation));
+      const b = h('i db h-8 bg-E08500');
+      b.style.setProperty('width', `${Math.max(2, Math.min(100, Math.round((passes / total) * 100)))}%`);
+      return h('div nb k-a', h('span c-8F5200 fx fn', ico('horloge', 20, 2)), h('span f1 mw0', h('b fw-650 db', `Délai de ${total} jours`), 'L’entreprise doit désigner le conducteur, sinon une amende pour non-désignation s’ajoute.'), h('span w-130 h-8 r-4 bg-F6DDB0 ovh', b));
+    })() : null;
+    const gros = (texte, onClick) => h('button go h-44 r-22 fs-14_5', { disabled: lecture || !onClick, onClick }, texte);
+    const autre = (texte, onClick) => h('button cap h-44 r-22 p-0-18 fw-600', { disabled: lecture, onClick }, texte);
+
+    if (retenu && !tous) {
+      const info = cands.find((c) => c.conducteurId === retenu.id) || (rap?.propose?.conducteurId === retenu.id ? rap.propose : null);
+      return [h('div bg-fff r-18 sh-carte p-14-16 fx ac gap-14', avatar(retenu, 'w-46 h-46 fs-16'), h('div f1', h('b fw-650 db fs-15', `${nomCourt(retenu)} conduisait ce véhicule`), h('div mut', info ? phraseConducteur(info, a.vehicule, a.dateInfraction) : a.raisonProposition || 'Conducteur sélectionné pour ce dossier.'))),
+        delai, h('div gd gc-1fr-auto gap-10', gros(`Désigner ${nomCourt(retenu)}`, () => designer(retenu)), autre('Choisir un autre conducteur', () => { tous = cands.length < 2 || Boolean(a.conducteur); choisi = null; if (!tous) dossier.amende.conducteur = null; peindreDossier(); })),
+        h('div mut fs-12_5', `${retenu.prenom} reçoit une notification et l’amende apparaît sur sa fiche conducteur.`)];
+    }
+    const equipeComplete = tous || !cands.length;
+    const l = equipeComplete ? equipe.map((u) => ({ id: u.id, prenom: u.prenom, nom: u.nom, texte: 'Conducteur actif' })) : cands.map((c) => ({ ...personne(c), texte: raisonCandidat(c), propose: rap.propose?.conducteurId === c.conducteurId }));
+    if (!choisi || !l.some((c) => c.id === choisi)) choisi = equipeComplete ? null : rap.propose?.conducteurId ?? null;
+    const sel = l.find((c) => c.id === choisi);
+    const intro = equipeComplete ? [h('b fw-650 db fs-15', cands.length || retenu ? 'Choisir un autre conducteur' : 'Aucun conducteur trouvé automatiquement'), h('div mut', 'Choisissez celui qui conduisait ce jour-là.')]
+      : [h('b fw-650 db fs-15', titreCandidats(cands.length)), h('div mut', `Choisissez celui qui conduisait à ${heure(a.dateInfraction, true)}. Prime Fleet propose celui dont le créneau contient l’heure de l’avis.`)];
+    const groupe = h('div fx col gap-13', { role: 'radiogroup', 'aria-label': 'Conducteur' }, l.map((c) => { const on = c.id === choisi; return h(`button bg-fff r-16 p-12-14 fx ac gap-13 tl w100 ${on ? 'sh-0-0-0-2-0A6CFF' : 'sh-carte'}`, { role: 'radio', 'aria-checked': String(on), data: { id: c.id }, onClick: () => { choisi = c.id; peindreDossier(); } },
+      avatar(c, 'w-42 h-42 fs-15'), h('span f1', h('b fw-650 db fs-14_5', nomCourt(c)), h('span mut', c.texte)), c.propose ? h('span pil k-b', 'Proposé') : null, h(`span ck ${on ? 'k' : ''}`, on ? h('i w-9 h-9 rond bg-fff') : null)); }));
+    return [h('div', intro), groupe, h(`div gd ${equipeComplete && !cands.length && !retenu ? '' : 'gc-1fr-auto'} gap-10`, gros(sel ? `Désigner ${nomCourt(sel)}` : 'Désigner le conducteur', sel ? () => designer(sel) : null),
+      equipeComplete ? (cands.length || retenu ? autre('Revenir aux conducteurs proposés', () => { tous = false; choisi = null; chargerDossier(); }) : null) : autre('Personne de la liste', () => { tous = true; choisi = null; peindreDossier(); })), equipeComplete ? delai : null];
+  }
+
+  function voletSinistre({ sinistre: s, etapes, fichiers, assureur: ass }) {
+    const clos = s.statut === 'clos';
+    const [ton, texte] = clos ? ['grn', `Clos le ${dateCourte(s.clotureLe)}`] : s.statut === 'declare' ? ['red', `À déclarer à l’assureur avant ${avant(s.dateLimiteAssureur)}`] : ['blu', 'Chez l’assureur'];
+    const recto = fichiers.find((f) => f.categorie === 'constat_recto') || fichiers.find((f) => f.categorie === 'constat_verso');
+    const papier = recto ? h('button papier-lien', { 'aria-label': 'Ouvrir le constat', title: 'Ouvrir le constat', onClick: ouvrirFichier(urlFichierSinistre(recto.id)) }, constatPapier()) : s.autreVehicule ? constatPapier() : app('a-sin w-130 h-130 r-34 mr-34', 'app-sinistres');
+    const boutons = clos ? barre(s.depenseId ? cap('Ouvrir la dépense', () => ouvrirDepense(s.depenseId, { lecture }), true) : null) : [barre(cap('Ajouter une étape', () => ouvrirEtape(s)), s.statut === 'declare' ? cap('Clore le sinistre', () => ouvrirClore(s, { apres: () => montrer('clos', s.id) })) : null),
+      s.statut === 'declare' ? h('button go', { disabled: lecture, onClick: () => ouvrirDeclare(s, ass) }, 'Déclarer à l’assureur') : h('button go', { disabled: lecture, onClick: () => ouvrirClore(s, { apres: () => montrer('clos', s.id) }) }, 'Clore le sinistre')];
+    const tiers = lireTiers(s.tiersInfo);
+    const completer = clos ? null : h('button lk', { disabled: lecture, onClick: () => ouvrirCompleter(s) }, s.tiersInfo || s.description ? 'Modifier' : 'Compléter');
+    const constat = s.nbConstat > 0 && s.autreVehicule ? 'constat signé des deux parties' : null;
+    return [heros({ papier, boutons, etat: [ton, texte], nom: s.titre, pl: plaque(s.vehicule, 25), sous: [s.vehicule.modele, s.conducteur ? nomCourt(s.conducteur) : null, jourHeure(s.dateSinistre)].filter(Boolean).join(' · ') }),
+      h('div p-16-28-0 fx col gap-13 pb-24',
+        kpis(kpi('Responsabilité', nomResponsabilite(s.responsabilite), constat), clos ? kpi('Réparations', montant(s.coutReparationsCentimes), s.remboursementCentimes ? `remboursé ${montant(s.remboursementCentimes)}` : null) : kpi('Franchise', montant(s.franchiseCentimes ?? ass?.franchiseCentimes ?? null), s.franchiseCentimes ?? ass?.franchiseCentimes ? 'avancée par l’entreprise' : null),
+          clos ? kpi('Reste à charge', montant(s.resteAChargeCentimes), null, s.resteAChargeCentimes ? 'red' : '') : kpi('Devis du garage', montant(s.devisCentimes), garage(etapes))),
+        s.statut === 'declare' ? h('div nb k-a', h('span c-8F5200 fx fn', ico('horloge', 20, 2)), h('span f1 mw0', h('b fw-650 db', `À déclarer à l’assureur avant ${avant(s.dateLimiteAssureur)}`), delaiTexte(s))) : null,
+        h('div gd gc-1_15fr-1fr gap-12 as', carte('Suivi', null, [h('div p-6-0-8', frise(etapesSinistre(s, etapes, false), { coche }))]),
+          h('div fx col gap-12 mw0', carte('Assureur', ass?.nom ? null : h('button lk', { onClick: () => aller('reglages', { section: 'sinistres' }) }, 'Compléter'), ass?.nom ? [
+            rangee('mnh-48', { titre: ass.nom, sous: ass.contrat ? `Contrat ${ass.contrat}` : null }), ass.telephone ? rangee('mnh-40', { titre: ass.telephone, droite: h('a lk', { href: lienTel(ass.telephone) }, 'Appeler') }) : null,
+            ass.email && !clos ? rangee('mnh-40', { titre: ass.email, droite: h('a lk', { href: lienEcrire(s, ass) }, 'Écrire') }) : null].filter(Boolean).slice(0, s.statut === 'declare' ? 3 : 2) : [h('p mut p-4-0-10', 'Assureur de la flotte')]),
+          s.autreVehicule || s.tiersInfo ? carte('Tiers', s.tiersInfo ? null : completer, s.tiersInfo ? [rangee('mnh-50', { titre: tiers.nom || tiers.plaque, sous: tiers.sous, droite: tiers.plaque ? plaque({ plaque: tiers.plaque }, 20) : [] })] : [h('p mut p-4-0-10', '—')]) : null)),
+        fichiers.length ? carte('Photos et constat', null, [h('div p-4-0-10', vignettesFichiers(fichiers))]) : null,
+        carte('Description', completer, [h('div p-4-0-12 lh-1_45', s.lieu ? h('b fw-600 db', s.lieu) : null, h(`span ${s.description ? 'c-3B3E45' : 'mut'}`, s.description || '—'), s.blesses ? h('div red fw-600 mt-3', 'Des blessés') : null)]))];
+  }
+
+  // ---- Chargement
+  function agir() {
+    const o = but;
+    but = {};
+    if (o.action === 'designer' && dossier?.amende?.statut === 'a_designer' && !lecture) {
+      const c = (dossier.rapprochement?.candidats?.length || 0) > 1 ? dossier.amende.conducteur : conducteurRetenu(dossier.amende, dossier.rapprochement);
+      if (c) ouvrirDesigner(dossier.amende, c.id, { apres: () => montrer('designee', dossier.amende.id) });
+    }
+  }
+  /** Ouvre un dossier précis : le filtre suit son état. */
+  function viser() {
+    const o = but;
+    const a = o.amendeId ? liste.amendes.find((x) => x.id === o.amendeId) : null;
+    const s = o.sinistreId ? liste.sinistres.find((x) => x.id === o.sinistreId) : null;
+    if (a) montrer(a.statut, a.id);
+    else if (s) montrer(s.statut === 'clos' ? 'clos' : 'en_cours', s.id);
+    else if (o.conducteurId) {
+      const x = liste.amendes.find((y) => (y.conducteur || y.conducteurPropose)?.id === o.conducteurId);
+      const y = liste.sinistres.find((z) => z.conducteur?.id === o.conducteurId);
+      if (x) montrer(x.statut, x.id); else if (y) montrer(y.statut === 'clos' ? 'clos' : 'en_cours', y.id); else peindre();
+    } else peindre();
+    if (o.nouveau && !lecture) { but = {}; if (o.nouveau === 'sinistre') ouvrirSinistre(suites.sinistre); else ouvrirAjouter(suites); }
+    if (!id) but = {};
+  }
   async function charger() {
+    const moi = tour += 1;
     try {
-      const [aRes, sRes] = await Promise.all([
-        listAmendes(recherche ? { q: recherche } : {}),
-        listSinistres(recherche ? { q: recherche } : {}),
-      ]);
-      if (signal?.aborted || !container.isConnected) return;
-      etatAmendes = aRes;
-      etatSinistres = sRes;
-      renderSidebar();
-      renderListe();
-      if (selection) {
-        chargerDetail(selection.kind, selection.id);
-      } else {
-        const items = itemsFiltres();
-        if (items.length > 0) {
-          selection = { kind: items[0].kind, id: items[0].id };
-          chargerDetail(selection.kind, selection.id);
-        } else {
-          renderDetailVide();
-        }
-      }
-    } catch (err) {
-      if (!signal?.aborted) {
-        detEl.replaceChildren(el('p', { className: 'pf-feedback is-err', textContent: err.message || 'Impossible de charger les dossiers.' }));
-      }
+      const [a, s, abo, e] = await avecSquelette(Promise.all([donnees.amendes(), donnees.sinistres(), donnees.abonnement().catch(() => null), conducteursActifs()]), () => { if (!liste) { peindreCote(); remplir(corps, [1, 2, 3].map(() => ligneOs())); remplir(droite, volet(detailOs())); } });
+      if (signal.aborted || moi !== tour) return;
+      const debut = !liste;
+      liste = { amendes: a.amendes, sinistres: s.sinistres, cA: a.compteurs, cS: s.compteurs, tA: a.totauxAnnee, tS: s.totauxAnnee };
+      lecture = Boolean(abo?.lectureSeule);
+      equipe = e;
+      if (debut) viser(); else peindre();
+    } catch {
+      if (!signal.aborted && moi === tour && !liste) { peindreCote(); remplir(corps, h('div f1 fx', erreurChargement('les amendes et les sinistres', charger))); remplir(droite, voletVide('Le dossier choisi apparaîtra ici.')); }
     }
   }
+  function ouvrir(o = {}) { but = o; if (liste) viser(); }
+  ouvrir(ctx.options || {});
+  suivre(['sinistres', 'conducteurs', 'vehicules', 'abonnement'], charger, signal);
+  charger();
+  return { ouvrir };
+}
 
-  function itemsFiltres() {
-    if (filtre === 'sinistres_en_cours') {
-      return (etatSinistres.sinistres || [])
-        .filter((s) => s.statut !== 'clos')
-        .map((s) => ({ kind: 'sinistre', id: s.id, data: s }));
-    }
-    if (filtre === 'sinistres_clos') {
-      return (etatSinistres.sinistres || [])
-        .filter((s) => s.statut === 'clos')
-        .map((s) => ({ kind: 'sinistre', id: s.id, data: s }));
-    }
-    return (etatAmendes.amendes || [])
-      .filter((a) => a.statut === filtre)
-      .map((a) => ({ kind: 'amende', id: a.id, data: a }));
-  }
+// ------------------------------------------------------------------ Téléphone
 
-  function titreFiltre() {
-    switch (filtre) {
-      case 'a_designer': return 'Amendes à désigner';
-      case 'designee': return 'Amendes désignées';
-      case 'payee': return 'Amendes payées';
-      case 'contestee': return 'Amendes contestées';
-      case 'sinistres_en_cours': return 'Sinistres en cours';
-      case 'sinistres_clos': return 'Sinistres clos';
-      default: return 'Sinistres et amendes';
-    }
-  }
+export function renderSinistresMobile(page, ctx) {
+  const o = ctx.options;
+  if (o.amendeId) pageAmende(page, ctx, o.amendeId, { action: o.action });
+  else if (o.sinistreId) pageSinistre(page, ctx, o.sinistreId);
+  else pageListe(page, ctx);
+}
 
-  function renderSidebar() {
-    sideEl.textContent = '';
-    if (ctx.windowControls) {
-      const dragBar = el('div', { className: 'pf-side-dots' }, [ctx.windowControls]);
-      sideEl.appendChild(dragBar);
-      if (typeof ctx.attachDragHandle === 'function') ctx.attachDragHandle(dragBar);
-    }
-    const ca = etatAmendes.compteurs || {};
-    const cs = etatSinistres.compteurs || {};
-    const ta = etatAmendes.totauxAnnee || { nb: 0, montantCentimes: 0 };
-    const ts = etatSinistres.totauxAnnee || { nb: 0, montantCentimes: 0 };
+const bas = (classe, texte, onClick, lecture = false) => h(`button ${classe} ${GROS}`, { disabled: lecture, onClick }, texte);
+const ligneInfo = (libelle, valeur, haut = 'mnh-46', onClick = null) => h(`${onClick ? 'button w100 tl' : 'div'} fx ac gap-10 ${haut}`, { onClick }, h('span f1 mw0 nw', libelle), h('b fw-600 nw tr ovh ell mxw-240', valeur), onClick ? h('span mut fx mr-n4', ico('chevron-droite', 14, 2.4)) : null);
+const filets = (l, filet = '') => l.filter(Boolean).map((x, i) => [i ? hr(filet) : null, x]);
+const blanche = (classes, ...e) => h(`div wd r-26 bg-w95 fn ${classes}`, ...e);
 
-    const navItem = (id, label, count, dotCls = null) => el('button', {
-      type: 'button',
-      className: `pf-si${filtre === id ? ' is-active' : ''}`,
-      onClick: () => {
-        filtre = id;
-        selection = null;
-        renderSidebar();
-        renderListe();
-        const items = itemsFiltres();
-        if (items.length > 0) {
-          selection = { kind: items[0].kind, id: items[0].id };
-          chargerDetail(selection.kind, selection.id);
-        } else {
-          renderDetailVide();
-        }
-      },
-    }, [
-      el('span', { className: 'pf-si-label' }, [dotCls ? el('i', { className: `pf-sa-dot ${dotCls}` }) : null, label]),
-      el('b', { textContent: String(count) }),
-    ]);
+async function photographier(ctx, options) {
+  choisirFichier((f) => ctx.pousser((p, c) => pageAvis(p, c, f)), options);
+}
+const menuAjout = (ctx) => ouvrirActions('Ajouter', [
+  { icone: 'appareil-photo', label: 'Photographier l’avis', action: () => photographier(ctx, { photo: true }) },
+  { icone: 'envoyer-fichier', label: 'Choisir une photo ou un PDF', action: () => photographier(ctx) },
+  { icone: 'crayon', label: 'Saisir l’amende à la main', action: () => ouvrirNouvelleAmende(null, (a) => ctx.pousser((p, c) => pageAmende(p, c, a.id))) },
+  { icone: 'attention', label: 'Déclarer un sinistre', action: () => ouvrirSinistre((s) => ctx.pousser((p, c) => pageSinistre(p, c, s.id))) },
+]);
 
-    sideEl.append(
-      el('div', { className: 'pf-sg', textContent: t('sa.amendes') }),
-      navItem('a_designer', t('sa.a_designer'), ca.a_designer ?? 0, 'is-red'),
-      navItem('designee', t('sa.designees'), ca.designee ?? 0),
-      navItem('payee', t('sa.payees'), ca.payee ?? 0),
-      navItem('contestee', t('sa.contestees'), ca.contestee ?? 0),
-      el('div', { className: 'pf-sg', textContent: t('sa.sinistres') }),
-      navItem('sinistres_en_cours', t('sa.en_cours'), cs.en_cours ?? 0, 'is-amber'),
-      navItem('sinistres_clos', t('sa.clos'), cs.clos ?? 0),
-      el('div', { className: 'pf-sg', textContent: t('sa.cette_annee') }),
-      el('div', { className: 'pf-si' }, [el('span', { textContent: t('sa.amendes') }), el('b', { textContent: `${ta.nb} · ${formatEuros(ta.montantCentimes)}` })]),
-      el('div', { className: 'pf-si' }, [el('span', { textContent: t('sa.sinistres') }), el('b', { textContent: `${ts.nb} · ${formatEuros(ts.montantCentimes)}` })]),
-    );
-  }
+let vueMobile = 'amendes';
+const filtreMobile = { amendes: 'a_designer', sinistres: 'en_cours' };
 
-  function renderListe() {
-    midEl.textContent = '';
-    const totalGlobal = (etatAmendes.compteurs?.total ?? 0) + (etatSinistres.compteurs?.total ?? 0);
-
-    const header = el('div', { className: 'pf-mt' }, [
-      el('h3', { textContent: titreFiltre() }),
-      el('button', {
-        type: 'button',
-        className: 'pf-btn is-primary',
-        textContent: t('sa.ajouter'),
-        onClick: () => ouvrirFeuilleAjouter('amende'),
-      }),
-    ]);
-    midEl.appendChild(header);
-
-    if (totalGlobal === 0 && !recherche) {
-      // État vide A1.
-      midEl.appendChild(el('div', { className: 'pf-emp' }, [
-        el('div', { className: 'pf-eic' }, [iconDocument()]),
-        el('h3', { textContent: 'Aucune amende ni sinistre' }),
-        el('p', { textContent: 'Photographiez ou glissez un avis de contravention : il est lu tout seul et le conducteur est retrouvé. Pour un accident, déclarez un sinistre.' }),
-        el('button', {
-          type: 'button',
-          className: 'pf-btn is-primary',
-          textContent: '＋ Ajouter une amende',
-          onClick: () => ouvrirFeuilleAjouter('amende'),
-        }),
-        el('button', {
-          type: 'button',
-          className: 'pf-btn is-secondary',
-          textContent: 'Déclarer un sinistre',
-          onClick: () => ouvrirFeuilleAjouter('sinistre'),
-        }),
-      ]));
+/** Amendes (140) et sinistres (141). */
+function pageListe(page, ctx) {
+  const o = ctx.options;
+  const sous = h('span');
+  const plus = boutonRond('plus', 'Ajouter', () => menuAjout(ctx), { taille: 20, trait: 2.5, noir: true });
+  const corps = h('div fx col gap-14');
+  let aFaire = o.nouveau;
+  page.append(tetePage('Amendes et sinistres', sous, ctx.retour, plus), corps);
+  async function charger() {
+    let a;
+    let s;
+    let abo;
+    try { [a, s, abo] = await avecSquelette(Promise.all([donnees.amendes(), donnees.sinistres(), donnees.abonnement().catch(() => null)]), () => { if (!corps.firstChild) remplir(corps, carteOs(4)); }); } catch {
+      if (!ctx.signal.aborted) remplir(corps, blanche('', erreurChargement('les amendes et les sinistres', charger, 'p-36-26-28')));
       return;
     }
-
-    const inpSearch = el('input', {
-      type: 'search',
-      value: recherche,
-      placeholder: t('sa.recherche'),
-      onInput: (ev) => {
-        recherche = ev.target.value;
-        charger();
-      },
+    if (ctx.signal.aborted) return;
+    plus.disabled = Boolean(abo?.lectureSeule);
+    sous.textContent = `${pluriel(a.totauxAnnee.nb, 'amende')}, ${pluriel(s.totauxAnnee.nb, 'sinistre')} en ${new Date().getFullYear()}`;
+    const peindre = () => garderFocus(corps, () => {
+      const sin = vueMobile === 'sinistres';
+      const f = filtreMobile[vueMobile];
+      const avecNb = (t, n) => (n ? `${t}\u00a0${n}` : t);
+      const options = sin ? [['en_cours', avecNb('En cours', s.compteurs.en_cours)], ['declare', avecNb('À déclarer', s.compteurs.declare)], ['clos', avecNb('Clos', s.compteurs.clos)]]
+        : [['a_designer', avecNb('À désigner', a.compteurs.a_designer)], ['designee', 'Désignées'], ['payee', 'Payées'], ['contestee', 'Contestées'], a.compteurs.classee ? ['classee', 'Classées'] : null].filter(Boolean);
+      const l = (sin ? s.sinistres.filter((x) => dansFiltre(x, f)) : a.amendes.filter((x) => x.statut === f)).filter((x) => !o.conducteurId || (x.conducteur || x.conducteurPropose)?.id === o.conducteurId);
+      const lignes = l.map((x) => { const [ton, texte] = sin ? etatSinistre(x) : etatAmende(x); const c = x.conducteur || x.conducteurPropose; return lignePage({
+        gauche: sin ? app('sm a-sin w-42 h-42 r-13', 'app-sinistres') : icone(x, 'w-42 h-42 r-13'), titre: sin ? x.titre : `${court(x.infraction)} · ${montant(x.montantForfaitaireCentimes)}`,
+        sous: [x.vehicule ? nomVehicule(x.vehicule) : x.plaqueLue || 'Véhicule', c ? nomCourt(c) : sin ? null : 'à choisir'].filter(Boolean).join(' · '), droite: h(`b ${ton} fw-650 fs-13 nw`, texte),
+        onClick: () => ctx.pousser((p, cx) => (sin ? pageSinistre(p, cx, x.id) : pageAmende(p, cx, x.id))) }); });
+      remplir(corps, h('div fn', choix([['amendes', 'Amendes'], ['sinistres', 'Sinistres']], vueMobile, (v) => { vueMobile = v; peindre(); }, { ...CHOIX_M(2), label: 'Vue' })), capsules(options, f, (v) => { filtreMobile[vueMobile] = v; peindre(); }),
+        lignes.length ? cartePage('p-2-16', lignes, 'ml-50') : blanche('p-28-22-26 tc', !a.amendes.length && !s.sinistres.length ? [h('h3 fs-18 fw-700 ls-n0_02em mb-4', 'Aucune amende ni sinistre'), h('p c-3B3E45 lh-1_45', 'Photographiez ou glissez un avis de contravention\u00a0: il est lu tout seul et le conducteur est retrouvé. Pour un accident, déclarez un sinistre.')] : h('p c-3B3E45', sin ? 'Aucun sinistre.' : 'Aucune amende dans cette catégorie.')),
+        !sin && f === 'a_designer' && lignes.length ? h('p fs-13 p-0-6 c-24344C', 'La date est la fin du délai de 45 jours pour désigner.') : null);
     });
-    midEl.appendChild(el('div', { className: 'pf-srch' }, [iconSearch(), inpSearch]));
+    peindre();
+    if (aFaire && !plus.disabled) { aFaire = false; menuAjout(ctx); }
+  }
+  charger();
+  suivre(['sinistres', 'conducteurs', 'vehicules'], charger, ctx.signal);
+}
 
-    const items = itemsFiltres();
-    if (items.length === 0) {
-      midEl.appendChild(el('div', { className: 'pf-emp' }, [
-        el('p', { textContent: 'Aucun dossier dans cette vue.' }),
-      ]));
+/** Charge un dossier dans une page intérieure, avec son squelette et son erreur. */
+function pageDossier(page, ctx, titre, lire, peindre) {
+  let ferme = false;
+  async function charger() {
+    let d;
+    let abo;
+    try { [d, abo] = await avecSquelette(Promise.all([lire(), donnees.abonnement().catch(() => null)]), () => { if (!page.firstChild) page.append(tetePage(titre, null, ctx.retour), carteOs(5)); }); } catch (err) {
+      if (!ctx.signal.aborted && !ferme) remplir(page, tetePage(titre, null, ctx.retour), blanche('', /INTROUVABLE|NOT_FOUND/.test(err?.code || '') ? h('p c-3B3E45 tc p-28-22-26', err.message) : erreurChargement('ce dossier', charger, 'p-36-26-28')));
       return;
     }
+    if (!ctx.signal.aborted && !ferme) peindre(d, Boolean(abo?.lectureSeule));
+  }
+  charger();
+  suivre(['sinistres', 'conducteurs'], charger, ctx.signal);
+  return { charger, fin: () => { ferme = true; } };
+}
 
-    const listEl = el('div', { className: 'pf-vl' });
-    for (const it of items) {
-      const isSelected = selection && selection.kind === it.kind && selection.id === it.id;
-      if (it.kind === 'amende') {
-        const a = it.data;
-        const st = statutAmendeInfo(a.statut);
-        const condNom = a.conducteur ? `${a.conducteur.prenom} ${a.conducteur.nom.slice(0, 1)}.` : null;
-        const vehLabel = a.vehicule ? `${a.vehicule.marque} ${a.vehicule.modele}` : (a.plaqueLue || 'Véhicule');
-        listEl.appendChild(el('button', {
-          type: 'button',
-          className: `pf-vr${isSelected ? ' is-active' : ''}`,
-          onClick: () => {
-            selection = { kind: 'amende', id: a.id };
-            renderListe();
-            chargerDetail('amende', a.id);
-          },
-        }, [
-          el('span', { className: 'pf-sa-vi is-amber' }, [iconDocument()]),
-          el('div', {}, [
-            el('b', { textContent: `${a.infraction} · ${formatEuros(a.montantForfaitaireCentimes)}` }),
-            el('span', { className: 'pf-vr-sub', textContent: `${vehLabel}${condNom ? ` · ${condNom}` : ''} · ${formatDateCourte(a.dateInfraction)}` }),
-          ]),
-          el('span', { className: `pf-nx ${st.cls}`, textContent: st.label }),
-        ]));
-      } else {
-        const s = it.data;
-        const st = statutSinistreInfo(s.statut);
-        const condNom = s.conducteur ? `${s.conducteur.prenom} ${s.conducteur.nom.slice(0, 1)}.` : null;
-        listEl.appendChild(el('button', {
-          type: 'button',
-          className: `pf-vr${isSelected ? ' is-active' : ''}`,
-          onClick: () => {
-            selection = { kind: 'sinistre', id: s.id };
-            renderListe();
-            chargerDetail('sinistre', s.id);
-          },
-        }, [
-          el('span', { className: 'pf-sa-vi is-red' }, [iconAlert()]),
-          el('div', {}, [
-            el('b', { textContent: s.titre }),
-            el('span', { className: 'pf-vr-sub', textContent: `${s.vehicule.marque} ${s.vehicule.modele}${condNom ? ` · ${condNom}` : ''} · ${formatDateCourte(s.dateSinistre)}` }),
-          ]),
-          el('span', {
-            className: `pf-nx ${st.cls}`,
-            textContent: s.statut === 'clos' && s.resteAChargeCentimes != null
-              ? `Clos · ${formatEuros(s.resteAChargeCentimes)}`
-              : st.label,
-          }),
-        ]));
-      }
+/** Amende à désigner (142), désignée (145), payée ou contestée. */
+function pageAmende(page, ctx, id, { action = null } = {}) {
+  let aFaire = action;
+  pageDossier(page, ctx, 'Amende', () => getAmende(id), ({ amende: a, rapprochement: rap, evenements, pieces }, lecture) => {
+    const aDes = a.statut === 'a_designer';
+    page.classList.toggle('pf-page-pleine', aDes);
+    const [ton, etat] = etatLong(a, true);
+    const des = a.statut === 'designee';
+    const kpiM = (t, v) => h('div', h('div mut fs-13', t), h('div grand fs-22 mt-5', v));
+    const voirAvis = ligneInfo('Avis', a.numeroAvis, 'mnh-46', a.aAvis ? ouvrirFichier(urlFichierAmende(a.id, 'avis')) : null);
+    const infos = blanche('p-4-18', filets([a.lieu ? ligneInfo('Lieu', a.lieu.replace(/,.*$/, '')) : null, a.vitesse ? ligneInfo('Vitesse', a.vitesse) : null, voirAvis]));
+    const tete = tetePage('Amende', `Avis du ${dateCourte(a.dateAvis)}`, ctx.retour);
+    if (aDes) {
+      const cands = rap?.candidats || [];
+      const c = cands.length > 1 ? a.conducteur : conducteurRetenu(a, rap);
+      const info = c ? cands.find((x) => x.conducteurId === c.id) : null;
+      const choisirC = () => ctx.pousser((p, x) => pageConducteurs(p, x, a, rap));
+      const designer = () => (c ? ouvrirDesigner(a, c.id) : choisirC());
+      remplir(page, tete, blanche('p-18', h(`span ${ton} fw-650 fs-14`, etat), h('h2 fs-25 fw-700 ls-n0_03em m-2-0-10', sansSeuil(a.infraction)), h('div fx ac gap-10 mw0', plaqueAmende(a, 28), h('span nw', jourHeure(a.dateInfraction))), h('div h-14'),
+        h('div gd gc-m3 gap-8', kpiM('Montant', montant(a.montantForfaitaireCentimes)), a.montantMinoreCentimes ? kpiM('Minoré', montant(a.montantMinoreCentimes)) : null, kpiM('Points', String(a.points ?? 0)))),
+      cartePage('p-2-16', [lignePage(c ? { gauche: avatar(c, 'w-44 h-44 fs-15'), titre: `${nomCourt(c)} conduisait`, sous: phraseCourte(info) || a.raisonProposition || 'Conducteur sélectionné pour ce dossier.', onClick: lecture ? null : choisirC }
+        : { gauche: app('sm a-con w-44 h-44 r-13', 'app-conducteurs'), titre: 'Choisir le conducteur', sous: cands.length > 1 ? `${cands.length} conducteurs ce jour-là` : null, droite: chevron(), onClick: lecture ? null : choisirC })]), infos,
+      h('div mta fx col gap-10', bas('go', c ? `Désigner ${nomCourt(c)}` : 'Choisir le conducteur', designer, lecture), h('div gd gc-m2 gap-10', bas('cap', 'Payer', () => ouvrirPayer(a), lecture), bas('cap', 'Contester', () => ouvrirContester(a), lecture))));
+      if (aFaire === 'designer' && !lecture) { aFaire = null; designer(); }
+      return;
     }
-    midEl.appendChild(listEl);
-  }
+    const x = a.contestation;
+    const etapesM = etapesAmende(a, evenements, true);
+    const prevenu = Boolean(a.conducteurPrevenuLe);
+    const phrase = des ? `Il reçoit l’avis à son nom.${prevenu ? ' Il a été prévenu.' : ''}` : a.statut === 'payee' ? a.payeeMoyen : x ? [nomMotif(x.motif), x.explication].filter(Boolean).join(' · ') : null;
+    remplir(page, tete, blanche('p-18', h(`span ${ton} fw-650 fs-14`, etat), h('h2 fs-25 fw-700 ls-n0_03em m-2-0-6', sansSeuil(a.infraction)), phrase ? h('p c-3B3E45 lh-1_45', phrase) : null, h('div h-12'),
+      h('div gd gc-m3 gap-8', kpiM('Montant', montant(a.montantForfaitaireCentimes)), kpiM('Points', String(a.points ?? 0)), des ? kpiM('Entreprise', montant(0)) : a.statut === 'payee' ? kpiM('Payé', montant(a.payeeMontantCentimes)) : null)),
+    etapesM.length ? blanche('p-18', frise(etapesM, { mobile: true, coche })) : null,
+    a.conducteur ? cartePage('p-2-16', [lignePage({ gauche: avatar(a.conducteur, 'w-44 h-44 fs-15'), titre: nomCourt(a.conducteur), sous: a.vehicule ? nomVehicule(a.vehicule) : null, droite: chevron(), onClick: () => ctx.aller('conducteurs', { id: a.conducteur.id }) })]) : null, infos,
+    a.aJustificatif || a.depenseId || pieces?.length ? blanche('p-4-18', filets([a.aJustificatif ? ligneInfo('Justificatif', a.justificatifNom || '', 'mnh-46', ouvrirFichier(urlFichierAmende(a.id, 'justificatif'))) : null,
+      a.depenseId ? ligneInfo('Dépense', montant(a.payeeMontantCentimes), 'mnh-46', () => ctx.aller('couts', { depenseId: a.depenseId })) : null, ...(pieces || []).map((p) => ligneInfo('Pièce', p.nom, 'mnh-46', ouvrirFichier(urlFichierAmende(a.id, 'piece', p.id))))])) : null,
+    a.statut === 'contestee' ? bas('cap', 'Payer', () => ouvrirPayer(a), lecture) : null);
+  });
+}
 
-  function renderDetailVide() {
-    detEl.replaceChildren(el('div', { className: 'pf-emp' }, [
-      el('p', { textContent: 'Le dossier choisi apparaîtra ici : l’avis ou le constat, le conducteur, les délais.' }),
-    ]));
-  }
+/** Choix du conducteur au téléphone : les conducteurs possibles, puis toute l'équipe. */
+async function pageConducteurs(page, ctx, a, rap) {
+  const corps = h('div fx col gap-14');
+  page.append(tetePage('Conducteur', sansSeuil(a.infraction), ctx.retour), corps);
+  const equipe = await avecSquelette(conducteursActifs(), () => remplir(corps, carteOs(4)));
+  if (ctx.signal.aborted) return;
+  const cands = rap?.candidats || [];
+  const reste = equipe.filter((u) => !cands.some((c) => c.conducteurId === u.id));
+  const ligne = (c, sous, propose = false) => lignePage({ gauche: avatar(c, 'w-44 h-44 fs-15'), titre: nomCourt(c), sous, droite: propose ? h('span pil k-b', 'Proposé') : chevron(), onClick: () => ouvrirDesigner(a, c.id, { apres: ctx.retour }) });
+  remplir(corps, cands.length ? h('div fn', titreSection(cands.length > 1 ? titreCandidats(cands.length) : 'Conducteur proposé'), cartePage('p-2-16', cands.map((c) => ligne(personne(c), raisonCandidat(c), rap.propose?.conducteurId === c.conducteurId)), 'ml-50')) : null,
+    reste.length ? h('div fn', titreSection(cands.length ? 'Choisir un autre conducteur' : 'Aucun conducteur trouvé automatiquement'), cartePage('p-2-16', reste.map((u) => ligne(u, 'Conducteur actif')), 'ml-50')) : null);
+}
 
-  async function chargerDetail(kind, id) {
-    detEl.replaceChildren(el('p', { className: 'pf-mut2', textContent: 'Chargement…' }));
-    try {
-      if (kind === 'amende') {
-        const data = await getAmende(id);
-        if (signal?.aborted || !detEl.isConnected) return;
-        let blobUrl = null;
-        if (data.amende.aAvis && data.amende.avisMime?.startsWith('image/')) {
-          try {
-            const { blob } = await fetchBlobApi(urlFichierAmende(id, data.amende.aMiniature ? 'miniature' : 'avis'));
-            blobUrl = URL.createObjectURL(blob);
-          } catch { /* ignore */ }
-        }
-        renderDetailAmende(data, blobUrl);
-      } else {
-        const data = await getSinistre(id);
-        if (signal?.aborted || !detEl.isConnected) return;
-        renderDetailSinistre(data);
-      }
-    } catch (err) {
-      detEl.replaceChildren(el('p', { className: 'pf-feedback is-err', textContent: err.message || 'Impossible de charger ce dossier.' }));
+/** Avis photographié : lecture, puis vérification (143). */
+async function pageAvis(page, ctx, fichier) {
+  page.classList.add('pf-page-pleine');
+  const tete = () => h('div fx ac rel jc mnh-44 fn', h('button cap abs x-0 h-44 r-22 p-0-17 mnw-44 jc fw-600', { onClick: ctx.retour }, 'Annuler'), h('div tc', h('h1 fs-17 fw-650', 'Nouvelle amende')));
+  remplir(page, tete(), h('div f1 mnh-300 r-26 bg-w55 fx ac jc ovh', apercuAvis({ local: fichier, lecture: {} })), blanche('p-16-18', h('div fx ac gap-13 mw0', { role: 'status' }, ico('chargement', 22, null, 'tourne'), h('b fw-650 fs-16', 'Lecture de l’avis en cours…'))));
+  let r = await lireAvis(fichier);
+  if (ctx.signal.aborted) return;
+  if (!r) { ctx.retour(); return; }
+  const refs = await refsAmende().catch(() => null);
+  if (ctx.signal.aborted) return;
+  if (!refs) { toast('erreur', 'Impossible de charger les véhicules. Réessayez.'); ctx.retour(); return; }
+  const corriger = () => ouvrirCorrectionAvis(r, (n) => { r = n; peindre(); });
+  const enregistrer = (e) => {
+    const p = formulaireAmende(refs, r).lire();
+    if (!p) { corriger(); return; }
+    occuper(e.currentTarget, async () => { try { const a = await enregistrerAmende(p); ctx.retour(); setTimeout(() => ctx.pousser((pg, c) => pageAmende(pg, c, a.id)), 420); } catch (err) { toast('erreur', err?.message || 'Impossible d’enregistrer l’amende.'); } });
+  };
+  function peindre() {
+    const l = r.lecture;
+    const c = personne(r.rapprochement?.propose);
+    const absent = h('span amb', 'À compléter');
+    const ligne = (nom, v) => ligneInfo(nom, v || absent.cloneNode(true), 'mnh-43', corriger);
+    const plein = l.numeroAvis && l.dateInfraction && l.infraction && l.montantForfaitaireCentimes && l.dateAvis;
+    remplir(page, tete(), h('div h-214 r-26 bg-w6 ovh fx jc as pt-20 fn', apercuAvis(r)),
+      blanche('p-4-18', h('div fx ac gap-8 mw0', h(`span ${plein && r.lueAutomatiquement ? 'grn' : 'amb'} fw-650 fs-14 f1 p-10-0-4`, plein && r.lueAutomatiquement ? 'Avis lu automatiquement' : 'À compléter')),
+        filets([ligne('Infraction', sansSeuil(l.infraction)), ligne('Date', l.dateInfraction ? `${dateCourte(l.dateInfraction)} · ${heure(l.dateInfraction, true)}` : null), ligne('Montant', l.montantForfaitaireCentimes ? `${montant(l.montantForfaitaireCentimes)}${l.montantMinoreCentimes ? `, minoré ${montant(l.montantMinoreCentimes)}` : ''}` : null),
+          ligne('Points', String(l.points ?? 0)), ligne('Véhicule', r.vehicule ? plaque(r.vehicule, 22) : null)])),
+      c ? cartePage('p-0-16', [lignePage({ gauche: avatar(c, 'w-42 h-42 fs-15'), titre: `${nomCourt(c)} conduisait`, sous: phraseCourte(c) })]) : null, h('div mta', bas('go', plein ? 'Enregistrer' : 'Compléter', plein ? enregistrer : corriger)));
+  }
+  peindre();
+}
+
+/** Sinistre en cours (147), à déclarer (148) ou clos. */
+function pageSinistre(page, ctx, id) {
+  pageDossier(page, ctx, 'Sinistre', () => getSinistre(id), ({ sinistre: s, etapes, fichiers, assureur: ass }, lecture) => {
+    const clos = s.statut === 'clos';
+    const aDeclarer = s.statut === 'declare';
+    page.classList.toggle('pf-page-pleine', !clos);
+    const kpiM = (t, v, ton = '') => h('div', h('div mut fs-13', t), h(`div grand ${ton} fs-22 mt-5`, v));
+    const d = dateDe(s.dateSinistre);
+    const jour = joursEntre(d, new Date()) === 0 ? `Aujourd’hui, ${heure(d, true)}` : aDeclarer ? `${dateCourte(d)}, ${heure(d, true)}` : dateCourte(d);
+    const vehicule = h('div fx ac gap-10 mw0', plaque(s.vehicule, 28), h('span nw ovh ell', [s.vehicule.modele, s.conducteur ? nomCourt(s.conducteur) : null].filter(Boolean).join(' · ')));
+    const tete = tetePage('Sinistre', jour, ctx.retour);
+    const tiers = lireTiers(s.tiersInfo);
+    const suivi = blanche('p-18', frise(etapesSinistre(s, etapes, true), { mobile: true, coche }));
+    const contacts = ass?.nom ? h('div gd gc-m2 gap-10 fn', ass.telephone ? h(`a cap ${GROS}`, { href: lienTel(ass.telephone) }, 'Appeler') : null, ass.email ? h(`a cap ${GROS}`, { href: lienEcrire(s, ass) }, 'Écrire') : null) : null;
+    const carteAssureur = h('div fn', titreSection('Assureur de la flotte'), ass?.nom ? cartePage('p-2-16', [ligneInfo('Assureur', ass.nom, 'mnh-50'), ass.contrat ? ligneInfo('Contrat', ass.contrat, 'mnh-50') : null].filter(Boolean), 'ml-50')
+      : cartePage('p-2-16', [ligneInfo('Assureur', 'Compléter', 'mnh-50', () => ctx.aller('reglages', { section: 'sinistres' }))]));
+    const completer = clos ? null : bas('cap', 'Compléter', () => ouvrirCompleter(s), lecture);
+    const suite = [
+      blanche('p-4-18', filets([ligneInfo('Responsabilité', nomResponsabilite(s.responsabilite)), s.lieu ? ligneInfo('Lieu', s.lieu) : null, s.blesses ? ligneInfo('Des blessés', 'Oui') : null, s.numeroDossier ? ligneInfo('N° de dossier', s.numeroDossier) : null,
+        s.tiersInfo ? h('div fx ac gap-10 mnh-50', h('span f1 mw0', h('span mut fs-13 db', 'Tiers'), h('b fw-600', [tiers.nom, tiers.sous].filter(Boolean).join(' · ') || tiers.plaque)), tiers.plaque ? plaque({ plaque: tiers.plaque }, 22) : null) : null,
+        s.description ? h('div p-10-0', h('span mut fs-13 db', 'Description'), h('span lh-1_45', s.description)) : null])),
+      fichiers.length ? h('div fn', titreSection('Photos et constat'), blanche('p-16-18', vignettesFichiers(fichiers))) : null, completer];
+    if (aDeclarer) {
+      remplir(page, h('div premier-ecran', tete, blanche('p-18', h('h2 fs-25 fw-700 ls-n0_03em m-0-0-10', s.titre), vehicule, h('div r-18 bg-FCE9EA p-13-15 mt-14', h('b fw-650 db c-A80F1C', `À déclarer à l’assureur avant ${avant(s.dateLimiteAssureur)}`), h('span fs-14', delaiTexte(s)))), carteAssureur, contacts,
+        ass?.email ? h('p fs-13 p-0-6 c-24344C', '« Écrire » prépare un e-mail avec les photos et le constat.') : null, h('div mta', bas('go', 'C’est déclaré', () => ouvrirDeclare(s, ass), lecture))),
+      ...suite, h('div gd gc-m2 gap-10 fn', bas('cap', 'Ajouter une étape', () => ouvrirEtape(s), lecture), bas('cap', 'Clore', () => ouvrirClore(s), lecture)), suivi);
+      return;
     }
-  }
-
-  function renderDetailAmende(data, blobUrl) {
-    const a = data.amende;
-    const rap = data.rapprochement || { mode: 'aucun', propose: null, candidats: [] };
-    const topActions = el('div', { className: 'pf-dt' }, [el('span', { className: 'pf-spacer' })]);
-
-    if (a.statut === 'a_designer') {
-      topActions.append(
-        el('button', { type: 'button', className: 'pf-btn is-secondary', textContent: 'Contester', onClick: () => ouvrirFeuilleContester(a) }),
-        el('button', { type: 'button', className: 'pf-btn is-secondary', textContent: 'Payer', onClick: () => ouvrirFeuillePayer(a) }),
-      );
-    } else if (a.statut === 'designee' && a.conducteur) {
-      topActions.append(
-        el('button', {
-          type: 'button',
-          className: 'pf-btn is-secondary',
-          textContent: `Voir la fiche de ${a.conducteur.prenom}`,
-          onClick: () => openApp?.('conducteurs'),
-        }),
-      );
-    }
-
-    const badge = a.statut === 'designee'
-      ? el('div', { className: 'pf-sa-ai-badge is-ok', textContent: `Désignée le ${formatDateCourte(a.designeeLe)}` })
-      : (a.statut === 'payee'
-        ? el('div', { className: 'pf-sa-ai-badge is-ok', textContent: `Payée le ${formatDateCourte(a.payeeLe)}` })
-        : (a.statut === 'contestee'
-          ? el('div', { className: 'pf-sa-ai-badge is-warn', textContent: 'Contestée' })
-          : (a.lueAutomatiquement ? el('div', { className: 'pf-sa-ai-badge', textContent: 'Avis lu automatiquement' }) : null)));
-
-    const kpi2 = a.statut === 'designee'
-      ? [el('small', { textContent: 'Payé par' }), el('b', { textContent: a.conducteur ? `${a.conducteur.prenom} ${a.conducteur.nom.slice(0, 1)}.` : '—' })]
-      : [el('small', { textContent: 'Minoré si payé vite' }), el('b', { textContent: formatEuros(a.montantMinoreCentimes) })];
-
-    const head = el('div', { className: 'pf-sa-head' }, [
-      blocAvisApercu(a, blobUrl),
-      el('div', {}, [
-        badge,
-        el('h2', { className: 'pf-vn', textContent: a.infraction }),
-        el('div', { className: 'pf-vm' }, [
-          plaqueEl(a.vehicule?.plaque || a.plaqueLue, a.vehicule?.paysPlaque || 'FR'),
-          el('span', { textContent: `${a.vehicule ? `${a.vehicule.marque} ${a.vehicule.modele}` : 'Véhicule'} · ${formatDateHeure(a.dateInfraction)}` }),
-        ]),
-        el('div', { className: 'pf-sa-kpis3' }, [
-          el('div', {}, [el('small', { textContent: 'Montant' }), el('b', { textContent: formatEuros(a.montantForfaitaireCentimes) })]),
-          el('div', {}, kpi2),
-          el('div', {}, [el('small', { textContent: 'Points' }), el('b', { textContent: String(a.points ?? 0) })]),
-        ]),
-      ]),
-    ]);
-
-    const bodyNodes = [topActions, head];
-
-    if (a.statut === 'a_designer') {
-      let choisiId = a.conducteur?.id || a.conducteurPropose?.id || rap.propose?.conducteurId || null;
-      const candidats = rap.candidats || [];
-
-      if (candidats.length > 1) {
-        // Écran A4 : plusieurs conducteurs candidats.
-        let afficherTous = false;
-        const zoneChoix = el('div');
-        const renderChoix = () => {
-          zoneChoix.textContent = '';
-          zoneChoix.appendChild(el('div', { className: 'pf-sa-dl45' }, [
-            el('b', { textContent: `${candidats.length} conducteurs ont utilisé ce véhicule ce jour-là` }),
-            el('span', { textContent: 'Choisissez celui qui conduisait. Prime Fleet propose celui dont le créneau contient l’heure de l’avis.' }),
-          ]));
-          const listeAffichee = afficherTous
-            ? conducteursCache.map((u) => ({ conducteurId: u.id, prenom: u.prenom, nom: u.nom, raison: 'Conducteur actif', propose: false }))
-            : candidats.map((c) => ({ ...c, propose: rap.propose?.conducteurId === c.conducteurId }));
-
-          for (const c of listeAffichee) {
-            const on = choisiId === c.conducteurId;
-            zoneChoix.appendChild(el('button', {
-              type: 'button',
-              className: `pf-sa-pick${on ? ' is-on' : ''}`,
-              onClick: () => {
-                choisiId = c.conducteurId;
-                renderChoix();
-              },
-            }, [
-              el('span', { className: 'pf-sa-rd' }),
-              el('span', { className: 'pf-av', textContent: initiales(c.prenom, c.nom) }),
-              el('div', {}, [
-                el('b', { textContent: `${c.prenom} ${c.nom.slice(0, 1)}.` }),
-                el('span', { textContent: c.raison }),
-              ]),
-              c.propose ? el('span', { className: 'pf-c5-pill is-b', textContent: 'Proposé' }) : el('span'),
-            ]));
-          }
-
-          const choisiObj = listeAffichee.find((c) => c.conducteurId === choisiId);
-          zoneChoix.append(
-            el('div', { className: 'pf-sa-acts' }, [
-              el('button', {
-                type: 'button',
-                className: 'pf-btn is-primary',
-                disabled: !choisiId,
-                textContent: choisiObj ? `Désigner ${choisiObj.prenom} ${choisiObj.nom.slice(0, 1)}.` : 'Désigner le conducteur',
-                onClick: () => ouvrirFeuilleDesigner(a, choisiId),
-              }),
-              el('button', {
-                type: 'button',
-                className: 'pf-btn is-secondary',
-                textContent: afficherTous ? 'Revenir aux conducteurs proposés' : 'Personne de la liste',
-                onClick: () => { afficherTous = !afficherTous; renderChoix(); },
-              }),
-            ]),
-            el('p', { className: 'pf-sa-small', textContent: 'Sans conducteur trouvé, la liste montre tous les conducteurs actifs.' }),
-          );
-        };
-        renderChoix();
-        bodyNodes.push(zoneChoix);
-      } else {
-        // Un seul candidat ou aucun (Maquette 6).
-        const cand = a.conducteur || a.conducteurPropose || (candidats[0] ? { id: candidats[0].conducteurId, prenom: candidats[0].prenom, nom: candidats[0].nom } : null);
-        if (cand) {
-          choisiId = cand.id;
-          bodyNodes.push(el('div', { className: 'pf-sa-who' }, [
-            el('span', { className: 'pf-av', textContent: initiales(cand.prenom, cand.nom) }),
-            el('div', {}, [
-              el('b', { textContent: `${cand.prenom} ${cand.nom.slice(0, 1)}. conduisait ce véhicule` }),
-              el('span', { textContent: a.raisonProposition || candidats[0]?.raison || 'Conducteur sélectionné pour ce dossier.' }),
-            ]),
-          ]));
-        } else {
-          const sel = el('select', { className: 'pf-inp' }, [
-            el('option', { value: '', textContent: 'Choisir un conducteur…' }),
-            ...conducteursCache.map((u) => el('option', { value: u.id, textContent: `${u.prenom} ${u.nom}` })),
-          ]);
-          sel.addEventListener('change', async () => {
-            choisiId = sel.value || null;
-            if (choisiId) {
-              await choisirConducteurAmende(a.id, choisiId).catch(() => {});
-              chargerDetail('amende', a.id);
-            }
-          });
-          bodyNodes.push(el('div', { className: 'pf-fld' }, [
-            el('label', { textContent: 'Aucun conducteur trouvé automatiquement — choisissez dans l’équipe' }),
-            sel,
-          ]));
-        }
-
-        if (a.dateLimiteDesignation) {
-          bodyNodes.push(el('div', { className: 'pf-sa-dl45' }, [
-            el('b', { textContent: `À désigner avant le ${formatDateCourte(a.dateLimiteDesignation)}` }),
-            el('span', { textContent: `L’entreprise doit désigner le conducteur dans les ${a.regles?.delaiDesignationJours || 45} jours, sinon une amende pour non-désignation s’ajoute.` }),
-            el('div', { className: 'pf-sa-dl45-bar is-w25' }, [el('i')]),
-          ]));
-        }
-
-        bodyNodes.push(
-          el('div', { className: 'pf-sa-acts' }, [
-            cand ? el('button', {
-              type: 'button',
-              className: 'pf-btn is-primary',
-              textContent: `Désigner ${cand.prenom} ${cand.nom.slice(0, 1)}.`,
-              onClick: () => ouvrirFeuilleDesigner(a, cand.id),
-            }) : null,
-            el('button', {
-              type: 'button',
-              className: 'pf-btn is-secondary',
-              textContent: 'Choisir un autre conducteur',
-              onClick: () => ouvrirFeuilleChoisirConducteur(a),
-            }),
-          ]),
-          cand ? el('p', { className: 'pf-sa-small', textContent: `${cand.prenom} reçoit une notification et l’amende apparaît sur sa fiche conducteur.` }) : null,
-        );
-      }
-    } else {
-      // Historique A6 / payée / contestée.
-      const tl = el('div', { className: 'pf-sa-tl' }, (data.evenements || []).map((e) => el('div', { className: 'pf-sa-tl-item is-done' }, [
-        el('b', { textContent: e.libelle }),
-        el('span', { textContent: ` · ${formatDateCourte(e.date)}${e.detail ? ` · ${e.detail}` : ''}` }),
-      ])));
-      if (a.statut === 'designee' && a.conducteur) {
-        tl.appendChild(el('div', { className: 'pf-sa-tl-item' }, [
-          el('b', { textContent: `${a.conducteur.prenom} reçoit l’avis à son nom` }),
-          el('span', { textContent: ' · le paiement et les points sont à sa charge' }),
-        ]));
-      }
-      bodyNodes.push(tl);
-      if (a.statut === 'designee') {
-        bodyNodes.push(el('p', { className: 'pf-sa-small', textContent: 'Une amende désignée ne compte pas dans les coûts de l’entreprise.' }));
-      }
-    }
-
-    detEl.replaceChildren(...bodyNodes.filter(Boolean));
-  }
-
-  function renderDetailSinistre(data) {
-    const s = data.sinistre;
-    const ass = data.assureur || {};
-    const topActions = el('div', { className: 'pf-dt' }, [el('span', { className: 'pf-spacer' })]);
-    if (s.statut === 'declare') {
-      if (ass.email) {
-        const mailto = `mailto:${encodeURIComponent(ass.email)}?subject=${encodeURIComponent(`Déclaration sinistre · ${s.vehicule.plaque}`)}&body=${encodeURIComponent(`Bonjour,\n\nContrat : ${ass.contrat || '—'}\nVéhicule : ${s.vehicule.marque} ${s.vehicule.modele} (${s.vehicule.plaque})\nSinistre : ${s.titre}\nDate : ${s.dateSinistre}\nLieu : ${s.lieu || '—'}\nDescription : ${s.description || '—'}\n`)}`;
-        topActions.appendChild(el('a', { className: 'pf-btn is-secondary', href: mailto, textContent: 'Envoyer par e-mail' }));
-      }
-      topActions.appendChild(el('button', {
-        type: 'button',
-        className: 'pf-btn is-primary',
-        textContent: 'Déclarer à l’assureur',
-        onClick: () => ouvrirFeuilleDeclarerAssureur(s, ass),
-      }));
-    }
-    if (s.statut !== 'clos') {
-      topActions.append(
-        el('button', { type: 'button', className: 'pf-btn is-secondary', textContent: 'Ajouter une étape', onClick: () => ouvrirFeuilleAjouterEtape(s) }),
-        el('button', { type: 'button', className: 'pf-btn is-primary', textContent: 'Clore le sinistre', onClick: () => ouvrirFeuilleCloreSinistre(s) }),
-      );
-    }
-
-    const st = statutSinistreInfo(s.statut);
-    const condTxt = s.conducteur ? ` · ${s.conducteur.prenom} ${s.conducteur.nom.slice(0, 1)}.` : '';
-
-    const tl = el('div', { className: 'pf-sa-tl' }, (data.etapes || []).map((e) => el('div', { className: `pf-sa-tl-item${e.statut === 'fait' ? ' is-done' : ''}` }, [
-      el('b', { textContent: e.libelle }),
-      el('span', { textContent: ` · ${formatDateCourte(e.date)}${e.note ? `, ${e.note}` : ''}` }),
-    ])));
-    if (s.statut !== 'clos') {
-      tl.appendChild(el('div', { className: 'pf-sa-tl-item' }, [el('b', { textContent: 'Indemnisation et clôture' })]));
-    }
-
-    const photosWrap = el('div', { className: 'pf-sa-photos' });
-    for (const f of data.fichiers || []) {
-      if (f.mime?.startsWith('image/')) {
-        const img = el('img', { className: 'pf-sa-photo-thumb', alt: f.nom });
-        fetchBlobApi(urlFichierSinistre(f.id, f.aMiniature)).then(({ blob }) => { img.src = URL.createObjectURL(blob); }).catch(() => {});
-        photosWrap.appendChild(img);
-      }
-    }
-
-    detEl.replaceChildren(...[
-      topActions,
-      el('div', { className: `pf-sa-ai-badge ${s.statut === 'clos' ? 'is-ok' : (s.statut === 'declare' ? 'is-err' : 'is-warn')}`, textContent: st.label }),
-      el('h2', { className: 'pf-vn', textContent: s.titre }),
-      el('div', { className: 'pf-vm' }, [
-        plaqueEl(s.vehicule.plaque, s.vehicule.paysPlaque),
-        el('span', { textContent: `${s.vehicule.marque} ${s.vehicule.modele}${condTxt} · ${formatDateHeure(s.dateSinistre)}` }),
-      ]),
-      s.statut === 'declare' ? el('div', { className: 'pf-sa-dl45' }, [
-        el('b', { textContent: `À déclarer à l’assureur avant le ${formatDateCourte(s.dateLimiteAssureur)}` }),
-        el('span', { textContent: `${s.delaiAssureurJoursOuvres} jours ouvrés après le sinistre (2 pour un vol).` }),
-      ]) : null,
-      el('div', { className: 'pf-sa-kpis3' }, [
-        el('div', {}, [el('small', { textContent: 'Responsabilité' }), el('b', { textContent: respLabel(s.responsabilite) })]),
-        el('div', {}, [el('small', { textContent: 'Franchise' }), el('b', { textContent: formatEuros(s.franchiseCentimes) })]),
-        el('div', {}, [
-          el('small', { textContent: s.statut === 'clos' ? 'Reste à charge' : 'Devis du garage' }),
-          el('b', { textContent: formatEuros(s.statut === 'clos' ? s.resteAChargeCentimes : s.devisCentimes) }),
-        ]),
-      ]),
-      tl,
-      photosWrap.childNodes.length > 0 ? photosWrap : null,
-      ass.nom ? el('div', { className: 'pf-sa-info' }, [
-        el('div', {}, [
-          el('b', { textContent: 'Assureur' }),
-          `${ass.nom}${ass.contrat ? ` · contrat ${ass.contrat}` : ''}${ass.telephone ? ` · ${ass.telephone}` : ''}`,
-        ]),
-      ]) : null,
-      s.tiersInfo ? el('div', { className: 'pf-sa-info' }, [
-        el('div', {}, [el('b', { textContent: 'Tiers' }), s.tiersInfo]),
-      ]) : null,
-    ].filter(Boolean));
-  }
-
-  // ------------------------------------------------------------------ Feuilles A2 / A3 / A9
-  function ouvrirFeuilleAjouter(ongletInitial = 'amende') {
-    let onglet = ongletInitial;
-    const corps = el('div');
-    const { fermer } = ouvrirFeuille('Ajouter', null, corps, null, ongletInitial === 'sinistre');
-
-    const renderOnglet = () => {
-      corps.textContent = '';
-      const segs = el('div', { className: 'pf-segs' }, [
-        el('button', { type: 'button', className: `pf-seg-btn${onglet === 'amende' ? ' is-on' : ''}`, textContent: 'Une amende', onClick: () => { onglet = 'amende'; renderOnglet(); } }),
-        el('button', { type: 'button', className: `pf-seg-btn${onglet === 'sinistre' ? ' is-on' : ''}`, textContent: 'Un sinistre', onClick: () => { onglet = 'sinistre'; renderOnglet(); } }),
-      ]);
-      corps.appendChild(segs);
-
-      if (onglet === 'amende') {
-        const fb = el('div', { className: 'pf-feedback' });
-        const inpFile = el('input', { type: 'file', accept: '.jpg,.jpeg,.png,.pdf', hidden: true });
-        inpFile.addEventListener('change', async () => {
-          const file = inpFile.files?.[0];
-          if (!file) return;
-          fb.className = 'pf-feedback';
-          fb.textContent = 'Lecture de l’avis en cours…';
-          try {
-            const fd = new FormData();
-            fd.append('fichier', file);
-            const res = await uploadAmende(fd);
-            fermer();
-            ouvrirFeuilleNouvelleAmende(res);
-          } catch (err) {
-            fb.className = 'pf-feedback is-err';
-            fb.textContent = err.message || 'Impossible de lire ce fichier.';
-          }
-        });
-        corps.append(
-          el('div', { className: 'pf-drop', onClick: () => inpFile.click() }, [
-            el('b', { textContent: 'Glissez l’avis de contravention' }),
-            el('span', { textContent: 'Photo ou scan, recto. JPG, PNG ou PDF, 10 Mo au plus.' }),
-            el('span', { className: 'pf-alink', textContent: 'Choisir un fichier' }),
-            inpFile,
-          ]),
-          el('p', { className: 'pf-sa-small', textContent: 'Date, lieu, infraction, montant et plaque sont lus tout seuls. Vous vérifiez avant d’enregistrer.' }),
-          fb,
-          el('div', { className: 'pf-shf' }, [
-            el('button', { type: 'button', className: 'pf-alink', textContent: 'Saisir à la main', onClick: () => { fermer(); ouvrirFeuilleNouvelleAmende(null); } }),
-            el('span', { className: 'pf-spacer' }),
-            el('button', { type: 'button', className: 'pf-btn is-secondary', textContent: 'Annuler', onClick: fermer }),
-          ]),
-        );
-      } else {
-        monterFormulaireSinistre(corps, fermer);
-      }
-    };
-    renderOnglet();
-  }
-
-  function ouvrirFeuilleNouvelleAmende(pre) {
-    const l = pre?.lecture || {};
-    const fb = el('div', { className: 'pf-feedback' });
-    const inpNum = el('input', { className: 'pf-inp', type: 'text', required: true, value: l.numeroAvis || '', placeholder: '2026 1234 5678' });
-    const inpDateInf = el('input', { className: 'pf-inp', type: 'datetime-local', required: true, value: l.dateInfraction ? l.dateInfraction.slice(0, 16).replace(' ', 'T') : new Date().toISOString().slice(0, 16) });
-    const inpInf = el('input', { className: 'pf-inp', type: 'text', required: true, value: l.infraction || '', placeholder: 'Excès de vitesse inférieur à 20 km/h' });
-    const inpLieu = el('input', { className: 'pf-inp', type: 'text', value: l.lieu || '', placeholder: 'A86 · Nanterre' });
-    const inpMontant = el('input', { className: 'pf-inp', type: 'number', step: '0.01', min: '0', required: true, value: l.montantForfaitaireCentimes != null ? String(l.montantForfaitaireCentimes / 100) : '' });
-    const inpMinore = el('input', { className: 'pf-inp', type: 'number', step: '0.01', min: '0', value: l.montantMinoreCentimes != null ? String(l.montantMinoreCentimes / 100) : '' });
-    const inpMajore = el('input', { className: 'pf-inp', type: 'number', step: '0.01', min: '0', value: l.montantMajoreCentimes != null ? String(l.montantMajoreCentimes / 100) : '' });
-    const inpPoints = el('input', { className: 'pf-inp', type: 'number', min: '0', max: '12', value: l.points != null ? String(l.points) : '0' });
-    const selVeh = el('select', { className: 'pf-inp' }, [
-      el('option', { value: '', textContent: 'Choisir un véhicule…' }),
-      ...vehiculesCache.map((v) => el('option', { value: v.id, textContent: `${v.marque} ${v.modele} · ${v.plaque}`, selected: pre?.vehicule?.id === v.id })),
-    ]);
-    const inpDateAvis = el('input', { className: 'pf-inp', type: 'date', required: true, value: l.dateAvis || new Date().toISOString().slice(0, 10) });
-
-    const form = el('form', {
-      onSubmit: async (ev) => {
-        ev.preventDefault();
-        fb.className = 'pf-feedback';
-        fb.textContent = '';
-        try {
-          const res = await createAmende({
-            numero_avis: inpNum.value.trim(),
-            date_infraction: inpDateInf.value,
-            date_avis: inpDateAvis.value,
-            infraction: inpInf.value.trim(),
-            lieu: inpLieu.value.trim() || null,
-            montant_forfaitaire_centimes: Math.round(Number(inpMontant.value || 0) * 100),
-            montant_minore_centimes: inpMinore.value === '' ? null : Math.round(Number(inpMinore.value) * 100),
-            montant_majore_centimes: inpMajore.value === '' ? null : Math.round(Number(inpMajore.value) * 100),
-            points: Number(inpPoints.value || 0),
-            vehicule_id: selVeh.value || null,
-            plaque_lue: l.plaque || null,
-            lue_automatiquement: Boolean(pre?.lueAutomatiquement),
-            avis_nom: pre?.fichier?.nom || null,
-            avis_chemin: pre?.fichier?.chemin || null,
-            avis_miniature: pre?.fichier?.miniature || null,
-            avis_mime: pre?.fichier?.mime || null,
-            avis_taille: pre?.fichier?.taille || null,
-            avis_sha256: pre?.fichier?.sha256 || null,
-          });
-          fermer();
-          filtre = 'a_designer';
-          selection = { kind: 'amende', id: res.amende.id };
-          notifierMaj();
-          charger();
-        } catch (err) {
-          fb.className = 'pf-feedback is-err';
-          fb.textContent = err.message || 'Impossible d’enregistrer l’amende.';
-        }
-      },
-    }, [
-      el('div', { className: 'pf-f2' }, [
-        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'N° de l’avis' }), inpNum]),
-        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Date et heure' }), inpDateInf]),
-      ]),
-      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Infraction' }), inpInf]),
-      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Lieu' }), inpLieu]),
-      el('div', { className: 'pf-f2' }, [
-        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Montant (€)' }), inpMontant]),
-        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Minoré (€)' }), inpMinore]),
-        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Majoré (€)' }), inpMajore]),
-        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Points' }), inpPoints]),
-      ]),
-      el('div', { className: 'pf-f2' }, [
-        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Véhicule' }), selVeh]),
-        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Date de l’avis' }), inpDateAvis]),
-      ]),
-      pre?.rapprochement?.propose ? el('div', { className: 'pf-sa-who' }, [
-        el('span', { className: 'pf-av', textContent: initiales(pre.rapprochement.propose.prenom, pre.rapprochement.propose.nom) }),
-        el('div', {}, [
-          el('b', { textContent: `${pre.rapprochement.propose.prenom} ${pre.rapprochement.propose.nom.slice(0, 1)}. conduisait ce véhicule` }),
-          el('span', { textContent: pre.rapprochement.propose.raison }),
-        ]),
-      ]) : null,
-      fb,
-      el('div', { className: 'pf-shf' }, [
-        el('button', { type: 'button', className: 'pf-btn is-secondary', textContent: 'Annuler', onClick: () => fermer() }),
-        el('span', { className: 'pf-spacer' }),
-        el('button', { type: 'submit', className: 'pf-btn is-primary', textContent: 'Enregistrer l’amende' }),
-      ]),
-    ]);
-
-    const { fermer } = ouvrirFeuille('Nouvelle amende', pre?.lueAutomatiquement ? 'Avis lu automatiquement' : 'Saisie manuelle', form, null, true);
-  }
-
-  function monterFormulaireSinistre(corps, fermer) {
-    const fb = el('div', { className: 'pf-feedback' });
-    let typeVal = 'accrochage';
-    let autreVeh = false;
-    let blesses = false;
-    let respVal = 'a_determiner';
-    let fichiersPhotos = [];
-    let fichiersConstat = [];
-
-    const inpDate = el('input', { className: 'pf-inp', type: 'datetime-local', required: true, value: new Date().toISOString().slice(0, 16) });
-    const inpLieu = el('input', { className: 'pf-inp', type: 'text', placeholder: 'Parking Carrefour, Bobigny' });
-    const selVeh = el('select', { className: 'pf-inp', required: true }, [
-      el('option', { value: '', textContent: 'Choisir un véhicule…' }),
-      ...vehiculesCache.map((v) => el('option', { value: v.id, textContent: `${v.marque} ${v.modele} · ${v.plaque}` })),
-    ]);
-    const selCond = el('select', { className: 'pf-inp' }, [
-      el('option', { value: '', textContent: 'Conducteur (facultatif)' }),
-      ...conducteursCache.map((u) => el('option', { value: u.id, textContent: `${u.prenom} ${u.nom}` })),
-    ]);
-    const noteCond = el('small', { className: 'pf-sa-small', textContent: '' });
-
-    const majProposition = async () => {
-      if (!selVeh.value || !inpDate.value) return;
-      try {
-        const res = await proposerConducteurSinistre(selVeh.value, inpDate.value);
-        if (res.rapprochement?.propose) {
-          selCond.value = res.rapprochement.propose.conducteurId;
-          noteCond.textContent = res.rapprochement.propose.raison;
-        }
-      } catch { /* ignore */ }
-    };
-    selVeh.addEventListener('change', majProposition);
-    inpDate.addEventListener('change', majProposition);
-
-    const inpDesc = el('textarea', { className: 'pf-inp', rows: 2, placeholder: 'Circonstances du sinistre…' });
-    const inpTiers = el('input', { className: 'pf-inp', type: 'text', placeholder: 'Peugeot 208 · AB-512-QL · assuré MAAF' });
-    const inpPhotos = el('input', { type: 'file', accept: '.jpg,.jpeg,.png', multiple: true });
-    inpPhotos.addEventListener('change', () => { fichiersPhotos = Array.from(inpPhotos.files || []).slice(0, 10); });
-    const inpConstat = el('input', { type: 'file', accept: '.jpg,.jpeg,.png,.pdf', multiple: true });
-    inpConstat.addEventListener('change', () => { fichiersConstat = Array.from(inpConstat.files || []).slice(0, 2); });
-
-    const chipsType = el('div', { className: 'pf-rg-chips' });
-    const majTypes = () => {
-      chipsType.replaceChildren(...TYPES_SINISTRE.map(([k, lbl]) => el('button', {
-        type: 'button',
-        className: `pf-rg-chip${typeVal === k ? ' is-on' : ''}`,
-        textContent: lbl,
-        onClick: () => { typeVal = k; majTypes(); },
-      })));
-    };
-    majTypes();
-
-    const chipsResp = el('div', { className: 'pf-rg-chips' });
-    const majResp = () => {
-      chipsResp.replaceChildren(...RESPONSABILITES.map(([k, lbl]) => el('button', {
-        type: 'button',
-        className: `pf-rg-chip${respVal === k ? ' is-on' : ''}`,
-        textContent: lbl,
-        onClick: () => { respVal = k; majResp(); },
-      })));
-    };
-    majResp();
-
-    const form = el('form', {
-      onSubmit: async (ev) => {
-        ev.preventDefault();
-        fb.className = 'pf-feedback';
-        fb.textContent = '';
-        try {
-          const fd = new FormData();
-          fd.append('type', typeVal);
-          fd.append('date_sinistre', inpDate.value);
-          fd.append('lieu', inpLieu.value.trim());
-          fd.append('vehicule_id', selVeh.value);
-          if (selCond.value) fd.append('conducteur_id', selCond.value);
-          fd.append('autre_vehicule', autreVeh ? '1' : '0');
-          fd.append('blesses', blesses ? '1' : '0');
-          fd.append('responsabilite', respVal);
-          if (inpDesc.value.trim()) fd.append('description', inpDesc.value.trim());
-          if (inpTiers.value.trim()) fd.append('tiers_info', inpTiers.value.trim());
-          fichiersPhotos.forEach((f) => fd.append('photos[]', f));
-          fichiersConstat.forEach((f) => fd.append('constat[]', f));
-
-          const res = await createSinistre(fd);
-          fermer();
-          filtre = 'sinistres_en_cours';
-          selection = { kind: 'sinistre', id: res.sinistre.id };
-          notifierMaj();
-          charger();
-        } catch (err) {
-          fb.className = 'pf-feedback is-err';
-          fb.textContent = err.message || 'Impossible de déclarer le sinistre.';
-        }
-      },
-    }, [
-      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Type' }), chipsType]),
-      el('div', { className: 'pf-f2' }, [
-        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Date et heure' }), inpDate]),
-        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Lieu' }), inpLieu]),
-      ]),
-      el('div', { className: 'pf-f2' }, [
-        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Véhicule' }), selVeh]),
-        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Conducteur' }), selCond, noteCond]),
-      ]),
-      el('div', { className: 'pf-rg-group' }, [
-        el('div', { className: 'pf-rg-row' }, [el('div', { className: 'pf-rg-txt' }, [el('b', { textContent: 'Un autre véhicule est impliqué' })]), interrupteur(false, (v) => { autreVeh = v; }, 'Autre véhicule')]),
-        el('div', { className: 'pf-rg-row' }, [el('div', { className: 'pf-rg-txt' }, [el('b', { textContent: 'Des blessés' })]), interrupteur(false, (v) => { blesses = v; }, 'Blessés')]),
-      ]),
-      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Responsabilité' }), chipsResp]),
-      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Tiers (facultatif)' }), inpTiers]),
-      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Description (facultatif)' }), inpDesc]),
-      el('div', { className: 'pf-f2' }, [
-        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Photos (jusqu’à 10)' }), inpPhotos]),
-        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Constat amiable (recto / verso)' }), inpConstat]),
-      ]),
-      el('p', { className: 'pf-sa-small', textContent: 'À déclarer à l’assureur sous 5 jours ouvrés (2 pour un vol).' }),
-      fb,
-      el('div', { className: 'pf-shf' }, [
-        el('button', { type: 'button', className: 'pf-btn is-secondary', textContent: 'Annuler', onClick: fermer }),
-        el('span', { className: 'pf-spacer' }),
-        el('button', { type: 'submit', className: 'pf-btn is-primary', textContent: 'Déclarer' }),
-      ]),
-    ]);
-    corps.appendChild(form);
-  }
-
-  function ouvrirFeuilleChoisirConducteur(amende) {
-    const sel = el('select', { className: 'pf-inp' }, [
-      el('option', { value: '', textContent: 'Choisir un conducteur…' }),
-      ...conducteursCache.map((u) => el('option', { value: u.id, textContent: `${u.prenom} ${u.nom}` })),
-    ]);
-    const { fermer } = ouvrirFeuille('Choisir un autre conducteur', amende.infraction, sel, [
-      el('button', { type: 'button', className: 'pf-btn is-secondary', textContent: 'Annuler', onClick: () => fermer() }),
-      el('span', { className: 'pf-spacer' }),
-      el('button', {
-        type: 'button',
-        className: 'pf-btn is-primary',
-        textContent: 'Valider',
-        onClick: async () => {
-          if (!sel.value) return;
-          await choisirConducteurAmende(amende.id, sel.value);
-          fermer();
-          chargerDetail('amende', amende.id);
-        },
-      }),
-    ]);
-  }
-
-  // ------------------------------------------------------------------ Feuille A5 : Désigner
-  async function ouvrirFeuilleDesigner(amende, conducteurId) {
-    const corps = el('div', {}, [el('p', { className: 'pf-mut2', textContent: 'Préparation des données…' })]);
-    const { fermer } = ouvrirFeuille('Désigner le conducteur', `${amende.infraction} · avis n° ${amende.numeroAvis}`, corps, null, true);
-
-    try {
-      const data = await preparerDesignation(amende.id, conducteurId);
-      const c = data.conducteur;
-      const manquants = new Set(data.manquants || []);
-      let confirmeSite = false;
-      let prevenir = data.prevenirParDefaut !== false;
-
-      const copier = (texte, btn) => {
-        navigator.clipboard?.writeText(texte).then(() => {
-          const old = btn.textContent;
-          btn.textContent = 'Copié';
-          setTimeout(() => { btn.textContent = old; }, 1200);
-        }).catch(() => {});
-      };
-
-      const ligneCopie = (lbl, val, isMiss = false) => {
-        const btn = el('button', {
-          type: 'button',
-          textContent: isMiss ? 'Compléter' : 'Copier',
-          onClick: () => {
-            if (isMiss) {
-              fermer();
-              openApp?.('conducteurs');
-            } else {
-              copier(val, btn);
-            }
-          },
-        });
-        return el('div', { className: `pf-sa-cp${isMiss ? ' is-miss' : ''}` }, [
-          el('span', { textContent: lbl }),
-          el('b', { textContent: isMiss ? 'À compléter sur la fiche' : val }),
-          btn,
-        ]);
-      };
-
-      const naissance = [c.dateNaissance, c.lieuNaissance].filter(Boolean).join(' · ');
-      const delivrance = [
-        (c.categoriesPermis || []).join(', '),
-        c.permisDelivreLe,
-        c.permisAutorite,
-      ].filter(Boolean).join(' · ');
-
-      const toutTexte = [
-        `N° avis : ${data.numeroAvis}`,
-        `Date : ${data.dateInfraction}`,
-        `Conducteur : ${c.nom.toUpperCase()} ${c.prenom}`,
-        naissance ? `Naissance : ${naissance}` : '',
-        c.adressePostale ? `Adresse : ${c.adressePostale}` : '',
-        c.permisNumero ? `Permis : ${c.permisNumero}` : '',
-        delivrance ? `Délivrance : ${delivrance}` : '',
-      ].filter(Boolean).join('\n');
-
-      const fb = el('div', { className: 'pf-feedback' });
-      const btnConfirm = el('button', {
-        type: 'button',
-        className: 'pf-btn is-primary',
-        disabled: true,
-        textContent: 'Confirmer la désignation',
-        onClick: async () => {
-          fb.className = 'pf-feedback';
-          fb.textContent = '';
-          try {
-            await designerAmende({
-              id: amende.id,
-              conducteur_id: c.id,
-              designee_le: new Date().toISOString().slice(0, 10),
-              prevenir_conducteur: prevenir,
-            });
-            fermer();
-            filtre = 'designee';
-            selection = { kind: 'amende', id: amende.id };
-            notifierMaj();
-            charger();
-          } catch (err) {
-            fb.className = 'pf-feedback is-err';
-            fb.textContent = err.message || 'Impossible de confirmer.';
-          }
-        },
-      });
-
-      const btnToutCopier = el('button', {
-        type: 'button',
-        className: 'pf-btn is-secondary',
-        textContent: 'Tout copier',
-        onClick: () => copier(toutTexte, btnToutCopier),
-      });
-
-      corps.replaceChildren(
-        el('div', { className: 'pf-sa-steps' }, [
-          el('div', { className: 'is-done' }, [el('i'), '1. Vérifier']),
-          el('div', { className: 'is-cur' }, [el('i'), `2. Désigner sur ${data.regles.libelleSiteDesignation}`]),
-          el('div', {}, [el('i'), '3. Confirmer ici']),
-        ]),
-        el('div', { className: 'pf-sa-cp-box' }, [
-          ligneCopie('N° de l’avis', data.numeroAvis, false),
-          ligneCopie('Date de l’infraction', formatDateHeure(data.dateInfraction), false),
-          ligneCopie('Nom et prénom', `${c.nom.toUpperCase()} ${c.prenom}`, false),
-          ligneCopie('Date et lieu de naissance', naissance, manquants.has('dateNaissance') || manquants.has('lieuNaissance')),
-          ligneCopie('Adresse', c.adressePostale || '', manquants.has('adressePostale')),
-          ligneCopie('N° de permis', c.permisNumero || '', manquants.has('permisNumero')),
-          ligneCopie('Catégorie et délivrance', delivrance, manquants.has('permisDelivreLe')),
-        ]),
-        el('div', { className: 'pf-sa-acts' }, [
-          el('a', {
-            className: 'pf-btn is-primary',
-            href: data.regles.urlDesignation,
-            target: '_blank',
-            rel: 'noopener noreferrer',
-            textContent: `Ouvrir ${data.regles.libelleSiteDesignation}`,
-          }),
-          btnToutCopier,
-        ]),
-        el('div', { className: 'pf-sa-info' }, [
-          el('div', {}, [
-            el('b', { textContent: `Ces données viennent de la fiche de ${c.prenom}` }),
-            `Elles ne sont visibles que par les gestionnaires, et ${c.prenom} les voit dans ses réglages.`,
-          ]),
-        ]),
-        el('div', { className: 'pf-rg-group' }, [
-          el('div', { className: 'pf-rg-row' }, [
-            el('div', { className: 'pf-rg-txt' }, [
-              el('b', { textContent: `J’ai désigné ${c.prenom} ${c.nom.slice(0, 1)}. sur ${data.regles.libelleSiteDesignation}` }),
-              el('span', { textContent: `Le ${new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}` }),
-            ]),
-            interrupteur(false, (v) => { confirmeSite = v; btnConfirm.disabled = !confirmeSite; }, 'Désigné sur le site officiel'),
-          ]),
-          el('div', { className: 'pf-rg-row' }, [
-            el('div', { className: 'pf-rg-txt' }, [
-              el('b', { textContent: `Prévenir ${c.prenom}` }),
-              el('span', { textContent: 'Il voit l’amende dans son application et reçoit un e-mail' }),
-            ]),
-            interrupteur(prevenir, (v) => { prevenir = v; }, 'Prévenir le conducteur'),
-          ]),
-        ]),
-        fb,
-        el('div', { className: 'pf-shf' }, [
-          el('button', { type: 'button', className: 'pf-btn is-secondary', textContent: 'Plus tard', onClick: fermer }),
-          el('span', { className: 'pf-spacer' }),
-          btnConfirm,
-        ]),
-      );
-    } catch (err) {
-      corps.replaceChildren(el('p', { className: 'pf-feedback is-err', textContent: err.message || 'Impossible de préparer la désignation.' }));
-    }
-  }
-
-  // ------------------------------------------------------------------ Feuille A7 : Payer
-  function ouvrirFeuillePayer(amende) {
-    let montantCentimes = amende.montantMinoreCentimes ?? amende.montantForfaitaireCentimes;
-    let ajouterCouts = true;
-    const fb = el('div', { className: 'pf-feedback' });
-
-    const inpMontant = el('input', { className: 'pf-inp', type: 'number', step: '0.01', min: '0', value: String(montantCentimes / 100) });
-    const inpDate = el('input', { className: 'pf-inp', type: 'date', value: new Date().toISOString().slice(0, 10) });
-    const inpMoyen = el('input', { className: 'pf-inp', type: 'text', value: 'Carte bancaire de l’entreprise' });
-    const inpJustif = el('input', { type: 'file', accept: '.jpg,.jpeg,.png,.pdf' });
-
-    const choix = [
-      amende.montantMinoreCentimes != null ? [`Minoré · ${formatEuros(amende.montantMinoreCentimes)}`, amende.montantMinoreCentimes] : null,
-      [`Forfaitaire · ${formatEuros(amende.montantForfaitaireCentimes)}`, amende.montantForfaitaireCentimes],
-      amende.montantMajoreCentimes != null ? [`Majoré · ${formatEuros(amende.montantMajoreCentimes)}`, amende.montantMajoreCentimes] : null,
-    ].filter(Boolean);
-
-    const chips = el('div', { className: 'pf-rg-chips' });
-    const majChips = () => {
-      chips.replaceChildren(...choix.map(([lbl, val]) => el('button', {
-        type: 'button',
-        className: `pf-rg-chip${montantCentimes === val ? ' is-on' : ''}`,
-        textContent: lbl,
-        onClick: () => {
-          montantCentimes = val;
-          inpMontant.value = String(val / 100);
-          majChips();
-        },
-      })));
-    };
-    majChips();
-
-    const form = el('form', {
-      onSubmit: async (ev) => {
-        ev.preventDefault();
-        fb.className = 'pf-feedback';
-        fb.textContent = '';
-        try {
-          const fd = new FormData();
-          fd.append('id', amende.id);
-          fd.append('montant_centimes', String(Math.round(Number(inpMontant.value || 0) * 100)));
-          fd.append('payee_le', inpDate.value);
-          fd.append('moyen', inpMoyen.value.trim());
-          fd.append('ajouter_couts', ajouterCouts ? '1' : '0');
-          if (inpJustif.files?.[0]) fd.append('justificatif', inpJustif.files[0]);
-
-          await payerAmende(fd);
-          fermer();
-          filtre = 'payee';
-          selection = { kind: 'amende', id: amende.id };
-          notifierMaj();
-          charger();
-        } catch (err) {
-          fb.className = 'pf-feedback is-err';
-          fb.textContent = err.message || 'Impossible d’enregistrer le paiement.';
-        }
-      },
-    }, [
-      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Montant payé' }), chips, inpMontant]),
-      amende.dateLimiteMinore ? el('p', { className: 'pf-sa-small', textContent: `Le montant minoré s’applique jusqu’au ${formatDateCourte(amende.dateLimiteMinore)}.` }) : null,
-      el('div', { className: 'pf-f2' }, [
-        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Date du paiement' }), inpDate]),
-        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Moyen' }), inpMoyen]),
-      ]),
-      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Justificatif (facultatif)' }), inpJustif]),
-      el('div', { className: 'pf-rg-group' }, [
-        el('div', { className: 'pf-rg-row' }, [
-          el('div', { className: 'pf-rg-txt' }, [
-            el('b', { textContent: `Ajouter aux coûts du ${amende.vehicule ? `${amende.vehicule.marque} ${amende.vehicule.modele}` : 'véhicule'}` }),
-            el('span', { textContent: 'Catégorie « Amendes »' }),
-          ]),
-          interrupteur(true, (v) => { ajouterCouts = v; }, 'Ajouter aux coûts'),
-        ]),
-      ]),
-      el('div', { className: 'pf-sa-info' }, [
-        el('div', {}, [
-          el('b', { textContent: 'À savoir' }),
-          'En France, une amende ne peut pas être retenue sur le salaire du conducteur.',
-        ]),
-      ]),
-      fb,
-      el('div', { className: 'pf-shf' }, [
-        el('a', { className: 'pf-alink', href: amende.regles?.urlPaiement || 'https://www.amendes.gouv.fr', target: '_blank', rel: 'noopener noreferrer', textContent: `Ouvrir ${amende.regles?.libelleSitePaiement || 'amendes.gouv.fr'}` }),
-        el('span', { className: 'pf-spacer' }),
-        el('button', { type: 'button', className: 'pf-btn is-secondary', textContent: 'Annuler', onClick: () => fermer() }),
-        el('button', { type: 'submit', className: 'pf-btn is-primary', textContent: 'Enregistrer' }),
-      ]),
-    ]);
-
-    const { fermer } = ouvrirFeuille('Enregistrer le paiement', `${amende.infraction} · ${amende.vehicule ? `${amende.vehicule.marque} ${amende.vehicule.modele}` : ''}`, form, null);
-  }
-
-  // ------------------------------------------------------------------ Feuille A8 : Contester
-  function ouvrirFeuilleContester(amende) {
-    let motif = 'autre';
-    const fb = el('div', { className: 'pf-feedback' });
-    const inpExp = el('textarea', { className: 'pf-inp', rows: 3, placeholder: 'Explication…' });
-    const inpDate = el('input', { className: 'pf-inp', type: 'date', value: new Date().toISOString().slice(0, 10) });
-    const inpRef = el('input', { className: 'pf-inp', type: 'text', placeholder: 'CT-2026-449102' });
-    const inpPieces = el('input', { type: 'file', accept: '.jpg,.jpeg,.png,.pdf', multiple: true });
-
-    const chips = el('div', { className: 'pf-rg-chips' });
-    const majChips = () => {
-      chips.replaceChildren(...MOTIFS_CONTESTATION.map(([k, lbl]) => el('button', {
-        type: 'button',
-        className: `pf-rg-chip${motif === k ? ' is-on' : ''}`,
-        textContent: lbl,
-        onClick: () => { motif = k; majChips(); },
-      })));
-    };
-    majChips();
-
-    const form = el('form', {
-      onSubmit: async (ev) => {
-        ev.preventDefault();
-        fb.className = 'pf-feedback';
-        fb.textContent = '';
-        try {
-          const fd = new FormData();
-          fd.append('id', amende.id);
-          fd.append('motif', motif);
-          fd.append('explication', inpExp.value.trim());
-          fd.append('envoyee_le', inpDate.value);
-          fd.append('reference', inpRef.value.trim());
-          Array.from(inpPieces.files || []).slice(0, 5).forEach((f) => fd.append('pieces[]', f));
-          await contesterAmende(fd);
-          fermer();
-          filtre = 'contestee';
-          selection = { kind: 'amende', id: amende.id };
-          notifierMaj();
-          charger();
-        } catch (err) {
-          fb.className = 'pf-feedback is-err';
-          fb.textContent = err.message || 'Impossible d’enregistrer la contestation.';
-        }
-      },
-    }, [
-      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Motif' }), chips]),
-      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Explication' }), inpExp]),
-      el('div', { className: 'pf-f2' }, [
-        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Envoyée le' }), inpDate]),
-        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Référence de la contestation' }), inpRef]),
-      ]),
-      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Pièces envoyées (facultatif)' }), inpPieces]),
-      fb,
-      el('div', { className: 'pf-shf' }, [
-        el('a', { className: 'pf-alink', href: amende.regles?.urlDesignation || 'https://www.antai.gouv.fr', target: '_blank', rel: 'noopener noreferrer', textContent: `Ouvrir ${amende.regles?.libelleSiteDesignation || 'antai.gouv.fr'}` }),
-        el('span', { className: 'pf-spacer' }),
-        el('button', { type: 'button', className: 'pf-btn is-secondary', textContent: 'Annuler', onClick: () => fermer() }),
-        el('button', { type: 'submit', className: 'pf-btn is-primary', textContent: 'Enregistrer la contestation' }),
-      ]),
-    ]);
-    const { fermer } = ouvrirFeuille('Contester l’amende', `${amende.infraction} · avis n° ${amende.numeroAvis}`, form, null);
-  }
-
-  // ------------------------------------------------------------------ Feuilles Sinistres (déclarer assureur, étape, clore A11)
-  function ouvrirFeuilleDeclarerAssureur(sinistre, assureur) {
-    const fb = el('div', { className: 'pf-feedback' });
-    const inpDate = el('input', { className: 'pf-inp', type: 'date', value: new Date().toISOString().slice(0, 10) });
-    const inpDossier = el('input', { className: 'pf-inp', type: 'text', placeholder: 'AX-2611-0042' });
-    const form = el('form', {
-      onSubmit: async (ev) => {
-        ev.preventDefault();
-        try {
-          await declarerSinistreAssureur({ id: sinistre.id, date_declaration: inpDate.value, numero_dossier: inpDossier.value.trim() || null });
-          fermer();
-          notifierMaj();
-          charger();
-        } catch (err) {
-          fb.className = 'pf-feedback is-err';
-          fb.textContent = err.message || 'Impossible d’enregistrer.';
-        }
-      },
-    }, [
-      assureur?.nom ? el('p', { className: 'pf-sa-small', textContent: `Assureur : ${assureur.nom}${assureur.contrat ? ` · contrat ${assureur.contrat}` : ''}` }) : null,
-      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Date de déclaration' }), inpDate]),
-      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'N° de dossier (facultatif)' }), inpDossier]),
-      fb,
-      el('div', { className: 'pf-shf' }, [
-        el('button', { type: 'button', className: 'pf-btn is-secondary', textContent: 'Annuler', onClick: () => fermer() }),
-        el('span', { className: 'pf-spacer' }),
-        el('button', { type: 'submit', className: 'pf-btn is-primary', textContent: 'C’est déclaré' }),
-      ]),
-    ]);
-    const { fermer } = ouvrirFeuille('Déclaré à l’assureur', sinistre.titre, form, null);
-  }
-
-  function ouvrirFeuilleAjouterEtape(sinistre) {
-    const fb = el('div', { className: 'pf-feedback' });
-    const inpLib = el('input', { className: 'pf-inp', type: 'text', required: true, placeholder: 'Expertise, Réparation…' });
-    const inpDate = el('input', { className: 'pf-inp', type: 'date', value: new Date().toISOString().slice(0, 10) });
-    const inpNote = el('input', { className: 'pf-inp', type: 'text', placeholder: 'Expert M. Leroy, garage…' });
-    const inpPieces = el('input', { type: 'file', accept: '.jpg,.jpeg,.png,.pdf', multiple: true });
-
-    const form = el('form', {
-      onSubmit: async (ev) => {
-        ev.preventDefault();
-        try {
-          const fd = new FormData();
-          fd.append('sinistre_id', sinistre.id);
-          fd.append('libelle', inpLib.value.trim());
-          fd.append('date_etape', inpDate.value);
-          if (inpNote.value.trim()) fd.append('note', inpNote.value.trim());
-          Array.from(inpPieces.files || []).slice(0, 5).forEach((f) => fd.append('pieces[]', f));
-          await addEtapeSinistre(fd);
-          fermer();
-          chargerDetail('sinistre', sinistre.id);
-        } catch (err) {
-          fb.className = 'pf-feedback is-err';
-          fb.textContent = err.message || 'Impossible d’ajouter l’étape.';
-        }
-      },
-    }, [
-      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Étape' }), inpLib]),
-      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Date' }), inpDate]),
-      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Note (facultatif)' }), inpNote]),
-      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Pièces (facultatif)' }), inpPieces]),
-      fb,
-      el('div', { className: 'pf-shf' }, [
-        el('button', { type: 'button', className: 'pf-btn is-secondary', textContent: 'Annuler', onClick: () => fermer() }),
-        el('span', { className: 'pf-spacer' }),
-        el('button', { type: 'submit', className: 'pf-btn is-primary', textContent: 'Ajouter' }),
-      ]),
-    ]);
-    const { fermer } = ouvrirFeuille('Ajouter une étape', sinistre.titre, form, null);
-  }
-
-  function ouvrirFeuilleCloreSinistre(sinistre) {
-    let ajouterCouts = true;
-    const fb = el('div', { className: 'pf-feedback' });
-    const inpCout = el('input', { className: 'pf-inp', type: 'number', step: '0.01', min: '0', value: sinistre.devisCentimes != null ? String(sinistre.devisCentimes / 100) : '0' });
-    const inpRemb = el('input', { className: 'pf-inp', type: 'number', step: '0.01', min: '0', value: '0' });
-    const inpFran = el('input', { className: 'pf-inp', type: 'number', step: '0.01', min: '0', value: sinistre.franchiseCentimes != null ? String(sinistre.franchiseCentimes / 100) : '' });
-    const inpDate = el('input', { className: 'pf-inp', type: 'date', value: new Date().toISOString().slice(0, 10) });
-    const inpPieces = el('input', { type: 'file', accept: '.jpg,.jpeg,.png,.pdf', multiple: true });
-
-    const bRep = el('b', { textContent: '0 €' });
-    const bAss = el('b', { textContent: '− 0 €' });
-    const bReste = el('b', { textContent: '0 €' });
-    const lblAjout = el('b', { textContent: `Ajouter 0 € aux coûts du ${sinistre.vehicule.marque} ${sinistre.vehicule.modele}` });
-
-    const majCalcul = () => {
-      const c = Math.round(Number(inpCout.value || 0) * 100);
-      const r = Math.round(Number(inpRemb.value || 0) * 100);
-      const reste = Math.max(0, c - r);
-      bRep.textContent = formatEuros(c);
-      bAss.textContent = `− ${formatEuros(r)}`;
-      bReste.textContent = formatEuros(reste);
-      lblAjout.textContent = `Ajouter ${formatEuros(reste)} aux coûts du ${sinistre.vehicule.marque} ${sinistre.vehicule.modele}`;
-    };
-    inpCout.addEventListener('input', majCalcul);
-    inpRemb.addEventListener('input', majCalcul);
-    majCalcul();
-
-    const form = el('form', {
-      onSubmit: async (ev) => {
-        ev.preventDefault();
-        try {
-          const fd = new FormData();
-          fd.append('id', sinistre.id);
-          fd.append('cout_reparations_centimes', String(Math.round(Number(inpCout.value || 0) * 100)));
-          fd.append('remboursement_centimes', String(Math.round(Number(inpRemb.value || 0) * 100)));
-          if (inpFran.value !== '') fd.append('franchise_centimes', String(Math.round(Number(inpFran.value) * 100)));
-          fd.append('cloture_le', inpDate.value);
-          fd.append('ajouter_couts', ajouterCouts ? '1' : '0');
-          Array.from(inpPieces.files || []).slice(0, 5).forEach((f) => fd.append('pieces[]', f));
-          await cloreSinistre(fd);
-          fermer();
-          filtre = 'sinistres_clos';
-          selection = { kind: 'sinistre', id: sinistre.id };
-          notifierMaj();
-          charger();
-        } catch (err) {
-          fb.className = 'pf-feedback is-err';
-          fb.textContent = err.message || 'Impossible de clore le sinistre.';
-        }
-      },
-    }, [
-      el('div', { className: 'pf-f2' }, [
-        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Coût total des réparations (€)' }), inpCout]),
-        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Remboursé par l’assureur (€)' }), inpRemb]),
-      ]),
-      el('div', { className: 'pf-f2' }, [
-        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Franchise payée (€)' }), inpFran]),
-        el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Date de clôture' }), inpDate]),
-      ]),
-      el('div', { className: 'pf-sa-sum' }, [
-        el('div', {}, [el('small', { textContent: 'Réparations' }), bRep]),
-        el('div', {}, [el('small', { textContent: 'Assureur' }), bAss]),
-        el('div', { className: 'is-total' }, [el('small', { textContent: 'Reste à charge' }), bReste]),
-      ]),
-      el('div', { className: 'pf-fld' }, [el('label', { textContent: 'Factures et courrier de l’assureur (facultatif)' }), inpPieces]),
-      el('div', { className: 'pf-rg-group' }, [
-        el('div', { className: 'pf-rg-row' }, [
-          el('div', { className: 'pf-rg-txt' }, [lblAjout, el('span', { textContent: 'Catégorie « Sinistres »' })]),
-          interrupteur(true, (v) => { ajouterCouts = v; }, 'Ajouter aux coûts'),
-        ]),
-      ]),
-      fb,
-      el('div', { className: 'pf-shf' }, [
-        el('button', { type: 'button', className: 'pf-btn is-secondary', textContent: 'Annuler', onClick: () => fermer() }),
-        el('span', { className: 'pf-spacer' }),
-        el('button', { type: 'submit', className: 'pf-btn is-primary', textContent: 'Clore le sinistre' }),
-      ]),
-    ]);
-    const { fermer } = ouvrirFeuille('Clore le sinistre', `${sinistre.titre} · ${sinistre.vehicule.marque} ${sinistre.vehicule.modele}`, form, null);
-  }
-
-  chargerCaches().then(charger);
+    const [ton, etat] = clos ? ['grn', `Clos le ${dateCourte(s.clotureLe)}`] : ['blu', 'Chez l’assureur'];
+    const haut = blanche('p-18', h(`span ${ton} fw-650 fs-14`, etat), h('h2 fs-25 fw-700 ls-n0_03em m-2-0-10', s.titre), vehicule, h('div h-14'), h('div gd gc-m2 gap-8', clos ? [kpiM('Réparations', montant(s.coutReparationsCentimes)), kpiM('Reste à charge', montant(s.resteAChargeCentimes), s.resteAChargeCentimes ? 'red' : '')] : [kpiM('Franchise', montant(s.franchiseCentimes ?? ass?.franchiseCentimes ?? null)), kpiM('Devis', montant(s.devisCentimes))]));
+    if (clos) { remplir(page, tete, haut, suivi, ...suite, s.depenseId ? bas('cap', 'Ouvrir la dépense', () => ctx.aller('couts', { depenseId: s.depenseId })) : null); return; }
+    remplir(page, h('div premier-ecran', tete, haut, suivi, h('div mta fn', h('div gd gc-m2 gap-10', bas('cap', 'Ajouter une étape', () => ouvrirEtape(s), lecture), bas('go', 'Clore', () => ouvrirClore(s), lecture)))), carteAssureur, contacts, ...suite);
+  });
 }

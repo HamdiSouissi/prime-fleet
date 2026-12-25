@@ -714,6 +714,7 @@ $router->register('activite.relancer_km', static function (Request $request) use
             'marque' => $vehicule['marque'] ?? '',
             'modele' => $vehicule['modele'] ?? '',
             'plaque' => $vehicule['plaque'] ?? '',
+            'departement' => $vehicule['departement'] ?? null,
         ],
         $reglages['rappelKmJours'],
         $aujourdhui,

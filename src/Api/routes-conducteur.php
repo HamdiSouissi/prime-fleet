@@ -391,6 +391,8 @@ $router->register('releves.create', static function (Request $request) use (
         throw $e;
     }
 
+    \PrimeFleet\Services\NotificationsPushService::apresReponse($entrepriseId);
+
     Response::success(['releve' => $formatReleve($releve)], 201);
 });
 
@@ -572,6 +574,8 @@ $router->register('pleins.create', static function (Request $request) use (
         throw $e;
     }
 
+    \PrimeFleet\Services\NotificationsPushService::apresReponse($entrepriseId);
+
     Response::success(['plein' => $formatPlein($plein)], 201);
 });
 
@@ -711,6 +715,8 @@ $router->register('anomalies.create', static function (Request $request) use (
         }
     }
 
+    \PrimeFleet\Services\NotificationsPushService::apresReponse($entrepriseId);
+
     Response::success([
         'anomalie' => $formatAnomalie($resultat['anomalie'], $resultat['photos'], []),
     ], 201);
@@ -843,6 +849,9 @@ $router->register('historique.mine', static function (Request $request) use (
                     'statut' => (string) $f['statut'],
                     'fournisseur' => $f['fournisseur'] !== null ? (string) $f['fournisseur'] : null,
                     'dateFacture' => $f['date_facture'] !== null ? (string) $f['date_facture'] : null,
+                    'nomAffiche' => (string) $f['nom_affiche'],
+                    'mime' => (string) $f['mime'],
+                    'km' => $f['km'] !== null ? (int) $f['km'] : null,
                     'categorie' => $f['categorie'] !== null ? (string) $f['categorie'] : null,
                     'montantCentimes' => $f['montant_centimes'] !== null ? (int) $f['montant_centimes'] : null,
                     'litres' => $f['litres'] !== null ? (float) $f['litres'] : null,

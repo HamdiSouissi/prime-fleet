@@ -32,7 +32,7 @@ final class EcheancesRepository extends Repository
         e.rdv_note, e.rdv_prevenir, e.note, e.fait_le, e.fait_km, e.fait_lieu, e.resultat, e.precedente_id,
         e.cree_le, e.mis_a_jour_le,
         t.nom AS type_nom, t.categorie AS type_categorie, t.code AS type_code,
-        v.marque AS v_marque, v.modele AS v_modele, v.plaque AS v_plaque, v.kilometrage AS v_km,
+        v.marque AS v_marque, v.modele AS v_modele, v.plaque AS v_plaque, v.departement AS v_departement, v.kilometrage AS v_km,
         v.km_initial AS v_km_initial, v.date_km_initial AS v_date_km_initial, v.date_releve_km AS v_date_releve_km,
         v.archive_le AS v_archive_le,
         c.id AS c_id, c.prenom AS c_prenom, c.nom AS c_nom, c.email AS c_email, c.actif AS c_actif,
@@ -79,7 +79,10 @@ final class EcheancesRepository extends Repository
     public function listTypes(bool $seulementActifs = false): array
     {
         return $this->fetchAll(
-            'SELECT id, code, categorie, nom, description, cible, frequence_mois, frequence_km, actif, systeme, ordre
+            'SELECT id, code, categorie, nom, description, cible, frequence_mois, frequence_km, actif, systeme, ordre,
+                    (SELECT u.prenom FROM journal_audit j JOIN utilisateurs u ON u.id = j.utilisateur_id AND u.entreprise_id = j.entreprise_id
+                     WHERE j.entreprise_id = types_echeance.entreprise_id AND j.cible_id = types_echeance.id AND j.action = \'type_echeance_enregistrement\'
+                     ORDER BY j.id LIMIT 1) AS ajoute_par
              FROM types_echeance
              WHERE entreprise_id = ?' . ($seulementActifs ? ' AND actif = 1' : '') . '
              ORDER BY ordre ASC, nom ASC',

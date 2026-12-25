@@ -23,7 +23,42 @@ export class ApiError extends Error {
   }
 }
 
-async function request(action, body = null, { write = false, method = 'POST', query = null } = {}) {
+/** Écriture refusée après l'essai : l'application ouvre « Votre essai est terminé » (236, 241). */
+function signalerLectureSeule(code) {
+  if (code === 'ABONNEMENT_LECTURE_SEULE') window.dispatchEvent(new CustomEvent('pf:lecture-seule'));
+}
+
+let enCours = 0;
+let attentes = [];
+
+/** Se résout quand plus aucune requête n'est en cours. */
+export function apiAuRepos() {
+  return new Promise((fin) => {
+    attentes.push(fin);
+    verifierRepos();
+  });
+}
+
+function verifierRepos() {
+  // Laisse le temps à l'écran qui vient de recevoir ses données d'en demander d'autres.
+  setTimeout(() => {
+    if (enCours > 0) return;
+    attentes.forEach((fin) => fin());
+    attentes = [];
+  }, 60);
+}
+
+async function request(...args) {
+  enCours += 1;
+  try {
+    return await envoyer(...args);
+  } finally {
+    enCours -= 1;
+    if (attentes.length) verifierRepos();
+  }
+}
+
+async function envoyer(action, body = null, { write = false, method = 'POST', query = null } = {}) {
   const headers = {
     'X-Requested-With': 'PrimeFleet',
   };
@@ -61,6 +96,7 @@ async function request(action, body = null, { write = false, method = 'POST', qu
   if (!response.ok || !payload || payload.ok !== true) {
     const code = payload?.error?.code ?? 'REQUEST_FAILED';
     const message = payload?.error?.message ?? 'Une erreur est survenue. Réessayez.';
+    signalerLectureSeule(code);
     throw new ApiError(code, message, response.status, payload?.error?.details ?? null);
   }
 
@@ -85,6 +121,20 @@ export function signup(payload) {
 
 export function login(email, password, resterConnecte = true) {
   return apiPost('auth.login', { email, password, rester_connecte: resterConnecte }, { write: false });
+}
+
+/** Demande un lien de nouveau mot de passe (réponse identique que le compte existe ou non). */
+export function forgotPassword(email) {
+  return apiPost('auth.forgot', { email });
+}
+
+/** Contrôle le lien reçu par e-mail : { email }. */
+export function readResetLink(jeton) {
+  return apiPost('auth.reset', { jeton });
+}
+
+export function resetPassword(jeton, password) {
+  return apiPost('auth.reset', { jeton, password });
 }
 
 export function changePassword(currentPassword, newPassword) {
@@ -159,10 +209,6 @@ export function getMonVehicule() {
   return apiGet('vehicules.mine');
 }
 
-export function listQualifications(conducteurId) {
-  return apiGet('qualifications.list', { conducteur_id: conducteurId });
-}
-
 export function saveQualification(payload) {
   return apiPost('qualifications.save', payload, { write: true });
 }
@@ -212,6 +258,7 @@ export async function uploadDocument(formData) {
   if (!response.ok || !payload || payload.ok !== true) {
     const code = payload?.error?.code ?? 'REQUEST_FAILED';
     const message = payload?.error?.message ?? 'Impossible d’envoyer le document.';
+    signalerLectureSeule(code);
     throw new ApiError(code, message, response.status, payload?.error?.details ?? null);
   }
 
@@ -236,8 +283,8 @@ export function documentDownloadUrl(id, { miniature = false, telecharger = false
 
 // ---- Échéances et rappels (phase 3) ----
 
-export function restoreVehicule(id) {
-  return apiPost('vehicules.restore', { id }, { write: true });
+export function restoreVehicule(id, affectationId = null) {
+  return apiPost('vehicules.restore', affectationId ? { id, affectation_id: affectationId } : { id }, { write: true });
 }
 
 export function listEcheances(query = {}) {
@@ -338,10 +385,6 @@ export function refuserFacture(payload) {
   return apiPost('factures.refuser', payload, { write: true });
 }
 
-export function relancerFacture(id) {
-  return apiPost('factures.relancer', { id }, { write: true });
-}
-
 /** Adresse du fichier d'une facture (justificatif), servi par l'API après contrôle de session. */
 export function factureFichierUrl(id, { miniature = false, telecharger = false } = {}) {
   const params = new URLSearchParams({ action: 'factures.fichier', id });
@@ -377,6 +420,10 @@ export function saveCategorieDepense(payload) {
   return apiPost('categories.save', payload, { write: true });
 }
 
+export function deleteCategorieDepense(id) {
+  return apiPost('categories.delete', { id }, { write: true });
+}
+
 export function getLecture() {
   return apiGet('lecture.get');
 }
@@ -404,6 +451,7 @@ export async function uploadFacture(formData) {
     throw new ApiError('INVALID_RESPONSE', 'Réponse serveur invalide.', response.status);
   }
   if (!response.ok || !payload || payload.ok !== true) {
+    signalerLectureSeule(payload?.error?.code);
     throw new ApiError(payload?.error?.code ?? 'REQUEST_FAILED', payload?.error?.message ?? 'Impossible d’envoyer la facture.', response.status);
   }
 
@@ -441,6 +489,20 @@ export async function telechargerApi(url, nomParDefaut = 'fichier') {
   window.setTimeout(() => URL.revokeObjectURL(objet), 1000);
 }
 
+/** Charge une image de l'API dans une balise img (l'API exige un en-tête : une adresse directe serait refusée). */
+export async function chargerImageApi(img, url) {
+  img.dataset.demande = url;
+  try {
+    const { blob } = await fetchBlobApi(url);
+    if (img.dataset.demande !== url) return;
+    const objet = URL.createObjectURL(blob);
+    img.addEventListener('load', () => URL.revokeObjectURL(objet), { once: true });
+    img.src = objet;
+  } catch {
+    img.dispatchEvent(new Event('image-indisponible'));
+  }
+}
+
 /** Ouvre un fichier de l'API dans un nouvel onglet. */
 export async function ouvrirApi(url) {
   const { blob } = await fetchBlobApi(url);
@@ -469,6 +531,7 @@ async function postMultipart(action, formData) {
     throw new ApiError('INVALID_RESPONSE', 'Réponse serveur invalide.', response.status);
   }
   if (!response.ok || !payload || payload.ok !== true) {
+    signalerLectureSeule(payload?.error?.code);
     throw new ApiError(
       payload?.error?.code ?? 'REQUEST_FAILED',
       payload?.error?.message ?? 'Une erreur est survenue. Réessayez.',
@@ -551,10 +614,6 @@ export function getActiviteConducteur(id) {
   return apiGet('activite.conducteur', { id });
 }
 
-export function relancerKmConducteur(conducteurId) {
-  return apiPost('activite.relancer_km', { conducteur_id: conducteurId }, { write: true });
-}
-
 export function listAnomalies(params = {}) {
   return apiGet('anomalies.list', params);
 }
@@ -607,6 +666,7 @@ async function apiPostMultipart(action, formData) {
     throw new ApiError('INVALID_RESPONSE', 'Réponse serveur invalide.', response.status);
   }
   if (!response.ok || !payload || payload.ok !== true) {
+    signalerLectureSeule(payload?.error?.code);
     throw new ApiError(payload?.error?.code ?? 'REQUEST_FAILED', payload?.error?.message ?? 'Erreur serveur.', response.status);
   }
   return payload.data;
@@ -703,6 +763,10 @@ export function declarerSinistreAssureur(payload) {
   return apiPost('sinistres.declarer_assureur', payload, { write: true });
 }
 
+export function completerSinistre(payload) {
+  return apiPost('sinistres.completer', payload, { write: true });
+}
+
 export function addEtapeSinistre(payloadOrFormData) {
   if (payloadOrFormData instanceof FormData) {
     return apiPostMultipart('sinistres.etapes.add', payloadOrFormData);
@@ -723,10 +787,6 @@ export function getSinistresAmendesConducteur(conducteurId) {
 
 // ------------------------------------------------------------------ Phase 7 : Commercialisation
 
-export function getTextes() {
-  return apiGet('i18n.dict');
-}
-
 export function getAbonnement() {
   return apiGet('abonnement.get');
 }
@@ -743,8 +803,13 @@ export function changerForfaitAbonnement(forfait, periodicite) {
   return apiPost('abonnement.changer', { forfait, periodicite }, { write: true });
 }
 
-export function resilierAbonnement() {
-  return apiPost('abonnement.resilier', {}, { write: true });
+export function resilierAbonnement(motif = null) {
+  return apiPost('abonnement.resilier', { motif }, { write: true });
+}
+
+/** Relance le prélèvement refusé. */
+export function reessayerPaiementAbonnement() {
+  return apiPost('abonnement.reessayer', {}, { write: true });
 }
 
 export function reprendreAbonnement() {
@@ -773,6 +838,38 @@ export function getAccueilDetail(widget, periode = null) {
   return apiGet('accueil.detail', params);
 }
 
+/** Le conducteur relit sa facture avant la validation, ou annule son envoi. */
+export function completerFacture(payload) {
+  return apiPost('factures.completer', payload, { write: true });
+}
+
+export function annulerFacture(id, { remplacee = false } = {}) {
+  return apiPost('factures.annuler', { id, remplacee }, { write: true });
+}
+
+export function getClePush() {
+  return apiGet('push.cle');
+}
+
+export function abonnerPush(payload) {
+  return apiPost('push.abonner', payload, { write: true });
+}
+
+export function desabonnerPush(adresse) {
+  return apiPost('push.desabonner', { adresse }, { write: true });
+}
+
 export function relancerSaisies({ conducteurId = null, tous = false } = {}) {
   return apiPost('saisies.relancer', tous ? { tous: true } : { conducteur_id: conducteurId }, { write: true });
+}
+
+// ------------------------------------------------------------------ Centre de notifications
+
+export function listNotifications() {
+  return apiGet('notifications.list');
+}
+
+/** Marque des notifications comme lues, ou toutes. */
+export function lireNotifications(ids = null) {
+  return apiPost('notifications.lire', ids ? { ids } : { toutes: true }, { write: true });
 }

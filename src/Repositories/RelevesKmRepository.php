@@ -206,7 +206,7 @@ final class RelevesKmRepository extends Repository
         $debut = (new \DateTimeImmutable('today'))->modify('-' . ($jours - 1) . ' days')->format('Y-m-d');
         $rows = $this->fetchAll(
             "SELECT DATE(releve_le) AS jour,
-                    SUM(GREATEST(0, COALESCE(valeur_corrigee, valeur) - COALESCE(valeur_precedente, COALESCE(valeur_corrigee, valeur)))) AS km
+                    SUM(GREATEST(0, CAST(COALESCE(valeur_corrigee, valeur) AS SIGNED) - CAST(COALESCE(valeur_precedente, COALESCE(valeur_corrigee, valeur)) AS SIGNED))) AS km
              FROM releves_km
              WHERE entreprise_id = ? AND vehicule_id = ?
                AND statut IN ('ok', 'corrige')
@@ -238,7 +238,7 @@ final class RelevesKmRepository extends Repository
         $debut = $moisYm . '-01 00:00:00';
         $fin = (new \DateTimeImmutable($moisYm . '-01'))->modify('+1 month')->format('Y-m-d 00:00:00');
         $row = $this->fetchOne(
-            "SELECT COALESCE(SUM(GREATEST(0, COALESCE(valeur_corrigee, valeur) - COALESCE(valeur_precedente, COALESCE(valeur_corrigee, valeur)))), 0) AS total
+            "SELECT COALESCE(SUM(GREATEST(0, CAST(COALESCE(valeur_corrigee, valeur) AS SIGNED) - CAST(COALESCE(valeur_precedente, COALESCE(valeur_corrigee, valeur)) AS SIGNED))), 0) AS total
              FROM releves_km
              WHERE entreprise_id = ? AND statut IN ('ok', 'corrige')
                AND releve_le >= ? AND releve_le < ?",
@@ -256,7 +256,7 @@ final class RelevesKmRepository extends Repository
         $row = $this->fetchOne(
             "SELECT COUNT(*) AS n,
                     COALESCE(SUM(CASE WHEN statut IN ('ok', 'corrige')
-                        THEN GREATEST(0, COALESCE(valeur_corrigee, valeur) - COALESCE(valeur_precedente, COALESCE(valeur_corrigee, valeur)))
+                        THEN GREATEST(0, CAST(COALESCE(valeur_corrigee, valeur) AS SIGNED) - CAST(COALESCE(valeur_precedente, COALESCE(valeur_corrigee, valeur)) AS SIGNED))
                         ELSE 0 END), 0) AS km
              FROM releves_km
              WHERE entreprise_id = ? AND conducteur_id = ?
@@ -275,7 +275,7 @@ final class RelevesKmRepository extends Repository
         $row = $this->fetchOne(
             "SELECT COUNT(*) AS n,
                     COALESCE(SUM(CASE WHEN statut IN ('ok', 'corrige')
-                        THEN GREATEST(0, COALESCE(valeur_corrigee, valeur) - COALESCE(valeur_precedente, COALESCE(valeur_corrigee, valeur)))
+                        THEN GREATEST(0, CAST(COALESCE(valeur_corrigee, valeur) AS SIGNED) - CAST(COALESCE(valeur_precedente, COALESCE(valeur_corrigee, valeur)) AS SIGNED))
                         ELSE 0 END), 0) AS km
              FROM releves_km
              WHERE entreprise_id = ? AND vehicule_id = ?
@@ -312,7 +312,7 @@ final class RelevesKmRepository extends Repository
 
         return $this->fetchAll(
             "SELECT u.id AS conducteur_id, u.prenom, u.nom, u.email,
-                    v.id AS vehicule_id, v.marque, v.modele, v.plaque,
+                    v.id AS vehicule_id, v.marque, v.modele, v.plaque, v.departement, v.kilometrage,
                     MAX(r.releve_le) AS dernier_releve,
                     a.debut AS affectation_debut
              FROM utilisateurs u
@@ -325,8 +325,8 @@ final class RelevesKmRepository extends Repository
              WHERE u.entreprise_id = ?
                AND u.role = 'conducteur'
                AND u.actif = 1
-               AND u.disponibilite = 'actif'
-             GROUP BY u.id, u.prenom, u.nom, u.email, v.id, v.marque, v.modele, v.plaque, a.debut
+               AND u.disponibilite = 'active'
+             GROUP BY u.id, u.prenom, u.nom, u.email, v.id, v.marque, v.modele, v.plaque, v.departement, v.kilometrage, a.debut
              HAVING (MAX(r.releve_le) IS NULL AND a.debut <= DATE(?))
                  OR MAX(r.releve_le) < ?
              ORDER BY u.prenom ASC, u.nom ASC",

@@ -115,6 +115,7 @@ $router->register('saisies.relancer', static function (Request $request) use (&$
             'marque' => (string) ($vehicule['marque'] ?? ''),
             'modele' => (string) ($vehicule['modele'] ?? ''),
             'plaque' => (string) ($vehicule['plaque'] ?? ''),
+            'departement' => $vehicule['departement'] ?? null,
         ];
     }
 

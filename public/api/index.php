@@ -46,6 +46,8 @@ require __DIR__ . '/../../src/Api/routes-amendes.php';
 require __DIR__ . '/../../src/Api/routes-sinistres.php';
 require __DIR__ . '/../../src/Api/routes-abonnement.php';
 require __DIR__ . '/../../src/Api/routes-accueil.php';
+require __DIR__ . '/../../src/Api/routes-notifications.php';
+require __DIR__ . '/../../src/Api/routes-push.php';
 
 $action = $request->query('action');
 $action = is_string($action) ? $action : '';
@@ -87,7 +89,7 @@ if (!Roles::estPublique($action)) {
 
     // Mot de passe temporaire bloquant tant qu'il n'est pas remplacé.
     if (!empty($session['utilisateur']['doitChangerMdp'])
-        && !in_array($action, ['auth.me', 'auth.password', 'auth.logout'], true)
+        && !in_array($action, ['auth.me', 'auth.password', 'auth.logout', 'push.desabonner'], true)
     ) {
         Response::error('PASSWORD_CHANGE_REQUIRED', 'Choisissez un nouveau mot de passe pour continuer.', 403);
     }
@@ -124,6 +126,8 @@ $defaultLimit = Roles::ecrit($action)
     ? (int) Config::get('rate_limit.default_write', 60)
     : (int) Config::get('rate_limit.default_read', 240);
 $configuredLimit = Config::get('rate_limit.' . $action);
+// Nouveau mot de passe : plafond bas même si la configuration locale ne le précise pas.
+$defaultLimit = ['auth.forgot' => 5, 'auth.reset' => 15][$action] ?? $defaultLimit;
 $limit = is_int($configuredLimit) || (is_string($configuredLimit) && ctype_digit($configuredLimit))
     ? (int) $configuredLimit
     : $defaultLimit;

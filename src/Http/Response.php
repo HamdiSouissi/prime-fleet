@@ -44,6 +44,35 @@ final class Response
         ], $status);
     }
 
+    /**
+     * Réponse JSON envoyée tout de suite, puis tâche exécutée sans faire attendre le navigateur
+     * (la durée de la réponse ne révèle donc pas le travail effectué).
+     */
+    public static function successPuis(mixed $data, callable $suite): never
+    {
+        ignore_user_abort(true);
+        $json = (string) json_encode(['ok' => true, 'data' => $data], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        http_response_code(200);
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        header('Content-Length: ' . strlen($json));
+        header('Connection: close');
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+        echo $json;
+        flush();
+        if (function_exists('fastcgi_finish_request')) {
+            fastcgi_finish_request();
+        }
+        try {
+            $suite();
+        } catch (\Throwable $error) {
+            error_log('Tâche après réponse : ' . $error->getMessage());
+        }
+        exit;
+    }
+
     /** Réponse JSON d'erreur contrôlée : {"ok": false, "error": {"code", "message"}}. */
     public static function error(string $code, string $message, int $status = 400, array $details = []): never
     {

@@ -21,6 +21,8 @@ final class Roles
         'auth.signup',
         'auth.login',
         'auth.logout',
+        'auth.forgot',
+        'auth.reset',
     ];
 
     /**
@@ -34,6 +36,8 @@ final class Roles
         'auth.signup' => self::TOUS,
         'auth.login' => self::TOUS,
         'auth.logout' => self::TOUS,
+        'auth.forgot' => self::TOUS,
+        'auth.reset' => self::TOUS,
         'auth.me' => self::TOUS,
         'auth.password' => self::TOUS,
         'equipe.list' => self::GESTION,
@@ -87,11 +91,14 @@ final class Roles
         'factures.get' => self::TOUS,
         'factures.fichier' => self::TOUS,
         'factures.mine' => [self::CONDUCTEUR],
+        'factures.completer' => [self::CONDUCTEUR],
+        'factures.annuler' => [self::CONDUCTEUR],
         'factures.valider' => self::GESTION,
         'factures.refuser' => self::GESTION,
         'factures.relancer' => self::GESTION,
         'categories.list' => self::GESTION,
         'categories.save' => self::GESTION,
+        'categories.delete' => self::GESTION,
         'lecture.get' => self::GESTION,
         'lecture.save' => self::GESTION,
         'releves.create' => [self::CONDUCTEUR],
@@ -135,6 +142,7 @@ final class Roles
         'sinistres.declarer_assureur' => self::GESTION,
         'sinistres.etapes.add' => self::GESTION,
         'sinistres.clore' => self::GESTION,
+        'sinistres.completer' => self::GESTION,
         'sinistres_amendes.conducteur' => self::GESTION,
         'abonnement.get' => self::TOUS,
         'abonnement.checkout' => self::GESTION,
@@ -142,12 +150,18 @@ final class Roles
         'abonnement.changer' => self::GESTION,
         'abonnement.resilier' => self::GESTION,
         'abonnement.reprendre' => self::GESTION,
+        'abonnement.reessayer' => self::GESTION,
         'abonnement.export' => self::GESTION,
         'abonnement.export_download' => self::GESTION,
         'accueil.widgets' => self::GESTION,
         'accueil.widgets_conducteur' => [self::CONDUCTEUR],
         'accueil.detail' => self::TOUS,
         'saisies.relancer' => self::GESTION,
+        'notifications.list' => self::GESTION,
+        'notifications.lire' => self::GESTION,
+        'push.cle' => self::TOUS,
+        'push.abonner' => self::TOUS,
+        'push.desabonner' => self::TOUS,
     ];
 
     /** @var list<string> Actions modifiant l'état serveur (exigent X-CSRF-Token si authentifiées). */
@@ -181,10 +195,13 @@ final class Roles
         'depenses.update',
         'depenses.delete',
         'factures.upload',
+        'factures.completer',
+        'factures.annuler',
         'factures.valider',
         'factures.refuser',
         'factures.relancer',
         'categories.save',
+        'categories.delete',
         'lecture.save',
         'releves.create',
         'pleins.create',
@@ -208,13 +225,18 @@ final class Roles
         'sinistres.declarer_assureur',
         'sinistres.etapes.add',
         'sinistres.clore',
+        'sinistres.completer',
         'abonnement.checkout',
         'abonnement.portail',
         'abonnement.changer',
         'abonnement.resilier',
         'abonnement.reprendre',
+        'abonnement.reessayer',
         'abonnement.export',
         'saisies.relancer',
+        'notifications.lire',
+        'push.abonner',
+        'push.desabonner',
     ];
 
     /** @var list<string> Actions exigeant multipart/form-data. */
@@ -238,6 +260,7 @@ final class Roles
         'abonnement.changer',
         'abonnement.resilier',
         'abonnement.reprendre',
+        'abonnement.reessayer',
         'abonnement.export',
         'saisies.relancer',
     ];
@@ -279,6 +302,8 @@ final class Roles
     {
         return str_starts_with($action, 'auth.')
             || str_starts_with($action, 'abonnement.')
+            || str_starts_with($action, 'push.')
+            || $action === 'notifications.lire'
             || $action === 'entreprise.update';
     }
 }

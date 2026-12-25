@@ -15,7 +15,7 @@ final class SinistresRepository extends Repository
     public const CATEGORIES_FICHIERS = ['photo', 'constat_recto', 'constat_verso', 'facture', 'courrier', 'autre'];
 
     private const SELECT_BASE = 'SELECT s.*,
-            v.marque AS v_marque, v.modele AS v_modele, v.plaque AS v_plaque, v.pays_plaque AS v_pays_plaque,
+            v.marque AS v_marque, v.modele AS v_modele, v.plaque AS v_plaque, v.pays_plaque AS v_pays_plaque, v.departement AS v_departement,
             c.prenom AS c_prenom, c.nom AS c_nom, c.email AS c_email,
             d.prenom AS d_prenom, d.nom AS d_nom,
             (SELECT COUNT(*) FROM sinistre_fichiers sf WHERE sf.sinistre_id = s.id AND sf.entreprise_id = s.entreprise_id AND sf.categorie = "photo") AS nb_photos,
@@ -187,6 +187,17 @@ final class SinistresRepository extends Repository
              SET statut = "chez_assureur", declare_assureur_le = ?, numero_dossier = ?
              WHERE entreprise_id = ? AND id = ?',
             [$dateDeclaration, $numeroDossier, $this->entreprise(), $id]
+        );
+    }
+
+    /** Complète un sinistre après sa déclaration : tiers, description et devis du garage. */
+    public function completer(string $id, ?string $tiersInfo, ?string $description, ?int $devisCentimes): void
+    {
+        $this->run(
+            'UPDATE sinistres
+             SET tiers_info = ?, description = ?, devis_centimes = ?
+             WHERE entreprise_id = ? AND id = ?',
+            [$tiersInfo, $description, $devisCentimes, $this->entreprise(), $id]
         );
     }
 

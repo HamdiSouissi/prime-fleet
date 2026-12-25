@@ -13,14 +13,15 @@ Deux rôles : `gestionnaire` (desktop façon macOS + mobile) et `conducteur` (PW
 - `src/` : `Config.php`, `bootstrap.php`, `Http/`, `Security/`, `Repositories/`, `Services/`, `Support/`, `Api/`
 - `database/migrations/` : migrations SQL numérotées (`001_socle.sql`, …)
 - `scripts/migrate.php` : application des migrations (CLI uniquement)
-- `docs/DESIGN.md`, `docs/DESIGN-ECRANS.md`, `docs/DESIGN-ICONES.md`, `docs/maquettes/`, `docs/identite/` : références absolues de design
+- `docs/DESIGN-MACOS.md`, `docs/design-macos/`, `docs/maquettes/macos/`, `docs/identite/logo-volant/` : références absolues de design
 - `config/config.php` : secrets et base — NE JAMAIS lire, afficher ni commiter.
 
 ## Design (règle 0 bis — absolue)
-1. Avant toute ligne d'interface, lire en entier `docs/DESIGN.md`, `docs/DESIGN-ECRANS.md`, `docs/DESIGN-ICONES.md`, `docs/maquettes/source/maquettes.html`, regarder les captures de `docs/maquettes/ecrans/` et utiliser l'icône de `docs/identite/`.
-2. Ordre de priorité en cas d'écart : 1) capture de l'écran, 2) `maquettes.html`, 3) guides `DESIGN*.md`.
+1. Avant toute ligne d'interface, lire `docs/DESIGN-MACOS.md`, la fiche des écrans concernés dans `docs/design-macos/ecrans/` et regarder leurs captures.
+2. Priorité : 1) capture, 2) HTML de `docs/maquettes/macos/source/` ou `planches/`, 3) fiche de l'écran, 4) `DESIGN-MACOS.md`.
 3. Reproduction 100 % à l'identique. Aucun élément, couleur, animation, icône, texte ou écran inventé.
-4. Écran ou état non couvert par les maquettes : s'arrêter et poser UNE question courte à Hamdi avant de coder.
+4. Écran ou état non couvert : s'arrêter et poser UNE question courte à Hamdi avant de coder.
+5. `docs/archive-charte-1/` et `docs/maquettes/ecrans/` : ancienne charte, ne plus s'en servir.
 
 ## Économie de tokens
 1. Chercher (`rg -n`) avant de lire ; lire des plages de lignes, jamais un fichier > 300 lignes en entier (hors documents de design requis avant le lot d'interface).

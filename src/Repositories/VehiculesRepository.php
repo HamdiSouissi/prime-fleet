@@ -17,7 +17,7 @@ final class VehiculesRepository extends Repository
      */
     public function listFiltered(?string $filtre = null, ?string $categorie = null, ?string $recherche = null): array
     {
-        $sql = 'SELECT v.id, v.marque, v.modele, v.version, v.numero_serie, v.plaque, v.pays_plaque,
+        $sql = 'SELECT v.id, v.marque, v.modele, v.version, v.numero_serie, v.plaque, v.pays_plaque, v.departement,
                        v.categorie, v.energie, v.annee, v.puissance_ch, v.kilometrage,
                        v.date_releve_km, v.statut, v.archive_le, v.cree_le, v.mis_a_jour_le,
                        a.id AS affectation_id, a.debut AS affectation_debut,
@@ -46,7 +46,7 @@ final class VehiculesRepository extends Repository
         } elseif ($filtre === 'sans_saisie') {
             $jours = (new ApplicationConducteurRepository($this->pdo, $this->entreprise()))->getReglages()['rappelKmJours'];
             $seuil = (new \DateTimeImmutable('now'))->modify('-' . $jours . ' days')->format('Y-m-d H:i:s');
-            $sql .= " AND a.id IS NOT NULL AND u.actif = 1 AND u.disponibilite = 'actif'
+            $sql .= " AND a.id IS NOT NULL AND u.actif = 1 AND u.disponibilite = 'active'
                       AND (
                         (NOT EXISTS (SELECT 1 FROM releves_km rk WHERE rk.entreprise_id = v.entreprise_id AND rk.vehicule_id = v.id) AND a.debut <= DATE(?))
                         OR (SELECT MAX(rk2.releve_le) FROM releves_km rk2 WHERE rk2.entreprise_id = v.entreprise_id AND rk2.vehicule_id = v.id) < ?
@@ -125,7 +125,7 @@ final class VehiculesRepository extends Repository
                   WHERE rk.entreprise_id = ? AND rk.statut = 'a_verifier' AND v3.archive_le IS NULL) AS km_a_verifier,
                 (SELECT COUNT(*) FROM vehicules v4
                   INNER JOIN affectations a4 ON a4.entreprise_id = v4.entreprise_id AND a4.vehicule_id = v4.id AND a4.fin IS NULL
-                  INNER JOIN utilisateurs u4 ON u4.entreprise_id = v4.entreprise_id AND u4.id = a4.conducteur_id AND u4.actif = 1 AND u4.disponibilite = 'actif'
+                  INNER JOIN utilisateurs u4 ON u4.entreprise_id = v4.entreprise_id AND u4.id = a4.conducteur_id AND u4.actif = 1 AND u4.disponibilite = 'active'
                   WHERE v4.entreprise_id = ? AND v4.archive_le IS NULL
                     AND (
                       (NOT EXISTS (SELECT 1 FROM releves_km rk4 WHERE rk4.entreprise_id = v4.entreprise_id AND rk4.vehicule_id = v4.id) AND a4.debut <= DATE(?))
@@ -157,7 +157,7 @@ final class VehiculesRepository extends Repository
     public function findById(string $id): ?array
     {
         return $this->fetchOne(
-            'SELECT id, entreprise_id, marque, modele, version, numero_serie, plaque, pays_plaque,
+            'SELECT id, entreprise_id, marque, modele, version, numero_serie, plaque, pays_plaque, departement,
                     categorie, energie, annee, puissance_ch, kilometrage,
                     date_releve_km, statut, archive_le, cree_le, mis_a_jour_le
              FROM vehicules
@@ -190,7 +190,7 @@ final class VehiculesRepository extends Repository
     public function findByIdForUpdate(string $id): ?array
     {
         return $this->fetchOne(
-            'SELECT id, entreprise_id, marque, modele, version, numero_serie, plaque, pays_plaque,
+            'SELECT id, entreprise_id, marque, modele, version, numero_serie, plaque, pays_plaque, departement,
                     categorie, energie, annee, puissance_ch, kilometrage,
                     date_releve_km, statut, archive_le, cree_le, mis_a_jour_le
              FROM vehicules
@@ -209,9 +209,9 @@ final class VehiculesRepository extends Repository
         $id = Repository::uuid();
         $this->run(
             'INSERT INTO vehicules (
-                id, entreprise_id, marque, modele, version, numero_serie, plaque, pays_plaque,
+                id, entreprise_id, marque, modele, version, numero_serie, plaque, pays_plaque, departement,
                 categorie, energie, annee, puissance_ch, kilometrage, km_initial, date_km_initial, date_releve_km, statut
-             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [
                 $id,
                 $this->entreprise(),
@@ -221,6 +221,7 @@ final class VehiculesRepository extends Repository
                 $data['numero_serie'] ?? null,
                 $data['plaque'],
                 $data['pays_plaque'] ?? 'FR',
+                $data['departement'] ?? null,
                 $data['categorie'] ?? 'utilitaire',
                 $data['energie'] ?? 'diesel',
                 $data['annee'] ?? null,
@@ -241,7 +242,7 @@ final class VehiculesRepository extends Repository
     {
         $statement = $this->run(
             'UPDATE vehicules
-             SET marque = ?, modele = ?, version = ?, numero_serie = ?, plaque = ?, pays_plaque = ?,
+             SET marque = ?, modele = ?, version = ?, numero_serie = ?, plaque = ?, pays_plaque = ?, departement = ?,
                  categorie = ?, energie = ?, annee = ?, puissance_ch = ?,
                  kilometrage = ?, date_releve_km = ?, statut = ?
              WHERE entreprise_id = ? AND id = ? AND archive_le IS NULL',
@@ -252,6 +253,7 @@ final class VehiculesRepository extends Repository
                 $data['numero_serie'] ?? null,
                 $data['plaque'],
                 $data['pays_plaque'] ?? 'FR',
+                $data['departement'] ?? null,
                 $data['categorie'] ?? 'utilitaire',
                 $data['energie'] ?? 'diesel',
                 $data['annee'] ?? null,
@@ -322,7 +324,7 @@ final class VehiculesRepository extends Repository
     public function listSansConducteur(): array
     {
         return $this->fetchAll(
-            'SELECT v.id, v.marque, v.modele, v.version, v.plaque, v.pays_plaque, v.categorie, v.statut
+            'SELECT v.id, v.marque, v.modele, v.version, v.plaque, v.pays_plaque, v.departement, v.categorie, v.statut
              FROM vehicules v
              LEFT JOIN affectations a
                ON a.entreprise_id = v.entreprise_id
@@ -342,7 +344,7 @@ final class VehiculesRepository extends Repository
     public function findActiveForConducteur(string $conducteurId): ?array
     {
         return $this->fetchOne(
-            'SELECT v.id, v.marque, v.modele, v.version, v.numero_serie, v.plaque, v.pays_plaque,
+            'SELECT v.id, v.marque, v.modele, v.version, v.numero_serie, v.plaque, v.pays_plaque, v.departement,
                     v.categorie, v.energie, v.annee, v.puissance_ch, v.kilometrage,
                     v.date_releve_km, v.statut, a.id AS affectation_id, a.debut AS affectation_debut
              FROM affectations a

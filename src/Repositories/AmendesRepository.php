@@ -13,7 +13,7 @@ final class AmendesRepository extends Repository
     public const MOTIFS_CONTESTATION = ['plaque_usurpee', 'vehicule_vendu', 'vehicule_vole', 'autre'];
 
     private const SELECT_BASE = 'SELECT a.*,
-            v.marque AS v_marque, v.modele AS v_modele, v.plaque AS v_plaque, v.pays_plaque AS v_pays_plaque,
+            v.marque AS v_marque, v.modele AS v_modele, v.plaque AS v_plaque, v.pays_plaque AS v_pays_plaque, v.departement AS v_departement,
             c.prenom AS c_prenom, c.nom AS c_nom, c.email AS c_email,
             cp.prenom AS cp_prenom, cp.nom AS cp_nom,
             dp.prenom AS dp_prenom, dp.nom AS dp_nom
@@ -182,11 +182,11 @@ final class AmendesRepository extends Repository
         $this->run(
             'INSERT INTO amendes (
                 id, entreprise_id, vehicule_id, conducteur_id, conducteur_propose_id, raison_proposition,
-                numero_avis, date_infraction, date_avis, lieu, infraction,
+                numero_avis, date_infraction, date_avis, lieu, infraction, vitesse,
                 montant_forfaitaire_centimes, montant_minore_centimes, montant_majore_centimes,
                 date_limite_minore, date_limite_designation, points, plaque_lue, lue_automatiquement,
                 statut, avis_nom, avis_chemin, avis_miniature, avis_mime, avis_taille, avis_sha256, cree_par
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [
                 $id,
                 $this->entreprise(),
@@ -199,6 +199,7 @@ final class AmendesRepository extends Repository
                 (string) $data['date_avis'],
                 $data['lieu'] ?? null,
                 (string) $data['infraction'],
+                $data['vitesse'] ?? null,
                 (int) $data['montant_forfaitaire_centimes'],
                 isset($data['montant_minore_centimes']) ? (int) $data['montant_minore_centimes'] : null,
                 isset($data['montant_majore_centimes']) ? (int) $data['montant_majore_centimes'] : null,

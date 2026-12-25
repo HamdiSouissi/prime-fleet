@@ -6,6 +6,7 @@ namespace PrimeFleet\Services;
 use DomainException;
 use PrimeFleet\Config;
 use PrimeFleet\Http\Request;
+use PrimeFleet\Repositories\DemandesMotDePasseRepository;
 use PrimeFleet\Repositories\EntreprisesRepository;
 use PrimeFleet\Repositories\JournalAuditRepository;
 use PrimeFleet\Repositories\Repository;
@@ -25,6 +26,7 @@ final class AuthService
     public const DUREE_JOURS_DEFAUT = 30;
     public const DUREE_COURTE_HEURES_DEFAUT = 12;
     public const MDP_MAX_OCTETS = 72;
+    private const LIENS_MDP_PAR_HEURE = 5;
 
     /** Hash bcrypt factice (comparaison en temps constant quand l'e-mail est absent). */
     private const HASH_FACTICE = '$2y$10$iQ0pO7.yqOp5DESReVh4..AmD6BRM8LZxZNWRc3WqWcKO3pkPpaLW';
@@ -386,6 +388,88 @@ final class AuthService
             'csrf' => $newCsrf,
             'persistante' => $persistante,
         ];
+    }
+
+    /**
+     * Envoie un lien de nouveau mot de passe si le compte existe et est actif (e-mail 280).
+     * Ne renvoie rien : l'appelant répond la même chose dans tous les cas.
+     */
+    public function demanderNouveauMotDePasse(string $email, string $adresseApplication, string $ip, MailerService $mailer): void
+    {
+        $statement = $this->pdo->prepare(
+            "SELECT u.id, u.entreprise_id, u.prenom, u.email, e.nom AS entreprise_nom
+             FROM utilisateurs u
+             INNER JOIN entreprises e ON e.id = u.entreprise_id
+             WHERE u.email = ? AND u.actif = 1 AND e.statut = 'active'
+             LIMIT 1"
+        );
+        $statement->execute([mb_strtolower(trim($email), 'UTF-8')]);
+        $compte = $statement->fetch(\PDO::FETCH_ASSOC);
+        if (!is_array($compte) || $adresseApplication === '') {
+            return;
+        }
+
+        $entrepriseId = (string) $compte['entreprise_id'];
+        $userId = (string) $compte['id'];
+        $demandes = new DemandesMotDePasseRepository($this->pdo, $entrepriseId);
+        if ($demandes->compterRecentes($userId) >= self::LIENS_MDP_PAR_HEURE) {
+            return;
+        }
+
+        $jeton = bin2hex(random_bytes(32));
+        $demandes->creer($userId, self::hashToken($jeton));
+        (new JournalAuditRepository($this->pdo, $entrepriseId))
+            ->enregistrer($userId, 'mot_de_passe_oublie', 'utilisateur', $userId, $ip);
+
+        // Le jeton est placé après « # » : il n'apparaît ni dans les journaux du serveur ni dans l'en-tête Referer.
+        $bouton = ['texte' => 'Choisir mon mot de passe', 'lien' => $adresseApplication . '/#nouveau-mot-de-passe=' . $jeton];
+        $titre = 'Choisissez un nouveau mot de passe';
+        $message = 'Bonjour ' . $compte['prenom'] . ', vous avez demandé un nouveau mot de passe pour Prime Fleet. Le lien est valable 1 heure et ne sert qu’une fois.';
+        $note = 'Vous n’avez rien demandé ? Ignorez cet e-mail, votre mot de passe ne change pas.';
+        $pied = $compte['entreprise_nom'] . '. Vous recevez cet e-mail parce qu’une demande a été faite avec votre adresse.';
+        [$texte, $html] = ModeleEmail::composer(['titre' => $titre, 'message' => $message, 'bouton' => $bouton, 'note' => $note, 'pied' => $pied]);
+        $mailer->envoyer((string) $compte['email'], $titre, $texte, $html);
+    }
+
+    /** Adresse e-mail du compte lié à un lien encore valable. */
+    public function lireLienMotDePasse(string $jeton): string
+    {
+        return (string) $this->demandeValide($jeton)['email'];
+    }
+
+    /** Remplace le mot de passe, ferme toutes les sessions et invalide tous les liens du compte. */
+    public function reinitialiserMotDePasse(string $jeton, string $nouveauMdp, string $ip): string
+    {
+        $this->demandeValide($jeton);
+        Validator::password($nouveauMdp);
+        $hash = password_hash($nouveauMdp, PASSWORD_DEFAULT);
+
+        return Repository::enTransaction($this->pdo, function () use ($jeton, $hash, $ip): string {
+            $compte = $this->demandeValide($jeton, true);
+            $entrepriseId = (string) $compte['entreprise_id'];
+            $userId = (string) $compte['id'];
+
+            (new UtilisateursRepository($this->pdo, $entrepriseId))->updatePassword($userId, $hash, false);
+            (new DemandesMotDePasseRepository($this->pdo, $entrepriseId))->fermerToutes($userId);
+            (new SessionsRepository($this->pdo, $entrepriseId))->deleteAllForUser($userId);
+            (new JournalAuditRepository($this->pdo, $entrepriseId))
+                ->enregistrer($userId, 'mot_de_passe_reinitialise', 'utilisateur', $userId, $ip);
+
+            return (string) $compte['email'];
+        });
+    }
+
+    /** @return array<string, mixed> */
+    private function demandeValide(string $jeton, bool $verrouiller = false): array
+    {
+        $demande = strlen($jeton) === 64 && ctype_xdigit($jeton)
+            ? DemandesMotDePasseRepository::trouverValide($this->pdo, self::hashToken($jeton), $verrouiller)
+            : null;
+        if ($demande === null) {
+            throw new DomainException('Ce lien n’est plus valable. Demandez-en un nouveau.');
+        }
+
+        return $demande;
     }
 
     /** Supprime la session courante en base et écrit l'événement d'audit. */

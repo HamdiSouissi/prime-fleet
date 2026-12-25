@@ -1,0 +1,385 @@
+# Refonte macOS : avancement
+
+Ce fichier est la mémoire de la mission. Il est relu au début de chaque lot et après chaque résumé de la conversation.
+
+## Règles de la mission (message de Hamdi, 24 décembre 2026)
+
+LOTS À FAIRE : 1 à 13, à la suite, sans t'arrêter.
+
+Lis docs/PROMPT-MACOS.md en entier. Il s'applique à la lettre, sauf ces points, que je remplace pour cette mission :
+
+- « Un seul lot par conversation » : tu enchaînes tous les lots.
+- « Arrête-toi et attends Hamdi » en fin de lot : tu passes au lot suivant.
+- « Pose UNE question courte » (PROMPT-MACOS.md et AGENTS.md) : tu suis la règle « Si une information manque » ci-dessous.
+
+### Départ
+
+1. git fetch, puis fusionne origin/main dans feature/design-macos avec un commit de fusion. Ni rebase, ni push --force. Si la PR 59 n'est pas dans main, note-le et continue.
+2. Crée docs/design-macos/AVANCEMENT.md. Recopie en haut les règles de ce message, puis un tableau des lots et un tableau des écrans : numéro, conforme oui / non, écart restant. Ce fichier est ta mémoire : relis-le au début de chaque lot et après chaque résumé de la conversation.
+
+### Pour chaque lot, dans l'ordre
+
+1. Crée feature/design-macos-lot-N à partir de feature/design-macos.
+2. Lis la fiche des écrans du lot et ouvre CHAQUE capture avant de coder. Ne lis pas les fiches des autres lots.
+3. Code en suivant le § 5 de PROMPT-MACOS.md et réutilise les composants du lot 1.
+4. Ouvre chaque écran dans le navigateur, compare-le avec sa capture et corrige jusqu'à 2 px d'écart au plus. Un écran que tu n'as pas pu comparer est noté « non vérifié », jamais « conforme ».
+5. Vérifie que les écrans des lots précédents et les fonctions actuelles marchent toujours, sans erreur dans la console, y compris de CSP.
+6. php -l, commits en français, mise à jour d'AVANCEMENT.md.
+7. Fusionne la branche du lot dans feature/design-macos, en local, puis passe au lot suivant.
+
+### Si une information manque
+
+- Cherche dans cet ordre : capture, HTML, fiche, DESIGN-MACOS.md, ECARTS-LOT-0.md, puis comportement et textes actuels de l'application.
+- Toujours rien : prends le composant existant le plus proche. N'invente aucun texte, icône, couleur, animation ou écran.
+- Écris ton choix dans docs/design-macos/QUESTIONS.md (écran, problème, choix fait, fichier concerné) et continue.
+
+### Limites à ne jamais franchir
+
+- Aucune fusion dans main, aucun push --force. Si le push t'est interdit, travaille en local et donne-moi la commande à la fin.
+- Ne lis, n'affiche et ne modifie jamais config/config.php. Pour les clés des notifications, écris le code et la marche à suivre dans QUESTIONS.md : je place les clés moi-même.
+- Migrations : ajouts seulement, sur la base locale. Aucune suppression de table, de colonne ou de données. Ne lance aucun paiement réel et n'envoie aucun e-mail à une vraie adresse.
+- Droits, isolation par entreprise_id, CSP et sécurité restent en place.
+- Aucun test créé, modifié, lancé ou supprimé avant le lot 13.
+- Aucune fonction actuelle ne disparaît.
+
+### Blocage
+
+Si un point est impossible, note-le dans QUESTIONS.md, laisse l'application en état de marche et continue avec le reste. Arrête tout seulement si continuer risque de perdre des données ou de franchir une limite ci-dessus.
+
+### Lot 13
+
+Applique le § 6 de PROMPT-MACOS.md : nettoyage, contrôle des 293 écrans, mise à jour des tests existants, passe complète, puis docs/RAPPORT-Design-macOS.md.
+
+### Fin
+
+Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec leur vrai résultat. Donne-moi ensuite, et rien d'autre :
+
+- le nombre d'écrans conformes, avec écart et non vérifiés ;
+- le résultat des tests ;
+- la liste de QUESTIONS.md ;
+- la commande de push ;
+- ce que je dois ouvrir pour vérifier, étape par étape.
+
+## État du départ
+
+- `origin/main` (a8b9d80) était déjà contenu dans `feature/design-macos` : `git merge --no-ff origin/main` a répondu « Already up to date », aucun commit de fusion n'était possible.
+- La PR 59 (`claude/project-thread-k24wnv`) n'est pas dans `main`. Ses commits sont dans `feature/design-macos`, qui en part.
+
+## Lots
+
+| Lot | Contenu | Branche | Statut |
+|---|---|---|---|
+| 1 | Socle | `feature/design-macos-lot-1` | terminé le 24 décembre 2026 ; composants vérifiés avec les données réelles dans les lots suivants |
+| 2 | Identité et accès | `feature/design-macos-lot-2` | terminé |
+| 3 | Accueils du gestionnaire, activité, essai, page Plus | `feature/design-macos-lot-3` | terminé |
+| 4 | Fenêtres de détail des widgets | `feature/design-macos-lot-4` | terminé |
+| 5 | Véhicules | `feature/design-macos-lot-5` | terminé |
+| 6 | Conducteurs | `feature/design-macos-lot-6` | terminé |
+| 7 | Échéances | `feature/design-macos-lot-7` | terminé |
+| 8 | Coûts et factures | `feature/design-macos-lot-8` | fait le 25/12/2026 : 26 écrans comparés, actions vérifiées (validation, correction, refus, saisie, modification, suppression, export CSV, PDF et ZIP, envoi d'une photo), sans erreur de console |
+| 9 | Sinistres et amendes | `feature/design-macos-lot-9` | terminé |
+| 10 | Réglages et abonnement | `feature/design-macos-lot-10` | terminé |
+| 11 | Espace conducteur, hors ligne, installation | `feature/design-macos-lot-11` | terminé |
+| 12 | E-mails | `feature/design-macos-lot-12` | terminé |
+| 13 | Nettoyage et contrôle final | `feature/design-macos-lot-13` | terminé le 25/12/2026, voir docs/RAPPORT-Design-macOS.md |
+| Après relecture | Corrections demandées par Hamdi | `feature/design-macos` | terminé le 25/12/2026 : déconnexion, choix 41, 62, 76 et 81, autres choix acceptés |
+
+## Écrans
+
+« Conforme » : `oui` (comparé à la capture, 2 px d'écart au plus), `non` (écart décrit) ou `non vérifié`.
+
+| N° | Écran | Support | Lot | Conforme | Écart restant |
+|---|---|---|---|---|---|
+| 001 | Accueil gestionnaire | Ordinateur | 3 | oui |  |
+| 002 | Véhicules | Ordinateur | 5 | oui |  |
+| 003 | Échéances | Ordinateur | 7 | oui | données et liens ajoutés, voir QUESTIONS 42 à 50 |
+| 004 | Coûts | Ordinateur | 8 | oui |  |
+| 005 | Accueil conducteur | Ordinateur | 11 | oui |  |
+| 006 | Accueil | Téléphone | 3 | oui |  |
+| 007 | Fiche véhicule | Téléphone | 5 | oui |  |
+| 008 | Échéances | Téléphone | 7 | oui | conforme par décision de Hamdi (25/12/2026) : choix Liste, Semaine, Mois gardé, QUESTIONS 41 |
+| 009 | Accueil conducteur | Téléphone | 11 | oui |  |
+| 010 | Kilométrage | Téléphone | 11 | oui | première vue inchangée ; date et photo du compteur dessous, au défilement (décision du 25/12/2026, QUESTIONS 81) |
+| 011 | Feuille, prendre rendez-vous | Ordinateur | 1, 7 | oui | données et liens ajoutés, voir QUESTIONS 42 à 50 |
+| 012 | Feuille, nouveau véhicule | Ordinateur | 1, 5 | oui |  |
+| 013 | Alerte, archiver | Ordinateur | 1, 5 | oui |  |
+| 014 | Les autres alertes | Ordinateur | 1 | non | titres à 21 px au lieu de 19 ; « Contrôle technique fait ? » est remplacée par la feuille 094 ; QUESTIONS 93 et 97 |
+| 015 | Menu contextuel et panneau | Ordinateur | 1, 5 | oui |  |
+| 016 | Feuille mobile | Téléphone | 1, 7 | oui | données et liens ajoutés, voir QUESTIONS 42 à 50 |
+| 017 | Alerte mobile | Téléphone | 1 | oui |  |
+| 018 | Bannières | Ordinateur | 1 | oui |  |
+| 019 | Centre de notifications | Ordinateur | 1 | oui |  |
+| 020 | Messages courts | Ordinateur | 1 | oui |  |
+| 021 | Écran verrouillé | Téléphone | 1 | non vérifié | dessiné par le système du téléphone ; titre, texte et regroupement contrôlés dans le navigateur |
+| 022 | Notifications | Téléphone | 1 | oui |  |
+| 023 | Message court | Téléphone | 1 | non | message un peu plus petit que la capture : format de 211 repris pour le conducteur, QUESTIONS 87 |
+| 024 | Conducteurs | Ordinateur | 6 | oui |  |
+| 025 | Feuille, nouveau conducteur | Ordinateur | 6 | oui |  |
+| 026 | Plaque et téléphone | Ordinateur | 1 | oui |  |
+| 027 | Fiche conducteur | Téléphone | 6 | oui |  |
+| 028 | Connexion | Ordinateur | 2 | oui |  |
+| 029 | Inscription | Ordinateur | 2 | oui |  |
+| 030 | Connexion, erreur | Ordinateur | 2 | oui |  |
+| 031 | Mot de passe oublié | Ordinateur | 2 | oui |  |
+| 032 | Connexion mobile | Téléphone | 2 | oui |  |
+| 033 | Inscription mobile | Téléphone | 2 | oui |  |
+| 034 | Logo retenu | Ordinateur | 2 | oui |  |
+| 035 | Icône d'installation | Ordinateur | 2 | oui |  |
+| 036 | Loader complet | Ordinateur | 2 | oui |  |
+| 037 | Loader rapide | Ordinateur | 2 | oui |  |
+| 038 | Loader complet, mobile | Téléphone | 2 | oui |  |
+| 039 | Loader rapide, mobile | Téléphone | 2 | oui |  |
+| 040 | Véhicules, liste vide | Ordinateur | 5 | oui |  |
+| 041 | Modifier le véhicule | Ordinateur | 5 | oui |  |
+| 042 | Fiche, échéances | Ordinateur | 5 | oui |  |
+| 043 | Fiche, documents | Ordinateur | 5 | oui |  |
+| 044 | Fiche, coûts | Ordinateur | 5 | oui |  |
+| 045 | Fiche, activité | Ordinateur | 5 | oui |  |
+| 046 | Fiche, affectations | Ordinateur | 5 | oui |  |
+| 047 | Changer de conducteur | Ordinateur | 5 | oui |  |
+| 048 | Ajouter un document | Ordinateur | 5 | oui |  |
+| 049 | Document, envoi en cours | Ordinateur | 5 | oui |  |
+| 050 | Document, fichier refusé | Ordinateur | 5 | oui |  |
+| 051 | Aperçu d'un document | Ordinateur | 5 | oui |  |
+| 052 | Véhicules archivés | Ordinateur | 5 | oui |  |
+| 053 | Restaurer | Ordinateur | 5 | oui |  |
+| 054 | Restauration impossible | Ordinateur | 5 | oui |  |
+| 055 | Plaque déjà archivée | Ordinateur | 5 | oui |  |
+| 056 | Véhicules | Téléphone | 5 | oui |  |
+| 057 | Liste vide | Téléphone | 5 | oui |  |
+| 058 | Nouveau véhicule | Téléphone | 5 | oui |  |
+| 059 | Modifier | Téléphone | 5 | oui |  |
+| 060 | Documents | Téléphone | 5 | oui |  |
+| 061 | Format refusé | Téléphone | 5 | oui |  |
+| 062 | Envoi en cours | Téléphone | 5 | oui |  |
+| 063 | Aperçu | Téléphone | 5 | oui |  |
+| 064 | Fiche, coûts | Téléphone | 5 | oui |  |
+| 065 | Fiche, activité | Téléphone | 5 | oui |  |
+| 066 | Archivés | Téléphone | 5 | oui |  |
+| 067 | Fiche archivée | Téléphone | 5 | oui |  |
+| 068 | Restaurer | Téléphone | 5 | oui |  |
+| 069 | Plaque déjà archivée | Téléphone | 5 | oui |  |
+| 070 | Conducteurs, liste vide | Ordinateur | 6 | oui |  |
+| 071 | Filtre En congé | Ordinateur | 6 | oui |  |
+| 072 | Modifier le conducteur | Ordinateur | 6 | oui |  |
+| 073 | Affecter un véhicule | Ordinateur | 6 | oui |  |
+| 074 | Fiche, permis | Ordinateur | 6 | oui |  |
+| 075 | Fiche, documents | Ordinateur | 6 | oui |  |
+| 076 | Fiche, véhicules | Ordinateur | 6 | oui |  |
+| 077 | Fiche, amendes et sinistres | Ordinateur | 6 | oui |  |
+| 078 | Fiche, activité | Ordinateur | 6 | oui |  |
+| 079 | Mot de passe réinitialisé | Ordinateur | 6 | oui |  |
+| 080 | Désactiver | Ordinateur | 6 | oui |  |
+| 081 | Conducteurs | Téléphone | 6 | oui |  |
+| 082 | Liste vide | Téléphone | 6 | oui |  |
+| 083 | Filtre Permis | Téléphone | 6 | oui |  |
+| 084 | Nouveau conducteur | Téléphone | 6 | oui |  |
+| 085 | Mot de passe réinitialisé | Téléphone | 6 | oui |  |
+| 086 | Modifier | Téléphone | 6 | oui |  |
+| 087 | Affecter un véhicule | Téléphone | 6 | oui |  |
+| 088 | Fiche, activité | Téléphone | 6 | oui |  |
+| 089 | Vue Liste | Ordinateur | 7 | oui | données et liens ajoutés, voir QUESTIONS 42 à 50 |
+| 090 | Vue Année | Ordinateur | 7 | oui | données et liens ajoutés, voir QUESTIONS 42 à 50 |
+| 091 | Aucune échéance | Ordinateur | 7 | oui |  |
+| 092 | Rendez-vous pris | Ordinateur | 7 | oui | données et liens ajoutés, voir QUESTIONS 42 à 50 |
+| 093 | Nouvelle échéance | Ordinateur | 7 | oui | données |
+| 094 | Marquer comme fait | Ordinateur | 7 | oui | données et liens ajoutés, voir QUESTIONS 42 à 50 |
+| 095 | Reporter | Ordinateur | 7 | oui | données et liens ajoutés, voir QUESTIONS 42 à 50 |
+| 096 | Liste | Téléphone | 7 | oui | données et liens ajoutés, voir QUESTIONS 42 à 50 |
+| 097 | Mois | Téléphone | 7 | oui | données et liens ajoutés, voir QUESTIONS 42 à 50 |
+| 098 | Aucune échéance | Téléphone | 7 | oui |  |
+| 099 | Détail | Téléphone | 7 | oui | données et liens ajoutés, voir QUESTIONS 42 à 50 |
+| 100 | Marquer comme fait | Téléphone | 7 | oui | données et liens ajoutés, voir QUESTIONS 42 à 50 |
+| 101 | Reporter | Téléphone | 7 | oui | données et liens ajoutés, voir QUESTIONS 42 à 50 |
+| 102 | Nouvelle échéance | Téléphone | 7 | oui | champ Note ajouté dessous, QUESTIONS 48 |
+| 103 | Aucune dépense | Ordinateur | 8 | oui |  |
+| 104 | Par conducteur | Ordinateur | 8 | oui |  |
+| 105 | Toutes les factures | Ordinateur | 8 | oui |  |
+| 106 | Nouvelle dépense | Ordinateur | 8 | oui |  |
+| 107 | Lecture en cours | Ordinateur | 8 | oui |  |
+| 108 | Corriger une facture | Ordinateur | 8 | oui |  |
+| 109 | Facture illisible | Ordinateur | 8 | oui |  |
+| 110 | Doublon possible | Ordinateur | 8 | oui |  |
+| 111 | Refuser une facture | Ordinateur | 8 | oui |  |
+| 112 | Détail d'une dépense | Ordinateur | 8 | oui |  |
+| 113 | Supprimer une dépense | Ordinateur | 8 | oui |  |
+| 114 | Exporter | Ordinateur | 8 | oui |  |
+| 115 | Coûts du mois | Téléphone | 8 | oui |  |
+| 116 | Coûts de l'année | Téléphone | 8 | oui |  |
+| 117 | Aucune dépense | Téléphone | 8 | oui |  |
+| 118 | Ajouter, menu | Téléphone | 8 | oui |  |
+| 119 | Lecture en cours | Téléphone | 8 | oui |  |
+| 120 | À vérifier | Téléphone | 8 | oui |  |
+| 121 | Vérifier une facture | Téléphone | 8 | oui |  |
+| 122 | Corriger | Téléphone | 8 | oui |  |
+| 123 | Illisible | Téléphone | 8 | oui |  |
+| 124 | Doublon | Téléphone | 8 | oui |  |
+| 125 | Refuser | Téléphone | 8 | oui |  |
+| 126 | Nouvelle dépense | Téléphone | 8 | oui |  |
+| 127 | Détail | Téléphone | 8 | oui |  |
+| 128 | Amende à désigner | Ordinateur | 9 | oui |  |
+| 129 | Conducteur à choisir | Ordinateur | 9 | oui |  |
+| 130 | Amende désignée | Ordinateur | 9 | oui |  |
+| 131 | Sinistre en cours | Ordinateur | 9 | oui |  |
+| 132 | Aucun dossier | Ordinateur | 9 | oui |  |
+| 133 | Ajouter | Ordinateur | 9 | oui |  |
+| 134 | Avis lu, à vérifier | Ordinateur | 9 | oui |  |
+| 135 | Désigner le conducteur | Ordinateur | 9 | oui |  |
+| 136 | Payer | Ordinateur | 9 | oui |  |
+| 137 | Contester | Ordinateur | 9 | oui |  |
+| 138 | Déclarer un sinistre | Ordinateur | 9 | oui |  |
+| 139 | Clore le sinistre | Ordinateur | 9 | oui | texte de la zone de dépôt remplacé (décision du 25/12/2026, QUESTIONS 62) |
+| 140 | Amendes | Téléphone | 9 | oui |  |
+| 141 | Sinistres | Téléphone | 9 | oui |  |
+| 142 | Amende | Téléphone | 9 | oui |  |
+| 143 | Avis lu | Téléphone | 9 | oui |  |
+| 144 | Désigner | Téléphone | 9 | oui |  |
+| 145 | Amende désignée | Téléphone | 9 | oui |  |
+| 146 | Payer | Téléphone | 9 | oui |  |
+| 147 | Sinistre en cours | Téléphone | 9 | oui |  |
+| 148 | Sinistre à déclarer | Téléphone | 9 | oui |  |
+| 149 | Entreprise | Ordinateur | 10 | oui |  |
+| 150 | Utilisateurs | Ordinateur | 10 | oui |  |
+| 151 | Rappels et notifications | Ordinateur | 10 | oui |  |
+| 152 | Types d'échéances | Ordinateur | 10 | oui |  |
+| 153 | Catégories de dépenses | Ordinateur | 10 | oui |  |
+| 154 | Lecture des factures | Ordinateur | 10 | oui |  |
+| 155 | Application conducteur | Ordinateur | 10 | oui |  |
+| 156 | Amendes et sinistres | Ordinateur | 10 | oui |  |
+| 157 | Sécurité | Ordinateur | 10 | oui |  |
+| 158 | Abonnement, essai | Ordinateur | 10 | oui |  |
+| 159 | Récapitulatif | Ordinateur | 10 | oui |  |
+| 160 | Forfait activé | Ordinateur | 10 | oui |  |
+| 161 | Abonnement actif | Ordinateur | 10 | oui |  |
+| 162 | Paiement refusé | Ordinateur | 10 | oui |  |
+| 163 | Forfait supérieur | Ordinateur | 10 | oui | alerte identique ; la liste derrière suit les données de démonstration |
+| 164 | Résilier | Ordinateur | 10 | oui |  |
+| 165 | Réglages | Téléphone | 10 | oui |  |
+| 166 | Entreprise | Téléphone | 10 | oui |  |
+| 167 | Utilisateurs | Téléphone | 10 | oui |  |
+| 168 | Rappels | Téléphone | 10 | oui |  |
+| 169 | Types d'échéances | Téléphone | 10 | oui |  |
+| 170 | Catégories | Téléphone | 10 | oui |  |
+| 171 | Lecture des factures | Téléphone | 10 | oui |  |
+| 172 | Application conducteur | Téléphone | 10 | oui |  |
+| 173 | Amendes et sinistres | Téléphone | 10 | oui |  |
+| 174 | Sécurité | Téléphone | 10 | oui |  |
+| 175 | Choisir un forfait | Téléphone | 10 | oui |  |
+| 176 | Récapitulatif | Téléphone | 10 | oui |  |
+| 177 | Abonnement | Téléphone | 10 | oui |  |
+| 178 | Rappel avant échéance | Ordinateur | 12 | oui | Carte de l'e-mail ; fenêtre de messagerie = décor de la maquette |
+| 179 | Échéance dépassée | Ordinateur | 12 | oui | Carte de l'e-mail ; fenêtre de messagerie = décor de la maquette |
+| 180 | Ne doit pas rouler | Ordinateur | 12 | oui | Carte de l'e-mail ; fenêtre de messagerie = décor de la maquette |
+| 181 | Amendes à désigner | Ordinateur | 12 | oui | Carte de l'e-mail ; fenêtre de messagerie = décor de la maquette |
+| 182 | Conducteur désigné | Ordinateur | 12 | oui | Carte de l'e-mail ; fenêtre de messagerie = décor de la maquette |
+| 183 | Fin de l'essai | Ordinateur | 12 | oui | Carte de l'e-mail ; fenêtre de messagerie = décor de la maquette |
+| 184 | Rappel au conducteur | Téléphone | 12 | oui | Carte de l'e-mail ; en-tête de messagerie = décor de la maquette |
+| 185 | Premier mot de passe | Ordinateur | 2 | oui |  |
+| 186 | Accueil sans véhicule | Ordinateur | 11 | oui |  |
+| 187 | Saisir le kilométrage | Ordinateur | 11 | oui |  |
+| 188 | Kilométrage à vérifier | Ordinateur | 11 | oui | Même texte, coupé un mot plus tôt (espace insécable) |
+| 189 | Ajouter un plein | Ordinateur | 11 | oui |  |
+| 190 | Envoyer une facture | Ordinateur | 11 | oui |  |
+| 191 | Lecture en cours | Ordinateur | 11 | oui |  |
+| 192 | Facture lue | Ordinateur | 11 | oui |  |
+| 193 | Signaler une anomalie | Ordinateur | 11 | oui |  |
+| 194 | Anomalie envoyée | Ordinateur | 11 | oui | texte neutre pour le gestionnaire (décision du 25/12/2026, QUESTIONS 76) |
+| 195 | Déclarer un sinistre | Ordinateur | 11 | oui |  |
+| 196 | Sinistre, détails | Ordinateur | 11 | oui |  |
+| 197 | Sinistre envoyé | Ordinateur | 11 | oui | texte neutre pour le gestionnaire (décision du 25/12/2026, QUESTIONS 76) |
+| 198 | Amende à votre nom | Ordinateur | 11 | oui |  |
+| 199 | Mon historique | Ordinateur | 11 | oui |  |
+| 200 | Suivi d'une anomalie | Ordinateur | 11 | oui |  |
+| 201 | Mon véhicule | Ordinateur | 11 | oui |  |
+| 202 | Réglages | Ordinateur | 11 | oui |  |
+| 203 | Premier mot de passe | Téléphone | 2 | oui |  |
+| 204 | Installer l'application | Téléphone | 11 | oui |  |
+| 205 | Icône sur l'écran | Téléphone | 11 | non vérifié | dessiné par le système du téléphone ; manifeste et icônes contrôlés |
+| 206 | Sans véhicule | Téléphone | 11 | oui |  |
+| 207 | Accueil, suite | Téléphone | 11 | oui | Bloc identique ; le défilement s'arrête 80 px plus haut, marge du Dock comprise |
+| 208 | Hors ligne | Téléphone | 11 | oui |  |
+| 209 | Saisies en pause | Téléphone | 11 | oui | texte neutre pour le gestionnaire (décision du 25/12/2026, QUESTIONS 76) |
+| 210 | Kilométrage à vérifier | Téléphone | 11 | oui |  |
+| 211 | Saisie enregistrée | Téléphone | 11 | oui |  |
+| 212 | Plein | Téléphone | 11 | oui |  |
+| 213 | Photographier | Téléphone | 11 | oui | Bouton flash affiché seulement si l'appareil le permet |
+| 214 | Lecture en cours | Téléphone | 11 | oui |  |
+| 215 | Facture lue | Téléphone | 11 | oui |  |
+| 216 | Facture illisible | Téléphone | 11 | oui |  |
+| 217 | Anomalie | Téléphone | 11 | oui | texte neutre pour le gestionnaire (décision du 25/12/2026, QUESTIONS 76) |
+| 218 | Anomalie envoyée | Téléphone | 11 | oui | texte neutre pour le gestionnaire (décision du 25/12/2026, QUESTIONS 76) |
+| 219 | Sinistre | Téléphone | 11 | oui |  |
+| 220 | Sinistre, détails | Téléphone | 11 | oui |  |
+| 221 | Sinistre envoyé | Téléphone | 11 | oui | texte neutre pour le gestionnaire (décision du 25/12/2026, QUESTIONS 76) |
+| 222 | Mon historique | Téléphone | 11 | oui |  |
+| 223 | Suivi | Téléphone | 11 | oui |  |
+| 224 | Mes factures | Téléphone | 11 | oui |  |
+| 225 | Facture refusée | Téléphone | 11 | oui |  |
+| 226 | Amende | Téléphone | 11 | oui |  |
+| 227 | Mon véhicule | Téléphone | 11 | oui |  |
+| 228 | À faire | Téléphone | 11 | oui |  |
+| 229 | Réglages | Téléphone | 11 | oui |  |
+| 230 | Bienvenue, espace vide | Ordinateur | 3 | oui |  |
+| 231 | Premières étapes faites | Ordinateur | 3 | oui |  |
+| 232 | Accueil au début | Ordinateur | 3 | oui |  |
+| 233 | Vue Activité | Ordinateur | 3 | oui |  |
+| 234 | Anomalie reçue | Ordinateur | 3 | oui | contrôlé avec le dessin du véhicule, comme la maquette ; vraies photos vérifiées à part |
+| 235 | Marquer réglée | Ordinateur | 3 | oui | contrôlé avec le dessin du véhicule, comme la maquette ; vraies photos vérifiées à part |
+| 236 | Essai terminé | Ordinateur | 3 | oui |  |
+| 237 | Lecture seule | Ordinateur | 3 | oui |  |
+| 238 | Bienvenue | Téléphone | 3 | oui |  |
+| 239 | Pendant l'essai | Téléphone | 3 | oui |  |
+| 240 | Accueil, suite | Téléphone | 3 | oui | même page que 006, défilée |
+| 241 | Essai terminé | Téléphone | 3 | oui |  |
+| 242 | Activité | Téléphone | 3 | oui | textes d’anomalie complets au lieu des abrégés de la maquette |
+| 243 | Anomalie reçue | Téléphone | 3 | oui | contrôlé avec le dessin du véhicule, comme la maquette ; vraies photos vérifiées à part |
+| 244 | Marquer réglée | Téléphone | 3 | oui | contrôlé avec le dessin du véhicule, comme la maquette ; vraies photos vérifiées à part |
+| 245 | Flotte | Ordinateur | 4 | oui |  |
+| 246 | Conducteurs | Ordinateur | 4 | oui |  |
+| 247 | Coût réel | Ordinateur | 4 | oui |  |
+| 248 | Rendez-vous pris | Ordinateur | 4 | oui |  |
+| 249 | Kilomètres | Ordinateur | 4 | oui |  |
+| 250 | Factures à vérifier | Ordinateur | 4 | oui |  |
+| 251 | Activité | Ordinateur | 4 | oui |  |
+| 252 | Anomalies | Ordinateur | 4 | oui |  |
+| 253 | Amendes et sinistres | Ordinateur | 4 | oui | dernière étape du sinistre non rappelée (donnée absente du widget) |
+| 254 | Kilométrage non saisi | Ordinateur | 4 | oui |  |
+| 255 | Abonnement | Ordinateur | 4 | oui | moyen de paiement ajouté au lot 10 |
+| 256 | Conducteur, mon véhicule | Ordinateur | 11 | oui |  |
+| 257 | Conducteur, mes kilomètres | Ordinateur | 11 | oui |  |
+| 258 | Coût du mois | Téléphone | 4 | oui |  |
+| 259 | Anomalies | Téléphone | 4 | oui |  |
+| 260 | Conducteur, mon véhicule | Téléphone | 11 | oui |  |
+| 261 | Menu Ajouter | Ordinateur | 1 | oui |  |
+| 262 | Menu Fichier | Ordinateur | 1 | oui |  |
+| 263 | Recherche | Ordinateur | 1 | oui |  |
+| 264 | Choix d'une date | Ordinateur | 1 | oui |  |
+| 265 | Liste ouverte | Ordinateur | 1 | oui |  |
+| 266 | Ajouter une étape | Ordinateur | 9 | oui |  |
+| 267 | Déclaré à l'assureur | Ordinateur | 9 | oui |  |
+| 268 | Ajouter une qualification | Ordinateur | 6 | oui |  |
+| 269 | Informations pour désigner | Ordinateur | 6 | oui |  |
+| 270 | Menu contextuel, conducteur | Ordinateur | 6 | oui |  |
+| 271 | Réinitialiser le mot de passe | Ordinateur | 6 | oui |  |
+| 272 | Nouveau type d'échéance | Ordinateur | 10 | oui |  |
+| 273 | Nouvelle catégorie | Ordinateur | 10 | oui |  |
+| 274 | Vérifier le kilométrage | Ordinateur | 3 | oui |  |
+| 275 | Lien envoyé | Ordinateur | 2 | oui | lien gris pendant 60 secondes comme le demande la fiche, bleu ensuite |
+| 276 | Nouveau mot de passe | Ordinateur | 2 | oui |  |
+| 277 | Changer mon mot de passe | Ordinateur | 11 | oui |  |
+| 278 | Chargement d'une page | Ordinateur | 1 | oui |  |
+| 279 | Page impossible à charger | Ordinateur | 1 | oui |  |
+| 280 | E-mail, nouveau mot de passe | Ordinateur | 2, 12 | oui | Carte de l'e-mail ; fenêtre de messagerie = décor de la maquette |
+| 281 | Plus | Téléphone | 3 | oui |  |
+| 282 | Ajouter une amende ou un sinistre | Téléphone | 9 | oui |  |
+| 283 | Actions sur un conducteur | Téléphone | 6 | oui |  |
+| 284 | Déclarer un sinistre | Téléphone | 9 | oui |  |
+| 285 | Ajouter une étape | Téléphone | 9 | oui |  |
+| 286 | Clore le sinistre | Téléphone | 9 | oui |  |
+| 287 | Contester l'amende | Téléphone | 9 | oui |  |
+| 288 | Vérifier le kilométrage | Téléphone | 3 | oui |  |
+| 289 | Modifier un réglage | Téléphone | 10 | oui |  |
+| 290 | Lien envoyé | Téléphone | 2 | oui | lien gris pendant 60 secondes comme le demande la fiche, bleu ensuite |
+| 291 | Nouveau mot de passe | Téléphone | 2 | oui |  |
+| 292 | Changer mon mot de passe | Téléphone | 11 | oui |  |
+| 293 | Chargement | Téléphone | 1 | oui |  |

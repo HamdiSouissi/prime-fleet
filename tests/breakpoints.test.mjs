@@ -20,8 +20,8 @@ test('seuil mobile unique entre CSS et JS', () => {
     for (const m of css.matchAll(/@media\s*\(\s*(max|min)-width:\s*(\d+)px\s*\)/g)) {
       const attendu = m[1] === 'max' ? seuil : seuil + 1;
       const largeur = Number(m[2]);
-      // Les requêtes de largeur propres à un composant (widgets du bureau) sont hors sujet.
-      if (largeur === 1500 || largeur === 1380 || largeur === 1100) continue;
+      // Très petits téléphones (mac.css) : resserrement d'un écran, pas un changement d'interface.
+      if (largeur === 359) continue;
       assert.equal(largeur, attendu, `${fichier} : @media (${m[1]}-width: ${largeur}px) doit valoir ${attendu}px`);
     }
   }

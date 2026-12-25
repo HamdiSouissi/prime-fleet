@@ -58,6 +58,18 @@ final class Validator
         return $value;
     }
 
+    /** Téléphone facultatif : un numéro français est enregistré au format +33, un autre reste tel quel. */
+    public static function telephone(mixed $value, string $field = 'Le téléphone'): ?string
+    {
+        $texte = self::optionalText($value, $field, 30);
+        if ($texte === null) {
+            return null;
+        }
+        $compact = (string) preg_replace('/[\s.\-()\x{00A0}\x{202F}]/u', '', $texte);
+
+        return preg_match('/^(?:\+33|0033|0)([1-9]\d{8})$/', $compact, $m) === 1 ? '+33' . $m[1] : $texte;
+    }
+
     /** Texte facultatif : null si absent ou vide. */
     public static function optionalText(mixed $value, string $field, int $maxLength): ?string
     {
@@ -163,6 +175,23 @@ final class Validator
     public static function plaqueCanonique(string $plaque): string
     {
         return strtoupper(preg_replace('/[^A-Z0-9]/i', '', $plaque) ?? '');
+    }
+
+    /** Département facultatif de la plaque : 01 à 95, 2A, 2B, 971 à 976. */
+    public static function departement(mixed $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+        $code = is_string($value) || is_int($value) ? strtoupper(trim((string) $value)) : '';
+        if (preg_match('/^[1-9]$/', $code) === 1) {
+            $code = '0' . $code;
+        }
+        if (preg_match('/^(0[1-9]|[1-8]\d|9[0-5]|2[AB]|97[1-6])$/', $code) !== 1 || $code === '20') {
+            throw new InvalidArgumentException('Le département est incorrect, par exemple 93.');
+        }
+
+        return $code;
     }
 
     /** Code pays ISO 3166-1 alpha-2 en majuscules. */

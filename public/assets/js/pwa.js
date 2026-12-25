@@ -1,11 +1,10 @@
 // Enregistrement du service worker, proposition d'installation et mise à jour discrète.
 
-import { el } from './format.js';
+import { toast } from './ui.js';
 
 const DISMISS_INSTALL_KEY = 'pf_pwa_install_dismissed';
 const DISMISS_IOS_KEY = 'pf_pwa_ios_dismissed';
 
-let activeBanner = null;
 let deferredInstallPrompt = null;
 
 export function isStandalone() {
@@ -52,44 +51,16 @@ export function dismissInstallGuide() {
   }
 }
 
-function showBanner(text, primaryLabel = null, onPrimary = null, onClose = null) {
-  if (activeBanner) {
-    activeBanner.remove();
-    activeBanner = null;
+/** Propose l'installation au gestionnaire, une fois par session (le conducteur a sa page 204). */
+export function proposerInstallation() {
+  if (isStandalone() || isInstallGuideDismissed()) return;
+  if (deferredInstallPrompt) {
+    dismissInstallGuide();
+    toast('info', 'Installer Prime Fleet sur cet appareil.', null, { action: 'Installer', onAction: triggerAndroidInstall });
+  } else if (isIosSafari()) {
+    dismissInstallGuide();
+    toast('info', 'Installer sur l’écran d’accueil : touchez Partager, puis « Sur l’écran d’accueil ».');
   }
-
-  const closeBanner = () => {
-    if (activeBanner) {
-      activeBanner.remove();
-      activeBanner = null;
-    }
-    if (typeof onClose === 'function') {
-      onClose();
-    }
-  };
-
-  activeBanner = el('aside', { className: 'pf-pwa-banner', role: 'status' }, [
-    el('span', { className: 'pf-pwa-banner-text', textContent: text }),
-    primaryLabel && onPrimary
-      ? el('button', {
-        type: 'button',
-        className: 'pf-pwa-banner-btn',
-        textContent: primaryLabel,
-        onClick: async () => {
-          await onPrimary();
-          closeBanner();
-        },
-      })
-      : null,
-    el('button', {
-      type: 'button',
-      className: 'pf-pwa-banner-btn is-secondary',
-      textContent: primaryLabel ? 'Plus tard' : 'Fermer',
-      onClick: closeBanner,
-    }),
-  ]);
-
-  document.body.appendChild(activeBanner);
 }
 
 export function initPwa() {
@@ -104,52 +75,17 @@ export function initPwa() {
     }
     deferredInstallPrompt = event;
     window.dispatchEvent(new CustomEvent('pf:pwa-install-available'));
-    try {
-      if (sessionStorage.getItem(DISMISS_INSTALL_KEY) === '1') {
-        return;
-      }
-    } catch {
-      // sessionStorage indisponible
-    }
-    showBanner(
-      'Installer Prime Fleet sur cet appareil.',
-      'Installer',
-      async () => {
-        await triggerAndroidInstall();
-      },
-      () => {
-        try { sessionStorage.setItem(DISMISS_INSTALL_KEY, '1'); } catch {}
-      }
-    );
   });
-
-  if (isIosSafari() && !isStandalone()) {
-    let dismissed = false;
-    try { dismissed = sessionStorage.getItem(DISMISS_IOS_KEY) === '1'; } catch {}
-    if (!dismissed) {
-      showBanner(
-        'Installer sur l’écran d’accueil : touchez Partager, puis « Sur l’écran d’accueil ».',
-        null,
-        null,
-        () => {
-          try { sessionStorage.setItem(DISMISS_IOS_KEY, '1'); } catch {}
-        }
-      );
-    }
-  }
 
   let updateRequested = false;
 
   navigator.serviceWorker.register('/sw.js').then((registration) => {
     const promptUpdate = (worker) => {
-      showBanner(
-        'Une nouvelle version de Prime Fleet est disponible.',
-        'Recharger',
-        () => {
-          updateRequested = true;
-          worker.postMessage({ type: 'SKIP_WAITING' });
-        }
-      );
+      toast('info', 'Une nouvelle version de Prime Fleet est disponible.', null, {
+        dure: true,
+        action: 'Recharger',
+        onAction: () => { updateRequested = true; worker.postMessage({ type: 'SKIP_WAITING' }); },
+      });
     };
 
     if (registration.waiting) {

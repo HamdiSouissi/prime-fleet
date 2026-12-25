@@ -1,0 +1,13 @@
+# Maquettes macOS de Prime Fleet
+
+Validées par Hamdi le 24 décembre 2026 (001 à 260). Les compléments 261 à 293 ont été dessinés le même jour, après cette validation.
+Canevas : https://claude.ai/artifact/XKouPTj1AB9uowzTqg7tem
+
+| Dossier | Contenu |
+|---|---|
+| `ecrans/` | 293 captures. Ordinateur 1440 × 900, téléphone 390 × 844 en double densité |
+| `source/` | HTML des écrans 01 à 39 et feuille commune `pf.css` |
+| `planches/` | HTML des écrans 40 à 293, une page par section, à ouvrir dans un navigateur |
+| `composants/` | Fichiers prêts à copier : icônes, plaque, véhicules, fonds, compteurs |
+
+Le guide est `docs/DESIGN-MACOS.md`. Les fiches d'écrans et les icônes sont dans `docs/design-macos/`. Le prompt de réalisation est `docs/PROMPT-MACOS.md`.

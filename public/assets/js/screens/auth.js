@@ -1,570 +1,343 @@
-// Écrans P1/PM1 (Connexion), P2/PM2 (Inscription), P3/PM3 (Mot de passe obligatoire).
-// Règle validée : 12 caractères minimum, au moins une lettre et un chiffre.
+// Connexion, inscription, mot de passe oublié, nouveau mot de passe et premier mot de passe (028 à 033, 185, 203, 275, 276, 290, 291).
 
-import { changePassword, login, logout, signup } from '../api.js';
-import { el, formatMenuClock } from '../format.js';
-import { iconCheck, iconChevronLeft, iconLock, iconLogo, iconMiniLogo, iconSearch } from '../icons.js';
+import { changePassword, forgotPassword, login, readResetLink, resetPassword, signup } from '../api.js';
+import { barreDeMenus } from '../bureau.js';
+import { app, erreurEmail, h, ico, occuper } from '../ui.js';
 
-function passwordRuleState(pw, oldPw = null) {
-  const hasLen = pw.length >= 12;
-  const hasLetterAndDigit = /\p{L}/u.test(pw) && /\d/.test(pw);
-  const isDiff = oldPw === null ? true : (pw !== '' && pw !== oldPw);
-  return { hasLen, hasLetterAndDigit, isDiff };
+const SIGNATURE = 'Développé par Prime Vision Solutions · 2026';
+let numero = 0;
+let controleur = null;
+
+/** Pose le fond, la barre de menus et la carte de verre. Renvoie de quoi quitter l'écran. */
+function poser(root, carte, titre) {
+  controleur?.abort();
+  controleur = new AbortController();
+  root.replaceChildren(
+    h('div fond', { 'aria-hidden': 'true' }),
+    h('div entree-barre', barreDeMenus({ signal: controleur.signal })),
+    h('main entree mac', { 'aria-label': titre }, carte),
+  );
+  if (matchMedia('(min-width: 1000px)').matches) carte.querySelector('input:not([tabindex="-1"])')?.focus({ preventScroll: true });
 }
 
-function makeRuleRow(label) {
-  const iconWrap = el('i', {}, [iconCheck()]);
-  const row = el('div', { className: 'pf-rl' }, [iconWrap, label]);
+function quitter(root) {
+  controleur?.abort();
+  controleur = null;
+  root.replaceChildren();
+}
+
+function entete(titre, texte, icone = null, petit = false) {
+  return h('div fx col ac gap-5 tc mb-6',
+    icone || h('span app a-pf w-76 h-76 r-20', ico('logo-volant')),
+    h(`h1 ${petit ? 'fs-25' : 'fs-26'} lh-1_15 fw-700 ls-n0_025em mt-11`, titre),
+    h(`p ${petit ? 'fs-14' : 'fs-14_5'} lh-1_4 c-3F4756 bal`, texte));
+}
+
+export function champ(libelle, attrs, bouton = false) {
+  numero += 1;
+  const id = `pf-e-${numero}`;
+  const input = h(`input${bouton ? ' pr-92' : ''}`, { id, 'aria-invalid': 'false', autocapitalize: 'none', ...attrs });
+  const zone = bouton ? h('span rel fx', input, h('button sh', {
+    'aria-pressed': 'false',
+    'aria-controls': id,
+    onClick: (e) => {
+      const montrer = input.type === 'password';
+      input.type = montrer ? 'text' : 'password';
+      e.currentTarget.textContent = montrer ? 'Masquer' : 'Afficher';
+      e.currentTarget.setAttribute('aria-pressed', String(montrer));
+    },
+  }, 'Afficher')) : input;
+  const message = h('span er', { id: `${id}-m`, role: 'alert' });
+  const el = h('div gf', h('label', { for: id }, libelle), zone, message);
+  const erreur = (texte) => {
+    message.textContent = texte || '';
+    input.setAttribute('aria-invalid', String(Boolean(texte)));
+    if (texte) input.setAttribute('aria-describedby', message.id);
+    else input.removeAttribute('aria-describedby');
+  };
+  input.addEventListener('input', () => erreur(''));
+  return { el, input, erreur, get valeur() { return input.value; } };
+}
+
+const champEmail = (valeur = '') => champ('E-mail', { type: 'email', name: 'email', autocomplete: 'username', inputmode: 'email', maxlength: 190, placeholder: 'prenom@entreprise.fr', value: valeur });
+
+/** Bandeau rouge de 030, placé sous l'en-tête. */
+function bandeau() {
+  const el = h('div r-16 bg-FDE8E9 p-11-16 c-A80F1C fs-14 fw-600 tc', { role: 'alert', hidden: true });
+  return { el, dire: (t) => { el.textContent = t || ''; el.hidden = !t; } };
+}
+
+const lien = (texte, action) => h('button fw-650', { onClick: action }, texte);
+
+/** Lignes de contrôle du mot de passe : coche verte quand la règle est respectée. */
+function regles(textes) {
+  const lignes = textes.map((t) => {
+    const marque = h('span mut fx', ico('coche', 15, 3));
+    const etat = h('span lecteur');
+    return { marque, etat, el: h('div fx ac gap-8 mw0', marque, h('span', t, etat)) };
+  });
   return {
-    el: row,
-    setOk: (ok) => row.classList.toggle('is-ok', ok),
+    el: h('div fx col gap-6 fs-13_5 p-0-4', lignes.map((l) => l.el)),
+    maj: (etats) => lignes.forEach((l, i) => {
+      l.marque.classList.toggle('pf-grn', etats[i]);
+      l.marque.classList.toggle('pf-mut', !etats[i]);
+      l.etat.textContent = etats[i] ? ' : respecté' : ' : à respecter';
+    }),
   };
 }
 
-function makeMinimalMenuBar(rightName = null) {
-  const clockEl = el('span', { className: 'pf-mb-meta pf-tabular', textContent: formatMenuClock() });
-  const timer = window.setInterval(() => {
-    clockEl.textContent = formatMenuClock();
-  }, 30000);
+const longueurOk = (v) => Array.from(v).length >= 12;
+const melangeOk = (v) => /\p{L}/u.test(v) && /\d/.test(v);
+const MSG_REGLES = 'Le mot de passe doit contenir au moins 12 caractères, une lettre et un chiffre.';
 
-  const bar = el('header', { className: 'pf-menubar' }, [
-    el('span', { className: 'pf-mb-brand' }, [iconMiniLogo(), el('b', { textContent: 'Prime Fleet' })]),
-    el('span', { className: 'pf-mb-spacer' }),
-    rightName ? el('span', { className: 'pf-mb-meta', textContent: rightName }) : null,
-    el('span', { className: 'pf-mb-meta', 'aria-hidden': 'true' }, [iconSearch()]),
-    clockEl,
-  ]);
-
-  return { bar, cleanup: () => window.clearInterval(timer) };
+function formulaire(classes, bouton, envoyer, ...contenu) {
+  return h(`form gcard ${classes}`, {
+    novalidate: '',
+    onSubmit: (e) => {
+      e.preventDefault();
+      occuper(bouton, envoyer);
+    },
+  }, contenu);
 }
 
-function makeDecorativeDots() {
-  return el('div', { className: 'pf-dots', 'aria-hidden': 'true' }, [
-    el('span', { className: 'pf-dot-btn' }),
-    el('span', { className: 'pf-dot-btn is-min' }),
-    el('span', { className: 'pf-dot-btn is-max' }),
-  ]);
-}
+/** Affiche la connexion, ou l'écran demandé : mode « login », « signup », « forgot » ou « reset ». */
+export function renderAuthScreen(root, { onAuthenticated, initialMode = 'login', jeton = '' }) {
+  const entrer = (data) => { quitter(root); onAuthenticated(data); };
 
-function makePasswordField({ id, label, placeholder = '', autocomplete = 'current-password', withToggle = false, onInput = null }) {
-  const input = el('input', {
-    id,
-    type: 'password',
-    placeholder,
-    autocomplete,
-    required: true,
-    onInput,
-  });
-
-  const toggleBtn = withToggle
-    ? el('button', {
-      type: 'button',
-      className: 'pf-toggle-pw',
-      textContent: 'Afficher',
-      onClick: () => {
-        const show = input.type === 'password';
-        input.type = show ? 'text' : 'password';
-        toggleBtn.textContent = show ? 'Masquer' : 'Afficher';
-      },
-    })
-    : null;
-
-  const desktopWrap = el('div', { className: 'pf-fld' }, [
-    el('label', { for: id, textContent: label }),
-    el('div', { className: 'pf-inp-wrap' }, [input, toggleBtn]),
-  ]);
-
-  return { wrap: desktopWrap, input };
-}
-
-function makeMobilePasswordField({ id, label, autocomplete = 'current-password', withToggle = false, onInput = null }) {
-  const input = el('input', {
-    id,
-    type: 'password',
-    autocomplete,
-    required: true,
-    onInput,
-  });
-
-  const toggleBtn = withToggle
-    ? el('button', {
-      type: 'button',
-      className: 'pf-toggle-pw',
-      textContent: 'Afficher',
-      onClick: () => {
-        const show = input.type === 'password';
-        input.type = show ? 'text' : 'password';
-        toggleBtn.textContent = show ? 'Masquer' : 'Afficher';
-      },
-    })
-    : null;
-
-  const wrap = el('div', { className: 'pf-mfi' }, [
-    el('label', { for: id, textContent: label }),
-    el('div', { className: 'pf-mfr' }, [input, toggleBtn]),
-  ]);
-
-  return { wrap, input };
-}
-
-/**
- * Affiche Connexion (P1 / PM1) ou Inscription (P2 / PM2).
- */
-export function renderAuthScreen(root, { onAuthenticated, initialMode = 'login' }) {
-  let mode = initialMode;
-  let cleanupClock = null;
-
-  function clear() {
-    if (cleanupClock) {
-      cleanupClock();
-      cleanupClock = null;
-    }
-    root.textContent = '';
+  function connexion(emailInitial = '', message = '') {
+    const email = champEmail(emailInitial);
+    const mdp = champ('Mot de passe', { type: 'password', name: 'password', autocomplete: 'current-password', placeholder: '••••••••' }, true);
+    const rester = h('input w-17 h-17 m-0 accent-0E0F11', { type: 'checkbox', checked: true });
+    const avis = bandeau();
+    avis.dire(message);
+    const bouton = h('button cta', { type: 'submit' }, 'Se connecter');
+    const carte = formulaire('', bouton, async () => {
+      avis.dire('');
+      if (!email.valeur.trim() || !mdp.valeur) {
+        avis.dire('Renseignez votre e-mail et votre mot de passe.');
+        (email.valeur.trim() ? mdp : email).input.focus();
+        return;
+      }
+      try {
+        entrer(await login(email.valeur.trim(), mdp.valeur, rester.checked));
+      } catch (err) {
+        avis.dire(err.message);
+        if (err.code === 'LOGIN_REFUSED') mdp.input.setAttribute('aria-invalid', 'true');
+        mdp.input.focus();
+      }
+    },
+    entete('Prime Fleet', 'Connectez-vous à votre espace'),
+    avis.el, email.el, mdp.el,
+    h('div fx jb ac fs-13_5 p-0-4 mnh-28',
+      h('label fx ac gap-8', rester, 'Rester connecté'),
+      lien('Mot de passe oublié\u00a0?', () => oubli(email.valeur.trim()))),
+    bouton,
+    h('p tc fs-14 c-3F4756', 'Pas encore de compte ? ', lien('Créer mon espace', () => inscription())),
+    h('p tc fs-12_5 c-4A5568', SIGNATURE));
+    poser(root, carte, 'Connexion');
   }
 
-  function render() {
-    clear();
-    const { bar, cleanup } = makeMinimalMenuBar();
-    cleanupClock = cleanup;
+  function inscription() {
+    const ouvertA = Math.floor(Date.now() / 1000);
+    const entreprise = champ('Nom de l’entreprise', { type: 'text', name: 'organization', autocomplete: 'organization', autocapitalize: 'words', maxlength: 120, placeholder: 'Transports Martin' });
+    const prenom = champ('Prénom', { type: 'text', name: 'given-name', autocomplete: 'given-name', autocapitalize: 'words', maxlength: 80, placeholder: 'Hamdi' });
+    const nom = champ('Nom', { type: 'text', name: 'family-name', autocomplete: 'family-name', autocapitalize: 'words', maxlength: 80, placeholder: 'Souissi' });
+    const email = champEmail();
+    const mdp = champ('Mot de passe', { type: 'password', name: 'new-password', autocomplete: 'new-password', placeholder: '12 caractères minimum' }, true);
+    // Champ piège : invisible pour une personne, rempli par les robots.
+    const piege = h('input honeypot', { type: 'text', name: 'website', tabindex: '-1', autocomplete: 'off', 'aria-hidden': 'true' });
+    const avis = bandeau();
+    const bouton = h('button cta', { type: 'submit' }, 'Commencer l’essai gratuit');
+    const { cgu, confidentialite } = document.getElementById('app').dataset;
+    const externe = (texte, url) => (url ? h('a fw-650', { href: url, target: '_blank', rel: 'noopener' }, texte) : h('b fw-650', texte));
 
-    const openedAt = Math.floor(Date.now() / 1000);
+    const carte = formulaire('gcard-l', bouton, async () => {
+      avis.dire('');
+      entreprise.erreur(entreprise.valeur.trim().length < 2 ? 'Indiquez le nom de l’entreprise.' : '');
+      prenom.erreur(prenom.valeur.trim() ? '' : 'Indiquez votre prénom.');
+      nom.erreur(nom.valeur.trim() ? '' : 'Indiquez votre nom.');
+      email.erreur(erreurEmail(email.valeur));
+      mdp.erreur(longueurOk(mdp.valeur) && melangeOk(mdp.valeur) ? '' : MSG_REGLES);
+      const faux = [entreprise, prenom, nom, email, mdp].find((c) => c.input.getAttribute('aria-invalid') === 'true');
+      if (faux) {
+        faux.input.focus();
+        return;
+      }
+      try {
+        entrer(await signup({
+          entreprise_nom: entreprise.valeur.trim(),
+          prenom: prenom.valeur.trim(),
+          nom: nom.valeur.trim(),
+          email: email.valeur.trim(),
+          password: mdp.valeur,
+          cgu_acceptees: true,
+          website: piege.value,
+          form_opened_at: ouvertA,
+        }));
+      } catch (err) {
+        avis.dire(err.message || 'Impossible de finaliser l’inscription.');
+      }
+    },
+    piege,
+    entete('Créer mon espace', '14 jours gratuits, sans carte bancaire'),
+    avis.el, entreprise.el,
+    h('div gd gc-1fr-1fr gap-12', prenom.el, nom.el),
+    email.el, mdp.el, bouton,
+    h('p tc fs-13 lh-1_4 c-3F4756 bal', 'En continuant, vous acceptez les ', externe('conditions', cgu), ' et la ', externe('confidentialité', confidentialite), '.'),
+    h('p tc fs-14 c-3F4756', 'Déjà un compte ? ', lien('Se connecter', () => connexion())));
+    poser(root, carte, 'Créer mon espace');
+  }
 
-    if (mode === 'login') {
-      // ---- Desktop P1 ----
-      const dEmail = el('input', {
-        id: 'pf-login-email-d',
-        type: 'email',
-        className: 'pf-inp is-lg',
-        autocomplete: 'email',
-        required: true,
-      });
-      const dPw = makePasswordField({
-        id: 'pf-login-pw-d',
-        label: 'Mot de passe',
-        autocomplete: 'current-password',
-        withToggle: true,
-      });
-      const dErr = el('div', { className: 'pf-auth-error', role: 'alert', hidden: true });
-      const dBtn = el('button', { type: 'submit', className: 'pf-btn is-big', textContent: 'Se connecter' });
+  function oubli(emailInitial = '', message = '') {
+    const email = champEmail(emailInitial);
+    const avis = bandeau();
+    avis.dire(message);
+    const bouton = h('button cta', { type: 'submit' }, 'Envoyer le lien');
+    const carte = formulaire('', bouton, async () => {
+      avis.dire('');
+      const faux = erreurEmail(email.valeur);
+      email.erreur(faux);
+      if (faux) {
+        email.input.focus();
+        return;
+      }
+      try {
+        await forgotPassword(email.valeur.trim());
+        envoye(email.valeur.trim());
+      } catch (err) {
+        avis.dire(err.message);
+      }
+    },
+    entete('Mot de passe oublié\u00a0?', 'Indiquez votre e-mail. Vous recevrez un lien pour en choisir un nouveau.'),
+    avis.el, email.el, bouton,
+    h('p tc fs-14', lien('Revenir à la connexion', () => connexion(email.valeur.trim()))),
+    h('p tc fs-12_5 c-4A5568', SIGNATURE));
+    poser(root, carte, 'Mot de passe oublié');
+  }
 
-      const dForm = el('form', {
-        onSubmit: async (event) => {
-          event.preventDefault();
-          dErr.hidden = true;
-          dBtn.disabled = true;
-          try {
-            const data = await login(dEmail.value.trim(), dPw.input.value, true);
-            clear();
-            onAuthenticated(data);
-          } catch (err) {
-            dErr.textContent = err.message || 'E-mail ou mot de passe incorrect.';
-            dErr.hidden = false;
-          } finally {
-            dBtn.disabled = false;
-          }
-        },
-      }, [
-        el('div', { className: 'pf-fld' }, [el('label', { for: 'pf-login-email-d', textContent: 'Adresse e-mail' }), dEmail]),
-        dPw.wrap,
-        dErr,
-        dBtn,
-      ]);
+  function envoye(adresse) {
+    const avis = bandeau();
+    const renvoyer = h('button lk fs-14', {
+      disabled: true,
+      onClick: () => occuper(renvoyer, async () => {
+        avis.dire('');
+        try {
+          await forgotPassword(adresse);
+          patienter();
+        } catch (err) {
+          avis.dire(err.message);
+        }
+      }),
+    }, 'Renvoyer le lien');
+    let minuteur = 0;
+    const patienter = () => {
+      renvoyer.disabled = true;
+      clearTimeout(minuteur);
+      minuteur = setTimeout(() => { renvoyer.disabled = false; }, 60000);
+    };
+    const carte = h('div gcard',
+      entete('Lien envoyé', `Si un compte existe pour ${adresse}, un lien vient de partir. Il est valable 1 heure.`, app('a-cou w-64 h-64 r-19', 'ico-valide')),
+      avis.el,
+      h('button cta', { onClick: () => connexion(adresse) }, 'Revenir à la connexion'),
+      renvoyer);
+    poser(root, carte, 'Lien envoyé');
+    carte.querySelector('h1').setAttribute('role', 'status');
+    patienter();
+  }
 
-      const desktop = el('div', { className: 'pf-desktop' }, [
-        bar,
-        el('main', { className: 'pf-auth-stage is-login' }, [
-          el('section', { className: 'pf-auth', 'aria-label': 'Connexion' }, [
-            el('header', { className: 'pf-wbar' }, [makeDecorativeDots(), el('h3', { textContent: 'Connexion' })]),
-            el('div', { className: 'pf-abody' }, [
-              el('div', { className: 'pf-alogo' }, [iconLogo()]),
-              el('h2', { textContent: 'Bienvenue sur Prime Fleet' }),
-              el('p', { className: 'pf-asub', textContent: 'Connectez-vous à l’espace de votre entreprise.' }),
-              dForm,
-              el('p', { className: 'pf-foot' }, [
-                'Pas encore d’espace ? ',
-                el('button', {
-                  type: 'button',
-                  className: 'pf-alink',
-                  textContent: 'Créer le compte de mon entreprise',
-                  onClick: () => { mode = 'signup'; render(); },
-                }),
-              ]),
-            ]),
-          ]),
-        ]),
-      ]);
-
-      // ---- Mobile PM1 ----
-      const mEmail = el('input', { id: 'pf-login-email-m', type: 'email', autocomplete: 'email', required: true });
-      const mPw = makeMobilePasswordField({
-        id: 'pf-login-pw-m',
-        label: 'Mot de passe',
-        autocomplete: 'current-password',
-        withToggle: true,
-      });
-      const mErr = el('div', { className: 'pf-auth-error', role: 'alert', hidden: true });
-      const mBtn = el('button', { type: 'submit', className: 'pf-mcta', textContent: 'Se connecter' });
-
-      const mForm = el('form', {
-        onSubmit: async (event) => {
-          event.preventDefault();
-          mErr.hidden = true;
-          mBtn.disabled = true;
-          try {
-            const data = await login(mEmail.value.trim(), mPw.input.value, true);
-            clear();
-            onAuthenticated(data);
-          } catch (err) {
-            mErr.textContent = err.message || 'E-mail ou mot de passe incorrect.';
-            mErr.hidden = false;
-          } finally {
-            mBtn.disabled = false;
-          }
-        },
-      }, [
-        el('div', { className: 'pf-mfi' }, [
-          el('label', { for: 'pf-login-email-m', textContent: 'Adresse e-mail' }),
-          el('div', { className: 'pf-mfr' }, [mEmail]),
-        ]),
-        mPw.wrap,
-        mErr,
-        mBtn,
-      ]);
-
-      const mobile = el('div', { className: 'pf-mobile' }, [
-        el('main', { className: 'pf-mauth' }, [
-          el('div', { className: 'pf-alogo' }, [iconLogo()]),
-          el('h2', { textContent: 'Bienvenue sur Prime Fleet' }),
-          el('p', { className: 'pf-ms', textContent: 'Connectez-vous à l’espace de votre entreprise.' }),
-          mForm,
-          el('p', { className: 'pf-mfoot' }, [
-            'Pas encore d’espace ?',
-            el('br'),
-            el('button', {
-              type: 'button',
-              className: 'pf-alink',
-              textContent: 'Créer le compte de mon entreprise',
-              onClick: () => { mode = 'signup'; render(); },
-            }),
-          ]),
-        ]),
-      ]);
-
-      root.appendChild(desktop);
-      root.appendChild(mobile);
+  async function nouveau(code) {
+    let adresse;
+    try {
+      ({ email: adresse } = await readResetLink(code));
+    } catch (err) {
+      oubli('', err.message);
       return;
     }
-
-    // ---- Inscription P2 / PM2 ----
-    function buildSignupForm(isMobile) {
-      const p = isMobile ? 'm' : 'd';
-      const companyInput = el('input', {
-        id: `pf-su-company-${p}`,
-        type: 'text',
-        className: isMobile ? '' : 'pf-inp is-lg',
-        maxLength: '120',
-        required: true,
-      });
-      const firstInput = el('input', {
-        id: `pf-su-first-${p}`,
-        type: 'text',
-        className: isMobile ? '' : 'pf-inp is-lg',
-        maxLength: '80',
-        autocomplete: 'given-name',
-        required: true,
-      });
-      const lastInput = el('input', {
-        id: `pf-su-last-${p}`,
-        type: 'text',
-        className: isMobile ? '' : 'pf-inp is-lg',
-        maxLength: '80',
-        autocomplete: 'family-name',
-        required: true,
-      });
-      const emailInput = el('input', {
-        id: `pf-su-email-${p}`,
-        type: 'email',
-        className: isMobile ? '' : 'pf-inp is-lg',
-        maxLength: '190',
-        autocomplete: 'email',
-        required: true,
-      });
-      const honeypot = el('input', {
-        type: 'text',
-        name: 'website',
-        tabIndex: '-1',
-        autocomplete: 'off',
-        className: 'pf-honeypot',
-        'aria-hidden': 'true',
-      });
-
-      const rLen = makeRuleRow('12 caractères minimum');
-      const rMix = makeRuleRow('Au moins une lettre et un chiffre');
-
-      const updateRules = (val) => {
-        const s = passwordRuleState(val);
-        rLen.setOk(s.hasLen);
-        rMix.setOk(s.hasLetterAndDigit);
-      };
-
-      const pwField = isMobile
-        ? makeMobilePasswordField({
-          id: `pf-su-pw-${p}`,
-          label: 'Mot de passe',
-          autocomplete: 'new-password',
-          withToggle: true,
-          onInput: (e) => updateRules(e.target.value),
-        })
-        : makePasswordField({
-          id: `pf-su-pw-${p}`,
-          label: 'Mot de passe',
-          autocomplete: 'new-password',
-          withToggle: true,
-          onInput: (e) => updateRules(e.target.value),
-        });
-
-      const errEl = el('div', { className: 'pf-auth-error', role: 'alert', hidden: true });
-      const submitBtn = el('button', {
-        type: 'submit',
-        className: isMobile ? 'pf-mcta' : 'pf-btn is-big',
-        textContent: 'Commencer l’essai gratuit',
-      });
-
-      const fieldWrap = (id, label, input) => (isMobile
-        ? el('div', { className: 'pf-mfi' }, [el('label', { for: id, textContent: label }), el('div', { className: 'pf-mfr' }, [input])])
-        : el('div', { className: 'pf-fld' }, [el('label', { for: id, textContent: label }), input]));
-
-      return el('form', {
-        onSubmit: async (event) => {
-          event.preventDefault();
-          errEl.hidden = true;
-          const pwVal = pwField.input.value;
-          const st = passwordRuleState(pwVal);
-          if (!st.hasLen || !st.hasLetterAndDigit) {
-            errEl.textContent = 'Le mot de passe doit contenir au moins 12 caractères, une lettre et un chiffre.';
-            errEl.hidden = false;
-            return;
-          }
-          submitBtn.disabled = true;
-          try {
-            const data = await signup({
-              entreprise_nom: companyInput.value.trim(),
-              prenom: firstInput.value.trim(),
-              nom: lastInput.value.trim(),
-              email: emailInput.value.trim(),
-              password: pwVal,
-              cgu_acceptees: true,
-              website: honeypot.value,
-              form_opened_at: openedAt,
-            });
-            clear();
-            onAuthenticated(data);
-          } catch (err) {
-            errEl.textContent = err.message || 'Impossible de finaliser l’inscription.';
-            errEl.hidden = false;
-          } finally {
-            submitBtn.disabled = false;
-          }
-        },
-      }, [
-        honeypot,
-        el('p', { className: 'pf-sa-small', textContent: '14 jours d’essai gratuit, toutes les fonctions, sans carte bancaire.' }),
-        el('div', { className: isMobile ? 'pf-mgt' : 'pf-auth-gt', textContent: 'Votre entreprise' }),
-        fieldWrap(`pf-su-company-${p}`, 'Nom de l’entreprise', companyInput),
-        el('div', { className: isMobile ? 'pf-mgt' : 'pf-auth-gt', textContent: 'Vous, premier gestionnaire' }),
-        el('div', { className: 'pf-f2' }, [
-          fieldWrap(`pf-su-first-${p}`, 'Prénom', firstInput),
-          fieldWrap(`pf-su-last-${p}`, 'Nom', lastInput),
-        ]),
-        fieldWrap(`pf-su-email-${p}`, isMobile ? 'E-mail professionnel' : 'Adresse e-mail professionnelle', emailInput),
-        pwField.wrap,
-        el('div', { className: 'pf-rules' }, [rLen.el, rMix.el]),
-        errEl,
-        submitBtn,
-        el('p', {
-          className: isMobile ? 'pf-mfoot' : 'pf-foot',
-          textContent: 'En continuant, vous acceptez les conditions générales et la politique de confidentialité.',
-        }),
-      ]);
-    }
-
-    const desktopSignup = el('div', { className: 'pf-desktop' }, [
-      bar,
-      el('main', { className: 'pf-auth-stage is-signup' }, [
-        el('section', { className: 'pf-auth is-signup', 'aria-label': 'Créer mon espace' }, [
-          el('header', { className: 'pf-wbar' }, [makeDecorativeDots(), el('h3', { textContent: 'Créer mon espace' })]),
-          el('div', { className: 'pf-abody is-left' }, [
-            el('div', { className: 'pf-ahead' }, [
-              el('div', { className: 'pf-alogo is-sm' }, [iconLogo()]),
-              el('div', {}, [
-                el('h2', { textContent: 'Créez l’espace de votre entreprise' }),
-                el('p', { className: 'pf-asub', textContent: 'Deux minutes. Vous ajouterez ensuite vos véhicules et vos conducteurs.' }),
-              ]),
-            ]),
-            buildSignupForm(false),
-            el('p', { className: 'pf-foot' }, [
-              'Déjà un espace ? ',
-              el('button', {
-                type: 'button',
-                className: 'pf-alink',
-                textContent: 'Se connecter',
-                onClick: () => { mode = 'login'; render(); },
-              }),
-            ]),
-          ]),
-        ]),
-      ]),
-    ]);
-
-    const mobileSignup = el('div', { className: 'pf-mobile' }, [
-      el('main', { className: 'pf-mauth is-top' }, [
-        el('div', { className: 'pf-mnav' }, [
-          el('button', {
-            type: 'button',
-            className: 'pf-back',
-            onClick: () => { mode = 'login'; render(); },
-          }, [iconChevronLeft(), 'Connexion']),
-        ]),
-        el('h2', { textContent: 'Créer mon espace' }),
-        el('p', { className: 'pf-ms', textContent: 'Deux minutes, puis vos véhicules et conducteurs.' }),
-        buildSignupForm(true),
-      ]),
-    ]);
-
-    root.appendChild(desktopSignup);
-    root.appendChild(mobileSignup);
+    const mdp = champ('Nouveau mot de passe', { type: 'password', name: 'new-password', autocomplete: 'new-password' }, true);
+    const confirme = champ('Confirmer le nouveau mot de passe', { type: 'password', name: 'confirm-password', autocomplete: 'new-password' });
+    const suivi = regles(['12 caractères minimum', 'Au moins une lettre et un chiffre']);
+    const maj = () => suivi.maj([longueurOk(mdp.valeur), melangeOk(mdp.valeur)]);
+    mdp.input.addEventListener('input', maj);
+    maj();
+    const avis = bandeau();
+    const bouton = h('button cta', { type: 'submit' }, 'Enregistrer et me connecter');
+    const carte = formulaire('', bouton, async () => {
+      avis.dire('');
+      if (!controler(mdp, confirme)) return;
+      try {
+        const data = await resetPassword(code, mdp.valeur);
+        if (data.connecte) entrer(data);
+        else connexion(adresse);
+      } catch (err) {
+        if (err.code === 'DOMAIN_ERROR') oubli(adresse, err.message);
+        else avis.dire(err.message);
+      }
+    },
+    entete('Nouveau mot de passe', `Choisissez un nouveau mot de passe pour ${adresse}.`, app('a-fac w-64 h-64 r-19', 'ico-cadenas')),
+    avis.el,
+    h('input honeypot', { type: 'email', name: 'email', autocomplete: 'username', value: adresse, tabindex: '-1', 'aria-hidden': 'true', readonly: '' }),
+    mdp.el, confirme.el, suivi.el, bouton);
+    poser(root, carte, 'Nouveau mot de passe');
   }
 
-  render();
+  if (initialMode === 'reset') return nouveau(jeton);
+  if (initialMode === 'signup') inscription();
+  else if (initialMode === 'forgot') oubli();
+  else connexion();
+  return Promise.resolve();
 }
 
-/**
- * Écran bloquant de changement de mot de passe obligatoire (P3 / PM3).
- */
-export function renderPasswordRequiredScreen(root, { user, onPasswordChanged, onLogout }) {
-  root.textContent = '';
-  const fullName = `${user.prenom} ${user.nom}`;
-  const { bar, cleanup } = makeMinimalMenuBar(fullName);
-
-  function buildForm(isMobile) {
-    const p = isMobile ? 'm' : 'd';
-    const rLen = makeRuleRow('12 caractères minimum');
-    const rMix = makeRuleRow('Au moins une lettre et un chiffre');
-    const rDiff = makeRuleRow('Différent du mot de passe temporaire');
-
-    const update = () => {
-      const s = passwordRuleState(newPw.input.value, oldPw.input.value);
-      rLen.setOk(s.hasLen);
-      rMix.setOk(s.hasLetterAndDigit);
-      rDiff.setOk(s.isDiff);
-    };
-
-    const oldPw = isMobile
-      ? makeMobilePasswordField({ id: `pf-pw-old-${p}`, label: 'Mot de passe temporaire', autocomplete: 'current-password', onInput: update })
-      : makePasswordField({ id: `pf-pw-old-${p}`, label: 'Mot de passe temporaire', autocomplete: 'current-password', onInput: update });
-
-    const newPw = isMobile
-      ? makeMobilePasswordField({ id: `pf-pw-new-${p}`, label: 'Nouveau mot de passe', autocomplete: 'new-password', withToggle: true, onInput: update })
-      : makePasswordField({ id: `pf-pw-new-${p}`, label: 'Nouveau mot de passe', autocomplete: 'new-password', withToggle: true, onInput: update });
-
-    const confirmPw = isMobile
-      ? makeMobilePasswordField({ id: `pf-pw-cfm-${p}`, label: 'Confirmer', autocomplete: 'new-password' })
-      : makePasswordField({ id: `pf-pw-cfm-${p}`, label: 'Confirmer le nouveau mot de passe', autocomplete: 'new-password' });
-
-    const errEl = el('div', { className: 'pf-auth-error', role: 'alert', hidden: true });
-    const btn = el('button', {
-      type: 'submit',
-      className: isMobile ? 'pf-mcta' : 'pf-btn is-big',
-      textContent: 'Enregistrer et continuer',
-    });
-
-    return el('form', {
-      onSubmit: async (event) => {
-        event.preventDefault();
-        errEl.hidden = true;
-        const s = passwordRuleState(newPw.input.value, oldPw.input.value);
-        if (!s.hasLen || !s.hasLetterAndDigit) {
-          errEl.textContent = 'Le mot de passe doit contenir au moins 12 caractères, une lettre et un chiffre.';
-          errEl.hidden = false;
-          return;
-        }
-        if (!s.isDiff) {
-          errEl.textContent = 'Le nouveau mot de passe doit être différent du mot de passe temporaire.';
-          errEl.hidden = false;
-          return;
-        }
-        if (newPw.input.value !== confirmPw.input.value) {
-          errEl.textContent = 'Les deux nouveaux mots de passe ne correspondent pas.';
-          errEl.hidden = false;
-          return;
-        }
-        btn.disabled = true;
-        try {
-          const data = await changePassword(oldPw.input.value, newPw.input.value);
-          cleanup();
-          onPasswordChanged(data);
-        } catch (err) {
-          errEl.textContent = err.message || 'Impossible de modifier le mot de passe.';
-          errEl.hidden = false;
-        } finally {
-          btn.disabled = false;
-        }
-      },
-    }, [
-      oldPw.wrap,
-      newPw.wrap,
-      confirmPw.wrap,
-      el('div', { className: 'pf-rules' }, [rLen.el, rMix.el, rDiff.el]),
-      errEl,
-      btn,
-    ]);
+/** Règles communes aux deux écrans de changement ; place le message sous le champ concerné. */
+function controler(mdp, confirme, ancien = null) {
+  let faux = null;
+  if (!longueurOk(mdp.valeur) || !melangeOk(mdp.valeur)) {
+    mdp.erreur(MSG_REGLES);
+    faux = mdp;
+  } else if (ancien && ancien.valeur === mdp.valeur) {
+    mdp.erreur('Le nouveau mot de passe doit être différent du mot de passe temporaire.');
+    faux = mdp;
+  } else if (mdp.valeur !== confirme.valeur) {
+    confirme.erreur('Les deux nouveaux mots de passe ne correspondent pas.');
+    faux = confirme;
   }
+  faux?.input.focus();
+  return !faux;
+}
 
-  const doLogout = async () => {
-    try {
-      await logout();
-    } finally {
-      cleanup();
-      onLogout();
+/** Premier mot de passe (185, 203) : écran bloquant tant que le mot de passe temporaire est actif. */
+export function renderPasswordRequiredScreen(root, { onPasswordChanged, seDeconnecter }) {
+  const ancien = champ('Mot de passe temporaire', { type: 'password', name: 'password', autocomplete: 'current-password' });
+  const mdp = champ('Nouveau mot de passe', { type: 'password', name: 'new-password', autocomplete: 'new-password' }, true);
+  const confirme = champ('Confirmer le nouveau mot de passe', { type: 'password', name: 'confirm-password', autocomplete: 'new-password' });
+  const suivi = regles(['12 caractères minimum', 'Au moins une lettre et un chiffre', 'Différent du mot de passe temporaire']);
+  const maj = () => suivi.maj([longueurOk(mdp.valeur), melangeOk(mdp.valeur), mdp.valeur !== '' && mdp.valeur !== ancien.valeur]);
+  ancien.input.addEventListener('input', maj);
+  mdp.input.addEventListener('input', maj);
+  maj();
+  const avis = bandeau();
+  const bouton = h('button go h-50 r-25 fs-16 jc', { type: 'submit' }, 'Enregistrer et continuer');
+  const carte = formulaire('gcard-l gcard-s', bouton, async () => {
+    avis.dire('');
+    if (!ancien.valeur) {
+      ancien.erreur('Indiquez le mot de passe temporaire.');
+      ancien.input.focus();
+      return;
     }
-  };
-
-  const desktop = el('div', { className: 'pf-desktop' }, [
-    bar,
-    el('main', { className: 'pf-auth-stage is-password' }, [
-      el('section', { className: 'pf-auth is-password', 'aria-label': 'Mot de passe' }, [
-        el('header', { className: 'pf-wbar' }, [makeDecorativeDots(), el('h3', { textContent: 'Mot de passe' })]),
-        el('div', { className: 'pf-abody' }, [
-          el('div', { className: 'pf-aic' }, [iconLock()]),
-          el('h2', { textContent: 'Choisissez votre mot de passe' }),
-          el('p', {
-            className: 'pf-asub',
-            textContent: 'Le mot de passe temporaire remis par votre gestionnaire ne sert qu’une fois. Choisissez le vôtre pour continuer.',
-          }),
-          buildForm(false),
-          el('p', { className: 'pf-foot' }, [
-            el('button', { type: 'button', className: 'pf-alink', textContent: 'Se déconnecter', onClick: doLogout }),
-          ]),
-        ]),
-      ]),
-    ]),
-  ]);
-
-  const mobile = el('div', { className: 'pf-mobile' }, [
-    el('main', { className: 'pf-mauth' }, [
-      el('div', { className: 'pf-aic' }, [iconLock()]),
-      el('h2', { className: 'is-pw', textContent: 'Choisissez votre mot de passe' }),
-      el('p', {
-        className: 'pf-ms',
-        textContent: 'Le mot de passe temporaire ne sert qu’une fois. Choisissez le vôtre pour continuer.',
-      }),
-      buildForm(true),
-      el('p', { className: 'pf-mfoot' }, [
-        el('button', { type: 'button', className: 'pf-alink', textContent: 'Se déconnecter', onClick: doLogout }),
-      ]),
-    ]),
-  ]);
-
-  root.appendChild(desktop);
-  root.appendChild(mobile);
+    if (!controler(mdp, confirme, ancien)) return;
+    try {
+      const data = await changePassword(ancien.valeur, mdp.valeur);
+      quitter(root);
+      onPasswordChanged(data);
+    } catch (err) {
+      avis.dire(err.message || 'Impossible de modifier le mot de passe.');
+    }
+  },
+  entete('Choisissez votre mot de passe', 'Le mot de passe temporaire remis par votre gestionnaire ne sert qu’une fois. Choisissez le vôtre pour continuer.', app('a-fac w-64 h-64 r-19', 'ico-cadenas'), true),
+  avis.el, ancien.el, mdp.el, confirme.el, suivi.el, bouton,
+  h('button lk fs-14', {
+    onClick: async () => {
+      await seDeconnecter();
+    },
+  }, 'Se déconnecter'));
+  poser(root, carte, 'Choisissez votre mot de passe');
 }
