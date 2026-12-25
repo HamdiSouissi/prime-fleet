@@ -79,7 +79,7 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 8 | Coûts et factures | `feature/design-macos-lot-8` | fait le 25/12/2026 : 26 écrans comparés, actions vérifiées (validation, correction, refus, saisie, modification, suppression, export CSV, PDF et ZIP, envoi d'une photo), sans erreur de console |
 | 9 | Sinistres et amendes | `feature/design-macos-lot-9` | terminé |
 | 10 | Réglages et abonnement | `feature/design-macos-lot-10` | terminé |
-| 11 | Espace conducteur, hors ligne, installation | `feature/design-macos-lot-11` | à faire |
+| 11 | Espace conducteur, hors ligne, installation | `feature/design-macos-lot-11` | terminé |
 | 12 | E-mails | `feature/design-macos-lot-12` | à faire |
 | 13 | Nettoyage et contrôle final | `feature/design-macos-lot-13` | à faire |
 
@@ -93,12 +93,12 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 002 | Véhicules | Ordinateur | 5 | oui |  |
 | 003 | Échéances | Ordinateur | 7 | oui | données et liens ajoutés, voir QUESTIONS 42 à 50 |
 | 004 | Coûts | Ordinateur | 8 | oui |  |
-| 005 | Accueil conducteur | Ordinateur | 11 | non vérifié | à faire |
+| 005 | Accueil conducteur | Ordinateur | 11 | oui |  |
 | 006 | Accueil | Téléphone | 3 | oui |  |
 | 007 | Fiche véhicule | Téléphone | 5 | oui |  |
 | 008 | Échéances | Téléphone | 7 | non | contenu plus bas de 60 px, choix de vue ajouté, QUESTIONS 41 |
-| 009 | Accueil conducteur | Téléphone | 11 | non vérifié | à faire |
-| 010 | Kilométrage | Téléphone | 11 | non vérifié | à faire |
+| 009 | Accueil conducteur | Téléphone | 11 | oui |  |
+| 010 | Kilométrage | Téléphone | 11 | oui |  |
 | 011 | Feuille, prendre rendez-vous | Ordinateur | 1, 7 | oui | données et liens ajoutés, voir QUESTIONS 42 à 50 |
 | 012 | Feuille, nouveau véhicule | Ordinateur | 1, 5 | oui |  |
 | 013 | Alerte, archiver | Ordinateur | 1, 5 | oui |  |
@@ -109,7 +109,7 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 018 | Bannières | Ordinateur | 1 | oui |  |
 | 019 | Centre de notifications | Ordinateur | 1 | oui |  |
 | 020 | Messages courts | Ordinateur | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
-| 021 | Écran verrouillé | Téléphone | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
+| 021 | Écran verrouillé | Téléphone | 1 | non vérifié | Dessinée par le téléphone ; titre, texte et regroupement contrôlés dans le navigateur |
 | 022 | Notifications | Téléphone | 1 | oui |  |
 | 023 | Message court | Téléphone | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
 | 024 | Conducteurs | Ordinateur | 6 | oui |  |
@@ -274,50 +274,50 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 183 | Fin de l'essai | Ordinateur | 12 | non vérifié | à faire |
 | 184 | Rappel au conducteur | Téléphone | 12 | non vérifié | à faire |
 | 185 | Premier mot de passe | Ordinateur | 2 | oui |  |
-| 186 | Accueil sans véhicule | Ordinateur | 11 | non vérifié | à faire |
-| 187 | Saisir le kilométrage | Ordinateur | 11 | non vérifié | à faire |
-| 188 | Kilométrage à vérifier | Ordinateur | 11 | non vérifié | à faire |
-| 189 | Ajouter un plein | Ordinateur | 11 | non vérifié | à faire |
-| 190 | Envoyer une facture | Ordinateur | 11 | non vérifié | à faire |
-| 191 | Lecture en cours | Ordinateur | 11 | non vérifié | à faire |
-| 192 | Facture lue | Ordinateur | 11 | non vérifié | à faire |
-| 193 | Signaler une anomalie | Ordinateur | 11 | non vérifié | à faire |
-| 194 | Anomalie envoyée | Ordinateur | 11 | non vérifié | à faire |
-| 195 | Déclarer un sinistre | Ordinateur | 11 | non vérifié | à faire |
-| 196 | Sinistre, détails | Ordinateur | 11 | non vérifié | à faire |
-| 197 | Sinistre envoyé | Ordinateur | 11 | non vérifié | à faire |
-| 198 | Amende à votre nom | Ordinateur | 11 | non vérifié | à faire |
-| 199 | Mon historique | Ordinateur | 11 | non vérifié | à faire |
-| 200 | Suivi d'une anomalie | Ordinateur | 11 | non vérifié | à faire |
-| 201 | Mon véhicule | Ordinateur | 11 | non vérifié | à faire |
-| 202 | Réglages | Ordinateur | 11 | non vérifié | à faire |
+| 186 | Accueil sans véhicule | Ordinateur | 11 | oui |  |
+| 187 | Saisir le kilométrage | Ordinateur | 11 | oui |  |
+| 188 | Kilométrage à vérifier | Ordinateur | 11 | oui | Même texte, coupé un mot plus tôt (espace insécable) |
+| 189 | Ajouter un plein | Ordinateur | 11 | oui |  |
+| 190 | Envoyer une facture | Ordinateur | 11 | oui |  |
+| 191 | Lecture en cours | Ordinateur | 11 | oui |  |
+| 192 | Facture lue | Ordinateur | 11 | oui |  |
+| 193 | Signaler une anomalie | Ordinateur | 11 | oui |  |
+| 194 | Anomalie envoyée | Ordinateur | 11 | oui |  |
+| 195 | Déclarer un sinistre | Ordinateur | 11 | oui |  |
+| 196 | Sinistre, détails | Ordinateur | 11 | oui |  |
+| 197 | Sinistre envoyé | Ordinateur | 11 | oui |  |
+| 198 | Amende à votre nom | Ordinateur | 11 | oui |  |
+| 199 | Mon historique | Ordinateur | 11 | oui |  |
+| 200 | Suivi d'une anomalie | Ordinateur | 11 | oui |  |
+| 201 | Mon véhicule | Ordinateur | 11 | oui |  |
+| 202 | Réglages | Ordinateur | 11 | oui |  |
 | 203 | Premier mot de passe | Téléphone | 2 | oui |  |
-| 204 | Installer l'application | Téléphone | 11 | non vérifié | à faire |
+| 204 | Installer l'application | Téléphone | 11 | oui |  |
 | 205 | Icône sur l'écran | Téléphone | 11 | non vérifié | à faire |
-| 206 | Sans véhicule | Téléphone | 11 | non vérifié | à faire |
-| 207 | Accueil, suite | Téléphone | 11 | non vérifié | à faire |
-| 208 | Hors ligne | Téléphone | 11 | non vérifié | à faire |
-| 209 | Saisies en pause | Téléphone | 11 | non vérifié | à faire |
-| 210 | Kilométrage à vérifier | Téléphone | 11 | non vérifié | à faire |
-| 211 | Saisie enregistrée | Téléphone | 11 | non vérifié | à faire |
-| 212 | Plein | Téléphone | 11 | non vérifié | à faire |
-| 213 | Photographier | Téléphone | 11 | non vérifié | à faire |
-| 214 | Lecture en cours | Téléphone | 11 | non vérifié | à faire |
-| 215 | Facture lue | Téléphone | 11 | non vérifié | à faire |
-| 216 | Facture illisible | Téléphone | 11 | non vérifié | à faire |
-| 217 | Anomalie | Téléphone | 11 | non vérifié | à faire |
-| 218 | Anomalie envoyée | Téléphone | 11 | non vérifié | à faire |
-| 219 | Sinistre | Téléphone | 11 | non vérifié | à faire |
-| 220 | Sinistre, détails | Téléphone | 11 | non vérifié | à faire |
-| 221 | Sinistre envoyé | Téléphone | 11 | non vérifié | à faire |
-| 222 | Mon historique | Téléphone | 11 | non vérifié | à faire |
-| 223 | Suivi | Téléphone | 11 | non vérifié | à faire |
-| 224 | Mes factures | Téléphone | 11 | non vérifié | à faire |
-| 225 | Facture refusée | Téléphone | 11 | non vérifié | à faire |
-| 226 | Amende | Téléphone | 11 | non vérifié | à faire |
-| 227 | Mon véhicule | Téléphone | 11 | non vérifié | à faire |
-| 228 | À faire | Téléphone | 11 | non vérifié | à faire |
-| 229 | Réglages | Téléphone | 11 | non vérifié | à faire |
+| 206 | Sans véhicule | Téléphone | 11 | oui |  |
+| 207 | Accueil, suite | Téléphone | 11 | oui | Bloc identique ; le défilement s'arrête 80 px plus haut, marge du Dock comprise |
+| 208 | Hors ligne | Téléphone | 11 | oui |  |
+| 209 | Saisies en pause | Téléphone | 11 | oui |  |
+| 210 | Kilométrage à vérifier | Téléphone | 11 | oui |  |
+| 211 | Saisie enregistrée | Téléphone | 11 | oui |  |
+| 212 | Plein | Téléphone | 11 | oui |  |
+| 213 | Photographier | Téléphone | 11 | oui | Bouton flash affiché seulement si l'appareil le permet |
+| 214 | Lecture en cours | Téléphone | 11 | oui |  |
+| 215 | Facture lue | Téléphone | 11 | oui |  |
+| 216 | Facture illisible | Téléphone | 11 | oui |  |
+| 217 | Anomalie | Téléphone | 11 | oui |  |
+| 218 | Anomalie envoyée | Téléphone | 11 | oui |  |
+| 219 | Sinistre | Téléphone | 11 | oui |  |
+| 220 | Sinistre, détails | Téléphone | 11 | oui |  |
+| 221 | Sinistre envoyé | Téléphone | 11 | oui |  |
+| 222 | Mon historique | Téléphone | 11 | oui |  |
+| 223 | Suivi | Téléphone | 11 | oui |  |
+| 224 | Mes factures | Téléphone | 11 | oui |  |
+| 225 | Facture refusée | Téléphone | 11 | oui |  |
+| 226 | Amende | Téléphone | 11 | oui |  |
+| 227 | Mon véhicule | Téléphone | 11 | oui |  |
+| 228 | À faire | Téléphone | 11 | oui |  |
+| 229 | Réglages | Téléphone | 11 | oui |  |
 | 230 | Bienvenue, espace vide | Ordinateur | 3 | oui |  |
 | 231 | Premières étapes faites | Ordinateur | 3 | oui |  |
 | 232 | Accueil au début | Ordinateur | 3 | oui |  |
@@ -344,11 +344,11 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 253 | Amendes et sinistres | Ordinateur | 4 | oui | dernière étape du sinistre non rappelée (donnée absente du widget) |
 | 254 | Kilométrage non saisi | Ordinateur | 4 | oui |  |
 | 255 | Abonnement | Ordinateur | 4 | oui | moyen de paiement ajouté au lot 10 |
-| 256 | Conducteur, mon véhicule | Ordinateur | 11 | non vérifié | à faire |
-| 257 | Conducteur, mes kilomètres | Ordinateur | 11 | non vérifié | à faire |
+| 256 | Conducteur, mon véhicule | Ordinateur | 11 | oui |  |
+| 257 | Conducteur, mes kilomètres | Ordinateur | 11 | oui |  |
 | 258 | Coût du mois | Téléphone | 4 | oui |  |
 | 259 | Anomalies | Téléphone | 4 | oui |  |
-| 260 | Conducteur, mon véhicule | Téléphone | 11 | non vérifié | à faire |
+| 260 | Conducteur, mon véhicule | Téléphone | 11 | oui |  |
 | 261 | Menu Ajouter | Ordinateur | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
 | 262 | Menu Fichier | Ordinateur | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
 | 263 | Recherche | Ordinateur | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
@@ -365,7 +365,7 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 274 | Vérifier le kilométrage | Ordinateur | 3 | oui |  |
 | 275 | Lien envoyé | Ordinateur | 2 | oui |  |
 | 276 | Nouveau mot de passe | Ordinateur | 2 | oui |  |
-| 277 | Changer mon mot de passe | Ordinateur | 11 | non vérifié | à faire |
+| 277 | Changer mon mot de passe | Ordinateur | 11 | oui |  |
 | 278 | Chargement d'une page | Ordinateur | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
 | 279 | Page impossible à charger | Ordinateur | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
 | 280 | E-mail, nouveau mot de passe | Ordinateur | 2, 12 | oui | Carte de l'e-mail ; fenêtre de messagerie = décor de la maquette |
@@ -380,5 +380,5 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 289 | Modifier un réglage | Téléphone | 10 | oui |  |
 | 290 | Lien envoyé | Téléphone | 2 | oui |  |
 | 291 | Nouveau mot de passe | Téléphone | 2 | oui |  |
-| 292 | Changer mon mot de passe | Téléphone | 11 | non vérifié | à faire |
+| 292 | Changer mon mot de passe | Téléphone | 11 | oui |  |
 | 293 | Chargement | Téléphone | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
