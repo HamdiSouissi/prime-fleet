@@ -80,7 +80,7 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 9 | Sinistres et amendes | `feature/design-macos-lot-9` | terminé |
 | 10 | Réglages et abonnement | `feature/design-macos-lot-10` | terminé |
 | 11 | Espace conducteur, hors ligne, installation | `feature/design-macos-lot-11` | terminé |
-| 12 | E-mails | `feature/design-macos-lot-12` | à faire |
+| 12 | E-mails | `feature/design-macos-lot-12` | terminé |
 | 13 | Nettoyage et contrôle final | `feature/design-macos-lot-13` | à faire |
 
 ## Écrans
@@ -266,13 +266,13 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 175 | Choisir un forfait | Téléphone | 10 | oui |  |
 | 176 | Récapitulatif | Téléphone | 10 | oui |  |
 | 177 | Abonnement | Téléphone | 10 | oui |  |
-| 178 | Rappel avant échéance | Ordinateur | 12 | non vérifié | à faire |
-| 179 | Échéance dépassée | Ordinateur | 12 | non vérifié | à faire |
-| 180 | Ne doit pas rouler | Ordinateur | 12 | non vérifié | à faire |
-| 181 | Amendes à désigner | Ordinateur | 12 | non vérifié | à faire |
-| 182 | Conducteur désigné | Ordinateur | 12 | non vérifié | à faire |
-| 183 | Fin de l'essai | Ordinateur | 12 | non vérifié | à faire |
-| 184 | Rappel au conducteur | Téléphone | 12 | non vérifié | à faire |
+| 178 | Rappel avant échéance | Ordinateur | 12 | oui | Carte de l'e-mail ; fenêtre de messagerie = décor de la maquette |
+| 179 | Échéance dépassée | Ordinateur | 12 | oui | Carte de l'e-mail ; fenêtre de messagerie = décor de la maquette |
+| 180 | Ne doit pas rouler | Ordinateur | 12 | oui | Carte de l'e-mail ; fenêtre de messagerie = décor de la maquette |
+| 181 | Amendes à désigner | Ordinateur | 12 | oui | Carte de l'e-mail ; fenêtre de messagerie = décor de la maquette |
+| 182 | Conducteur désigné | Ordinateur | 12 | oui | Carte de l'e-mail ; fenêtre de messagerie = décor de la maquette |
+| 183 | Fin de l'essai | Ordinateur | 12 | oui | Carte de l'e-mail ; fenêtre de messagerie = décor de la maquette |
+| 184 | Rappel au conducteur | Téléphone | 12 | oui | Carte de l'e-mail ; en-tête de messagerie = décor de la maquette |
 | 185 | Premier mot de passe | Ordinateur | 2 | oui |  |
 | 186 | Accueil sans véhicule | Ordinateur | 11 | oui |  |
 | 187 | Saisir le kilométrage | Ordinateur | 11 | oui |  |
