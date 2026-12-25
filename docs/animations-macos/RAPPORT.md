@@ -131,19 +131,19 @@
 | Fenêtres : fermer et rouvrir pendant le mouvement | conforme |
 | Coûts : corriger, compléter, détail d’un avis (changement de panneau dans la fenêtre, inchangé) | conforme |
 | Dock « Accueil » depuis une page née d’un widget, après un enregistrement | écart : la page rentre dans l’icône Accueil et non dans le widget : l’accueil est rechargé avec des données à jour et le widget n’existe pas encore. Sans enregistrement, elle rentre dans le widget comme dans la démonstration. |
-| Fenêtres : réduire dans le Dock et revenir (génie gardé comme le demande PROMPT.md, essayé, mais pas comparé image par image) | non vérifié |
-| Alerte « envoi réussi » | non vérifié |
-| Alerte « essai terminé » | non vérifié |
-| Alertes de suppression : catégorie, document, dépense, qualification | non vérifié |
-| Alerte « désactiver le conducteur » | non vérifié |
-| Abonnement : résilier (aucun abonnement actif dans les données d’essai) | non vérifié |
-| Coûts : lecture d’une facture en cours et facture illisible | non vérifié |
-| Calendrier : menu d’un jour à deux échéances | non vérifié |
-| Réponse à une anomalie (feuille du téléphone) | non vérifié |
-| Téléphone : installation de l’application | non vérifié |
-| Téléphone : prendre, choisir ou retirer une photo | non vérifié |
+| Fenêtres : réduire dans le Dock et revenir (génie) | écart : même courbe et même durée (520 ms) que la démonstration, mais à l’arrivée dans l’icône la fenêtre garde toute la largeur de l’icône (6 px de plus de chaque côté) et vise son milieu au lieu de 55 % de sa hauteur. Génie conservé tel quel ; comparaison faite sur les deux calculs, pas image par image. |
+| Alerte « envoi réussi » | conforme |
+| Alerte « essai terminé » (ordinateur, téléphone) | conforme |
+| Alertes de suppression : catégorie, document, dépense, qualification | conforme |
+| Alerte « désactiver le conducteur » (téléphone) | conforme |
+| Abonnement : résilier (ordinateur, téléphone) | conforme |
+| Lecture d’une facture en cours (ordinateur) et facture illisible (page du téléphone) | conforme |
+| Calendrier : menu d’un jour à deux échéances | conforme |
+| Réponse à une anomalie (feuille du téléphone) | conforme |
+| Téléphone : installation de l’application | non vérifié : c’est un message en haut d’écran, sans équivalent dans la démonstration (il apparaît bien avec un événement d’installation simulé) |
+| Téléphone : prendre, choisir ou retirer une photo | non vérifié : l’appareil photo et le sélecteur sont ceux du système, et l’aperçu change sur place. La feuille « Photographier une facture » est conforme. |
 
-Total : 124 conformes, 1 avec écart, 11 non vérifiées.
+Total : 132 conformes, 2 avec écart, 2 non vérifiées. Les lignes ajoutées après la première version (alertes, résiliation, lecture de facture, menu du jour, réponse) ont été essayées ouvertes et refermées, sans essai d’interruption.
 
 ## 2. Comparaison avec la démonstration
 
@@ -168,6 +168,17 @@ Progression à 40, 100, 180 et 300 ms, en temps vu par le moteur. Écart maximal
 - Titre de la barre de menus masqué pendant un pop-up.
 - Dock « Accueil » depuis une page intérieure : simple fondu au lieu du retour.
 
+## 4 bis. Pop-up qui en ouvre un autre
+
+Corrigé (`enchainement-popups.patch`) : le second pop-up apparaissait d’un coup. Vérifié : « Mon véhicule » puis « Saisir le kilométrage » ou « Signaler une anomalie » (ordinateur), anomalie puis « Marquer réglée » ou « Prendre rendez-vous », actions d’un conducteur puis « Modifier », « Affecter » ou « Désactiver » (téléphone), « Ajouter » puis « Saisir l’amende à la main » (téléphone), « Une amende » puis « Un sinistre » (ordinateur ; ce choix n’existe pas sur téléphone). Sur téléphone, les saisies du conducteur sont des pages, qui s’animent comme telles.
+
+Quand le second est une alerte, l’arrière-plan revient, car une alerte ne le fait pas reculer. Il ne repart pas.
+
+Deux points restent, hors du correctif :
+
+- « Affecter un véhicule » (téléphone) attend la liste des véhicules : sur un réseau lent, l’arrière-plan commence à revenir puis repart.
+- Détail d’un widget rouvert pendant sa fermeture (ordinateur) : il repart de sa position, mais sa hauteur saute pendant environ deux images un peu après. Mesuré aussi sans le correctif.
+
 ## 5. Contrôles
 
 - À l’arrêt : 72 captures avant et après ; les seules différences sont voulues (recul de la scène, source masquée tant que son pop-up est ouvert).
@@ -179,7 +190,9 @@ Progression à 40, 100, 180 et 300 ms, en temps vu par le moteur. Écart maximal
 
 ## 6. Tests
 
-Passe complète `node scripts/tests-complets.mjs` : 22 suites sur 22 réussies.
+Dernière passe complète `node scripts/tests-complets.mjs` : 21 suites sur 22. `dock-fenetres` y a dépassé un délai d’attente (sept pages en parallèle), puis a réussi deux fois de suite relancée seule. `animations` a connu le même dépassement une fois dans une passe précédente ; son délai d’attente est passé à 30 s.
+
+`tests/animations.test.mjs` couvre aussi un pop-up qui en ouvre un autre, sur ordinateur et téléphone ; ce cas échoue sans le correctif.
 
 - Nouveau : `tests/animations.test.mjs` (ouvrir, fermer, interrompre, agrandir, détail vers fenêtre et retour, page et retour, mouvement réduit, aucun style resté en ligne).
 - `tests/dock-fenetres.test.mjs` attend désormais que les mouvements au ressort soient finis ; ses vérifications sont inchangées.

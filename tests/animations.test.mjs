@@ -16,7 +16,7 @@ async function auRepos(page) {
     window.pfFige = vu === window.pfVu ? (window.pfFige ?? 0) + 1 : 0;
     window.pfVu = vu;
     return window.pfFige >= 6 && !document.querySelector('.pf-en-mouvement, .is-sortie, .pf-page-cadre.is-vol, .pf-win.is-animating, .pf-win[style*="border-radius"]');
-  }, null, { polling: 'raf', timeout: 8000 });
+  }, null, { polling: 'raf', timeout: 30000 });
   await page.waitForTimeout(250);
 }
 
@@ -85,7 +85,7 @@ async function preparer(browser, options) {
   return { contexte, page, erreurs };
 }
 
-test('animations : ouvrir, fermer, interrompre, sans rien laisser', { timeout: 200000 }, async (t) => {
+test('animations : ouvrir, fermer, interrompre, sans rien laisser', { timeout: 340000 }, async (t) => {
   viderLimites();
   const browser = await chromium.launch();
   const email = `${PREFIXE}hamdi@pftest.local`;
