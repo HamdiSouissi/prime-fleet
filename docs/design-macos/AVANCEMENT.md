@@ -81,7 +81,7 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 10 | Réglages et abonnement | `feature/design-macos-lot-10` | terminé |
 | 11 | Espace conducteur, hors ligne, installation | `feature/design-macos-lot-11` | terminé |
 | 12 | E-mails | `feature/design-macos-lot-12` | terminé |
-| 13 | Nettoyage et contrôle final | `feature/design-macos-lot-13` | à faire |
+| 13 | Nettoyage et contrôle final | `feature/design-macos-lot-13` | terminé le 25/12/2026, voir docs/RAPPORT-Design-macOS.md |
 
 ## Écrans
 
@@ -102,19 +102,19 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 011 | Feuille, prendre rendez-vous | Ordinateur | 1, 7 | oui | données et liens ajoutés, voir QUESTIONS 42 à 50 |
 | 012 | Feuille, nouveau véhicule | Ordinateur | 1, 5 | oui |  |
 | 013 | Alerte, archiver | Ordinateur | 1, 5 | oui |  |
-| 014 | Les autres alertes | Ordinateur | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
+| 014 | Les autres alertes | Ordinateur | 1 | non | titres à 21 px au lieu de 19 ; « Contrôle technique fait ? » est remplacée par la feuille 094 ; QUESTIONS 93 et 97 |
 | 015 | Menu contextuel et panneau | Ordinateur | 1, 5 | oui |  |
 | 016 | Feuille mobile | Téléphone | 1, 7 | oui | données et liens ajoutés, voir QUESTIONS 42 à 50 |
-| 017 | Alerte mobile | Téléphone | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
+| 017 | Alerte mobile | Téléphone | 1 | oui |  |
 | 018 | Bannières | Ordinateur | 1 | oui |  |
 | 019 | Centre de notifications | Ordinateur | 1 | oui |  |
-| 020 | Messages courts | Ordinateur | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
-| 021 | Écran verrouillé | Téléphone | 1 | non vérifié | Dessinée par le téléphone ; titre, texte et regroupement contrôlés dans le navigateur |
+| 020 | Messages courts | Ordinateur | 1 | oui |  |
+| 021 | Écran verrouillé | Téléphone | 1 | non vérifié | dessiné par le système du téléphone ; titre, texte et regroupement contrôlés dans le navigateur |
 | 022 | Notifications | Téléphone | 1 | oui |  |
-| 023 | Message court | Téléphone | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
+| 023 | Message court | Téléphone | 1 | non | message un peu plus petit que la capture : format de 211 repris pour le conducteur, QUESTIONS 87 |
 | 024 | Conducteurs | Ordinateur | 6 | oui |  |
 | 025 | Feuille, nouveau conducteur | Ordinateur | 6 | oui |  |
-| 026 | Plaque et téléphone | Ordinateur | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
+| 026 | Plaque et téléphone | Ordinateur | 1 | oui |  |
 | 027 | Fiche conducteur | Téléphone | 6 | oui |  |
 | 028 | Connexion | Ordinateur | 2 | oui |  |
 | 029 | Inscription | Ordinateur | 2 | oui |  |
@@ -293,7 +293,7 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 202 | Réglages | Ordinateur | 11 | oui |  |
 | 203 | Premier mot de passe | Téléphone | 2 | oui |  |
 | 204 | Installer l'application | Téléphone | 11 | oui |  |
-| 205 | Icône sur l'écran | Téléphone | 11 | non vérifié | à faire |
+| 205 | Icône sur l'écran | Téléphone | 11 | non vérifié | dessiné par le système du téléphone ; manifeste et icônes contrôlés |
 | 206 | Sans véhicule | Téléphone | 11 | oui |  |
 | 207 | Accueil, suite | Téléphone | 11 | oui | Bloc identique ; le défilement s'arrête 80 px plus haut, marge du Dock comprise |
 | 208 | Hors ligne | Téléphone | 11 | oui |  |
@@ -349,11 +349,11 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 258 | Coût du mois | Téléphone | 4 | oui |  |
 | 259 | Anomalies | Téléphone | 4 | oui |  |
 | 260 | Conducteur, mon véhicule | Téléphone | 11 | oui |  |
-| 261 | Menu Ajouter | Ordinateur | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
-| 262 | Menu Fichier | Ordinateur | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
-| 263 | Recherche | Ordinateur | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
-| 264 | Choix d'une date | Ordinateur | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
-| 265 | Liste ouverte | Ordinateur | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
+| 261 | Menu Ajouter | Ordinateur | 1 | oui |  |
+| 262 | Menu Fichier | Ordinateur | 1 | oui |  |
+| 263 | Recherche | Ordinateur | 1 | oui |  |
+| 264 | Choix d'une date | Ordinateur | 1 | oui |  |
+| 265 | Liste ouverte | Ordinateur | 1 | oui |  |
 | 266 | Ajouter une étape | Ordinateur | 9 | oui |  |
 | 267 | Déclaré à l'assureur | Ordinateur | 9 | oui |  |
 | 268 | Ajouter une qualification | Ordinateur | 6 | oui |  |
@@ -363,11 +363,11 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 272 | Nouveau type d'échéance | Ordinateur | 10 | oui |  |
 | 273 | Nouvelle catégorie | Ordinateur | 10 | oui |  |
 | 274 | Vérifier le kilométrage | Ordinateur | 3 | oui |  |
-| 275 | Lien envoyé | Ordinateur | 2 | oui |  |
+| 275 | Lien envoyé | Ordinateur | 2 | oui | lien gris pendant 60 secondes comme le demande la fiche, bleu ensuite |
 | 276 | Nouveau mot de passe | Ordinateur | 2 | oui |  |
 | 277 | Changer mon mot de passe | Ordinateur | 11 | oui |  |
-| 278 | Chargement d'une page | Ordinateur | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
-| 279 | Page impossible à charger | Ordinateur | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
+| 278 | Chargement d'une page | Ordinateur | 1 | oui |  |
+| 279 | Page impossible à charger | Ordinateur | 1 | oui |  |
 | 280 | E-mail, nouveau mot de passe | Ordinateur | 2, 12 | oui | Carte de l'e-mail ; fenêtre de messagerie = décor de la maquette |
 | 281 | Plus | Téléphone | 3 | oui |  |
 | 282 | Ajouter une amende ou un sinistre | Téléphone | 9 | oui |  |
@@ -378,7 +378,7 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 287 | Contester l'amende | Téléphone | 9 | oui |  |
 | 288 | Vérifier le kilométrage | Téléphone | 3 | oui |  |
 | 289 | Modifier un réglage | Téléphone | 10 | oui |  |
-| 290 | Lien envoyé | Téléphone | 2 | oui |  |
+| 290 | Lien envoyé | Téléphone | 2 | oui | lien gris pendant 60 secondes comme le demande la fiche, bleu ensuite |
 | 291 | Nouveau mot de passe | Téléphone | 2 | oui |  |
 | 292 | Changer mon mot de passe | Téléphone | 11 | oui |  |
-| 293 | Chargement | Téléphone | 1 | non vérifié | composant prêt, comparé avec ses données réelles dans le lot de son écran |
+| 293 | Chargement | Téléphone | 1 | oui |  |
