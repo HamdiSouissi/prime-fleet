@@ -377,8 +377,8 @@ export class Pli {
   tirer(dy, base) { const p = base - dy / this.hauteur(); if (p < 0) { this.r.poser(0); return -p * this.hauteur(); } this.r.poser(p > 1 ? 1 + (p - 1) / 6 : p); return 0; }
 }
 
-/** Options de partir() selon l'élément touché : icône du Dock laissée en place, texte d'un petit bouton masqué. */
-export const optionsDepart = (n) => (n.closest('.pf-dockm') ? { cacher: false } : n.matches('.pf-wd, .pf-nt') || n.offsetHeight > 46 ? {} : { muet: true });
+/** Options de partir() selon l'élément touché : icône du Dock et titre de la barre de menus laissés en place, texte d'un petit bouton masqué. */
+export const optionsDepart = (n) => (n.closest('.pf-dockm, .pf-mb') ? { cacher: false } : n.matches('.pf-wd, .pf-nt') || n.offsetHeight > 46 ? {} : { muet: true });
 
 // ------------------------------------------------------------------ Changement de taille
 

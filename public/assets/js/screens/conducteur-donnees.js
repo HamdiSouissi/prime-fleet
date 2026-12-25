@@ -215,7 +215,8 @@ export function champNu(classes, attrs = {}) {
   const mesure = h(`span ${classes} mesure`, { 'aria-hidden': 'true' });
   const i = h(`input ${classes} champ-nu`, { autocomplete: 'off', ...attrs });
   const n = h('span rel ifx', mesure, i);
-  n.ajuster = () => { mesure.textContent = i.value || i.placeholder || '0'; i.style.setProperty('width', `${Math.ceil(mesure.getBoundingClientRect().width) + 2}px`); };
+  // Largeur de mise en page : le rectangle à l'écran serait faux pendant que la feuille grandit.
+  n.ajuster = () => { mesure.textContent = i.value || i.placeholder || '0'; i.style.setProperty('width', `${Math.ceil(parseFloat(getComputedStyle(mesure).width) || mesure.offsetWidth) + 2}px`); };
   i.addEventListener('input', n.ajuster);
   i.addEventListener('blur', () => requestAnimationFrame(n.ajuster));
   document.fonts?.ready.then(n.ajuster);
