@@ -44,7 +44,8 @@ export async function detacherAppareil() {
     const sw = await navigator.serviceWorker.getRegistration();
     const a = await sw?.pushManager.getSubscription();
     if (!a) return;
-    await desabonnerPush(a.endpoint);
+    // Même si le serveur ne répond pas, le navigateur coupe l'abonnement.
+    await desabonnerPush(a.endpoint).catch(() => {});
     await a.unsubscribe();
   } catch { /* la session se ferme quand même */ }
 }

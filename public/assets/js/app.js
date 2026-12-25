@@ -71,6 +71,16 @@ function handleLogout() {
   renderAuthScreen(appRoot, { onAuthenticated: handleAuthenticated });
 }
 
+/** Seul chemin de déconnexion : l'appareil quitte les notifications du compte avant la fin de la session. */
+async function seDeconnecter() {
+  try {
+    await detacherAppareil();
+    await logout();
+  } finally {
+    handleLogout();
+  }
+}
+
 function renderPasswordRequired() {
   clearShell();
   renderPasswordRequiredScreen(appRoot, {
@@ -82,7 +92,7 @@ function renderPasswordRequired() {
       state.user.doitChangerMdp = false;
       mountShell();
     },
-    onLogout: handleLogout,
+    seDeconnecter,
   });
 }
 
@@ -145,15 +155,6 @@ function mountShell() {
 
   const nomEl = h('span', gestionnaire ? state.entreprise.nom : `${state.user.prenom} ${state.user.nom}`);
   const lectureEl = h('span abs x-50pc y-3 tf-centre h-24 r-12 bg-16171A c-fff fx ac p-0-13 fs-12_5 fw-600 nw z-5', { hidden: true }, 'Lecture seule');
-  const seDeconnecter = async () => {
-    try {
-      await detacherAppareil();
-      await logout();
-    } finally {
-      handleLogout();
-    }
-  };
-
   const ctx = {
     user: state.user,
     entreprise: state.entreprise,
@@ -162,7 +163,6 @@ function mountShell() {
       ctx.entreprise = e;
       if (gestionnaire) nomEl.textContent = e.nom;
     },
-    onLogout: handleLogout,
     seDeconnecter,
   };
 

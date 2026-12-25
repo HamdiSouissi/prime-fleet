@@ -89,7 +89,7 @@ if (!Roles::estPublique($action)) {
 
     // Mot de passe temporaire bloquant tant qu'il n'est pas remplacé.
     if (!empty($session['utilisateur']['doitChangerMdp'])
-        && !in_array($action, ['auth.me', 'auth.password', 'auth.logout'], true)
+        && !in_array($action, ['auth.me', 'auth.password', 'auth.logout', 'push.desabonner'], true)
     ) {
         Response::error('PASSWORD_CHANGE_REQUIRED', 'Choisissez un nouveau mot de passe pour continuer.', 403);
     }

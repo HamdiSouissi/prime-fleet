@@ -1,5 +1,5 @@
 // Réglages du gestionnaire : fenêtre de l'ordinateur (149 à 164) et pages du téléphone (165 à 177).
-import { getEntreprise, logout, updateEntreprise } from '../api.js';
+import { getEntreprise, updateEntreprise } from '../api.js';
 import { donnees, suivre } from '../donnees.js';
 import { tetePage, chevron } from '../fiches.js';
 import { titrePage } from '../poche.js';
@@ -216,7 +216,7 @@ async function sectionUtilisateurs(s) {
 function sectionSecurite(s) {
   const { user } = s;
   const moi = avatar({ ...user, role: 'gestionnaire' }, s.mobile ? 'w-46 h-46 fs-16' : 'w-38 h-38 fs-13');
-  const sortir = (e) => occuper(e.currentTarget, async () => { try { await logout(); } finally { s.onLogout(); } });
+  const sortir = (e) => occuper(e.currentTarget, () => s.seDeconnecter());
   if (s.mobile) {
     s.montrer({}, h('div wd r-26 bg-w95 fn p-4-16', h('div fx ac gap-12 mnh-64', moi, h('span f1 mw0', h('b fw-650 db nw ovh ell', `${user.prenom} ${user.nom}`), h('span mut fs-13 db nw ovh ell mt-2', user.email)))),
       h('button cap h-52 r-26 fs-16 fw-600 w100 fn jc c-A80F1C', { onClick: sortir }, 'Se déconnecter'));

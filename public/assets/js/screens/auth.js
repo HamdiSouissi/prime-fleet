@@ -1,6 +1,6 @@
 // Connexion, inscription, mot de passe oublié, nouveau mot de passe et premier mot de passe (028 à 033, 185, 203, 275, 276, 290, 291).
 
-import { changePassword, forgotPassword, login, logout, readResetLink, resetPassword, signup } from '../api.js';
+import { changePassword, forgotPassword, login, readResetLink, resetPassword, signup } from '../api.js';
 import { barreDeMenus } from '../bureau.js';
 import { app, erreurEmail, h, ico, occuper } from '../ui.js';
 
@@ -305,7 +305,7 @@ function controler(mdp, confirme, ancien = null) {
 }
 
 /** Premier mot de passe (185, 203) : écran bloquant tant que le mot de passe temporaire est actif. */
-export function renderPasswordRequiredScreen(root, { onPasswordChanged, onLogout }) {
+export function renderPasswordRequiredScreen(root, { onPasswordChanged, seDeconnecter }) {
   const ancien = champ('Mot de passe temporaire', { type: 'password', name: 'password', autocomplete: 'current-password' });
   const mdp = champ('Nouveau mot de passe', { type: 'password', name: 'new-password', autocomplete: 'new-password' }, true);
   const confirme = champ('Confirmer le nouveau mot de passe', { type: 'password', name: 'confirm-password', autocomplete: 'new-password' });
@@ -336,12 +336,7 @@ export function renderPasswordRequiredScreen(root, { onPasswordChanged, onLogout
   avis.el, ancien.el, mdp.el, confirme.el, suivi.el, bouton,
   h('button lk fs-14', {
     onClick: async () => {
-      try {
-        await logout();
-      } finally {
-        quitter(root);
-        onLogout();
-      }
+      await seDeconnecter();
     },
   }, 'Se déconnecter'));
   poser(root, carte, 'Choisissez votre mot de passe');
