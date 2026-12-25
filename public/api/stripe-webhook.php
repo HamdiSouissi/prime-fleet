@@ -13,6 +13,7 @@ use PrimeFleet\Http\Response;
 use PrimeFleet\Repositories\AbonnementsRepository;
 use PrimeFleet\Services\AbonnementService;
 use PrimeFleet\Services\MailerService;
+use PrimeFleet\Services\ModeleEmail;
 use PrimeFleet\Services\Stripe\StripeClient;
 use PrimeFleet\Support\Database;
 
@@ -200,18 +201,19 @@ try {
                 $today = date('Y-m-d');
                 if (!$repo->rappelDejaEnvoye('paiement_refuse', $today)) {
                     try {
-                        $mailer = MailerService::depuisConfig();
-                        $stG = $pdo->prepare("SELECT email, prenom FROM utilisateurs WHERE entreprise_id = ? AND role = 'gestionnaire' AND actif = 1");
-                        $stG->execute([$entrepriseId]);
-                        $lien = rtrim((string) Config::get('app.url', 'http://localhost/prime-fleet/public/'), '/') . '/';
-                        foreach ($stG->fetchAll(\PDO::FETCH_ASSOC) as $g) {
-                            if (empty($g['email'])) {
-                                continue;
-                            }
-                            $sujet = 'Paiement refusé sur votre abonnement Prime Fleet';
-                            $txt = "Bonjour {$g['prenom']},\n\nLe dernier prélèvement de votre abonnement Prime Fleet a été refusé.\nMettez à jour votre moyen de paiement sous 7 jours depuis Réglages > Abonnement : {$lien}\n";
-                            $mailer->envoyer((string) $g['email'], $sujet, $txt, '<p>' . nl2br(htmlspecialchars($txt, ENT_QUOTES, 'UTF-8')) . '</p>');
-                        }
+                        $service = new AbonnementService($pdo);
+                        $service->envoyerEmailGestionnaires(
+                            $entrepriseId,
+                            (string) ($entreprise['nom'] ?? 'Prime Fleet'),
+                            'Paiement refusé sur votre abonnement Prime Fleet',
+                            [
+                                'titre' => 'Paiement refusé sur votre abonnement Prime Fleet',
+                                'couleur' => ModeleEmail::ROUGE,
+                                'message' => 'Le dernier prélèvement de votre abonnement Prime Fleet a été refusé. Mettez à jour votre moyen de paiement sous 7 jours depuis Réglages > Abonnement.',
+                            ],
+                            MailerService::depuisConfig(),
+                            'Mettre à jour le paiement'
+                        );
                         $repo->enregistrerRappelEnvoye('paiement_refuse', $today);
                     } catch (\Throwable) {
                         // Ne jamais bloquer l'accusé de réception Stripe sur une erreur SMTP.

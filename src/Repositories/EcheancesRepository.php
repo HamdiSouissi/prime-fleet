@@ -32,7 +32,7 @@ final class EcheancesRepository extends Repository
         e.rdv_note, e.rdv_prevenir, e.note, e.fait_le, e.fait_km, e.fait_lieu, e.resultat, e.precedente_id,
         e.cree_le, e.mis_a_jour_le,
         t.nom AS type_nom, t.categorie AS type_categorie, t.code AS type_code,
-        v.marque AS v_marque, v.modele AS v_modele, v.plaque AS v_plaque, v.kilometrage AS v_km,
+        v.marque AS v_marque, v.modele AS v_modele, v.plaque AS v_plaque, v.departement AS v_departement, v.kilometrage AS v_km,
         v.km_initial AS v_km_initial, v.date_km_initial AS v_date_km_initial, v.date_releve_km AS v_date_releve_km,
         v.archive_le AS v_archive_le,
         c.id AS c_id, c.prenom AS c_prenom, c.nom AS c_nom, c.email AS c_email, c.actif AS c_actif,

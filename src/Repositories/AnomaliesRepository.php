@@ -13,7 +13,7 @@ final class AnomaliesRepository extends Repository
     public const GRAVITES = ['oui', 'a_voir_vite', 'non'];
     public const STATUTS = ['envoyee', 'prise_en_charge', 'reglee'];
 
-    private const SELECT_BASE = 'SELECT a.*, v.marque AS v_marque, v.modele AS v_modele, v.plaque AS v_plaque,
+    private const SELECT_BASE = 'SELECT a.*, v.marque AS v_marque, v.modele AS v_modele, v.plaque AS v_plaque, v.departement AS v_departement,
             c.prenom AS c_prenom, c.nom AS c_nom, c.email AS c_email,
             p.prenom AS pec_prenom, p.nom AS pec_nom,
             r.prenom AS reglee_prenom, r.nom AS reglee_nom,

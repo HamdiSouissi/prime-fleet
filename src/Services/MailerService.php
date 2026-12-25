@@ -70,16 +70,17 @@ final class MailerService
         ];
         $partieHtml = "Content-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n"
             . chunk_split(base64_encode($html));
-        // Symbole Prime Fleet joint au message : affiché sans charger d'image distante.
-        $logo = str_contains($html, ModeleEmail::LOGO)
-            ? @file_get_contents(dirname(__DIR__, 2) . '/public/assets/brand/symbole-email.png')
-            : false;
-        if (is_string($logo)) {
+        // Symbole et plaques joints au message : affichés sans charger d'image distante.
+        $images = ModeleEmail::images($html);
+        if ($images !== []) {
             $lot = $frontiere . '_l';
-            $partieHtml = 'Content-Type: multipart/related; boundary="' . $lot . "\"\r\n\r\n--$lot\r\n" . $partieHtml
-                . "--$lot\r\nContent-Type: image/png\r\nContent-Transfer-Encoding: base64\r\nContent-ID: <symbole@prime-fleet>\r\n"
-                . "Content-Disposition: inline; filename=\"prime-fleet.png\"\r\n\r\n"
-                . chunk_split(base64_encode($logo)) . "--$lot--\r\n";
+            $partieHtml = 'Content-Type: multipart/related; boundary="' . $lot . "\"\r\n\r\n--$lot\r\n" . $partieHtml;
+            foreach ($images as $id => $png) {
+                $nom = str_starts_with($id, 'symbole') ? 'prime-fleet.png' : 'plaque.png';
+                $partieHtml .= "--$lot\r\nContent-Type: image/png\r\nContent-Transfer-Encoding: base64\r\nContent-ID: <$id>\r\n"
+                    . "Content-Disposition: inline; filename=\"$nom\"\r\n\r\n" . chunk_split(base64_encode($png));
+            }
+            $partieHtml .= "--$lot--\r\n";
         }
         $corps = "--$frontiere\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n"
             . chunk_split(base64_encode($texte))
