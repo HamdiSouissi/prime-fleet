@@ -113,7 +113,7 @@ export function ouvrirAjoutDocument(cible, { fichier = null, apres = null } = {}
       }
       remplir(zone, depot);
     }
-    if (!mobile) bEnvoi.disabled = envoi || Boolean(erreur);
+    bEnvoi.disabled = envoi || Boolean(erreur);
     bEnvoi.textContent = envoi ? 'Envoi…' : 'Ajouter le document';
   }
 
@@ -160,7 +160,7 @@ const telecharger = (d) => (e) => occuper(e.currentTarget, async () => {
   try { await telechargerApi(documentDownloadUrl(d.id, { telecharger: true }), `${d.nomAffiche || 'document'}.${ext}`); } catch (err) { toast('erreur', err?.message || 'Impossible de télécharger ce document.'); }
 });
 async function supprimer(d, cible) {
-  if (!(await confirmer({ icone: ['a-sin', 'ico-supprimer'], titre: `Supprimer « ${d.nomAffiche} » ?`, texte: 'Le document est effacé définitivement.', action: 'Supprimer', danger: true }))) return false;
+  if (!(await confirmer({ icone: ['a-sin', 'ico-supprimer'], titre: `Supprimer « ${d.nomAffiche} »\u00a0?`, texte: 'Le document est effacé définitivement.', action: 'Supprimer', danger: true }))) return false;
   try {
     await deleteDocument(d.id);
     toast('reussite', 'Document supprimé', d.nomAffiche);

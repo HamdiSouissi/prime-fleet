@@ -3,7 +3,6 @@ import { corrigerReleveKm, getActiviteVehicule, getEcheancesCible, getVehicule, 
 import { isMobileViewport } from '../breakpoints.js';
 import { donnees, signaler, suivre } from '../donnees.js';
 import { delaiEcheance, rangEcheance, titreEcheance } from '../echeances-textes.js';
-import { frequenceLibelle } from '../echeances-ui.js';
 import {
   CHOIX_M, GROS, barresFines, badgeFichier, capsules, carte, cartePage, chevron, colonneListe, dateArchive, flechesListe, garderFocus, heros, kpi, lignePage, ligneListe, montantLong, nomVehicule, poidsFichier, rangee, tetePage, titreSection, vide, vignette, volet, voletVide,
 } from '../fiches.js';
@@ -15,6 +14,21 @@ import { ouvrirAjoutDocument, ouvrirDocument, pageDocuments } from './documents.
 import { ouvrirAnomalie, verifierReleve } from './activite.js';
 import { ouvrirDepense, ouvrirNouvelleDepense } from './couts-feuilles.js';
 import { ENERGIES, NOM_CATEGORIE, archiverVehicule, enumerer, lignesAffectations, ouvrirChangerConducteur, ouvrirModifierVehicule, ouvrirNouveauVehicule, ouvrirPanneauConducteur, permisValides, restaurerVehicule } from './vehicules-feuilles.js';
+
+/** « Tous les 2 ans », « Tous les 30 000 km ». */
+function frequenceLibelle(e) {
+  if (e.mode === 'km' || (!e.repetitionMois && e.repetitionKm)) {
+    return e.repetitionKm ? `Tous les ${nombre(e.repetitionKm)} km` : 'Une seule fois';
+  }
+  if (!e.repetitionMois) {
+    return 'Une seule fois';
+  }
+  if (e.repetitionMois % 12 === 0) {
+    const ans = e.repetitionMois / 12;
+    return ans === 1 ? 'Tous les ans' : `Tous les ${ans} ans`;
+  }
+  return `Tous les ${e.repetitionMois} mois`;
+}
 
 const COULEUR = { red: '#D8152A', amb: '#F09A0A', grn: '#2FB457' };
 const nomLong = (v) => [nomVehicule(v), v.version].filter(Boolean).join(' ');
@@ -132,10 +146,13 @@ export function renderVehiculesDesktop(win, ctx) {
   };
   const lignes = () => (filtre === 'archives' ? trouver(archives, q) : trouver(trier(actifs.filter(FILTRES[filtre][1])), q));
 
+  const flotte = (l) => ({ titre: 'Flotte', lignes: [l('tous', 'Tous les véhicules'), l('en_service', 'En service', '#2FB457'), l('en_atelier', 'En atelier', '#F09A0A'), l('sans_conducteur', 'Sans conducteur', '#8B93A1')] });
+  /** Barre latérale sans chiffres, pendant le chargement (278) ou quand il échoue (279). */
+  const coteAttente = () => remplir(cote, barreLaterale([flotte((cle, label, couleur = null) => ({ id: cle, label, point: couleur }))], filtre));
   function peindreCote() {
     const l = (cle, label, couleur = null) => ({ id: cle, label, nombre: cle === 'archives' ? archives.length : actifs.filter(FILTRES[cle][1]).length, point: couleur, action: () => filtrer(cle) });
     garderFocus(cote, () => remplir(cote, barreLaterale([
-      { titre: 'Flotte', lignes: [l('tous', 'Tous les véhicules'), l('en_service', 'En service', '#2FB457'), l('en_atelier', 'En atelier', '#F09A0A'), l('sans_conducteur', 'Sans conducteur', '#8B93A1')] },
+      flotte(l),
       { titre: 'Catégories', lignes: [l('utilitaire', 'Utilitaires'), l('voiture', 'Voitures'), l('poids_lourd', 'Poids lourds')] },
       { titre: 'À surveiller', lignes: [l('retard', 'Échéance dépassée', '#D8152A'), l('bientot', 'Sous 30 jours', '#F09A0A'), l('cher', 'Coût au km élevé')] },
       { titre: 'Archive', lignes: [l('archives', 'Archivés')] },
@@ -328,7 +345,7 @@ export function renderVehiculesDesktop(win, ctx) {
 
   async function charger() {
     try {
-      const d = await avecSquelette(Promise.all([donnees.vehicules(), donnees.archives(), donnees.coutsAnnee().catch(() => null), donnees.abonnement().catch(() => null)]), () => { if (!actifs) remplir(corps, h('div', { 'aria-busy': 'true' }, Array.from({ length: 7 }, () => ligneOs()))); });
+      const d = await avecSquelette(Promise.all([donnees.vehicules(), donnees.archives(), donnees.coutsAnnee().catch(() => null), donnees.abonnement().catch(() => null)]), () => { if (!actifs) { coteAttente(); remplir(corps, h('div', { 'aria-busy': 'true' }, Array.from({ length: 7 }, () => ligneOs()))); remplir(droite, volet(detailOs())); } });
       if (signal.aborted) return;
       let abo;
       [actifs, archives, resumeAn, abo] = d;
@@ -342,11 +359,9 @@ export function renderVehiculesDesktop(win, ctx) {
       if (but.nouveau) { but = {}; nouveau(); }
     } catch {
       if (!signal.aborted && !actifs) {
-        actifs = [];
-        peindreCote();
-        actifs = null;
+        coteAttente();
         remplir(corps, erreurChargement('les véhicules', charger));
-        remplir(droite, voletVide('La fiche d’un véhicule apparaîtra ici : conducteur, documents, historique.'));
+        remplir(droite, voletVide('La fiche choisie apparaîtra ici.', ''));
       }
     }
   }
@@ -403,7 +418,7 @@ function pageListe(page, ctx) {
   }
   async function charger() {
     try {
-      const d = await avecSquelette(Promise.all([donnees.vehicules(), donnees.archives(), donnees.abonnement().catch(() => null)]), () => { if (!actifs) remplir(corps, carteOs(7)); });
+      const d = await avecSquelette(Promise.all([donnees.vehicules(), donnees.archives(), donnees.abonnement().catch(() => null)]), () => { if (!actifs) { page.classList.add('pf-gap-12'); remplir(haut, titrePage('Véhicules')); champQ.hidden = true; remplir(corps, carteOs()); } });
       if (ctx.signal.aborted) return;
       actifs = d[0];
       archives = d[1];
@@ -414,7 +429,8 @@ function pageListe(page, ctx) {
       if (!ctx.signal.aborted && !actifs) remplir(corps, h('div wd r-26 bg-w95 fn p-28-22-26', erreurChargement('les véhicules', charger, '')));
     }
   }
-  remplir(haut, titrePage('Véhicules', '\u00a0', plus()));
+  remplir(haut, titrePage('Véhicules'));
+  champQ.hidden = true;
   page.append(haut, champQ, filtres, corps);
   charger();
   suivre(['vehicules', 'conducteurs', 'echeances', 'abonnement'], charger, ctx.signal);

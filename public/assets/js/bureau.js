@@ -112,7 +112,7 @@ export function creerBureau({ defs, menus, droite, centre = null, onHeure = null
   defs.forEach((def) => {
     if (!def.ouvre && !def.ouvreBureau) {
       wm.register({
-        id: def.id, title: def.title, mac: def.mac, frameless: def.frameless, defaultBounds: def.defaultBounds,
+        id: def.id, title: def.title, defaultBounds: def.defaultBounds,
         render: (corps, win) => {
           const but = options.get(def.id) || {};
           api.set(def.id, def.renderDesktop(corps, { ...ctx, ...win, options: but, aller, openApp: aller, ...ancien(but) }) || null);

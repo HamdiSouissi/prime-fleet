@@ -298,8 +298,8 @@ export async function ouvrirPanneauConducteur(ancre, v, { apres = null } = {}) {
 export async function archiverVehicule(v, { apres = null } = {}) {
   const c = v.conducteur;
   const ok = await confirmer({
-    icone: ['a-fac', 'ico-archiver'], classes: 'w-420', titre: `Archiver la ${nomVehicule(v)} ?`, action: 'Archiver', danger: true,
-    texte: [`Le véhicule disparaît des listes. Son historique et ses documents sont conservés${c ? `, et l’affectation de ${nomCourt(c)} se termine aujourd’hui` : ''}.`, 'Vous pourrez le restaurer.'],
+    icone: ['a-fac', 'ico-archiver'], classes: 'w-420', titre: `Archiver la ${nomVehicule(v)}\u00a0?`, action: 'Archiver', danger: true,
+    texte: isMobileViewport() ? `Son historique et ses documents sont conservés.${c ? ` L’affectation de ${nomCourt(c)} se termine aujourd’hui.` : ''} Vous pourrez le restaurer.` : [`Le véhicule disparaît des listes. Son historique et ses documents sont conservés${c ? `, et l’affectation de ${nomCourt(c)} se termine aujourd’hui` : ''}.`, 'Vous pourrez le restaurer.'],
   });
   if (!ok) return false;
   try {
@@ -325,7 +325,7 @@ async function restaurationImpossible(v, autre) {
 export async function restaurerVehicule(v, { apres = null } = {}) {
   if (v.plaqueReprise) { await restaurationImpossible(v, v.plaqueReprise); return; }
   const ok = await confirmer({
-    compact: true, icone: ['a-cou', 'ico-restaurer'], titre: `Restaurer la ${nomVehicule(v)} ?`, action: 'Restaurer',
+    compact: true, icone: ['a-cou', 'ico-restaurer'], titre: `Restaurer la ${nomVehicule(v)}\u00a0?`, action: 'Restaurer',
     texte: `Le véhicule revient dans la liste${isMobileViewport() ? '' : ' « En service »'}, sans conducteur. Ses échéances reprennent et les rappels repartent.`,
   });
   if (!ok) return;

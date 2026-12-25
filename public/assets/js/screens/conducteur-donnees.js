@@ -81,7 +81,6 @@ export function ecartSuspect(valeur, base, seuil) {
   return { ecart: e, texte: quoi, titre: `C’est ${quoi} que votre dernière saisie` };
 }
 export const moisDe = (ym) => MOIS[Number(String(ym || isoJour(new Date())).slice(5, 7)) - 1];
-export const vehiculeDe = (d) => (d?.vehicule ? nomVehicule(d.vehicule) : '');
 export const maintenant = () => { const d = new Date(); return `${isoJour(d)} ${heure(d, true)}`; };
 export const litresTexte = (n, carburant = null) => `${virgule(n, 2)}\u00a0${carburant === 'electrique' ? 'kWh' : 'L'}`;
 /** Consommation depuis le dernier plein (ou le dernier compteur connu), comme le calcule le serveur. */

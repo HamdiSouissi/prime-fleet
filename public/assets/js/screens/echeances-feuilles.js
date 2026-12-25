@@ -418,7 +418,7 @@ export function ouvrirReport(e) {
     ? champ('Nouveau kilométrage', champNombre(e.kmEcheance + 1000, { suffixe: '\u00a0km', classes: m }))
     : champ('Nouvelle date', champDate(jourPlus(base, 30), () => { valeur.erreur(null); bouton.textContent = quand(); }, { label: 'Nouvelle date', format: (x) => (mobile ? `${majuscule(JOURS_COURTS[dateDe(x).getDay()])} ${dateLongue(x, { jour: false, annee: true })}` : majuscule(dateLongue(x))), min: jourPlus(aujourdhuiIso(), 1), classes: m }));
   if (auKm) valeur.cible.addEventListener('input', () => { valeur.erreur(null); bouton.textContent = quand(); });
-  const zoneMotif = h(`textarea ${mobile ? 'h-92' : 'h-74'}`, { maxlength: '300', placeholder: 'Pourquoi reporter ?', onInput: () => motif.erreur(null) });
+  const zoneMotif = h(`textarea ${mobile ? 'h-92' : 'h-74'}`, { maxlength: '300', placeholder: 'Pourquoi reporter\u00a0?', onInput: () => motif.erreur(null) });
   const motif = champ('Motif (obligatoire)', zoneMotif);
   const justif = zoneJustificatif(mobile, { libelle: 'Justificatif (facultatif)', facultatif: true });
   const bouton = h(mobile ? `button go ${GROS}` : 'button b k', { data: { principal: '1' }, onClick: async () => {
@@ -450,7 +450,7 @@ export function ouvrirReport(e) {
 
 export async function annulerUneEcheance(e, { apres = null } = {}) {
   const ok = await confirmer({
-    icone: ['a-ech', 'app-echeances'], classes: 'w-420', titre: 'Annuler cette échéance ?', annuler: 'Retour', action: 'Annuler l’échéance', danger: true,
+    icone: ['a-ech', 'app-echeances'], classes: 'w-420', titre: 'Annuler cette échéance\u00a0?', annuler: 'Retour', action: 'Annuler l’échéance', danger: true,
     texte: [`${sousTitre(e)}.`, 'Les rappels de cette échéance s’arrêtent.'],
   });
   if (!ok) return false;

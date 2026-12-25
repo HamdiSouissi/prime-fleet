@@ -93,10 +93,10 @@ export function renderAccueilConducteurDesktop(win, ctx) {
     else if (d.pause) bas = h(`div ${repos} c-3B3E45 fx col ac jc tc p-0-70 fs-14`, h('b db fw-650 c-16171A', 'Saisies en pause'), textePause(ctx, d));
     else if (d.attente.length) bas = h('div f1 mh0 defile bg-fff r-22 sh-carte p-13-16-5', h('h2 fs-14 fw-650', 'En attente d’envoi'), listeAttente(d, 'mnh-52'));
     else if (d.reglages.autoriserFacture !== false) {
-      bas = h(`button ${depot} c-3B3E45 p-0-70 fs-14 depot-accueil`, { onClick: () => saisirFacture(ctx) }, h('b db fw-650 c-16171A', 'Glissez une facture ici'), 'Elle sera lue automatiquement et envoyée à votre gestionnaire.');
+      bas = h(`button ${depot} c-3B3E45 p-0-70 fs-14`, { onClick: () => saisirFacture(ctx) }, h('b db fw-650 c-16171A', 'Glissez une facture ici'), 'Elle sera lue automatiquement et envoyée à votre gestionnaire.');
       brancherDepot(bas, ([f]) => { if (f) saisirFacture(ctx, { fichier: f }); });
     }
-    remplir(win, entete(Boolean(v)), h('div f1 mh0 p-8-28-26 fx col gap-18 defile-y', bonjour(`${auj()}${v ? derniere(d.w.mesKilometres?.dernierReleveLe) : ''}`), hero, h('div gd gc-m2 gap-12 fn', cartes), bas));
+    remplir(win, entete(Boolean(v)), h('div f1 mh0 p-8-28-26 fx col gap-18 defile-y defile', bonjour(`${auj()}${v ? derniere(d.w.mesKilometres?.dernierReleveLe) : ''}`), hero, h('div gd gc-m2 gap-12 fn', cartes), bas));
   }
   async function charger(frais = false) {
     const n = ++tour;
@@ -104,7 +104,7 @@ export function renderAccueilConducteurDesktop(win, ctx) {
       const d = await avecSquelette(lire(frais), () => n === 1 && squelette());
       if (n === tour && !ctx.signal.aborted) peindre(d);
     } catch {
-      if (n === tour && !ctx.signal.aborted) remplir(win, entete(true), erreurChargement('Votre accueil', () => charger(true), 'f1'));
+      if (n === tour && !ctx.signal.aborted) remplir(win, entete(true), erreurChargement('votre accueil', () => charger(true), 'f1'));
     }
   }
   ctx.placerFenetre?.(boundsAccueil);
@@ -239,7 +239,7 @@ export function renderAccueilConducteurMobile(page, ctx) {
       const d = await avecSquelette(lire(frais), () => n === 1 && remplir(page, titrePage(`Bonjour ${ctx.user.prenom}`, auj()), os('h-204 r-26'), h('div gd gc-1fr-1fr gap-12', [0, 1, 2, 3].map(() => os('h-116 r-26'))), os('h-130 r-26')));
       if (n === tour && !ctx.signal.aborted) peindre(d);
     } catch {
-      if (n === tour && !ctx.signal.aborted) remplir(page, titrePage(`Bonjour ${ctx.user.prenom}`, auj()), erreurChargement('Votre accueil', () => charger(true), 'wd r-26 p-26'));
+      if (n === tour && !ctx.signal.aborted) remplir(page, titrePage(`Bonjour ${ctx.user.prenom}`, auj()), erreurChargement('votre accueil', () => charger(true), 'wd r-26 p-26'));
     }
   }
   if (installationAVoir()) { pageInstallation(page, ctx, () => { page.classList.remove('pf-page-pleine'); page.textContent = ''; charger(); }); return; }
@@ -269,7 +269,7 @@ export function renderAFaireMobile(page, ctx) {
       const groupe = (l) => cartePage('p-2-16', l.map((x) => lignePoche(x, () => ouvrirTache(x, ctx, d))), 'ml-50');
       remplir(page, haut(d.lignes.length), d.lignes.length ? groupe(d.lignes) : null, d.ensuite.length ? h('div fn', titreSection('Ensuite'), groupe(d.ensuite)) : null);
     } catch {
-      if (!ctx.signal.aborted) remplir(page, haut(null), erreurChargement('Vos échéances', () => charger(true), 'wd r-26 p-26'));
+      if (!ctx.signal.aborted) remplir(page, haut(null), erreurChargement('vos échéances', () => charger(true), 'wd r-26 p-26'));
     }
   }
   charger();

@@ -137,8 +137,3 @@ export function etapesSinistre(s, etapes, mobile) {
   if (s.statut !== 'clos') l.push({ libelle: 'Indemnisation et clôture', sous: '', etat: 'attente' });
   return l;
 }
-
-// Formats encore utilisés par l'ancien espace conducteur.
-export const formatEuros = (c) => (c === null || c === undefined ? '—' : `${virgule(c / 100, c % 100 === 0 ? 0 : 2)} €`);
-export const formatDateCourte = (v) => dateCourte(v, { annee: false });
-export const formatDateHeure = (v) => (dateDe(v) ? jourHeure(v) : '—');

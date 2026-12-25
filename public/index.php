@@ -9,7 +9,7 @@ require __DIR__ . '/../src/bootstrap.php';
 
 Response::applySecurityHeaders();
 
-$assetVersion = '37';
+$assetVersion = '38';
 // Simple indice d'affichage : la session est toujours vérifiée par l'API.
 $rapide = isset($_COOKIE[AuthService::nomCookie()]);
 $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -32,14 +32,6 @@ $v = rawurlencode($assetVersion);
   <link rel="icon" href="/assets/icons/favicon-16.png?v=<?= $v ?>" sizes="16x16" type="image/png">
   <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon-180.png?v=<?= $v ?>">
   <link rel="stylesheet" href="/assets/css/tokens.css?v=<?= $v ?>">
-  <link rel="stylesheet" href="/assets/css/desktop.css?v=<?= $v ?>">
-  <link rel="stylesheet" href="/assets/css/mobile.css?v=<?= $v ?>">
-  <link rel="stylesheet" href="/assets/css/echeances.css?v=<?= $v ?>">
-  <link rel="stylesheet" href="/assets/css/couts.css?v=<?= $v ?>">
-  <link rel="stylesheet" href="/assets/css/conducteur.css?v=<?= $v ?>">
-  <link rel="stylesheet" href="/assets/css/sinistres.css?v=<?= $v ?>">
-  <link rel="stylesheet" href="/assets/css/commercialisation.css?v=<?= $v ?>">
-  <link rel="stylesheet" href="/assets/css/accueil-v2.css?v=<?= $v ?>">
   <link rel="stylesheet" href="/assets/css/composants.css?v=<?= $v ?>">
   <link rel="stylesheet" href="/assets/css/mac.css?v=<?= $v ?>">
   <link rel="stylesheet" href="/assets/css/utilitaires.css?v=<?= $v ?>">

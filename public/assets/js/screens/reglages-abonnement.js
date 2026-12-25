@@ -168,7 +168,7 @@ function ouvrirResilier(abo) {
   }) }, `Résilier au ${jourMois(abo.periodePayeeFin)}`);
   const garder = h(mobile ? `button go ${GROS}` : 'button b k', { data: { fermer: '1', focus: '1' } }, 'Garder mon abonnement');
   const corps = [h('p c-3B3E45 lh-1_45 fs-14', `Votre forfait reste actif jusqu’au ${jourAnnee(abo.periodePayeeFin)}, fin ${annuel(abo.periodicite) ? 'de l’année payée' : 'du mois payé'}. Ensuite l’espace passe en lecture seule, puis les données sont supprimées 90 jours plus tard.`),
-    h('div', h('div fl mb-7', 'Pourquoi partez-vous ? (facultatif)'), h('div bg-fff r-18 sh-carte p-2-14', { role: 'radiogroup', 'aria-label': 'Pourquoi partez-vous ?' }, boutons.map((b, i) => [i ? hr() : null, b]))),
+    h('div', h('div fl mb-7', 'Pourquoi partez-vous ? (facultatif)'), h('div bg-fff r-18 sh-carte p-2-14', { role: 'radiogroup', 'aria-label': 'Pourquoi partez-vous\u00a0?' }, boutons.map((b, i) => [i ? hr() : null, b]))),
     h('div bg-fff sh-carte r-16 p-12-14 fx ac gap-12', h('div f1', h('b fw-650 db fs-14', 'Exporter mes données'), h('div mut', 'Véhicules, conducteurs, échéances, coûts et documents (ZIP)')), h('button soft', { onClick: exporter }, 'Exporter')), zone];
   const o = ouvrirVoile(mobile
     ? h(`section feuille ${FEUILLE_M}`, teteFeuilleM('Résilier l’abonnement'), h('div f1 mh0 corps fx col gap-13 m-0-n6 p-0-6', corps), h('div fx col gap-10 fn', garder, resilier))

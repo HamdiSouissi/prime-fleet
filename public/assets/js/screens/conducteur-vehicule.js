@@ -61,7 +61,7 @@ async function lire(frais) {
 
 export function renderMonVehiculeDesktop(win, ctx) {
   const gauche = h('div abs x-0 y-0 bt-0 w-560 p-15-18-0 fx col');
-  const droite = h('div abs x-560 rt-0 y-0 bt-0 bg-F6F7FA sh-n1-0-0-n08 p-24-30-0 fx col gap-14 defile-y');
+  const droite = h('div abs x-560 rt-0 y-0 bt-0 bg-F6F7FA sh-n1-0-0-n08 p-24-30-0 fx col gap-14 defile-y defile');
   remplir(win, gauche, droite);
   const tete = (bouton) => h('div fx ac mnh-36 gap-14 p-0-4 fn', feux(''), h('h1 fs-20 fw-700 ls-n0_025em f1', 'Mon véhicule'), bouton);
   const carte = (titre, lignes, filet = '') => h('div bg-fff r-18 sh-carte p-13-16-5 fn', h('div fx ac gap-8 mw0 mb-4', h('h2 fs-14 fw-650 f1', titre)), lignes.map((l, i) => [i ? hr(filet) : null, l]));
@@ -86,7 +86,7 @@ export function renderMonVehiculeDesktop(win, ctx) {
       if (ctx.signal.aborted) return;
       peindre(d);
       garder(d.fiche).then(async () => { if (!ctx.signal.aborted) { const g = await listerIdsDocumentsHorsLigne().catch(() => d.gardes); if (g.size !== d.gardes.size) peindre({ ...d, gardes: g }); } });
-    } catch { if (!ctx.signal.aborted) { remplir(gauche, tete(null), erreurChargement('Votre véhicule', () => charger(true), 'f1')); remplir(droite); } }
+    } catch { if (!ctx.signal.aborted) { remplir(gauche, tete(null), erreurChargement('votre véhicule', () => charger(true), 'f1')); remplir(droite); } }
   }
   charger();
   suivre(['conducteur'], () => charger(), ctx.signal);
@@ -111,7 +111,7 @@ export function renderMonVehiculeMobile(page, ctx) {
       if (ctx.signal.aborted) return;
       peindre(d);
       garder(d.fiche).then(async () => { if (!ctx.signal.aborted) { const g = await listerIdsDocumentsHorsLigne().catch(() => d.gardes); if (g.size !== d.gardes.size) peindre({ ...d, gardes: g }); } });
-    } catch { if (!ctx.signal.aborted) remplir(page, haut(null), erreurChargement('Votre véhicule', () => charger(true), 'wd r-26 p-26')); }
+    } catch { if (!ctx.signal.aborted) remplir(page, haut(null), erreurChargement('votre véhicule', () => charger(true), 'wd r-26 p-26')); }
   }
   charger();
   suivre(['conducteur'], () => charger(), ctx.signal);

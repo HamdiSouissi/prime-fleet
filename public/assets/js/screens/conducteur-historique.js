@@ -113,7 +113,7 @@ async function detail(e, x) {
   if (e.type === 'anomalie') {
     const { anomalie: a } = await getAnomalie(d.id);
     return [teteVolet(sansPoint(a.description), ['Signalée ' + leJour(a.creeLe), v, a.compteur ? km(a.compteur) : null].filter(Boolean).join(' · '), t.etat),
-      carteV('Votre signalement', l38('Catégorie', nomCategorieAnomalie(a.categorie)), hr(), l38('Ce que vous constatez', a.description), hr(), l38('Pouvez-vous rouler ?', gravite(a)), a.photos?.length ? h('div p-10-0-12 fx gap-10 wrap', a.photos.map((p, i) => photoAnomalie(p, 'w-92 h-70 r-14', i))) : null),
+      carteV('Votre signalement', l38('Catégorie', nomCategorieAnomalie(a.categorie)), hr(), l38('Ce que vous constatez', a.description), hr(), l38('Pouvez-vous rouler\u00a0?', gravite(a)), a.photos?.length ? h('div p-10-0-12 fx gap-10 wrap', a.photos.map((p, i) => photoAnomalie(p, 'w-92 h-70 r-14', i))) : null),
       carteV('Suivi', h('div p-8-0-12', frise(etapesAnomalie(a, prenom, false), { coche })))];
   }
   if (e.type === 'amende') return [teteVolet('Amende à votre nom', designee(d, x), null), contenuAmende(d)];
@@ -162,7 +162,7 @@ export function renderHistoriqueConducteurDesktop(win, ctx) {
       if (n !== tour || ctx.signal.aborted) return;
       x = r;
       peindre();
-    } catch { if (n === tour && !ctx.signal.aborted) remplir(liste, erreurChargement('Vos saisies', () => charger(true))); }
+    } catch { if (n === tour && !ctx.signal.aborted) remplir(liste, erreurChargement('vos saisies', () => charger(true))); }
   }
   charger();
   suivre(['conducteur'], () => charger(), ctx.signal);
@@ -184,7 +184,7 @@ export function pageHistorique(page, ctx, filtre = 'tout') {
       if (ctx.signal.aborted) return;
       const g = grouper(x.entrees);
       remplir(page, haut(f.vehicule), g.length ? g.map((s) => h('div fn', titreSection(s.nom), cartePage('p-2-16', s.lignes.map((e) => lignePoche(e, ctx)), 'ml-50'))) : h('div wd r-26 p-4-18 bg-w95 fn', h('div mut mnh-64 fx ac jc', 'Aucune saisie pour l’instant.')));
-    } catch { if (!ctx.signal.aborted) remplir(page, haut(), erreurChargement('Vos saisies', () => charger(true), 'wd r-26 p-26')); }
+    } catch { if (!ctx.signal.aborted) remplir(page, haut(), erreurChargement('vos saisies', () => charger(true), 'wd r-26 p-26')); }
   }
   charger();
   suivre(['conducteur'], () => charger(), ctx.signal);
@@ -213,8 +213,8 @@ async function pageSaisie(page, ctx, e) {
         const [{ anomalie: a }, x] = await avecSquelette(Promise.all([getAnomalie(d.id), mes.historique()]), () => remplir(page, haut, os('h-240 r-26'), os('h-100 r-26')));
         if (ctx.signal.aborted) return;
         remplir(page, haut, h('div wd r-26 bg-w95 fn p-20-18', frise(etapesAnomalie(a, prenomGestionnaire(x.gestionnaire), true), { mobile: true, coche })),
-          a.photos?.length ? h('div fx ac gap-10 mw0 wrap fn', a.photos.map((p, i) => photoAnomalie(p, 'f1 h-108 r-24 mnw-100', i))) : null, l46([['Peut rouler ?', gravite(a)], a.compteur ? ['Compteur', km(a.compteur)] : null]));
-      } catch { if (!ctx.signal.aborted) remplir(page, haut, erreurChargement('Ce signalement', charger, 'wd r-26 p-26')); }
+          a.photos?.length ? h('div fx ac gap-10 mw0 wrap fn', a.photos.map((p, i) => photoAnomalie(p, 'f1 h-108 r-24 mnw-100', i))) : null, l46([['Peut rouler\u00a0?', gravite(a)], a.compteur ? ['Compteur', km(a.compteur)] : null]));
+      } catch { if (!ctx.signal.aborted) remplir(page, haut, erreurChargement('ce signalement', charger, 'wd r-26 p-26')); }
     };
     charger();
     return;
@@ -237,7 +237,7 @@ export function renderMesFacturesMobile(page, ctx) {
       const jour = (d) => { const j = joursEntre(dateDe(d.creeLe), new Date()); return j === 0 ? 'Aujourd’hui' : dateCourte(d.creeLe, { annee: false }); };
       remplir(page, haut(x.reglages?.autoriserFacture !== false && !a.lectureSeule), l.length ? cartePage('p-2-16', l.map((d) => { const e = { type: 'facture', date: d.creeLe, donnees: d }; e.t = decrire(e); return lignePoche(e, ctx, [jour(d), d.validePar ? `par ${d.validePar}` : lue(d) ? 'lue automatiquement' : null].filter(Boolean).join(' · ')); }), 'ml-50')
         : h('div wd r-26 p-4-18 bg-w95 fn', h('div mut mnh-64 fx ac jc', 'Aucune facture envoyée')));
-    } catch { if (!ctx.signal.aborted) remplir(page, haut(false), erreurChargement('Vos factures', () => charger(true), 'wd r-26 p-26')); }
+    } catch { if (!ctx.signal.aborted) remplir(page, haut(false), erreurChargement('vos factures', () => charger(true), 'wd r-26 p-26')); }
   }
   charger();
   suivre(['conducteur'], () => charger(), ctx.signal);

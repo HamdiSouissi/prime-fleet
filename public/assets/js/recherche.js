@@ -9,7 +9,7 @@ const nomComplet = (s) => { const [prenom, ...nom] = String(s).split(' '); retur
 export function ouvrirRecherche(aller, { conducteur = false } = {}) {
   const champ = h('input b0 bgn on0 w100 fs-21 fw-500', { 'aria-label': 'Rechercher', placeholder: 'Rechercher', autocomplete: 'off', data: { focus: '1' } });
   const resultats = h('div');
-  const panneau = h('div mn w-640 p-12 r-28 is-recherche', { role: 'dialog', 'aria-label': 'Rechercher' },
+  const panneau = h('div mn w-640 p-12 r-28', { role: 'dialog', 'aria-label': 'Rechercher' },
     h('label fx ac gap-12 h-46 p-0-12', h('span mut fx', ico('loupe', 22, 2)), champ), resultats);
   let lignes = [];
   let choisi = 0;

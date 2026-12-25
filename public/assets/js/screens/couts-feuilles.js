@@ -6,7 +6,7 @@ import { isMobileViewport } from '../breakpoints.js';
 import { donnees, signaler } from '../donnees.js';
 import { FEUILLE_M, GROS, annuler, aujourdhuiIso, nomVehicule, piedFeuille, poidsFichier, teteFeuille, teteFeuilleM } from '../fiches.js';
 import {
-  champ, champDate, champNombre, choix, confirmer, dateCourte, dateDe, dateLongue, euros, h, hr, ico, interrupteur, km, liste, lireNombre, majuscule, nomCourt, occuper, os, ouvrirVoile, remplir, toast, virgule,
+  champ, champDate, champNombre, choix, confirmer, factureNonPartie, serveurMuet, dateCourte, dateDe, dateLongue, euros, h, hr, ico, interrupteur, km, liste, lireNombre, majuscule, nomCourt, occuper, os, ouvrirVoile, remplir, toast, virgule,
 } from '../ui.js';
 import { choisirFichier, refus } from './documents.js';
 
@@ -77,7 +77,11 @@ export async function envoyerFacture(fichier, { lire = true, vehiculeId = null }
 export async function deposer(fichier, options) {
   const r = refus(fichier, isMobileViewport());
   if (r) { toast('erreur', r[0], r[1]); return null; }
-  try { return await envoyerFacture(fichier, options); } catch (err) { toast('erreur', err?.message || 'Impossible d’envoyer la facture. Réessayez.'); return null; }
+  try { return await envoyerFacture(fichier, options); } catch (err) {
+    if (serveurMuet(err)) return (await factureNonPartie()) ? deposer(fichier, options) : null;
+    toast('erreur', err?.message || 'Impossible d’envoyer la facture. Réessayez.');
+    return null;
+  }
 }
 export async function remplacerPhoto(f, fichier) {
   const nouvelle = await deposer(fichier);
@@ -376,7 +380,7 @@ const champPrecision = (c = '') => h(`input ${c}`, { maxlength: '200', autocompl
 
 export async function ouvrirRefus(f, apres = null, motifInitial = 'doublon') {
   if (isMobileViewport()) {
-    actionsBas('Refuser cette facture ?', 'Elle ne compte dans aucun coût et reste visible avec le motif.', [['doublon', 'C’est un doublon'], ['hors_flotte', 'Pas une dépense de la flotte'], ['autre', 'Autre motif']].map(([m, label]) => ({
+    actionsBas('Refuser cette facture\u00a0?', 'Elle ne compte dans aucun coût et reste visible avec le motif.', [['doublon', 'C’est un doublon'], ['hors_flotte', 'Pas une dépense de la flotte'], ['autre', 'Autre motif']].map(([m, label]) => ({
       label, action: () => (m === 'autre' ? autreMotif(f, apres) : refuser(f, m, null, apres)),
     })));
     return;

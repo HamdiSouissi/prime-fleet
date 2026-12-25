@@ -12,7 +12,7 @@ export const boutonRond = (icone, label, onClick, { taille = 19, trait = 2.4, no
 export const titrePage = (titre, sous, droite = null) => h('div fx ac jb p-0-4', h('div mw0', h('h1 fs-34 lh-1_1 fw-700 ls-n0_035em', titre), sous ? h('span fw-500 c-24344C', sous) : null), droite);
 
 /**
- * defs : { id, title, dock, icone, renderMobile, mac, horsPoche }.
+ * defs : { id, title, dock, icone, renderMobile, horsPoche }.
  * Contexte donné aux pages : aller(id, options), pousser(fn), retour(), signal, options.
  */
 export function creerPoche({ defs, ctx, signal, accueil = 'accueil', onChange = null }) {
@@ -25,9 +25,9 @@ export function creerPoche({ defs, ctx, signal, accueil = 'accueil', onChange = 
   const detruire = (p) => { p.controller.abort(); p.el.remove(); };
   signal.addEventListener('abort', () => { pile.forEach((p) => p.controller.abort()); pile = []; }, { once: true });
 
-  function creer(rendre, options, mac) {
+  function creer(rendre, options) {
     const controller = new AbortController();
-    const el = h(mac ? 'main page' : 'main page is-ancienne');
+    const el = h('main page');
     const page = { el, controller, scroll: 0 };
     const contexte = {
       ...ctx, signal: controller.signal, options, aller, navigate: aller, pousser, retour, ...ancien(options),
@@ -74,7 +74,7 @@ export function creerPoche({ defs, ctx, signal, accueil = 'accueil', onChange = 
     if (!def) return;
     if (def.ouvre) { aller(def.ouvre[0], def.ouvre[1]); return; }
     const { initial = false, ...options } = opts;
-    const page = creer(def.renderMobile, options, def.mac);
+    const page = creer(def.renderMobile, options);
     const empiler = !initial && pile.length > 0 && (Object.keys(options).length > 0 || !icones.has(id));
     if (!empiler) marquer(id);
     afficher(page, empiler ? 'avant' : initial ? 'debut' : 'onglet');
