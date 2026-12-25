@@ -589,9 +589,9 @@ export function ouvrirMenuListe(ancre, entrees, { largeur = 236, label = null, .
 }
 
 /** Liste ouverte sous un champ (265). */
-export function ouvrirListe(ancre, options, valeur, onChoix) {
+export function ouvrirListe(ancre, options, valeur, onChoix, { largeur = 0 } = {}) {
   const r = ancre.getBoundingClientRect();
-  const m = h('div mn', { role: 'listbox', tabindex: '-1', css: { width: `${Math.round(r.width)}px` } });
+  const m = h('div mn', { role: 'listbox', tabindex: '-1', css: { width: `${Math.max(largeur, Math.round(r.width))}px` } });
   options.forEach(([v, texte]) => {
     const on = v === valeur;
     const b = h(`button ${on ? 'h' : ''}`, { role: 'option', 'aria-selected': String(on), onClick: () => { fermerCouche(); onChoix(v); } },
@@ -599,7 +599,7 @@ export function ouvrirListe(ancre, options, valeur, onChoix) {
     if (on) b.dataset.focus = '1';
     m.appendChild(b);
   });
-  poserCouche(m, ancre, { focus: false });
+  poserCouche(m, ancre, { focus: false, alignement: largeur > r.width ? 'droite' : 'gauche' });
   m.focus({ preventScroll: true });
   m.querySelector('[data-focus]')?.scrollIntoView({ block: 'nearest' });
   let tampon = '';

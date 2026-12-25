@@ -401,6 +401,11 @@ final class DepensesRepository extends Repository
         return $id;
     }
 
+    public function supprimerCategoriePerso(string $id): void
+    {
+        $this->run('DELETE FROM categories_depense WHERE entreprise_id = ? AND id = ?', [$this->entreprise(), $id]);
+    }
+
     /** Retourne l'id d'une catégorie personnelle par nom, en la créant si absente. */
     public function assurerCategoriePerso(string $nom, ?string $acteur = null): string
     {

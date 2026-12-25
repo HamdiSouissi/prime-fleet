@@ -87,7 +87,7 @@ export async function ouvrirNouveauVehicule({ apres = null } = {}) {
         signaler('vehicules');
         apres?.(r.vehicule.id);
       } catch (err) {
-        if (err?.code === 'FORFAIT_DEPASSE' && err.details) ouvrirFeuilleForfaitDepasse(err.details, { onUpgraded: enregistrer });
+        if (err?.code === 'FORFAIT_DEPASSE' && err.details) ouvrirFeuilleForfaitDepasse(err.details, { nom: `${c.lire().marque} ${c.lire().modele}`.trim(), onUpgraded: enregistrer });
         else if (err?.code === 'PLAQUE_ARCHIVED') { donnees.vider('archives'); ancien = (await donnees.archives()).find((a) => a.id === err.details?.vehiculeId) || null; dessiner(); if (!ancien) erreurServeur(err, c, zoneErreur); } else erreurServeur(err, c, zoneErreur, 'Impossible d’ajouter ce véhicule.');
       }
     });
@@ -336,7 +336,7 @@ export async function restaurerVehicule(v, { apres = null } = {}) {
     apres?.(v.id);
   } catch (err) {
     if (err?.code === 'PLAQUE_REUSED') await restaurationImpossible(v, err.details);
-    else if (err?.code === 'FORFAIT_DEPASSE' && err.details) ouvrirFeuilleForfaitDepasse(err.details, { onUpgraded: () => restaurerVehicule(v, { apres }) });
+    else if (err?.code === 'FORFAIT_DEPASSE' && err.details) ouvrirFeuilleForfaitDepasse(err.details, { nom: nomVehicule(v), onUpgraded: () => restaurerVehicule(v, { apres }) });
     else toast('erreur', err?.message || 'Impossible de restaurer ce véhicule.');
   }
 }

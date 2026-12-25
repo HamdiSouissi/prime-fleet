@@ -78,7 +78,7 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 7 | Échéances | `feature/design-macos-lot-7` | terminé |
 | 8 | Coûts et factures | `feature/design-macos-lot-8` | fait le 25/12/2026 : 26 écrans comparés, actions vérifiées (validation, correction, refus, saisie, modification, suppression, export CSV, PDF et ZIP, envoi d'une photo), sans erreur de console |
 | 9 | Sinistres et amendes | `feature/design-macos-lot-9` | terminé |
-| 10 | Réglages et abonnement | `feature/design-macos-lot-10` | à faire |
+| 10 | Réglages et abonnement | `feature/design-macos-lot-10` | terminé |
 | 11 | Espace conducteur, hors ligne, installation | `feature/design-macos-lot-11` | à faire |
 | 12 | E-mails | `feature/design-macos-lot-12` | à faire |
 | 13 | Nettoyage et contrôle final | `feature/design-macos-lot-13` | à faire |
@@ -237,35 +237,35 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 146 | Payer | Téléphone | 9 | oui |  |
 | 147 | Sinistre en cours | Téléphone | 9 | oui |  |
 | 148 | Sinistre à déclarer | Téléphone | 9 | oui |  |
-| 149 | Entreprise | Ordinateur | 10 | non vérifié | à faire |
-| 150 | Utilisateurs | Ordinateur | 10 | non vérifié | à faire |
-| 151 | Rappels et notifications | Ordinateur | 10 | non vérifié | à faire |
-| 152 | Types d'échéances | Ordinateur | 10 | non vérifié | à faire |
-| 153 | Catégories de dépenses | Ordinateur | 10 | non vérifié | à faire |
-| 154 | Lecture des factures | Ordinateur | 10 | non vérifié | à faire |
-| 155 | Application conducteur | Ordinateur | 10 | non vérifié | à faire |
-| 156 | Amendes et sinistres | Ordinateur | 10 | non vérifié | à faire |
-| 157 | Sécurité | Ordinateur | 10 | non vérifié | à faire |
-| 158 | Abonnement, essai | Ordinateur | 10 | non vérifié | à faire |
-| 159 | Récapitulatif | Ordinateur | 10 | non vérifié | à faire |
-| 160 | Forfait activé | Ordinateur | 10 | non vérifié | à faire |
-| 161 | Abonnement actif | Ordinateur | 10 | non vérifié | à faire |
-| 162 | Paiement refusé | Ordinateur | 10 | non vérifié | à faire |
-| 163 | Forfait supérieur | Ordinateur | 10 | non vérifié | à faire |
-| 164 | Résilier | Ordinateur | 10 | non vérifié | à faire |
-| 165 | Réglages | Téléphone | 10 | non vérifié | à faire |
-| 166 | Entreprise | Téléphone | 10 | non vérifié | à faire |
-| 167 | Utilisateurs | Téléphone | 10 | non vérifié | à faire |
-| 168 | Rappels | Téléphone | 10 | non vérifié | à faire |
-| 169 | Types d'échéances | Téléphone | 10 | non vérifié | à faire |
-| 170 | Catégories | Téléphone | 10 | non vérifié | à faire |
-| 171 | Lecture des factures | Téléphone | 10 | non vérifié | à faire |
-| 172 | Application conducteur | Téléphone | 10 | non vérifié | à faire |
-| 173 | Amendes et sinistres | Téléphone | 10 | non vérifié | à faire |
-| 174 | Sécurité | Téléphone | 10 | non vérifié | à faire |
-| 175 | Choisir un forfait | Téléphone | 10 | non vérifié | à faire |
-| 176 | Récapitulatif | Téléphone | 10 | non vérifié | à faire |
-| 177 | Abonnement | Téléphone | 10 | non vérifié | à faire |
+| 149 | Entreprise | Ordinateur | 10 | oui |  |
+| 150 | Utilisateurs | Ordinateur | 10 | oui |  |
+| 151 | Rappels et notifications | Ordinateur | 10 | oui |  |
+| 152 | Types d'échéances | Ordinateur | 10 | oui |  |
+| 153 | Catégories de dépenses | Ordinateur | 10 | oui |  |
+| 154 | Lecture des factures | Ordinateur | 10 | oui |  |
+| 155 | Application conducteur | Ordinateur | 10 | oui |  |
+| 156 | Amendes et sinistres | Ordinateur | 10 | oui |  |
+| 157 | Sécurité | Ordinateur | 10 | oui |  |
+| 158 | Abonnement, essai | Ordinateur | 10 | oui |  |
+| 159 | Récapitulatif | Ordinateur | 10 | oui |  |
+| 160 | Forfait activé | Ordinateur | 10 | oui |  |
+| 161 | Abonnement actif | Ordinateur | 10 | oui |  |
+| 162 | Paiement refusé | Ordinateur | 10 | oui |  |
+| 163 | Forfait supérieur | Ordinateur | 10 | oui | alerte identique ; la liste derrière suit les données de démonstration |
+| 164 | Résilier | Ordinateur | 10 | oui |  |
+| 165 | Réglages | Téléphone | 10 | oui |  |
+| 166 | Entreprise | Téléphone | 10 | oui |  |
+| 167 | Utilisateurs | Téléphone | 10 | oui |  |
+| 168 | Rappels | Téléphone | 10 | oui |  |
+| 169 | Types d'échéances | Téléphone | 10 | oui |  |
+| 170 | Catégories | Téléphone | 10 | oui |  |
+| 171 | Lecture des factures | Téléphone | 10 | oui |  |
+| 172 | Application conducteur | Téléphone | 10 | oui |  |
+| 173 | Amendes et sinistres | Téléphone | 10 | oui |  |
+| 174 | Sécurité | Téléphone | 10 | oui |  |
+| 175 | Choisir un forfait | Téléphone | 10 | oui |  |
+| 176 | Récapitulatif | Téléphone | 10 | oui |  |
+| 177 | Abonnement | Téléphone | 10 | oui |  |
 | 178 | Rappel avant échéance | Ordinateur | 12 | non vérifié | à faire |
 | 179 | Échéance dépassée | Ordinateur | 12 | non vérifié | à faire |
 | 180 | Ne doit pas rouler | Ordinateur | 12 | non vérifié | à faire |
@@ -360,8 +360,8 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 269 | Informations pour désigner | Ordinateur | 6 | oui |  |
 | 270 | Menu contextuel, conducteur | Ordinateur | 6 | oui |  |
 | 271 | Réinitialiser le mot de passe | Ordinateur | 6 | oui |  |
-| 272 | Nouveau type d'échéance | Ordinateur | 10 | non vérifié | à faire |
-| 273 | Nouvelle catégorie | Ordinateur | 10 | non vérifié | à faire |
+| 272 | Nouveau type d'échéance | Ordinateur | 10 | oui |  |
+| 273 | Nouvelle catégorie | Ordinateur | 10 | oui |  |
 | 274 | Vérifier le kilométrage | Ordinateur | 3 | oui |  |
 | 275 | Lien envoyé | Ordinateur | 2 | oui |  |
 | 276 | Nouveau mot de passe | Ordinateur | 2 | oui |  |
@@ -377,7 +377,7 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 286 | Clore le sinistre | Téléphone | 9 | oui |  |
 | 287 | Contester l'amende | Téléphone | 9 | oui |  |
 | 288 | Vérifier le kilométrage | Téléphone | 3 | oui |  |
-| 289 | Modifier un réglage | Téléphone | 10 | non vérifié | à faire |
+| 289 | Modifier un réglage | Téléphone | 10 | oui |  |
 | 290 | Lien envoyé | Téléphone | 2 | oui |  |
 | 291 | Nouveau mot de passe | Téléphone | 2 | oui |  |
 | 292 | Changer mon mot de passe | Téléphone | 11 | non vérifié | à faire |

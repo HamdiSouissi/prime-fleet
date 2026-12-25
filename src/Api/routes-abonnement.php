@@ -44,13 +44,23 @@ $router->register('abonnement.get', static function () use (&$sessionCourante): 
                     'id' => (string) ($inv['id'] ?? ''),
                     'numero' => (string) ($inv['number'] ?? $inv['id'] ?? ''),
                     'date' => isset($inv['created']) ? date('Y-m-d', (int) $inv['created']) : null,
-                    'montantCentimes' => (int) ($inv['amount_paid'] ?? $inv['amount_due'] ?? 0),
+                    'montantCentimes' => (int) (($inv['status'] ?? '') === 'paid' ? ($inv['amount_paid'] ?? 0) : ($inv['amount_due'] ?? 0)),
                     'statut' => (string) ($inv['status'] ?? ''),
                     'pdfUrl' => isset($inv['invoice_pdf']) && is_string($inv['invoice_pdf']) ? $inv['invoice_pdf'] : null,
                 ];
             }
         } catch (\Throwable) {
             // La liste Stripe est facultative en cas d'indisponibilité temporaire.
+        }
+    }
+
+    // Moyen de paiement enregistré chez Stripe : type et quatre derniers chiffres seulement.
+    $moyenPaiement = null;
+    if (!empty($ent['stripe_customer_id']) && !empty($ent['stripe_subscription_id']) && $service->stripe()->estConfigure()) {
+        try {
+            $moyenPaiement = $service->stripe()->moyenPaiement((string) $ent['stripe_customer_id'], (string) $ent['stripe_subscription_id']);
+        } catch (\Throwable) {
+            // Facultatif, comme la liste des factures.
         }
     }
 
@@ -75,6 +85,7 @@ $router->register('abonnement.get', static function () use (&$sessionCourante): 
             'email' => $ent['email_facturation'] ?? null,
         ],
         'factures' => $factures,
+        'moyenPaiement' => $moyenPaiement,
     ]);
 }, ['GET']);
 
@@ -234,6 +245,8 @@ $router->register('abonnement.changer', static function (Request $request) use (
         'items' => [['id' => $itemId, 'price' => $priceId]],
         'proration_behavior' => 'create_prorations',
     ]);
+    // Stripe a accepté : la capacité change tout de suite, sans attendre le webhook.
+    $repo->updateEtatAbonnement(['forfait' => $codeForfait, 'periodicite' => $periodicite]);
 
     (new JournalAuditRepository($pdo, $entrepriseId))->enregistrer(
         $acteurId,
@@ -246,10 +259,54 @@ $router->register('abonnement.changer', static function (Request $request) use (
     Response::success(['ok' => true]);
 }, ['POST']);
 
+// ------------------------------------------------------------------ abonnement.reessayer (162)
+$router->register('abonnement.reessayer', static function (Request $request) use (&$sessionCourante): void {
+    $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $acteurId = (string) $sessionCourante['utilisateur']['id'];
+
+    $pdo = Database::get(Config::all());
+    $service = new AbonnementService($pdo);
+    $ent = (new AbonnementsRepository($pdo, $entrepriseId))->getEntreprise();
+    if ($ent === null || empty($ent['stripe_customer_id']) || !$service->stripe()->estConfigure()) {
+        Response::error('AUCUN_CLIENT_STRIPE', 'Aucun espace client Stripe n’est associé à cette entreprise.', 404);
+    }
+
+    $ouverte = null;
+    foreach ($service->stripe()->listerFactures((string) $ent['stripe_customer_id'], 12) as $inv) {
+        if (($inv['status'] ?? '') === 'open' && is_string($inv['id'] ?? null)) {
+            $ouverte = $inv['id'];
+            break;
+        }
+    }
+    if ($ouverte === null) {
+        Response::error('AUCUNE_FACTURE', 'Aucune facture en attente de paiement.', 409);
+    }
+
+    (new JournalAuditRepository($pdo, $entrepriseId))->enregistrer(
+        $acteurId,
+        'abonnement.paiement_relance',
+        'entreprise',
+        $entrepriseId,
+        $request->ip()
+    );
+
+    try {
+        $service->stripe()->payerFacture($ouverte);
+    } catch (\Throwable) {
+        Response::error('PAIEMENT_REFUSE', 'Le prélèvement a de nouveau été refusé. Mettez à jour votre moyen de paiement.', 402);
+    }
+
+    Response::success(['ok' => true]);
+}, ['POST']);
+
 // ------------------------------------------------------------------ abonnement.resilier / reprendre
 $router->register('abonnement.resilier', static function (Request $request) use (&$sessionCourante): void {
     $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
     $acteurId = (string) $sessionCourante['utilisateur']['id'];
+    $motif = $request->json()['motif'] ?? null;
+    $motif = $motif === null || $motif === ''
+        ? null
+        : Validator::enum($motif, ['trop_cher', 'pas_assez_utilise', 'fonction_manquante', 'autre'], 'Le motif');
 
     $pdo = Database::get(Config::all());
     $service = new AbonnementService($pdo);
@@ -259,9 +316,11 @@ $router->register('abonnement.resilier', static function (Request $request) use 
         Response::error('ABONNEMENT_INACTIF', 'Aucun abonnement actif à résilier.', 409);
     }
 
-    $service->stripe()->modifierAbonnement((string) $ent['stripe_subscription_id'], [
+    $sub = $service->stripe()->modifierAbonnement((string) $ent['stripe_subscription_id'], [
         'cancel_at_period_end' => 'true',
     ]);
+    $fin = is_numeric($sub['current_period_end'] ?? null) ? date('Y-m-d H:i:s', (int) $sub['current_period_end']) : $ent['periode_payee_fin'];
+    $repo->updateEtatAbonnement(['resiliation_motif' => $motif, 'resiliation_pour' => $fin]);
 
     (new JournalAuditRepository($pdo, $entrepriseId))->enregistrer(
         $acteurId,
@@ -289,6 +348,7 @@ $router->register('abonnement.reprendre', static function (Request $request) use
     $service->stripe()->modifierAbonnement((string) $ent['stripe_subscription_id'], [
         'cancel_at_period_end' => 'false',
     ]);
+    $repo->updateEtatAbonnement(['resiliation_motif' => null, 'resiliation_pour' => null]);
 
     (new JournalAuditRepository($pdo, $entrepriseId))->enregistrer(
         $acteurId,

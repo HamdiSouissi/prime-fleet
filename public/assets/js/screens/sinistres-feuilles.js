@@ -27,7 +27,7 @@ const saisie = (valeur, attrs = {}) => h(`input ${taille()}`, { value: valeur ??
 const dateFeuille = (libelle, valeur, options = {}) => { const mobile = isMobileViewport(); const c = champ(libelle, champDate(valeur, () => c.erreur(null), { label: libelle, classes: taille(), max: aujourdhuiIso(), ...(mobile ? { format: jourCourt } : {}), ...options })); return c; };
 
 /** Ligne avec interrupteur : titre et précision. */
-function ligneInter(titre, sous, actif, onChange) {
+export function ligneInter(titre, sous, actif, onChange) {
   const b = titre instanceof Node ? titre : h('b fw-650 db fs-14', titre);
   return h('div bg-fff sh-carte r-16 p-12-14 fx ac gap-12', h('span f1', b, h('span mut', sous)), interrupteur(actif, onChange, b.textContent));
 }
@@ -90,7 +90,7 @@ function pieces({ texte, bouton, max = 5 }) {
 }
 
 /** Ouvre une feuille à enregistrer : ordinateur ou téléphone, zone d'erreur et bouton principal compris. */
-function feuille({ titre, sous = null, droite = null, largeur, haute, corps, corpsM = corps, action, gauche = null, plusTard = null, desactive = false, objet = null, modifie = null, focus = false, defaut, enregistrer }) {
+export function feuille({ titre, sous = null, droite = null, largeur, haute, corps, corpsM = corps, action, gauche = null, plusTard = null, desactive = false, objet = null, modifie = null, focus = false, defaut, enregistrer }) {
   const mobile = isMobileViewport();
   const zone = zoneErreur();
   const bouton = h(mobile ? `button go ${GROS}` : 'button b k', { data: { principal: '1' }, disabled: desactive, onClick: () => {

@@ -1,11 +1,12 @@
 // Fenêtres de détail des widgets de l'accueil : feuilles du bureau (245 à 255) et du téléphone (258, 259).
-import { exportCoutsUrl, getAccueilDetail, prendreEnChargeAnomalie, relancerSaisies, telechargerApi, validerFacture } from '../api.js';
+import { exportCoutsUrl, getAbonnement, getAccueilDetail, prendreEnChargeAnomalie, relancerSaisies, telechargerApi, validerFacture } from '../api.js';
 import { isMobileViewport } from '../breakpoints.js';
 import { donnees, signaler, suivre } from '../donnees.js';
 import { delaiEcheance, rangEcheance } from '../echeances-textes.js';
 import {
   JOURS, JOURS_COURTS, MOIS, app, avatar, avecSquelette, dateCourte, dateDe, erreurChargement, euroKm, euros, h, heure, hr, ico, ilYa, joursEntre, km, ligneOs, majuscule, moisCourt, nombre, occuper, ouvrirVoile, plaque, pluriel, remplir, segment, toast, virgule,
 } from '../ui.js';
+import { texteMoyen } from './reglages-abonnement.js';
 
 const moisDe = (ym) => MOIS[Number(String(ym).slice(5, 7)) - 1] || '';
 const moisC = (ym) => moisCourt(new Date(2026, Number(String(ym).slice(5, 7)) - 1, 1));
@@ -280,8 +281,9 @@ const DETAILS = {
       pied: d.dernierRappelAuto ? auto() : 'Aucun rappel automatique encore envoyé', boutons: [reste.length ? tous : null] };
   },
 
-  abonnement(d, { bouton }) {
+  async abonnement(d, { bouton }) {
     const a = d.abonnement;
+    const moyen = a.statut === 'essai' ? null : (await getAbonnement().catch(() => null))?.moyenPaiement;
     const essai = a.statut === 'essai';
     const jauge = h('span db h-7 r-4 bg-16171A');
     jauge.style.setProperty('width', `${Math.min(100, a.pourcent || 0)}%`);
@@ -291,7 +293,7 @@ const DETAILS = {
       corps: [h('div gd gc-m3 gap-12', kpi('Forfait', essai ? 'Essai gratuit' : pluriel(a.maxVehicules, 'véhicule')), kpi('Utilisés', a.maxVehicules ? `${a.vehiculesActifs} sur ${a.maxVehicules}` : nombre(a.vehiculesActifs)), kpi(essai ? 'Fin d’essai' : 'Prochain prélèvement', fin ? dateCourte(fin, { annee: false }) : '—')),
         carte('p-14-16', h('div h-7 r-4 bg-DDE3EC', { role: 'progressbar', 'aria-label': 'Véhicules utilisés', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(a.pourcent || 0) }, jauge), h('div mut mt-10', suivant ? `Au ${a.maxVehicules + 1}e véhicule, Prime Fleet propose le forfait jusqu’à ${suivant} véhicules, au prorata.` : 'Au-delà, un devis est préparé pour votre flotte.')),
         carte('p-13-16-5', h('div fx ac gap-8 mw0 mb-4', h('h2 fs-14 fw-650 f1', 'Dernières factures')), d.factures.length ? d.factures.slice(0, 2).map((f, i) => [i ? hr() : null, h('div fx ac gap-12 mnh-52', h('span f1 mw0', h('b db fw-600 fs-13_5', `Facture ${f.numero}`), h('span mut fs-12', dateCourte(f.date, { annee: true }))), h('span fw-600 nw fx ac gap-10', h('span', euros(f.montantCentimes)), f.pdfUrl ? h('a lk', { href: f.pdfUrl, target: '_blank', rel: 'noopener noreferrer' }, 'PDF') : null))]) : h('p mut mb-10', 'Aucune facture émise pour le moment.'))],
-      pied: essai ? 'Sans engagement pendant l’essai' : 'Facturation gérée par Stripe', boutons: [bouton('Changer de forfait', 'reglages', { section: 'abonnement' }), bouton('Ouvrir Réglages', 'reglages', { section: 'abonnement' }, true)] };
+      pied: essai ? 'Sans engagement pendant l’essai' : moyen ? texteMoyen(moyen) : 'Facturation gérée par Stripe', boutons: [bouton('Changer de forfait', 'reglages', { section: 'abonnement' }), bouton('Ouvrir Réglages', 'reglages', { section: 'abonnement' }, true)] };
   },
 };
 const ilYaLong = (v) => { const e = joursEntre(dateDe(v), new Date()); const t = ilYa(v); return e === 0 && /min|h$/.test(t) ? `il y a ${t}` : t; };
