@@ -20,7 +20,7 @@ export const volet = (...e) => h('div abs x-566 rt-0 y-0 bt-0 bg-F6F7FA sh-n1-0-
 export const voletVide = (texte) => volet(h('div h100 fx ac jc pb-40', h('div mut fs-14 mxw-300 tc', texte)));
 
 /** Ligne de la liste. droite : [couleur, texte]. */
-export const ligneListe = ({ id, actif, image, titre, sous, droite, onClick, onMenu = null }) => h(`button h-66 fn r-16 p-0-12-0-9 fx ac gap-11 tl ${actif ? 'bg-DFEAFB' : 'bgt'}`,
+export const ligneListe = ({ id, actif, image, titre, sous, droite, onClick, onMenu = null, haut = 'h-66' }) => h(`button ${haut} fn r-16 p-0-12-0-9 fx ac gap-11 tl ${actif ? 'bg-DFEAFB' : 'bgt'}`,
   { 'aria-current': actif ? 'true' : null, data: { id }, onClick, onContextmenu: onMenu ? (e) => { e.preventDefault(); onMenu(e); } : null },
   image, h('span f1 mw0', h('b db fs-14 fw-650 nw ovh ell', titre), h('span mut fs-12 nw fx ac gap-6 mt-3', sous)),
   droite ? h(`b ${droite[0]} fs-12 fw-600 nw`, droite[1]) : null);
