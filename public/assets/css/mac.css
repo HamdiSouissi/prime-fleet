@@ -195,6 +195,9 @@
 .pf-papier-lien { display: block; text-align: left; transition: transform 160ms cubic-bezier(.2,.8,.2,1); }
 @media (max-width: 999px) {
   .pf-premier-ecran { min-height: calc(100dvh - 76px); display: flex; flex-direction: column; gap: 14px; margin-bottom: 10px; }
+  .pf-premier-ecran.pf-ecran-13 { gap: 13px; min-height: calc(100dvh - 119px); }
+  .pf-voile > .pf-haute-324 { min-height: min(324px, calc(100dvh - 60px)); }
+  .pf-actions-m > .pf-wd { max-height: calc(100dvh - 150px); overflow-y: auto; }
   .pf-voile > .pf-haute-664 { min-height: min(664px, calc(100dvh - 60px)); }
   .pf-voile > .pf-haute-644 { min-height: min(644px, calc(100dvh - 60px)); }
   .pf-voile > .pf-haute-724 { min-height: min(724px, calc(100dvh - 60px)); }

@@ -428,6 +428,10 @@ export function saveCategorieDepense(payload) {
   return apiPost('categories.save', payload, { write: true });
 }
 
+export function deleteCategorieDepense(id) {
+  return apiPost('categories.delete', { id }, { write: true });
+}
+
 export function getLecture() {
   return apiGet('lecture.get');
 }
@@ -815,8 +819,13 @@ export function changerForfaitAbonnement(forfait, periodicite) {
   return apiPost('abonnement.changer', { forfait, periodicite }, { write: true });
 }
 
-export function resilierAbonnement() {
-  return apiPost('abonnement.resilier', {}, { write: true });
+export function resilierAbonnement(motif = null) {
+  return apiPost('abonnement.resilier', { motif }, { write: true });
+}
+
+/** Relance le prélèvement refusé. */
+export function reessayerPaiementAbonnement() {
+  return apiPost('abonnement.reessayer', {}, { write: true });
 }
 
 export function reprendreAbonnement() {

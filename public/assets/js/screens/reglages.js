@@ -1,486 +1,220 @@
-// Écrans 7 (desktop Réglages Système) et M10 (mobile) : Réglages.
+// Réglages du gestionnaire : fenêtre de l'ordinateur (149 à 164) et pages du téléphone (165 à 177).
+import { getEntreprise, logout, updateEntreprise } from '../api.js';
+import { donnees, suivre } from '../donnees.js';
+import { tetePage, chevron } from '../fiches.js';
+import { initialesEntreprise } from '../format.js';
+import { titrePage } from '../poche.js';
+import { app, avatar, avecSquelette, carteOs, champ, erreurChargement, erreurEmail, feux, h, hr, ligneOs, liste, occuper, recherche, remplir, simplifier, toast, toutValide, verifier } from '../ui.js';
+import { sectionAbonnement } from './reglages-abonnement.js';
+import { carteChamps, carteLignes, carteM, deux, enregistre, groupe, groupeM, ligne, ligneM, modifierReglage, noteM, choixM, texteIntro } from './reglages-outils.js';
+import { sectionAmendes, sectionApplication, sectionCategories, sectionLecture, sectionRappels, sectionTypes } from './reglages-sections.js';
 
-import { getEntreprise, listEquipe, logout, updateEntreprise } from '../api.js';
-import { el, initiales, initialesEntreprise, roleLabel } from '../format.js';
-import { iconAlert, iconBuilding, iconCalendar, iconCoins, iconInvoice, iconChevronLeft, iconChevronRight, iconLock, iconPhone, iconTeam } from '../icons.js';
-import { renderSectionRappels, renderSectionTypes } from './reglages-echeances.js';
-import { renderSectionCategories, renderSectionLecture } from './reglages-couts.js';
-import { renderSectionApplicationConducteur } from './activite-gestionnaire.js';
-import { renderSectionSinistresAmendes } from './reglages-sinistres.js';
-import { renderSectionAbonnement } from './reglages-abonnement.js';
+/** id, titre, couleur, icône, rendu, mots trouvés par la recherche. */
+const SECTIONS = [
+  ['entreprise', 'Entreprise', 'a-reg', 'ico-entreprise', sectionEntreprise, 'identité nom affiché fuseau horaire facturation raison sociale siret tva adresse e-mail pour les factures'],
+  ['utilisateurs', 'Utilisateurs', 'a-veh', 'app-conducteurs', sectionUtilisateurs, 'gestionnaires'],
+  ['rappels', 'Rappels et notifications', 'a-ech', 'ico-cloche', sectionRappels, 'e-mail quand prévenir heure d’envoi relancer chaque lundi veille rendez-vous qui reçoit adresse en plus facture anomalie kilométrage'],
+  ['types', 'Types d’échéances', 'a-ech', 'app-echeances', sectionTypes, 'contrôle technique assurance entretien pneus équipements permis visites fréquence'],
+  ['categories', 'Catégories de dépenses', 'a-cou', 'app-couts', sectionCategories, 'carburant assurance entretien réparations autre graphique'],
+  ['lecture', 'Lecture des factures', 'a-fac', 'app-factures', sectionLecture, 'automatique véhicule proposé confidentialité photos formats ia'],
+  ['application', 'Application conducteur', 'a-veh', 'ico-telephone-app', sectionApplication, 'lien d’installation kilométrage plein facture anomalie relevé'],
+  ['sinistres', 'Amendes et sinistres', 'a-sin', 'app-sinistres', sectionAmendes, 'assureur contrat téléphone franchise lecture des avis désigner déclarer'],
+  ['abonnement', 'Abonnement', 'a-con', 'ico-carte', sectionAbonnement, 'forfait paiement factures résilier annuel mensuel essai'],
+  ['securite', 'Sécurité', 'a-log', 'ico-cadenas', sectionSecurite, 'compte session se déconnecter'],
+];
+const alias = (id) => (id === 'sinistres_amendes' ? 'sinistres' : id);
+const sectionsDe = (user) => (user.role === 'gestionnaire' ? SECTIONS : SECTIONS.filter(([id]) => id === 'securite'));
+const sousCompte = (user) => `${user.prenom}, ${user.role === 'gestionnaire' ? 'gestionnaire' : 'conducteur'}`;
 
-// Rubriques des Réglages rendues par un module dédié : [titre, fonction de rendu].
-const RUBRIQUES = {
-  rappels: ['Rappels et notifications', renderSectionRappels],
-  types: ['Types d’échéances', renderSectionTypes],
-  categories: ['Catégories de dépenses', renderSectionCategories],
-  lecture: ['Lecture des factures', renderSectionLecture],
-  sinistres_amendes: ['Amendes et sinistres', renderSectionSinistresAmendes],
-  application: ['Application conducteur', renderSectionApplicationConducteur],
-  abonnement: ['Abonnement', renderSectionAbonnement],
-};
-
-export function renderReglagesDesktop(container, ctx) {
-  const { user, entreprise, onEntrepriseUpdated, onLogout, signal } = ctx;
-  const isManager = user.role === 'gestionnaire';
-  let activeSection = isManager ? (ctx.section || 'entreprise') : 'securite';
-
-  const sideEl = el('aside', { className: 'pf-sts' });
-  const contentEl = el('div', { className: 'pf-stc' });
-
-  const layout = el('div', { className: 'pf-settings' }, [sideEl, contentEl]);
-  container.textContent = '';
-  container.appendChild(layout);
-
-  const sections = [
-    ...(isManager ? [
-      { id: 'entreprise', label: 'Entreprise', sic: 'pf-sic-grey', icon: iconBuilding },
-      { id: 'utilisateurs', label: 'Utilisateurs', sic: 'pf-sic-blue', icon: iconTeam },
-      { id: 'rappels', label: 'Rappels et notifications', sic: 'pf-sic-red', icon: iconCalendar },
-      { id: 'types', label: 'Types d’échéances', sic: 'pf-sic-indigo', icon: iconCalendar },
-      { id: 'categories', label: 'Catégories de dépenses', sic: 'pf-sic-green', icon: iconCoins },
-      { id: 'lecture', label: 'Lecture des factures', sic: 'pf-sic-amber', icon: iconInvoice },
-      { id: 'sinistres_amendes', label: 'Amendes et sinistres', sic: 'pf-sic-red', icon: iconAlert },
-      { id: 'application', label: 'Application conducteur', sic: 'pf-sic-blue', icon: iconPhone },
-      { id: 'abonnement', label: 'Abonnement', sic: 'pf-sic-indigo', icon: iconCoins },
-    ] : []),
-    { id: 'securite', label: 'Sécurité', sic: 'pf-sic-dark', icon: iconLock },
-  ];
-
-  function renderSidebar() {
-    sideEl.textContent = '';
-    if (ctx.windowControls) {
-      const dragBar = el('div', { className: 'pf-side-dots' }, [ctx.windowControls]);
-      sideEl.appendChild(dragBar);
-      if (typeof ctx.attachDragHandle === 'function') {
-        ctx.attachDragHandle(dragBar);
+/** Prépare ce que chaque section reçoit : montrer(options, ...contenu), charger(lire, quoi), lecture seule. */
+function contexte(ctx, [, titre, , , rendre], { mobile, montrer }) {
+  const s = {
+    ...ctx, mobile, titre, montrer: (o, ...contenu) => { if (!ctx.signal.aborted) montrer(o, contenu); },
+    /** Lit les données : squelette après 300 ms, puis écran d'erreur avec « Réessayer ». */
+    async charger(lire, quoi) {
+      try {
+        const [d, abo] = await avecSquelette(Promise.all([lire(), ctx.user.role === 'gestionnaire' ? donnees.abonnement().catch(() => null) : null]),
+          () => s.montrer({}, mobile ? carteOs(5) : h('div bg-fff r-18 sh-carte p-2-16 fn', { 'aria-busy': 'true' }, Array.from({ length: 5 }, (_, i) => [i ? hr() : null, ligneOs('h-66 gap-12')]))));
+        s.lecture = Boolean(abo?.lectureSeule);
+        return ctx.signal.aborted ? null : d;
+      } catch {
+        s.montrer({}, erreurChargement(quoi, s.relancer));
+        return null;
       }
-    }
-    sideEl.appendChild(el('div', { className: 'pf-acc' }, [
-      el('div', { className: 'pf-accl', textContent: initialesEntreprise(entreprise.nom) }),
-      el('div', {}, [
-        el('b', { textContent: entreprise.nom }),
-        el('span', { textContent: `${user.prenom} · ${roleLabel(user.role).toLowerCase()}` }),
-      ]),
-    ]));
-
-    for (const s of sections) {
-      sideEl.appendChild(el('button', {
-        type: 'button',
-        className: `pf-sti${activeSection === s.id ? ' is-active' : ''}`,
-        onClick: () => {
-          activeSection = s.id;
-          renderSidebar();
-          renderContent();
-        },
-      }, [
-        el('span', { className: `pf-sic ${s.sic}` }, [s.icon()]),
-        s.label,
-      ]));
-    }
-  }
-
-  function renderContent() {
-    contentEl.textContent = '';
-    const titleMap = { entreprise: 'Entreprise', utilisateurs: 'Utilisateurs', securite: 'Sécurité', ...Object.fromEntries(Object.entries(RUBRIQUES).map(([id, [titre]]) => [id, titre])) };
-    contentEl.appendChild(el('div', { className: 'pf-sth' }, [
-      el('h4', { textContent: titleMap[activeSection] || 'Réglages' }),
-    ]));
-
-    if (RUBRIQUES[activeSection] && isManager) {
-      const host = el('div', { className: 'pf-rg' });
-      contentEl.appendChild(host);
-      RUBRIQUES[activeSection][1](host, { signal });
-      return;
-    }
-
-    if (activeSection === 'utilisateurs' && isManager) {
-      const listBox = el('div', { className: 'pf-grp2' });
-      contentEl.appendChild(listBox);
-      listEquipe().then((data) => {
-        if (signal?.aborted || !listBox.isConnected) {
-          return;
-        }
-        const users = (Array.isArray(data?.utilisateurs) ? data.utilisateurs : [])
-          .filter((u) => u.role === 'gestionnaire');
-        listBox.textContent = '';
-        users.forEach((m, idx) => {
-          listBox.appendChild(el('div', { className: 'pf-gr' }, [
-            el('div', { className: 'pf-si-label' }, [
-              el('span', { className: `pf-av pf-av-${idx % 7}`, textContent: initiales(m.prenom, m.nom) }),
-              el('div', {}, [
-                el('b', { textContent: `${m.prenom} ${m.nom}` }),
-                el('span', { textContent: m.email }),
-              ]),
-            ]),
-            el('span', { className: `pf-chip ${m.actif ? 'is-green' : 'is-red'}`, textContent: m.actif ? 'Actif' : 'Désactivé' }),
-          ]));
-        });
-      }).catch(() => {});
-      return;
-    }
-
-    if (activeSection === 'entreprise' && isManager) {
-      const nomInput = el('input', { type: 'text', className: 'pf-inp pf-sa-rg-inp', value: entreprise.nom, maxLength: '120', 'aria-label': 'Nom affiché' });
-      const fuseauInput = el('input', { type: 'text', className: 'pf-inp pf-sa-rg-inp', value: entreprise.fuseau || 'Europe/Paris', 'aria-label': 'Fuseau horaire' });
-      const raisonInput = el('input', { type: 'text', className: 'pf-inp pf-sa-rg-inp', value: entreprise.raisonSociale || '', 'aria-label': 'Raison sociale' });
-      const siretInput = el('input', { type: 'text', className: 'pf-inp pf-sa-rg-inp', value: entreprise.siret || '', 'aria-label': 'SIRET' });
-      const tvaInput = el('input', { type: 'text', className: 'pf-inp pf-sa-rg-inp', value: entreprise.numeroTva || '', 'aria-label': 'N° de TVA intracommunautaire' });
-      const adrInput = el('input', { type: 'text', className: 'pf-inp pf-sa-rg-inp', value: entreprise.adresseFacturation || '', 'aria-label': 'Adresse' });
-      const emailFactInput = el('input', { type: 'email', className: 'pf-inp pf-sa-rg-inp', value: entreprise.emailFacturation || '', 'aria-label': 'E-mail pour les factures' });
-
-      getEntreprise().then((d) => {
-        const e = d?.entreprise;
-        if (!e || signal?.aborted) return;
-        nomInput.value = e.nom || '';
-        fuseauInput.value = e.fuseau || 'Europe/Paris';
-        raisonInput.value = e.raisonSociale || '';
-        siretInput.value = e.siret || '';
-        tvaInput.value = e.numeroTva || '';
-        adrInput.value = e.adresseFacturation || '';
-        emailFactInput.value = e.emailFacturation || '';
-      }).catch(() => {});
-
-      const feedback = el('div', { className: 'pf-feedback', role: 'status' });
-      const saveBtn = el('button', { type: 'submit', className: 'pf-btn', textContent: 'Enregistrer' });
-
-      const rgLigne = (titre, sous, ctrl) => el('div', { className: 'pf-rg-row' }, [
-        el('div', { className: 'pf-rg-txt' }, [
-          el('b', { textContent: titre }),
-          sous ? el('span', { textContent: sous }) : null,
-        ]),
-        ctrl,
-      ]);
-
-      const form = el('form', {
-        className: 'pf-rg',
-        onSubmit: async (event) => {
-          event.preventDefault();
-          feedback.textContent = '';
-          feedback.className = 'pf-feedback';
-          saveBtn.disabled = true;
-          try {
-            const data = await updateEntreprise({
-              nom: nomInput.value.trim(),
-              fuseau: fuseauInput.value.trim() || 'Europe/Paris',
-              raison_sociale: raisonInput.value.trim() || null,
-              siret: siretInput.value.trim() || null,
-              numero_tva: tvaInput.value.trim() || null,
-              adresse_facturation: adrInput.value.trim() || null,
-              email_facturation: emailFactInput.value.trim() || null,
-            });
-            if (signal?.aborted || !feedback.isConnected) return;
-            if (data?.entreprise) {
-              Object.assign(entreprise, data.entreprise);
-              onEntrepriseUpdated(data.entreprise);
-              renderSidebar();
-            }
-            feedback.className = 'pf-feedback is-ok';
-            feedback.textContent = 'Enregistré.';
-          } catch (err) {
-            if (signal?.aborted || !feedback.isConnected) return;
-            feedback.className = 'pf-feedback is-err';
-            feedback.textContent = err.message || 'Impossible d’enregistrer.';
-          } finally {
-            saveBtn.disabled = false;
-          }
-        },
-      }, [
-        el('div', { className: 'pf-rg-group' }, [
-          rgLigne('Nom affiché', null, nomInput),
-          rgLigne('Fuseau horaire', null, fuseauInput),
-        ]),
-        el('div', { className: 'pf-rg-title', textContent: 'Facturation' }),
-        el('div', { className: 'pf-rg-group' }, [
-          rgLigne('Raison sociale', null, raisonInput),
-          rgLigne('SIRET', null, siretInput),
-          rgLigne('N° de TVA intracommunautaire', null, tvaInput),
-          rgLigne('Adresse', null, adrInput),
-          rgLigne('E-mail pour les factures', null, emailFactInput),
-          el('div', { className: 'pf-rg-row' }, [el('span', { className: 'pf-rg-txt' }), saveBtn]),
-        ]),
-        feedback,
-      ]);
-      contentEl.appendChild(form);
-      return;
-    }
-
-    contentEl.appendChild(el('div', { className: 'pf-grp2' }, [
-      el('div', { className: 'pf-gr' }, [
-        el('div', {}, [
-          el('b', { textContent: `${user.prenom} ${user.nom}` }),
-          el('span', { textContent: user.email }),
-        ]),
-        el('span', { className: 'pf-chip', textContent: roleLabel(user.role) }),
-      ]),
-      el('div', { className: 'pf-gr' }, [
-        el('div', {}, [
-          el('b', { textContent: 'Session' }),
-          el('span', { textContent: 'Fermer la session sur cet appareil' }),
-        ]),
-        el('button', {
-          type: 'button',
-          className: 'pf-btn is-danger',
-          textContent: 'Déconnexion',
-          onClick: async () => {
-            try {
-              await logout();
-            } finally {
-              onLogout();
-            }
-          },
-        }),
-      ]),
-    ]));
-  }
-
-  renderSidebar();
-  renderContent();
+    },
+    relancer: () => rendre(s),
+  };
+  return s;
 }
 
-export function renderReglagesMobile(container, ctx) {
-  const { user, entreprise, onEntrepriseUpdated, onLogout, signal } = ctx;
-  const isManager = user.role === 'gestionnaire';
-  let activeSection = null;
+// ------------------------------------------------------------------ Ordinateur
 
-  function render() {
-    container.textContent = '';
+export function renderReglagesDesktop(racine, ctx) {
+  const sections = sectionsDe(ctx.user);
+  let actif = null;
+  let filtre = '';
+  let vie = null;
+  const lignes = h('div f1 mnh-0 fx col defile m-0-n10 p-0-10');
+  const compte = h('div');
+  const volet = h('div abs x-284 rt-0 y-0 bt-0 bg-F6F7FA bdl-1-solid-n06 p-20-28-8 fx col gap-14 defile', { tabindex: '-1' });
+  const peindreCompte = () => remplir(compte, h('div fx ac gap-11 p-14-8-12', h('span avatar bg-16171A w-40 h-40 fs-14', { 'aria-hidden': 'true' }, initialesEntreprise(ctx.entreprise.nom)),
+    h('span mw0', h('b fw-650 db fs-14 nw ovh ell', ctx.entreprise.nom), h('span mut', sousCompte(ctx.user)))));
 
-    if (activeSection === 'entreprise' && isManager) {
-      const nomInput = el('input', {
-        type: 'text',
-        className: 'pf-minp',
-        value: entreprise.nom,
-        maxLength: '120',
-        'aria-label': 'Nom de l’entreprise',
-      });
-      const feedback = el('div', { className: 'pf-mfeedback', role: 'status' });
-      const saveBtn = el('button', { type: 'submit', className: 'pf-mcta', textContent: 'Enregistrer' });
+  function peindreCote() {
+    const mots = simplifier(filtre).split(/\s+/).filter(Boolean);
+    const vues = sections.filter(([, titre, , , , cles]) => { const t = simplifier(`${titre} ${cles}`); return mots.every((m) => t.includes(m)); });
+    remplir(lignes, vues.map(([id, titre, couleur, icone]) => h(`button h-40 w100 fn r-13 p-0-9 fx ac gap-11 tl fs-13_5 ${id === actif ? 'fw-650 bg-w86' : 'fw-500 bgt'}`,
+      { 'aria-current': id === actif ? 'page' : null, data: { id }, onClick: () => ouvrir(id) }, app(`sm ${couleur} w-26 h-26 r-8`, icone), titre)), vues.length ? null : h('p mut p-8-9-3', 'Aucun résultat'));
+  }
+  const chercher = recherche('Rechercher', (v) => { filtre = v; peindreCote(); }, { label: 'Rechercher un réglage', classes: 'p-0-12 gap-8 c-5A5C63 fn' });
+  chercher.input.addEventListener('keydown', (e) => { if (e.key === 'Enter') lignes.querySelector('button')?.click(); });
 
-      const form = el('form', {
-        onSubmit: async (event) => {
-          event.preventDefault();
-          feedback.textContent = '';
-          saveBtn.disabled = true;
-          try {
-            const data = await updateEntreprise(nomInput.value);
-            if (signal?.aborted || !feedback.isConnected) {
-              return;
-            }
-            if (data?.entreprise) {
-              Object.assign(entreprise, data.entreprise);
-              onEntrepriseUpdated(data.entreprise);
-            }
-            feedback.className = 'pf-mfeedback is-ok';
-            feedback.textContent = 'Enregistré.';
-          } catch (err) {
-            if (signal?.aborted || !feedback.isConnected) {
-              return;
-            }
-            feedback.className = 'pf-mfeedback is-err';
-            feedback.textContent = err.message || 'Impossible d’enregistrer.';
-          } finally {
-            saveBtn.disabled = false;
-          }
-        },
-      }, [
-        el('div', { className: 'pf-mgt', textContent: 'Nom de l’entreprise' }),
-        nomInput,
-        saveBtn,
-        feedback,
-      ]);
-
-      container.appendChild(el('div', {}, [
-        el('div', { className: 'pf-mnav' }, [
-          el('button', {
-            type: 'button',
-            className: 'pf-back',
-            onClick: () => { activeSection = null; render(); },
-          }, [iconChevronLeft(), 'Réglages']),
-        ]),
-        el('header', { className: 'pf-mh' }, [el('h2', { textContent: 'Entreprise' })]),
-        form,
-      ]));
-      return;
-    }
-
-    if (activeSection === 'utilisateurs' && isManager) {
-      const listGroup = el('div', { className: 'pf-mgrp' });
-      container.appendChild(el('div', {}, [
-        el('div', { className: 'pf-mnav' }, [
-          el('button', {
-            type: 'button',
-            className: 'pf-back',
-            onClick: () => { activeSection = null; render(); },
-          }, [iconChevronLeft(), 'Réglages']),
-        ]),
-        el('header', { className: 'pf-mh' }, [el('h2', { textContent: 'Utilisateurs' })]),
-        listGroup,
-      ]));
-      listEquipe().then((data) => {
-        if (signal?.aborted || !listGroup.isConnected) {
-          return;
-        }
-        const users = (Array.isArray(data?.utilisateurs) ? data.utilisateurs : [])
-          .filter((u) => u.role === 'gestionnaire');
-        listGroup.textContent = '';
-        users.forEach((m, idx) => {
-          listGroup.appendChild(el('div', { className: 'pf-mrow' }, [
-            el('span', { className: `pf-mav2 pf-av-${idx % 7}`, textContent: initiales(m.prenom, m.nom) }),
-            el('span', { className: 'pf-mrow-body' }, [
-              el('b', { textContent: `${m.prenom} ${m.nom}` }),
-              el('span', { className: 'pf-mrow-sub', textContent: m.email }),
-            ]),
-            el('span', { className: `pf-mst ${m.actif ? 'is-green' : 'is-grey'}`, textContent: m.actif ? 'Actif' : 'Désactivé' }),
-          ]));
-        });
-      }).catch(() => {});
-      return;
-    }
-
-    if (RUBRIQUES[activeSection] && isManager) {
-      const host = el('div', { className: 'pf-rg is-mobile' });
-      container.appendChild(el('div', {}, [
-        el('div', { className: 'pf-mnav' }, [
-          el('button', { type: 'button', className: 'pf-back', onClick: () => { activeSection = null; render(); } }, [iconChevronLeft(), 'Réglages']),
-        ]),
-        el('header', { className: 'pf-mh' }, [el('h2', { textContent: RUBRIQUES[activeSection][0] })]),
-        host,
-      ]));
-      RUBRIQUES[activeSection][1](host, { signal, mobile: true });
-      return;
-    }
-
-    if (activeSection === 'securite') {
-      container.appendChild(el('div', {}, [
-        el('div', { className: 'pf-mnav' }, [
-          el('button', {
-            type: 'button',
-            className: 'pf-back',
-            onClick: () => { activeSection = null; render(); },
-          }, [iconChevronLeft(), 'Réglages']),
-        ]),
-        el('header', { className: 'pf-mh' }, [el('h2', { textContent: 'Sécurité' })]),
-        el('div', { className: 'pf-mgrp' }, [
-          el('div', { className: 'pf-mrow' }, [
-            el('span', { className: 'pf-mrow-body' }, [
-              el('b', { textContent: `${user.prenom} ${user.nom}` }),
-              el('span', { className: 'pf-mrow-sub', textContent: user.email }),
-            ]),
-          ]),
-        ]),
-        el('button', {
-          type: 'button',
-          className: 'pf-mcta is-danger',
-          textContent: 'Déconnexion',
-          onClick: async () => {
-            try {
-              await logout();
-            } finally {
-              onLogout();
-            }
-          },
-        }),
-      ]));
-      return;
-    }
-
-    container.appendChild(el('div', {}, [
-      el('header', { className: 'pf-mh' }, [el('h2', { textContent: 'Réglages' })]),
-      el('div', { className: 'pf-mgrp' }, [
-        el('div', { className: 'pf-mrow' }, [
-          el('span', { className: 'pf-mav', textContent: initialesEntreprise(entreprise.nom) }),
-          el('span', { className: 'pf-mrow-body' }, [
-            el('b', { textContent: entreprise.nom }),
-            el('span', { className: 'pf-mrow-sub', textContent: `${user.prenom} · ${roleLabel(user.role).toLowerCase()}` }),
-          ]),
-        ]),
-      ]),
-      el('div', { className: 'pf-mgt' }),
-      el('div', { className: 'pf-mgrp' }, [
-        isManager
-          ? el('button', {
-            type: 'button',
-            className: 'pf-mrow',
-            onClick: () => { activeSection = 'entreprise'; render(); },
-          }, [
-            el('span', { className: 'pf-mic pf-sic-grey' }, [iconBuilding()]),
-            el('span', { className: 'pf-mrow-body' }, [el('b', { textContent: 'Entreprise' })]),
-            el('span', {}, [iconChevronRight()]),
-          ])
-          : null,
-        isManager
-          ? el('button', {
-            type: 'button',
-            className: 'pf-mrow',
-            onClick: () => { activeSection = 'utilisateurs'; render(); },
-          }, [
-            el('span', { className: 'pf-mic pf-sic-blue' }, [iconTeam()]),
-            el('span', { className: 'pf-mrow-body' }, [el('b', { textContent: 'Utilisateurs' })]),
-            el('span', {}, [iconChevronRight()]),
-          ])
-          : null,
-        isManager
-          ? el('button', { type: 'button', className: 'pf-mrow', onClick: () => { activeSection = 'rappels'; render(); } }, [
-            el('span', { className: 'pf-mic pf-sic-red' }, [iconCalendar()]),
-            el('span', { className: 'pf-mrow-body' }, [el('b', { textContent: 'Rappels et notifications' })]),
-            el('span', {}, [iconChevronRight()]),
-          ])
-          : null,
-        isManager
-          ? el('button', { type: 'button', className: 'pf-mrow', onClick: () => { activeSection = 'types'; render(); } }, [
-            el('span', { className: 'pf-mic pf-sic-indigo' }, [iconCalendar()]),
-            el('span', { className: 'pf-mrow-body' }, [el('b', { textContent: 'Types d’échéances' })]),
-            el('span', {}, [iconChevronRight()]),
-          ])
-          : null,
-        isManager
-          ? el('button', { type: 'button', className: 'pf-mrow', onClick: () => { activeSection = 'categories'; render(); } }, [
-            el('span', { className: 'pf-mic pf-sic-green' }, [iconCoins()]),
-            el('span', { className: 'pf-mrow-body' }, [el('b', { textContent: 'Catégories de dépenses' })]),
-            el('span', {}, [iconChevronRight()]),
-          ])
-          : null,
-        isManager
-          ? el('button', { type: 'button', className: 'pf-mrow', onClick: () => { activeSection = 'lecture'; render(); } }, [
-            el('span', { className: 'pf-mic pf-sic-amber' }, [iconInvoice()]),
-            el('span', { className: 'pf-mrow-body' }, [el('b', { textContent: 'Lecture des factures' })]),
-            el('span', {}, [iconChevronRight()]),
-          ])
-          : null,
-        isManager
-          ? el('button', { type: 'button', className: 'pf-mrow', onClick: () => { activeSection = 'sinistres_amendes'; render(); } }, [
-            el('span', { className: 'pf-mic pf-sic-red' }, [iconAlert()]),
-            el('span', { className: 'pf-mrow-body' }, [el('b', { textContent: 'Amendes et sinistres' })]),
-            el('span', {}, [iconChevronRight()]),
-          ])
-          : null,
-        isManager
-          ? el('button', { type: 'button', className: 'pf-mrow', onClick: () => { activeSection = 'application'; render(); } }, [
-            el('span', { className: 'pf-mic pf-sic-blue' }, [iconPhone()]),
-            el('span', { className: 'pf-mrow-body' }, [el('b', { textContent: 'Application conducteur' })]),
-            el('span', {}, [iconChevronRight()]),
-          ])
-          : null,
-        isManager
-          ? el('button', { type: 'button', className: 'pf-mrow', onClick: () => { activeSection = 'abonnement'; render(); } }, [
-            el('span', { className: 'pf-mic pf-sic-indigo' }, [iconCoins()]),
-            el('span', { className: 'pf-mrow-body' }, [el('b', { textContent: 'Abonnement' })]),
-            el('span', {}, [iconChevronRight()]),
-          ])
-          : null,
-        el('button', {
-          type: 'button',
-          className: 'pf-mrow',
-          onClick: () => { activeSection = 'securite'; render(); },
-        }, [
-          el('span', { className: 'pf-mic pf-sic-dark' }, [iconLock()]),
-          el('span', { className: 'pf-mrow-body' }, [el('b', { textContent: 'Sécurité' })]),
-          el('span', {}, [iconChevronRight()]),
-        ]),
-      ]),
-    ]));
+  function ouvrir(id) {
+    const section = sections.find(([x]) => x === alias(id)) || sections[0];
+    const change = actif !== section[0];
+    actif = section[0];
+    vie?.abort();
+    vie = new AbortController();
+    const a = document.activeElement;
+    peindreCote();
+    if (a?.dataset?.id) lignes.querySelector(`[data-id="${actif}"]`)?.focus({ preventScroll: true });
+    if (change) volet.scrollTop = 0;
+    const s = contexte({ ...ctx, signal: vie.signal, pousser: null, ouvrirSection: ouvrir }, section, { mobile: false, montrer: ({ droite = null } = {}, contenu) => {
+      const y = volet.scrollTop;
+      remplir(volet, h('div fx ac mnh-36 gap-10 fn', h('h1 fs-24 fw-700 ls-n0_03em f1', section[1]), droite), contenu);
+      volet.scrollTop = y;
+    } });
+    s.identite = peindreCompte;
+    s.relancer();
   }
 
-  render();
+  racine.append(h('aside glass abs x-10 y-10 bt-10 w-264 r-18 bg-cote p-17-10-10 fx col', { 'aria-label': 'Réglages' }, feux('p-0-7-12'), chercher, compte, lignes), volet);
+  ctx.signal?.addEventListener('abort', () => vie?.abort(), { once: true });
+  peindreCompte();
+  ouvrir(ctx.options.section || sections[0][0]);
+  return { ouvrir: (o) => { if (o.section) ouvrir(o.section); } };
+}
+
+// ------------------------------------------------------------------ Téléphone
+
+function pageSection(page, ctx, id) {
+  const section = SECTIONS.find(([x]) => x === alias(id)) || SECTIONS[0];
+  const s = contexte(ctx, section, { mobile: true, montrer: ({ sous = null, pleine = false, gap = 'gap-13' } = {}, contenu) => {
+    page.classList.toggle('pf-page-pleine', pleine);
+    remplir(page, h(`div f1 fx col ${gap}`, tetePage(section[1], sous, ctx.retour), contenu));
+  } });
+  s.identite = () => {};
+  s.relancer();
+}
+
+/** Sommaire (165), ou directement une section. */
+export function renderReglagesMobile(page, ctx) {
+  if (ctx.options.section) { pageSection(page, ctx, ctx.options.section); return; }
+  const compte = h('div fx ac gap-10 mnh-66');
+  const peindre = () => remplir(compte, h('span avatar bg-16171A w-46 h-46 fs-16', { 'aria-hidden': 'true' }, initialesEntreprise(ctx.entreprise.nom)),
+    h('div f1 mw0 ml-2', h('b fw-650 db fs-17 nw ovh ell', ctx.entreprise.nom), h('div mut fs-13_5', sousCompte(ctx.user))));
+  peindre();
+  page.append(h('div fx col gap-12', titrePage('Réglages', null), h('div wd r-26 bg-w95 fn p-4-18', compte),
+    h('div wd r-26 bg-w95 fn p-3-16', sectionsDe(ctx.user).map(([id, titre, couleur, icone], i) => [i ? hr('ml-44') : null, h('button w100 tl fx ac gap-10 mnh-50', { onClick: () => ctx.pousser((p, c) => pageSection(p, c, id)) },
+      h('span f1 mw0 fx ac gap-12', app(`sm ${couleur} w-32 h-32 r-10`, icone), h('span', titre)), h('b'), h('span mut fx mr-n4', chevron().querySelector('svg')))]))));
+  suivre(['entreprise'], peindre, ctx.signal);
+}
+
+// ------------------------------------------------------------------ Entreprise (149, 166)
+
+const chiffres = (v) => String(v ?? '').replace(/\s/g, '');
+const siretAffiche = (v) => (/^\d{14}$/.test(chiffres(v)) ? chiffres(v).replace(/^(\d{3})(\d{3})(\d{3})(\d{5})$/, '$1 $2 $3 $4') : v || '');
+const tvaAffiche = (v) => (/^FR[0-9A-Z]{2}\d{9}$/i.test(chiffres(v)) ? chiffres(v).toUpperCase().replace(/^(FR)(..)(\d{9})$/, '$1 $2 $3') : v || '');
+export const uneLigne = (v) => String(v ?? '').split(/\s*\n\s*/).filter(Boolean).join(', ');
+const FUSEAUX = ['Europe/Paris', 'America/Guadeloupe', 'America/Martinique', 'America/Cayenne', 'America/Miquelon', 'Indian/Reunion', 'Indian/Mayotte'];
+export const emailFacultatif = (v) => (v ? erreurEmail(v) : null);
+export { siretAffiche, tvaAffiche };
+
+async function sectionEntreprise(s) {
+  const d = await s.charger(getEntreprise, 'ces informations');
+  if (!d) return;
+  let e = d.entreprise;
+  const enregistrer = async (champs) => {
+    const r = await updateEntreprise({ nom: e.nom, ...champs });
+    e = r.entreprise;
+    s.onEntrepriseUpdated(e);
+    s.entreprise.nom = e.nom;
+    s.identite();
+    window.dispatchEvent(new CustomEvent('pf:entreprise-changed'));
+  };
+  const fuseaux = () => [...new Set([...FUSEAUX, e.fuseau || FUSEAUX[0]])].map((f) => [f, f]);
+
+  if (s.mobile) {
+    const peindre = () => {
+      const ouvrir = (nom, cle, valeur, { affiche = (v) => v || '', attrs = {}, regle = null, propre = (v) => v || null } = {}) => () => modifierReglage({ nom, valeur: affiche(valeur), attrs: { maxlength: '160', ...attrs }, regle,
+        enregistrer: async (v) => { await enregistrer({ [cle]: propre(v) }); peindre(); } });
+      s.montrer({}, groupeM('Identité', carteM([
+        ligneM('mnh-50', 'Nom affiché', { valeur: e.nom, onClick: ouvrir('Nom affiché', 'nom', e.nom, { attrs: { maxlength: '120' }, regle: (v) => (v.length < 2 ? 'Indiquez un nom.' : null) }) }),
+        choixM('mnh-50', 'Fuseau horaire', fuseaux(), e.fuseau || FUSEAUX[0], async (v) => { try { await enregistrer({ fuseau: v }); enregistre(); peindre(); } catch (err) { toast('erreur', err?.message || 'Impossible d’enregistrer.'); } }),
+      ])), groupeM('Facturation', carteM([
+        ligneM('mnh-50', 'Raison sociale', { valeur: e.raisonSociale, onClick: ouvrir('Raison sociale', 'raison_sociale', e.raisonSociale) }),
+        ligneM('mnh-50', 'SIRET', { valeur: siretAffiche(e.siret), onClick: ouvrir('SIRET', 'siret', e.siret, { affiche: siretAffiche, attrs: { inputmode: 'numeric', maxlength: '20' }, propre: (v) => chiffres(v) || null }) }),
+        ligneM('mnh-50', 'N° de TVA', { valeur: tvaAffiche(e.numeroTva), onClick: ouvrir('N° de TVA', 'numero_tva', e.numeroTva, { affiche: tvaAffiche, attrs: { maxlength: '32' }, propre: (v) => chiffres(v) || null }) }),
+        ligneM('mnh-58', 'Adresse', { sous: uneLigne(e.adresseFacturation), onClick: ouvrir('Adresse', 'adresse_facturation', e.adresseFacturation, { affiche: uneLigne, attrs: { maxlength: '255' } }) }),
+        ligneM('mnh-58', 'E-mail pour les factures', { sous: e.emailFacturation, onClick: ouvrir('E-mail pour les factures', 'email_facturation', e.emailFacturation, { attrs: { type: 'email' }, regle: emailFacultatif }) }),
+      ])));
+    };
+    peindre();
+    return;
+  }
+
+  const saisie = (nom, valeur, attrs = {}) => champ(nom, h('input', { value: valeur ?? '', autocomplete: 'off', maxlength: '160', ...attrs }));
+  const nom = verifier(saisie('Nom affiché', e.nom, { maxlength: '120' }), (v) => (v.trim().length < 2 ? 'Indiquez un nom.' : null));
+  const fuseau = liste(fuseaux(), e.fuseau || FUSEAUX[0], () => {}, { label: 'Fuseau horaire' });
+  const raison = saisie('Raison sociale', e.raisonSociale);
+  const siret = saisie('SIRET', siretAffiche(e.siret), { inputmode: 'numeric', maxlength: '20' });
+  const tva = saisie('N° de TVA intracommunautaire', tvaAffiche(e.numeroTva), { maxlength: '32' });
+  const email = verifier(saisie('E-mail pour les factures', e.emailFacturation, { type: 'email' }), (v) => emailFacultatif(v.trim()));
+  const adresse = saisie('Adresse', uneLigne(e.adresseFacturation), { maxlength: '255' });
+  siret.cible.addEventListener('blur', () => { siret.cible.value = siretAffiche(siret.cible.value); });
+  tva.cible.addEventListener('blur', () => { tva.cible.value = tvaAffiche(tva.cible.value); });
+  const envoyer = () => occuper(bouton, async () => {
+    if (!toutValide([nom, email])) return;
+    const v = (c) => c.cible.value.trim() || null;
+    try {
+      await enregistrer({ nom: v(nom), fuseau: fuseau.lire(), raison_sociale: v(raison), siret: chiffres(v(siret)) || null, numero_tva: chiffres(v(tva)) || null, adresse_facturation: v(adresse), email_facturation: v(email) });
+      enregistre();
+    } catch (err) { toast('erreur', err?.message || 'Impossible d’enregistrer.'); }
+  });
+  const bouton = h('button go', { onClick: envoyer }, 'Enregistrer');
+  const corps = [groupe('Identité', carteChamps(deux(nom, champ('Fuseau horaire', fuseau)))), groupe('Facturation', carteChamps(deux(raison, siret), deux(tva, email), adresse)),
+    h('div mut fs-12_5 fn', 'Ces informations apparaissent sur vos factures Prime Fleet.')];
+  corps.slice(0, 2).forEach((c) => c.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.matches('input')) envoyer(); }));
+  s.montrer({ droite: bouton }, corps);
+}
+
+// ------------------------------------------------------------------ Utilisateurs (150, 167)
+
+async function sectionUtilisateurs(s) {
+  const equipe = await s.charger(donnees.equipe, 'les utilisateurs');
+  if (!equipe) return;
+  const l = equipe.filter((u) => u.role === 'gestionnaire').sort((a, b) => (b.id === s.user.id) - (a.id === s.user.id));
+  const rond = (u, classes) => avatar({ ...u, role: u.id === s.user.id ? 'gestionnaire' : null }, classes);
+  if (s.mobile) {
+    s.montrer({}, groupeM('Gestionnaires', carteM(l.map((u) => h('div fx ac gap-12 mnh-64', rond(u, 'w-42 h-42 fs-15'), h('span f1 mw0', h('b fw-650 db nw ovh ell', `${u.prenom} ${u.nom}`), h('span mut fs-13 db nw ovh ell mt-2', u.email)),
+      h(`b ${u.actif === false ? 'mut' : 'grn'} fw-650 fs-13 nw`, u.actif === false ? 'Désactivé' : 'Actif'))))), noteM('Les conducteurs se gèrent dans la page Conducteurs.'));
+    return;
+  }
+  s.montrer({}, texteIntro('Les gestionnaires voient toute la flotte. Les conducteurs se gèrent dans la page Conducteurs.'), groupe('Gestionnaires', carteLignes(l.map((u) => ligne('mnh-62', `${u.prenom} ${u.nom}`, u.email,
+    h(`span pil ${u.actif === false ? 'k-n' : 'k-g'}`, u.actif === false ? 'Désactivé' : 'Actif'), rond(u, 'w-38 h-38 fs-13'))))));
+}
+
+// ------------------------------------------------------------------ Sécurité (157, 174)
+
+function sectionSecurite(s) {
+  const { user } = s;
+  const moi = avatar({ ...user, role: 'gestionnaire' }, s.mobile ? 'w-46 h-46 fs-16' : 'w-38 h-38 fs-13');
+  const sortir = (e) => occuper(e.currentTarget, async () => { try { await logout(); } finally { s.onLogout(); } });
+  if (s.mobile) {
+    s.montrer({}, h('div wd r-26 bg-w95 fn p-4-16', h('div fx ac gap-12 mnh-64', moi, h('span f1 mw0', h('b fw-650 db nw ovh ell', `${user.prenom} ${user.nom}`), h('span mut fs-13 db nw ovh ell mt-2', user.email)))),
+      h('button cap h-52 r-26 fs-16 fw-600 w100 fn jc c-A80F1C', { onClick: sortir }, 'Se déconnecter'));
+    return;
+  }
+  s.montrer({}, groupe('Votre compte', carteLignes([ligne('mnh-64', `${user.prenom} ${user.nom}`, user.email, h('span mut fw-500', user.role === 'gestionnaire' ? 'Gestionnaire' : 'Conducteur'), moi)])),
+    groupe('Session', carteLignes([ligne('mnh-60', 'Se déconnecter', 'Fermer la session sur cet appareil', h('button b d h-36 r-18 fs-13_5 p-0-16', { onClick: sortir }, 'Se déconnecter'))])));
 }

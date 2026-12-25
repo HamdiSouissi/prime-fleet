@@ -111,7 +111,7 @@ function appsGestionnaire() {
     { id: 'couts', title: 'Coûts', dock: 'a-cou', icone: 'app-couts', mac: true, defaultBounds: boundsPleines, horsPoche: true, parent: 'plus', renderDesktop: renderCoutsDesktop, renderMobile: renderCoutsMobile },
     { id: 'factures', title: 'Factures', dock: 'a-fac', icone: 'app-factures', ouvre: ['couts', { vue: 'factures' }], horsPoche: true },
     { id: 'sinistres', title: 'Sinistres et amendes', dock: 'a-sin', icone: 'app-sinistres', mac: true, frameless: true, defaultBounds: boundsPleines, horsPoche: true, parent: 'plus', renderDesktop: renderSinistresDesktop, renderMobile: renderSinistresMobile },
-    { id: 'reglages', title: 'Réglages', dock: 'a-reg', icone: 'app-reglages', frameless: true, trait: true, defaultBounds: boundsLarges(200, 1040), horsPoche: true, parent: 'plus', renderDesktop: renderReglagesDesktop, renderMobile: renderReglagesMobile },
+    { id: 'reglages', title: 'Réglages', dock: 'a-reg', icone: 'app-reglages', mac: true, trait: true, defaultBounds: boundsLarges(200, 1040), horsPoche: true, parent: 'plus', renderDesktop: renderReglagesDesktop, renderMobile: renderReglagesMobile },
     { id: 'plus', title: 'Plus', dock: 'a-reg', icone: 'app-plus-mobile', mac: true, horsDock: true, pocheSeule: true, renderMobile: renderPlusMobile },
   ];
 }
@@ -127,7 +127,7 @@ function appsConducteur() {
     { id: 'a-faire', title: 'À faire', dock: 'a-ech', icone: 'app-echeances', defaultBounds: large, renderDesktop: renderAFaireDesktop, renderMobile: renderMonVehiculeMobile },
     { id: 'ce-mois', title: 'Ce mois', horsDock: true, horsPoche: true, defaultBounds: { left: 860, top: 245, width: 380, height: 140 }, renderDesktop: renderCeMoisConducteurDesktop, renderMobile: renderMonVehiculeMobile },
     { id: 'mes-documents', title: 'Mes documents', horsDock: true, horsPoche: true, defaultBounds: { left: 860, top: 40, width: 380, height: 280 }, renderDesktop: renderMesDocumentsDesktop, renderMobile: renderMonVehiculeMobile },
-    { id: 'reglages', title: 'Réglages', dock: 'a-reg', icone: 'app-reglages', frameless: true, trait: true, defaultBounds: large, renderDesktop: renderReglagesDesktop, renderMobile: renderReglagesConducteurMobile },
+    { id: 'reglages', title: 'Réglages', dock: 'a-reg', icone: 'app-reglages', mac: true, trait: true, defaultBounds: large, renderDesktop: renderReglagesDesktop, renderMobile: renderReglagesConducteurMobile },
   ];
 }
 
@@ -248,8 +248,10 @@ function mountShell() {
 /** Essai, paiement refusé, lecture seule et retour de Stripe. */
 function suivreAbonnement({ bureau, poche, lectureEl, signal }) {
   const qs = new URLSearchParams(window.location.search);
+  const aller = (id, o) => (isMobileViewport() ? poche : bureau).aller(id, o);
   if (qs.get('paiement') === 'ok') {
-    afficherRetourPaiementC5();
+    aller('reglages', { section: 'abonnement' });
+    afficherRetourPaiementC5(signal);
     window.history.replaceState({}, '', window.location.pathname);
   }
   let abo = null;
