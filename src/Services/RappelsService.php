@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace PrimeFleet\Services;
 
-use PrimeFleet\Config;
 use PrimeFleet\Repositories\EcheancesRepository;
 
 /**
@@ -149,7 +148,7 @@ final class RappelsService
             foreach ($envois as [$palier, $cle]) {
                 $destinataires = $this->destinataires($row, $palier, $gestionnaires, $reglages);
                 foreach ($destinataires as $dest) {
-                    $resultat = $this->envoyerUn($entrepriseId, $nomEntreprise, $row, $calcul, $palier, $cle, $dest, $maintenant->format('Y-m-d H:i:s'));
+                    $resultat = $this->envoyerUn($entrepriseId, $nomEntreprise, $row, $calcul, $palier, $cle, $dest, $maintenant->format('Y-m-d H:i:s'), (bool) $reglages['relanceLundi']);
                     if ($resultat === true) {
                         $stats['envoyes']++;
                     } elseif ($resultat === false) {
@@ -177,7 +176,7 @@ final class RappelsService
         $requete->execute([$entrepriseId]);
         $dest = ['email' => (string) $row['c_email'], 'prenom' => (string) $row['c_prenom'], 'role' => 'conducteur', 'id' => (string) $row['c_id']];
         $calcul = EcheancesRepository::calculer($row, new \DateTimeImmutable('today'));
-        [$sujet, $texte, $html, $ligne] = $this->composer((string) $requete->fetchColumn(), $row, $calcul, 'rdv', $dest);
+        [$sujet, $texte, $html, $ligne] = $this->composer($entrepriseId, (string) $requete->fetchColumn(), $row, $calcul, 'rdv', $dest);
         NotificationsPushService::prevenir($this->pdo, $entrepriseId, $dest['id'], $sujet, $ligne);
 
         return $this->mailer->envoyer($dest['email'], $sujet, $texte, $html);
@@ -186,8 +185,14 @@ final class RappelsService
     /** E-mail d'essai envoyé depuis les réglages. */
     public function envoyerEssai(string $entrepriseId, string $email, string $prenom): bool
     {
-        $texte = "Bonjour $prenom,\n\nCeci est un e-mail d'essai : les rappels d'échéances de Prime Fleet arriveront bien à cette adresse.\n";
-        $html = $this->gabarit('E-mail d’essai', 'Bonjour ' . $this->e($prenom) . ',', ['Ceci est un e-mail d’essai : les rappels d’échéances de Prime Fleet arriveront bien à cette adresse.'], null, null);
+        $nom = $this->pdo->prepare('SELECT nom FROM entreprises WHERE id = ?');
+        $nom->execute([$entrepriseId]);
+        [$texte, $html] = ModeleEmail::composer([
+            'titre' => 'E-mail d’essai',
+            'message' => 'Bonjour ' . $prenom . ', ceci est un e-mail d’essai : les rappels d’échéances de Prime Fleet arriveront bien à cette adresse.',
+            'pied' => $nom->fetchColumn() . '. Vous recevez cet e-mail parce que vous êtes gestionnaire dans Prime Fleet.',
+            'reglages' => true,
+        ]);
 
         return $this->mailer->envoyer($email, 'E-mail d’essai · Prime Fleet', $texte, $html);
     }
@@ -262,7 +267,7 @@ final class RappelsService
      * @param array{email: string, prenom: string, role: string} $dest
      * @return bool|null true envoyé, false échec, null déjà envoyé
      */
-    private function envoyerUn(string $entrepriseId, string $nomEntreprise, array $row, array $calcul, string $palier, string $cle, array $dest, string $envoyeLe): ?bool
+    private function envoyerUn(string $entrepriseId, string $nomEntreprise, array $row, array $calcul, string $palier, string $cle, array $dest, string $envoyeLe, bool $relanceLundi): ?bool
     {
         $reservation = $this->pdo->prepare(
             "INSERT IGNORE INTO rappels_envoyes (id, entreprise_id, echeance_id, palier, cle, destinataire, statut, envoye_le)
@@ -273,7 +278,7 @@ final class RappelsService
             return null;
         }
 
-        [$sujet, $texte, $html, $ligne] = $this->composer($nomEntreprise, $row, $calcul, $palier, $dest);
+        [$sujet, $texte, $html, $ligne] = $this->composer($entrepriseId, $nomEntreprise, $row, $calcul, $palier, $dest, $relanceLundi);
         $ok = $this->mailer->envoyer($dest['email'], $sujet, $texte, $html);
         // Les gestionnaires sont prévenus par le centre de notifications, le conducteur avec le même objet que l'e-mail.
         if ($ok && isset($dest['id'])) {
@@ -294,91 +299,154 @@ final class RappelsService
      * @param array{email: string, prenom: string, role: string} $dest
      * @return array{0: string, 1: string, 2: string, 3: string}
      */
-    private function composer(string $nomEntreprise, array $row, array $calcul, string $palier, array $dest): array
+    private function composer(string $entrepriseId, string $nomEntreprise, array $row, array $calcul, string $palier, array $dest, bool $relanceLundi = false): array
     {
+        $gestionnaire = $dest['role'] === 'gestionnaire';
         $titre = $row['titre'] !== null ? (string) $row['titre'] : (string) $row['type_nom'];
+        [$article, $feminin, $pluriel] = $this->article($titre);
+        $accord = ($feminin ? 'e' : '') . ($pluriel ? 's' : '');
         $vehicule = $row['vehicule_id'] !== null ? trim($row['v_marque'] . ' ' . $row['v_modele']) : null;
-        $cible = $vehicule ?? trim((string) $row['c_prenom'] . ' ' . (string) $row['c_nom']);
-        $plaque = $row['vehicule_id'] !== null ? (string) $row['v_plaque'] : null;
-        $dateFr = $row['date_echeance'] !== null ? $this->dateFr((string) $row['date_echeance']) : null;
+        $personne = trim((string) $row['c_prenom'] . ' ' . (string) $row['c_nom']);
+        $cible = $vehicule ?? $personne;
+        $date = $row['date_echeance'] !== null ? (string) $row['date_echeance'] : null;
+        $dateFr = $date !== null ? ModeleEmail::dateLongue($date) : null;
+        $jourFr = $date !== null ? ModeleEmail::dateLongue($date, true, false) : null;
         $jours = $calcul['jours'];
+        $controle = (string) $row['type_categorie'] === 'controle_technique';
+        $visite = $vehicule === null && preg_match('/visite/iu', $titre) === 1;
+        $permis = $visite ? $this->permisDe($entrepriseId, (string) $row['c_id']) : null;
+        $bonjour = $dest['prenom'] !== '' ? 'Bonjour ' . $dest['prenom'] : 'Bonjour';
+        // « le contrôle technique du Renault Master », « la visite médicale de votre permis C »
+        $sujetPhrase = $article !== null
+            ? $article . mb_strtolower(mb_substr($titre, 0, 1, 'UTF-8'), 'UTF-8') . mb_substr($titre, 1, null, 'UTF-8')
+                . ($vehicule !== null ? ' du ' . $cible : ($gestionnaire ? ' de ' . $cible : ($permis !== null ? ' de votre permis ' . $permis : '')))
+            : null;
+        $couleur = ModeleEmail::ENCRE;
+        $note = null;
 
         if ($palier === 'retard' || $palier === 'relance') {
-            $sujet = $titre . ' dépassé · ' . $cible;
+            $sujet = $titre . ' dépassé' . $accord . ' · ' . $cible;
+            $entete = $titre . ' dépassé' . $accord;
             $ligne = $palier === 'retard'
                 ? "L’échéance du $dateFr est dépassée."
                 : "L’échéance du $dateFr est toujours dépassée.";
-        } elseif ($palier === 'veille') {
-            $sujet = $titre . ' : rendez-vous demain · ' . $cible;
-            $lieu = $row['rdv_lieu'] !== null ? ' · ' . $row['rdv_lieu'] : '';
-            $ligne = 'Rendez-vous demain à ' . substr((string) $row['rdv_le'], 11, 5) . $lieu . '.';
-        } elseif ($palier === 'rdv') {
-            $lieu = $row['rdv_lieu'] !== null ? ' · ' . $row['rdv_lieu'] : '';
-            $sujet = $titre . ' : rendez-vous le ' . $this->dateFr(substr((string) $row['rdv_le'], 0, 10)) . ' · ' . $cible;
-            $ligne = 'Rendez-vous le ' . $this->dateFr(substr((string) $row['rdv_le'], 0, 10)) . ' à ' . substr((string) $row['rdv_le'], 11, 5) . $lieu . '.';
+            $message = $sujetPhrase !== null
+                ? mb_strtoupper(mb_substr($sujetPhrase, 0, 1, 'UTF-8'), 'UTF-8') . mb_substr($sujetPhrase, 1, null, 'UTF-8')
+                    . ($pluriel ? ' devaient' : ' devait') . ' être fait' . $accord . ' le ' . $jourFr . '.'
+                : $ligne;
+            $message .= $controle ? ' Le véhicule ne doit plus circuler sans contrôle valide.' : '';
+            $couleur = ModeleEmail::ROUGE;
+            $note = $gestionnaire && $relanceLundi ? 'Vous recevrez une relance chaque lundi jusqu’à ce que l’échéance soit faite ou reportée.' : null;
+        } elseif ($palier === 'veille' || $palier === 'rdv') {
+            $quand = $palier === 'veille' ? 'demain' : 'le ' . ModeleEmail::dateLongue(substr((string) $row['rdv_le'], 0, 10));
+            $entete = $titre . ' : rendez-vous ' . $quand;
+            $sujet = $entete . ' · ' . $cible;
+            $ligne = 'Rendez-vous ' . $quand . ' à ' . substr((string) $row['rdv_le'], 11, 5) . ($row['rdv_lieu'] !== null ? ' · ' . $row['rdv_lieu'] : '') . '.';
+            $message = $bonjour . ', ' . lcfirst($ligne);
         } elseif ($palier === 'km' || $palier === 'kmdepasse') {
-            $sujet = $titre . ($palier === 'km' ? ' bientôt dû · ' : ' dépassé · ') . $cible;
+            $entete = $titre . ($palier === 'km' ? ' bientôt dû' : ' dépassé' . $accord);
+            $sujet = $entete . ' · ' . $cible;
             $ligne = $palier === 'km'
                 ? 'Il reste ' . number_format((int) $calcul['kmRestants'], 0, ',', ' ') . ' km avant cette échéance (' . number_format((int) $row['km_echeance'], 0, ',', ' ') . ' km).'
                 : 'Le seuil de ' . number_format((int) $row['km_echeance'], 0, ',', ' ') . ' km est atteint.';
+            $message = $bonjour . ', ' . lcfirst($ligne);
+            $couleur = $palier === 'km' ? ModeleEmail::ORANGE : ModeleEmail::ROUGE;
         } else {
             $quand = $jours === 0 ? 'aujourd’hui' : ($jours === 1 ? 'demain' : 'dans ' . $jours . ' jours');
             $sujet = $vehicule !== null ? $titre . ' du ' . $cible . ' ' . $quand : $titre . ' ' . $quand;
+            $entete = $titre . ' ' . $quand;
             $ligne = "Échéance le $dateFr.";
+            $message = $sujetPhrase !== null
+                ? $bonjour . ', ' . $sujetPhrase . ($pluriel ? ' sont' : ' est') . ' à faire avant le ' . $jourFr . '.'
+                : $bonjour . ', échéance le ' . $dateFr . '.';
+            $couleur = ModeleEmail::ORANGE;
+            if ($gestionnaire) {
+                $note = $controle
+                    ? 'Rendez-vous pris ou contrôle déjà fait ? Indiquez-le dans Prime Fleet et les rappels s’arrêtent.'
+                    : 'Rendez-vous pris ou échéance déjà faite ? Indiquez-le dans Prime Fleet et les rappels s’arrêtent.';
+            }
+        }
+        if (!$gestionnaire && $visite && !in_array($palier, ['veille', 'rdv'], true)) {
+            $note = 'Une fois la visite faite, remettez le certificat à votre gestionnaire.';
         }
 
-        $details = array_filter([
-            $plaque !== null ? 'Véhicule : ' . $cible . ' · ' . $plaque : 'Conducteur : ' . $cible,
-            $dateFr !== null ? 'Date : ' . $dateFr : null,
-        ]);
-        $bonjour = $dest['prenom'] !== '' ? 'Bonjour ' . $dest['prenom'] . ',' : 'Bonjour,';
-        $publique = rtrim((string) Config::get('app.public_url', ''), '/');
-        $lien = $publique !== '' ? $publique . '/' : null;
-        $bouton = $palier === 'retard' || $palier === 'relance' || $palier === 'kmdepasse' ? 'Prendre rendez-vous' : 'Ouvrir l’échéance';
-        // Le conducteur ne reçoit pas le lien des réglages ni le bouton d'action de gestion.
-        $pied = $dest['role'] === 'gestionnaire'
-            ? $nomEntreprise . ' · Vous recevez ce message car les rappels sont activés dans Réglages › Rappels et notifications.'
-            : $nomEntreprise . ' · Message envoyé par votre gestionnaire de flotte via Prime Fleet.';
+        $infos = [];
+        if ($vehicule !== null) {
+            $infos[] = ['Véhicule', $vehicule];
+            $infos[] = ['Plaque', ['plaque' => (string) $row['v_plaque'], 'departement' => $row['v_departement'] ?? null]];
+        }
+        if ($gestionnaire && $personne !== '') {
+            $infos[] = ['Conducteur', $vehicule !== null ? trim((string) $row['c_prenom'] . ' ' . mb_strtoupper(mb_substr((string) $row['c_nom'], 0, 1, 'UTF-8'), 'UTF-8') . '.') : $personne];
+        }
+        if ($permis !== null) {
+            $infos[] = ['Permis', $permis];
+        }
+        if ($palier === 'retard' || $palier === 'relance') {
+            $depuis = abs((int) $jours);
+            $infos[] = ['Dépassé depuis', $depuis . ($depuis > 1 ? ' jours' : ' jour')];
+        } elseif ($date !== null) {
+            $infos[] = $gestionnaire || $vehicule !== null
+                ? ['Échéance', ucfirst(ModeleEmail::dateLongue($date, true))]
+                : ['À faire avant le', $dateFr];
+        }
+        if ($gestionnaire && $controle && str_starts_with($palier, 'j')) {
+            $dernier = (new EcheancesRepository($this->pdo, $entrepriseId))
+                ->dernierFait((string) $row['type_id'], $row['vehicule_id'], $row['conducteur_id'], (string) $row['id']);
+            if ($dernier !== null && $dernier['fait_le'] !== null) {
+                $infos[] = ['Dernier contrôle', ModeleEmail::dateCourte((string) $dernier['fait_le']) . ($dernier['fait_lieu'] !== null ? ' · ' . $dernier['fait_lieu'] : '')];
+            }
+        }
 
-        $texte = $bonjour . "\n\n" . $sujet . "\n" . $ligne . "\n" . implode("\n", $details) . "\n\n" . $pied . "\n";
-        $html = $this->gabarit($sujet, $this->e($bonjour), array_merge([$ligne], $details), $dest['role'] === 'gestionnaire' ? $bouton : null, $lien, $pied);
+        $prendre = in_array($palier, ['retard', 'relance', 'kmdepasse'], true) && $row['rdv_le'] === null;
+        // Le conducteur ne reçoit ni le lien des réglages ni le bouton d'action de gestion.
+        $bouton = $gestionnaire
+            ? ['texte' => $prendre ? 'Prendre rendez-vous' : 'Ouvrir l’échéance', 'lien' => ModeleEmail::lien(($prendre ? 'rendez-vous=' : 'echeance=') . $row['id'])]
+            : ['texte' => 'Ouvrir Prime Fleet', 'lien' => ModeleEmail::lien()];
+        [$texte, $html] = ModeleEmail::composer([
+            'titre' => $entete,
+            'message' => $message,
+            'couleur' => $couleur,
+            'infos' => $infos,
+            'bouton' => $bouton,
+            'note' => $note,
+            'pied' => $nomEntreprise . ($gestionnaire
+                ? '. Vous recevez cet e-mail parce que vous êtes gestionnaire dans Prime Fleet.'
+                : '. Vous recevez ce rappel parce que vous êtes conducteur dans Prime Fleet.'),
+            'reglages' => $gestionnaire,
+        ]);
 
         return [$sujet, $texte, $html, $ligne];
     }
 
     /**
-     * @param list<string> $lignes
+     * Article, genre et nombre d'un intitulé courant ; article null si l'intitulé libre n'est pas reconnu.
+     *
+     * @return array{0: ?string, 1: bool, 2: bool}
      */
-    private function gabarit(string $titre, string $bonjourHtml, array $lignes, ?string $bouton, ?string $lien, string $pied = 'Prime Fleet'): string
+    private function article(string $titre): array
     {
-        $corps = '';
-        foreach ($lignes as $l) {
-            $corps .= '<p style="margin:0 0 8px;font-size:15px;line-height:1.5;color:#1d1d1f">' . $this->e($l) . '</p>';
-        }
-        $action = ($bouton !== null && $lien !== null)
-            ? '<p style="margin:20px 0 0"><a href="' . $this->e($lien) . '" style="background:#0A0A0A;color:#fff;text-decoration:none;padding:10px 18px;border-radius:10px;font-size:14px;font-weight:600">' . $this->e($bouton) . '</a></p>'
-            : '';
+        $mot = mb_strtolower((string) preg_replace('/[^\p{L}].*$/u', '', $titre), 'UTF-8');
 
-        return '<!DOCTYPE html><html lang="fr"><body style="margin:0;padding:24px;background:#f2f2f4;font-family:-apple-system,Helvetica,Arial,sans-serif">'
-            . '<div style="max-width:520px;margin:0 auto;background:#fff;border-radius:16px;padding:28px">'
-            . '<p style="margin:0 0 4px;font-size:12px;font-weight:700;color:#E5202E">Prime Fleet</p>'
-            . '<h1 style="margin:0 0 16px;font-size:20px;color:#1d1d1f">' . $this->e($titre) . '</h1>'
-            . '<p style="margin:0 0 12px;font-size:15px;color:#1d1d1f">' . $bonjourHtml . '</p>'
-            . $corps . $action
-            . '<p style="margin:24px 0 0;font-size:12px;color:#86868b">' . $this->e($pied) . '</p>'
-            . '</div></body></html>';
+        return match (str_contains($titre, ' et ') ? '' : $mot) {
+            'contrôle', 'permis', 'chronotachygraphe', 'renouvellement' => ['le ', false, false],
+            'entretien', 'extincteur' => ['l’', false, false],
+            'assurance' => ['l’', true, false],
+            'vidange', 'révision', 'visite', 'carte', 'climatisation', 'courroie' => ['la ', true, false],
+            'pneus', 'freins', 'équipements' => ['les ', false, true],
+            default => [null, false, false],
+        };
     }
 
-    private function e(string $valeur): string
+    /** Catégorie de permis soumise à la visite médicale (« C »), si elle est renseignée. */
+    private function permisDe(string $entrepriseId, string $conducteurId): ?string
     {
-        return htmlspecialchars($valeur, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    }
+        $requete = $this->pdo->prepare(
+            "SELECT type FROM qualifications WHERE entreprise_id = ? AND conducteur_id = ? AND type IN ('permis_C', 'permis_CE', 'permis_D')
+             ORDER BY FIELD(type, 'permis_C', 'permis_CE', 'permis_D') LIMIT 1"
+        );
+        $requete->execute([$entrepriseId, $conducteurId]);
+        $type = $requete->fetchColumn();
 
-    private function dateFr(string $date): string
-    {
-        $mois = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-        $d = new \DateTimeImmutable($date);
-
-        return ((int) $d->format('j') === 1 ? '1er' : $d->format('j')) . ' ' . $mois[(int) $d->format('n') - 1] . ' ' . $d->format('Y');
+        return is_string($type) ? substr($type, 7) : null;
     }
 }

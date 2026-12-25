@@ -291,7 +291,7 @@ final class AbonnementService
                     $entrepriseId,
                     $nomEntreprise,
                     'Votre espace Prime Fleet est passé en lecture seule',
-                    'Votre période d’essai ou de régularisation est terminée. Vos données sont conservées ' . $conservationJours . ' jours et vous pouvez choisir un forfait ou exporter vos données à tout moment.',
+                    ['titre' => 'Votre espace Prime Fleet est passé en lecture seule', 'message' => 'Votre période d’essai ou de régularisation est terminée. Vos données sont conservées ' . $conservationJours . ' jours et vous pouvez choisir un forfait ou exporter vos données à tout moment.'],
                     $mailer
                 );
                 if ($ok) {
@@ -314,9 +314,13 @@ final class AbonnementService
             };
             if ($type !== null && !$repo->rappelDejaEnvoye($type, $aujourdhui)) {
                 $sujet = $j === 1 ? 'Plus que 1 jour d’essai' : "Plus que {$j} jours d’essai";
-                $corps = "Votre essai gratuit de Prime Fleet se termine dans {$j} jour" . ($j > 1 ? 's' : '')
-                    . ". Choisissez un forfait pour que les rappels et les saisies de vos conducteurs continuent sans coupure. Sans forfait, l’espace passe en lecture seule et vos données sont gardées {$conservationJours} jours.";
-                if ($this->envoyerEmailGestionnaires($entrepriseId, $nomEntreprise, $sujet, $corps, $mailer)) {
+                $email = [
+                    'titre' => "Votre essai se termine dans {$j} jour" . ($j > 1 ? 's' : ''),
+                    'message' => 'Choisissez un forfait avant le ' . ModeleEmail::dateLongue((string) $etat['essaiJusquau'], false, false) . ' pour que les rappels et les saisies de vos conducteurs continuent sans coupure.',
+                    'infos' => $this->bilanEssai($entrepriseId, $etat, $maintenant),
+                    'note' => "Sans forfait, l’espace passe en lecture seule. Vos données sont gardées {$conservationJours} jours.",
+                ];
+                if ($this->envoyerEmailGestionnaires($entrepriseId, $nomEntreprise, $sujet, $email, $mailer)) {
                     $repo->enregistrerRappelEnvoye($type, $aujourdhui);
                     $stats['envoyes']++;
                 } else {
@@ -328,34 +332,62 @@ final class AbonnementService
         return $stats;
     }
 
-    private function envoyerEmailGestionnaires(
+    /**
+     * Tableau de l'e-mail de fin d'essai (183).
+     *
+     * @param array<string, mixed> $etat
+     * @return list<array{0: string, 1: string}>
+     */
+    private function bilanEssai(string $entrepriseId, array $etat, \DateTimeImmutable $maintenant): array
+    {
+        $compter = function (string $sql, array $params) use ($entrepriseId): int {
+            $st = $this->pdo->prepare($sql);
+            $st->execute([$entrepriseId, ...$params]);
+
+            return (int) $st->fetchColumn();
+        };
+        $debut = $maintenant->format('Y-m-01 00:00:00');
+        $conducteurs = $compter("SELECT COUNT(*) FROM utilisateurs WHERE entreprise_id = ? AND role = 'conducteur' AND actif = 1", []);
+        $rappelees = $compter("SELECT COUNT(DISTINCT echeance_id) FROM rappels_envoyes WHERE entreprise_id = ? AND statut = 'envoye' AND envoye_le >= ?", [$debut]);
+        $lues = $compter('SELECT COUNT(*) FROM factures WHERE entreprise_id = ? AND lecture_fin IS NOT NULL AND cree_le >= ?', [$debut]);
+        $vehicules = (int) $etat['vehiculesActifs'];
+        $forfait = $this->forfaits()[$etat['forfaitConseille']];
+        $max = (int) $forfait['max_vehicules'];
+        $s = static fn (int $n): string => $n > 1 ? 's' : '';
+
+        return [
+            ['Votre flotte', "{$vehicules}\u{a0}véhicule{$s($vehicules)} · {$conducteurs}\u{a0}conducteur{$s($conducteurs)}"],
+            ['Forfait conseillé', $vehicules > $max
+                ? 'Plus de ' . $max . "\u{a0}véhicules" . ' · sur devis'
+                : 'Jusqu’à ' . $max . "\u{a0}véhicules" . ' · ' . str_replace(',00', '', number_format((int) $forfait['prix_mensuel_ht_centimes'] / 100, 2, ',', ' ')) . "\u{a0}€\u{a0}HT/mois"],
+            ['Ce mois-ci', "{$rappelees}\u{a0}échéance{$s($rappelees)} rappelée{$s($rappelees)} · {$lues}\u{a0}facture{$s($lues)} lue{$s($lues)}"],
+        ];
+    }
+
+    /**
+     * E-mail d'abonnement aux gestionnaires actifs : bouton « Choisir mon forfait » et pied communs.
+     *
+     * @param array{titre: string, message: string, infos?: list<array{0: string, 1: string}>, note?: string} $email
+     */
+    public function envoyerEmailGestionnaires(
         string $entrepriseId,
         string $nomEntreprise,
         string $sujet,
-        string $corps,
-        MailerService $mailer
+        array $email,
+        MailerService $mailer,
+        string $bouton = 'Choisir mon forfait'
     ): bool {
         $st = $this->pdo->prepare(
-            "SELECT email, prenom FROM utilisateurs WHERE entreprise_id = ? AND role = 'gestionnaire' AND actif = 1"
+            "SELECT email FROM utilisateurs WHERE entreprise_id = ? AND role = 'gestionnaire' AND actif = 1"
         );
         $st->execute([$entrepriseId]);
+        [$texte, $html] = ModeleEmail::composer($email + [
+            'bouton' => ['texte' => $bouton, 'lien' => ModeleEmail::lien('abonnement')],
+            'pied' => $nomEntreprise . '. Vous recevez cet e-mail parce que vous êtes gestionnaire dans Prime Fleet.',
+        ]);
         $ok = false;
-        $lien = rtrim((string) Config::get('app.url', 'http://localhost/prime-fleet/public/'), '/') . '/';
-        foreach ($st->fetchAll(\PDO::FETCH_ASSOC) as $g) {
-            if (empty($g['email'])) {
-                continue;
-            }
-            $texte = "Bonjour {$g['prenom']},\n\n{$corps}\n\n{$lien}\n\n{$nomEntreprise} · Prime Fleet\n";
-            $e = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-            $html = '<!doctype html><html lang="fr"><body style="margin:0;padding:24px;background:#F5F5F7;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;">'
-                . '<div style="max-width:540px;margin:0 auto;background:#FFFFFF;border-radius:16px;padding:28px;border:1px solid #E5E5EA;">'
-                . '<div style="font-size:13px;font-weight:600;color:#007AFF;margin-bottom:8px;">Prime Fleet</div>'
-                . '<h1 style="margin:0 0 10px;font-size:20px;color:#1D1D1F;">' . $e($sujet) . '</h1>'
-                . '<p style="margin:0 0 18px;font-size:14px;line-height:1.5;color:#3A3A3C;">' . $e($corps) . '</p>'
-                . '<a href="' . $e($lien) . '" style="display:inline-block;background:#007AFF;color:#FFFFFF;text-decoration:none;padding:10px 18px;border-radius:10px;font-size:14px;font-weight:600;">Choisir mon forfait</a>'
-                . '<p style="margin:24px 0 0;padding-top:14px;border-top:1px solid #E5E5EA;font-size:12px;color:#8E8E93;">' . $e($nomEntreprise) . ' · Vous recevez cet e-mail parce que vous êtes gestionnaire dans Prime Fleet.</p>'
-                . '</div></body></html>';
-            if ($mailer->envoyer((string) $g['email'], $sujet, $texte, $html)) {
+        foreach ($st->fetchAll(\PDO::FETCH_COLUMN) as $adresse) {
+            if (!empty($adresse) && $mailer->envoyer((string) $adresse, $sujet, $texte, $html)) {
                 $ok = true;
             }
         }

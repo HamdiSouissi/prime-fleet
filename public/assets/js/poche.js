@@ -101,5 +101,5 @@ export function creerPoche({ defs, ctx, signal, accueil = 'accueil', onChange = 
     icones.set(def.id, b);
     dock.appendChild(b);
   });
-  return { el: h('div poche mac', zone, dock), aller, retour, dock, pastille: (id, n, quoi) => icones.get(id)?.pastille(n, quoi), get actif() { return actif; } };
+  return { el: h('div poche mac', zone, dock), aller, pousser, retour, dock, pastille: (id, n, quoi) => icones.get(id)?.pastille(n, quoi), get actif() { return actif; } };
 }

@@ -427,12 +427,8 @@ final class AuthService
         $message = 'Bonjour ' . $compte['prenom'] . ', vous avez demandé un nouveau mot de passe pour Prime Fleet. Le lien est valable 1 heure et ne sert qu’une fois.';
         $note = 'Vous n’avez rien demandé ? Ignorez cet e-mail, votre mot de passe ne change pas.';
         $pied = $compte['entreprise_nom'] . '. Vous recevez cet e-mail parce qu’une demande a été faite avec votre adresse.';
-        $mailer->envoyer(
-            (string) $compte['email'],
-            $titre,
-            ModeleEmail::texte($titre, $message, $bouton, $note, $pied),
-            ModeleEmail::html($titre, $message, $bouton, $note, $pied)
-        );
+        [$texte, $html] = ModeleEmail::composer(['titre' => $titre, 'message' => $message, 'bouton' => $bouton, 'note' => $note, 'pied' => $pied]);
+        $mailer->envoyer((string) $compte['email'], $titre, $texte, $html);
     }
 
     /** Adresse e-mail du compte lié à un lien encore valable. */
