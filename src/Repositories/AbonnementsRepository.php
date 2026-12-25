@@ -67,6 +67,7 @@ final class AbonnementsRepository extends Repository
             'periodicite',
             'periode_payee_fin',
             'resiliation_pour',
+            'resiliation_motif',
             'impaye_depuis',
             'lecture_seule_le',
             'suppression_prevue_le',

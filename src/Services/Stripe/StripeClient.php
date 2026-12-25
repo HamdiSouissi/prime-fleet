@@ -99,6 +99,45 @@ final class StripeClient
     }
 
     /**
+     * Moyen de paiement de l'abonnement, sinon le premier du client.
+     *
+     * @return array{type: string, pays: ?string, fin: string}|null
+     */
+    public function moyenPaiement(string $customerId, string $subscriptionId): ?array
+    {
+        $sub = $this->request('GET', 'subscriptions/' . rawurlencode($subscriptionId), ['expand' => ['default_payment_method']]);
+        $moyen = $sub['default_payment_method'] ?? null;
+        if (!is_array($moyen)) {
+            $res = $this->request('GET', 'customers/' . rawurlencode($customerId) . '/payment_methods', ['limit' => 1]);
+            $moyen = $res['data'][0] ?? null;
+        }
+        if (!is_array($moyen)) {
+            return null;
+        }
+        $type = (string) ($moyen['type'] ?? '');
+        $detail = $moyen[$type] ?? null;
+        if (!in_array($type, ['card', 'sepa_debit'], true) || !is_array($detail) || empty($detail['last4'])) {
+            return null;
+        }
+
+        return [
+            'type' => $type,
+            'pays' => $type === 'sepa_debit' && !empty($detail['country']) ? (string) $detail['country'] : null,
+            'fin' => (string) $detail['last4'],
+        ];
+    }
+
+    /**
+     * Relance le paiement d'une facture ouverte.
+     *
+     * @return array<string, mixed>
+     */
+    public function payerFacture(string $invoiceId): array
+    {
+        return $this->request('POST', 'invoices/' . rawurlencode($invoiceId) . '/pay');
+    }
+
+    /**
      * Vérifie l'en-tête Stripe-Signature (HMAC SHA-256, tolérance 5 min, comparaison en temps constant).
      */
     public static function verifierSignatureWebhook(

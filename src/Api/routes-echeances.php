@@ -38,6 +38,7 @@ $formatType = static function (array $row): array {
         'frequenceKm' => $row['frequence_km'] !== null ? (int) $row['frequence_km'] : null,
         'actif' => (int) $row['actif'] === 1,
         'systeme' => (int) $row['systeme'] === 1,
+        'ajoutePar' => (int) $row['systeme'] === 1 ? null : ($row['ajoute_par'] ?? null),
     ];
 };
 

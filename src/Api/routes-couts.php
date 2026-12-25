@@ -678,6 +678,22 @@ $router->register('categories.save', static function (Request $request) use (&$s
     Response::success(['id' => $id], ($p['id'] ?? null) === null ? 201 : 200);
 });
 
+$router->register('categories.delete', static function (Request $request) use (&$sessionCourante): void {
+    $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $acteurId = (string) $sessionCourante['utilisateur']['id'];
+    $id = Validator::uuid($request->json()['id'] ?? null, 'La catégorie');
+    $pdo = Database::get(Config::all());
+    $repo = new DepensesRepository($pdo, $entrepriseId);
+    if ($repo->categoriePerso($id) === null) {
+        Response::error('NOT_FOUND', 'Catégorie introuvable.', 404);
+    }
+    // Les dépenses restent : la clé étrangère les laisse dans « Autre ».
+    $repo->supprimerCategoriePerso($id);
+    (new JournalAuditRepository($pdo, $entrepriseId))->enregistrer($acteurId, 'categorie_depense_suppression', 'categorie_depense', $id, $request->ip());
+
+    Response::success(['ok' => true]);
+});
+
 $router->register('lecture.get', static function (Request $request) use (&$sessionCourante): void {
     $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
     $pdo = Database::get(Config::all());
