@@ -571,6 +571,40 @@ $router->register('sinistres.declarer_assureur', static function (Request $reque
     Response::success(['sinistre' => $formaterSinistre($repo->findById($id) ?? $row, false)]);
 }, ['POST']);
 
+// ------------------------------------------------------------------ sinistres.completer
+$router->register('sinistres.completer', static function (Request $request) use (&$sessionCourante, $formaterSinistre): void {
+    $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $payload = $request->json();
+
+    $id = Validator::uuid($payload['id'] ?? null, 'L’identifiant du sinistre');
+    $tiersInfo = Validator::optionalText($payload['tiers_info'] ?? null, 'Les informations du tiers', 200);
+    $description = Validator::optionalText($payload['description'] ?? null, 'La description', 1000);
+    $devis = isset($payload['devis_centimes']) && $payload['devis_centimes'] !== ''
+        ? Validator::nonNegativeInt($payload['devis_centimes'], 'Le devis', 50000000)
+        : null;
+
+    $pdo = Database::get(Config::all());
+    $repo = new SinistresRepository($pdo, $entrepriseId);
+    $row = $repo->findById($id);
+    if ($row === null) {
+        Response::error('SINISTRE_INTROUVABLE', 'Sinistre introuvable.', 404);
+    }
+    if ((string) $row['statut'] === 'clos') {
+        Response::error('STATUT_INVALIDE', 'Ce sinistre est déjà clos.', 409);
+    }
+
+    $repo->completer($id, $tiersInfo, $description, $devis);
+    (new JournalAuditRepository($pdo, $entrepriseId))->enregistrer(
+        (string) $sessionCourante['utilisateur']['id'],
+        'sinistre.complete',
+        'sinistre',
+        $id,
+        $request->ip()
+    );
+
+    Response::success(['sinistre' => $formaterSinistre($repo->findById($id) ?? $row, false)]);
+}, ['POST']);
+
 // ------------------------------------------------------------------ sinistres.etapes.add
 $router->register('sinistres.etapes.add', static function (Request $request) use (&$sessionCourante, $sinistresStorage, $extraireFichiersUpload, $nomFichierSinistre): void {
     $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];

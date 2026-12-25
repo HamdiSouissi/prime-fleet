@@ -74,6 +74,7 @@ $formaterAmende = static function (array $row, ReglesFrance $regles, bool $vueCo
         'dateAvis' => (string) $row['date_avis'],
         'lieu' => $row['lieu'] !== null ? (string) $row['lieu'] : null,
         'infraction' => (string) $row['infraction'],
+        'vitesse' => $row['vitesse'] !== null ? (string) $row['vitesse'] : null,
         'montantForfaitaireCentimes' => (int) $row['montant_forfaitaire_centimes'],
         'montantMinoreCentimes' => $row['montant_minore_centimes'] !== null ? (int) $row['montant_minore_centimes'] : null,
         'montantMajoreCentimes' => $row['montant_majore_centimes'] !== null ? (int) $row['montant_majore_centimes'] : null,
@@ -236,6 +237,7 @@ $router->register('amendes.create', static function (Request $request) use (&$se
         : substr($dateInfraction, 0, 10);
     $infraction = Validator::text($payload['infraction'] ?? null, 'L’infraction', 160, 2);
     $lieu = Validator::optionalText($payload['lieu'] ?? null, 'Le lieu', 180);
+    $vitesse = Validator::optionalText($payload['vitesse'] ?? null, 'La vitesse', 40);
     $montantForfaitaire = Validator::nonNegativeInt($payload['montant_forfaitaire_centimes'] ?? null, 'Le montant', 10000000);
     $montantMinore = isset($payload['montant_minore_centimes']) && $payload['montant_minore_centimes'] !== '' && $payload['montant_minore_centimes'] !== null
         ? Validator::nonNegativeInt($payload['montant_minore_centimes'], 'Le montant minoré', 10000000)
@@ -332,6 +334,7 @@ $router->register('amendes.create', static function (Request $request) use (&$se
         $dateAvis,
         $lieu,
         $infraction,
+        $vitesse,
         $montantForfaitaire,
         $montantMinore,
         $montantMajore,
@@ -358,6 +361,7 @@ $router->register('amendes.create', static function (Request $request) use (&$se
             'date_avis' => $dateAvis,
             'lieu' => $lieu,
             'infraction' => $infraction,
+            'vitesse' => $vitesse,
             'montant_forfaitaire_centimes' => $montantForfaitaire,
             'montant_minore_centimes' => $montantMinore,
             'montant_majore_centimes' => $montantMajore,

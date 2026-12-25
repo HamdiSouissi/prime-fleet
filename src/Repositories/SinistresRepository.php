@@ -190,6 +190,17 @@ final class SinistresRepository extends Repository
         );
     }
 
+    /** Complète un sinistre après sa déclaration : tiers, description et devis du garage. */
+    public function completer(string $id, ?string $tiersInfo, ?string $description, ?int $devisCentimes): void
+    {
+        $this->run(
+            'UPDATE sinistres
+             SET tiers_info = ?, description = ?, devis_centimes = ?
+             WHERE entreprise_id = ? AND id = ?',
+            [$tiersInfo, $description, $devisCentimes, $this->entreprise(), $id]
+        );
+    }
+
     /** @param array<string, mixed> $data */
     public function clore(string $id, array $data): void
     {
