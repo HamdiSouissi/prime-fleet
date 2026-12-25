@@ -465,7 +465,17 @@ $router->register('echeances.rdv', static function (Request $request) use (
     }
 
     $repo = new EcheancesRepository($pdo, $entrepriseId);
-    Response::success(['echeance' => $formatEcheance($repo->find((string) Validator::uuid($payload['id'] ?? null)) ?? [], new DateTimeImmutable('today'))]);
+    $row = $repo->find((string) Validator::uuid($payload['id'] ?? null)) ?? [];
+    // E-mail immédiat au conducteur ; un échec d'envoi n'annule pas le rendez-vous.
+    $prevenu = null;
+    if ($rdv !== null && $rdv['prevenir']) {
+        try {
+            $prevenu = (new RappelsService($pdo, MailerService::depuisConfig()))->prevenirRendezVous($entrepriseId, $row);
+        } catch (Throwable) {
+            $prevenu = false;
+        }
+    }
+    Response::success(['echeance' => $formatEcheance($row, new DateTimeImmutable('today')), 'conducteurPrevenu' => $prevenu]);
 });
 
 $router->register('echeances.done', static function (Request $request) use (
