@@ -448,7 +448,7 @@ export function liste(options, valeur, onChange, { label = null, vide = 'Choisir
 /** Champ de date : .sl avec calendrier 264 sur ordinateur, sélecteur du système sur téléphone. */
 export function champDate(valeur, onChange, { label = null, vide = 'Choisir une date', format = (v) => majuscule(dateLongue(v)), min = null, max = null, classes = '', chevron = 15, effacable = false } = {}) {
   const texte = h('span');
-  const b = h(`button sl ${classes}`, { 'aria-haspopup': 'dialog', 'aria-label': label }, texte, ico('chevron-bas', chevron, 2.2));
+  const b = h(`button sl ${classes}`, { 'aria-haspopup': 'dialog', 'aria-label': label }, texte, chevron ? ico('chevron-bas', chevron, 2.2) : null);
   b.definir = (v) => {
     b.valeur = v || null;
     texte.textContent = v ? format(v) : vide;

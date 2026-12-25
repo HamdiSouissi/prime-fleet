@@ -70,10 +70,10 @@ export const kpi = (libelle, valeur, sous = null, ton = '') => h('div bg-fff r-1
 export const vide = (texte) => h('p mut p-8-0-12', texte);
 
 /** Petites barres : liste de { valeur, libelle, courant, titre }. haut : hauteur de la zone. */
-export function barresFines(liste, { haut = 'h-58', max: hMax = 38, courant = 'bg-0A62E6' } = {}) {
+export function barresFines(liste, { haut = 'h-58', max: hMax = 38, courant = 'bg-0A62E6', autre = 'bg-23262C' } = {}) {
   const max = Math.max(1, ...liste.map((x) => x.valeur));
   return h(`div fx gap-9 ae ${haut}`, { role: 'img', 'aria-label': liste.filter((x) => x.titre).map((x) => x.titre).join(', ') }, liste.map((x) => {
-    const b = h(`div w100 r-6 ${x.courant ? courant : 'bg-23262C'}`, { title: x.titre });
+    const b = h(`div w100 r-6 ${x.courant ? courant : autre}`, { title: x.titre });
     b.style.setProperty('height', `${Math.max(3, Math.round((x.valeur / max) * hMax))}px`);
     return h('div f1 mw0 fx col ac gap-5', b, h('span mut fs-11_5 nw h-15', x.libelle || ''));
   }));

@@ -14,8 +14,7 @@ import { renderAuthScreen, renderPasswordRequiredScreen } from './screens/auth.j
 import { renderAccueilDesktop, renderAccueilMobile } from './screens/accueil.js';
 import { monterWidgets } from './screens/accueil-widgets.js';
 import { renderConducteursDesktop, renderConducteursMobile } from './screens/conducteurs.js';
-import { renderCoutsDesktop } from './screens/couts.js';
-import { renderCoutsMobile } from './screens/couts-mobile.js';
+import { renderCoutsDesktop, renderCoutsMobile } from './screens/couts.js';
 import { renderEcheancesDesktop, renderEcheancesMobile } from './screens/echeances.js';
 import { renderPlusMobile } from './screens/plus.js';
 import { renderReglagesDesktop, renderReglagesMobile } from './screens/reglages.js';
@@ -110,7 +109,7 @@ function appsGestionnaire() {
     { id: 'vehicules', title: 'Véhicules', dock: 'a-veh', icone: 'app-vehicules', mac: true, defaultBounds: boundsPleines, renderDesktop: renderVehiculesDesktop, renderMobile: renderVehiculesMobile },
     { id: 'conducteurs', title: 'Conducteurs', dock: 'a-con', icone: 'app-conducteurs', mac: true, defaultBounds: boundsPleines, renderDesktop: renderConducteursDesktop, renderMobile: renderConducteursMobile },
     { id: 'echeances', title: 'Échéances', dock: 'a-ech', icone: 'app-echeances', mac: true, defaultBounds: boundsPleines, renderDesktop: renderEcheancesDesktop, renderMobile: renderEcheancesMobile },
-    { id: 'couts', title: 'Coûts', dock: 'a-cou', icone: 'app-couts', frameless: true, defaultBounds: boundsPleines, horsPoche: true, parent: 'plus', renderDesktop: renderCoutsDesktop, renderMobile: renderCoutsMobile },
+    { id: 'couts', title: 'Coûts', dock: 'a-cou', icone: 'app-couts', mac: true, defaultBounds: boundsPleines, horsPoche: true, parent: 'plus', renderDesktop: renderCoutsDesktop, renderMobile: renderCoutsMobile },
     { id: 'factures', title: 'Factures', dock: 'a-fac', icone: 'app-factures', ouvre: ['couts', { vue: 'factures' }], horsPoche: true },
     { id: 'sinistres', title: 'Sinistres et amendes', dock: 'a-sin', icone: 'app-sinistres', frameless: true, defaultBounds: boundsPleines, horsPoche: true, parent: 'plus', renderDesktop: renderSinistresDesktop, renderMobile: renderSinistresMobile },
     { id: 'reglages', title: 'Réglages', dock: 'a-reg', icone: 'app-reglages', frameless: true, trait: true, defaultBounds: boundsLarges(200, 1040), horsPoche: true, parent: 'plus', renderDesktop: renderReglagesDesktop, renderMobile: renderReglagesMobile },

@@ -57,8 +57,8 @@ export function envoyerDocument(cible, { type, nom, expire = null, fichier }) {
 }
 
 /** Choix d'un fichier par le système : appareil photo, photothèque ou fichiers sur un téléphone. */
-export function choisirFichier(suite) {
-  const i = h('input', { type: 'file', accept: ACCEPTES });
+export function choisirFichier(suite, { photo = false } = {}) {
+  const i = h('input', photo ? { type: 'file', accept: 'image/*', capture: 'environment' } : { type: 'file', accept: ACCEPTES });
   i.addEventListener('change', () => { if (i.files?.[0]) suite(i.files[0]); });
   i.click();
 }

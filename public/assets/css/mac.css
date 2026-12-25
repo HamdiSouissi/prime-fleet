@@ -177,3 +177,13 @@
 @media (max-width: 999px) {
   .pf-voile > .pf-feuille-flottante { width: calc(100% - 16px); max-width: 576px; min-height: min(618px, calc(100dvh - 32px)); max-height: calc(100dvh - 32px); margin-bottom: calc(8px + env(safe-area-inset-bottom)); }
 }
+
+/* Coûts et factures */
+.pf-recu { overflow: hidden; }
+.pf-recu > img { display: block; width: 100%; height: auto; }
+.pf-recu-texte { padding: 18px 20px; font: 400 12px/1.6 ui-monospace, Consolas, monospace; letter-spacing: 0; color: #16171A; overflow-wrap: anywhere; }
+.pf-recu-nu { box-shadow: none; }
+.pf-couts-tete { flex-wrap: wrap; }
+.pf-depot-ligne.pf-survol { background: #DFEAFB; box-shadow: inset 0 0 0 1.5px #0A62E6; }
+.pf-page.pf-couts-page { gap: 12px; }
+.pf-ac:has(> .pf-recu), .pf-ac:has(> .pf-op-0_75 > .pf-recu) { align-items: safe center; }

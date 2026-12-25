@@ -406,7 +406,7 @@ export function createWindowManager(stageEl, { onStateChange, signal, getOriginR
   }
 
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && activeId !== null && !event.defaultPrevented) {
+    if (event.key === 'Escape' && activeId !== null && !event.defaultPrevented && !document.querySelector('.pf-voile')) {
       // Laisser les feuilles/alertes modales et fenêtres de détail intercepter Échap en priorité.
       if (document.querySelector('.pf-voile, .pf-couche, .pf-sheet-backdrop, .pf-sheetm, .pf-ioscrim, .pf-v2-detail-overlay')) {
         return;

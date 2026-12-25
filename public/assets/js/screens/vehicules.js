@@ -1,7 +1,6 @@
 // Véhicules : fenêtre à trois colonnes (002, 040, 042 à 046, 052) et pages du téléphone (007, 056, 057, 060, 064 à 067).
 import { corrigerReleveKm, getActiviteVehicule, getEcheancesCible, getVehicule, listDepenses } from '../api.js';
 import { isMobileViewport } from '../breakpoints.js';
-import { creerHoteFeuilles, ouvrirDetailDepense, ouvrirNouvelleDepense } from '../couts-feuilles.js';
 import { donnees, signaler, suivre } from '../donnees.js';
 import { delaiEcheance, rangEcheance, titreEcheance } from '../echeances-textes.js';
 import { frequenceLibelle } from '../echeances-ui.js';
@@ -14,6 +13,7 @@ import {
 } from '../ui.js';
 import { ouvrirAjoutDocument, ouvrirDocument, pageDocuments } from './documents.js';
 import { ouvrirAnomalie, verifierReleve } from './activite.js';
+import { ouvrirDepense, ouvrirNouvelleDepense } from './couts-feuilles.js';
 import { ENERGIES, NOM_CATEGORIE, archiverVehicule, enumerer, lignesAffectations, ouvrirChangerConducteur, ouvrirModifierVehicule, ouvrirNouveauVehicule, ouvrirPanneauConducteur, permisValides, restaurerVehicule } from './vehicules-feuilles.js';
 
 const COULEUR = { red: '#D8152A', amb: '#F09A0A', grn: '#2FB457' };
@@ -114,7 +114,6 @@ export function renderVehiculesDesktop(win, ctx) {
   let lecture = false;
   let fiche = null;
   let tour = 0;
-  const depenses = creerHoteFeuilles(win);
 
   const corps = flechesListe(h('div f1 mnh-0 fx col defile m-0-n10 p-0-10'));
   const titre = h('h2 fs-18 fw-700 ls-n0_02em');
@@ -183,7 +182,7 @@ export function renderVehiculesDesktop(win, ctx) {
       { label: 'Archiver…', danger: true, desactive: lecture, action: () => archiverVehicule(v) },
     ], { largeur: 250, label: `Actions sur ${nomVehicule(v)}`, x: clavier ? r.left + 60 : e.clientX, y: clavier ? r.bottom - 10 : e.clientY });
   }
-  const nouvelleDepense = (v) => ouvrirNouvelleDepense(depenses, { vehiculeId: v.id, onChange: () => signaler('couts'), onFactureEnvoyee: () => signaler('couts') });
+  const nouvelleDepense = (v) => ouvrirNouvelleDepense({ vehiculeId: v.id });
   async function rendezVous(v) {
     const { echeances } = await donnees.echeances().catch(() => ({ echeances: [] }));
     const e = echeances.filter((x) => x.vehicule?.id === v.id && x.statut !== 'fait').sort((a, b) => rangEcheance(a) - rangEcheance(b))[0];
@@ -237,7 +236,7 @@ export function renderVehiculesDesktop(win, ctx) {
   const bouton = (classe, f, texte, onClick) => h(`button ${classe}`, { disabled: f.lecture, onClick }, texte);
   const ajouterDoc = (f, classe) => bouton(classe, f, 'Ajouter un document', () => ouvrirAjoutDocument(cibleDoc(f.v)));
   const ouvrirDoc = (f, d) => ouvrirDocument(d, cibleDoc(f.v), { suppression: !f.lecture });
-  const ouvrirDep = (d, f) => ouvrirDetailDepense(depenses, d.id, { onChange: () => signaler('couts'), peutModifier: !f.lecture });
+  const ouvrirDep = (d, f) => ouvrirDepense(d.id, { lecture: f.lecture });
 
   const VUES = {
     apercu(f) {
