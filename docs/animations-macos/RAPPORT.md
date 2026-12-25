@@ -199,12 +199,12 @@ La passe précédente, dans les mêmes conditions, avait donné 20 sur 22 :
 
 `dock-fenetres` dure environ 260 s (140 s avant les animations) : le délai du lanceur, porté de 180 à 360 s, reste nécessaire.
 
-## 7. Décisions
-
-Acceptés par Hamdi le 25/12/2026, à ne pas modifier : les deux défauts restants du § 4 bis et l’écart du génie.
-
 `tests/animations.test.mjs` couvre aussi un pop-up qui en ouvre un autre, sur ordinateur et téléphone ; ce cas échoue sans le correctif.
 
 - Nouveau : `tests/animations.test.mjs` (ouvrir, fermer, interrompre, agrandir, détail vers fenêtre et retour, page et retour, mouvement réduit, aucun style resté en ligne).
 - `tests/dock-fenetres.test.mjs` attend désormais que les mouvements au ressort soient finis ; ses vérifications sont inchangées.
-- Cette suite dure environ 230 s : le délai par suite du lanceur passe de 180 à 360 s.
+- Le délai par suite du lanceur passe de 180 à 360 s.
+
+## 7. Décisions
+
+Acceptés par Hamdi le 25/12/2026, à ne pas modifier : les deux défauts restants du § 4 bis et l’écart du génie.
