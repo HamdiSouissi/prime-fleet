@@ -190,7 +190,18 @@ Deux points restent, hors du correctif :
 
 ## 6. Tests
 
-Dernière passe complète `node scripts/tests-complets.mjs` : 21 suites sur 22. `dock-fenetres` y a dépassé un délai d’attente (sept pages en parallèle), puis a réussi deux fois de suite relancée seule. `animations` a connu le même dépassement une fois dans une passe précédente ; son délai d’attente est passé à 30 s.
+Passe complète `node scripts/tests-complets.mjs`, seule sur le PC : 22 suites sur 22 dans la même passe.
+
+La passe précédente, dans les mêmes conditions, avait donné 20 sur 22 :
+
+- `animations` : erreur dans le test. Le compteur d’images immobiles n’était pas remis à zéro, et la vérification pouvait tomber pendant le fondu de fermeture (mouvement réduit). Corrigé dans le test.
+- `IaBasculeTest` : course dans `src/Services/LectureFactureService.php` (phase 4, pas corrigée). La facture passe à « à vérifier » par une première écriture, puis le fournisseur est noté par une seconde ; le test peut lire entre les deux.
+
+`dock-fenetres` dure environ 260 s (140 s avant les animations) : le délai du lanceur, porté de 180 à 360 s, reste nécessaire.
+
+## 7. Décisions
+
+Acceptés par Hamdi le 25/12/2026, à ne pas modifier : les deux défauts restants du § 4 bis et l’écart du génie.
 
 `tests/animations.test.mjs` couvre aussi un pop-up qui en ouvre un autre, sur ordinateur et téléphone ; ce cas échoue sans le correctif.
 

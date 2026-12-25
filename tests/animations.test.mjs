@@ -10,13 +10,15 @@ const PREFIXE = `animations.${Date.now()}.`;
 async function auRepos(page) {
   await page.waitForTimeout(150);
   // Plus rien de marqué, et fenêtres et feuilles immobiles pendant plusieurs images.
+  // Le compteur repart de zéro à chaque attente : un fondu, qui ne déplace rien, a le temps de finir.
+  await page.evaluate(() => new Promise((ok) => { window.pfVu = undefined; window.pfFige = 0; requestAnimationFrame(() => requestAnimationFrame(ok)); }));
   await page.waitForFunction(() => {
     const vu = [...document.querySelectorAll('.pf-win, .pf-voile .pf-feuille, .pf-page-cadre')]
       .map((n) => { const r = n.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].join(); }).join('|');
     window.pfFige = vu === window.pfVu ? (window.pfFige ?? 0) + 1 : 0;
     window.pfVu = vu;
     return window.pfFige >= 6 && !document.querySelector('.pf-en-mouvement, .is-sortie, .pf-page-cadre.is-vol, .pf-win.is-animating, .pf-win[style*="border-radius"]');
-  }, null, { polling: 'raf', timeout: 30000 });
+  }, null, { polling: 'raf', timeout: 8000 });
   await page.waitForTimeout(250);
 }
 
@@ -85,7 +87,7 @@ async function preparer(browser, options) {
   return { contexte, page, erreurs };
 }
 
-test('animations : ouvrir, fermer, interrompre, sans rien laisser', { timeout: 340000 }, async (t) => {
+test('animations : ouvrir, fermer, interrompre, sans rien laisser', { timeout: 200000 }, async (t) => {
   viderLimites();
   const browser = await chromium.launch();
   const email = `${PREFIXE}hamdi@pftest.local`;
