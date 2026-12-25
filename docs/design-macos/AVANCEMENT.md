@@ -76,7 +76,7 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 5 | Véhicules | `feature/design-macos-lot-5` | terminé |
 | 6 | Conducteurs | `feature/design-macos-lot-6` | terminé |
 | 7 | Échéances | `feature/design-macos-lot-7` | terminé |
-| 8 | Coûts et factures | `feature/design-macos-lot-8` | à faire |
+| 8 | Coûts et factures | `feature/design-macos-lot-8` | fait le 25/12/2026 : 26 écrans comparés, actions vérifiées (validation, correction, refus, saisie, modification, suppression, export CSV, PDF et ZIP, envoi d'une photo), sans erreur de console |
 | 9 | Sinistres et amendes | `feature/design-macos-lot-9` | à faire |
 | 10 | Réglages et abonnement | `feature/design-macos-lot-10` | à faire |
 | 11 | Espace conducteur, hors ligne, installation | `feature/design-macos-lot-11` | à faire |
@@ -92,7 +92,7 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 001 | Accueil gestionnaire | Ordinateur | 3 | oui |  |
 | 002 | Véhicules | Ordinateur | 5 | oui |  |
 | 003 | Échéances | Ordinateur | 7 | oui | données et liens ajoutés, voir QUESTIONS 42 à 50 |
-| 004 | Coûts | Ordinateur | 8 | non vérifié | à faire |
+| 004 | Coûts | Ordinateur | 8 | oui |  |
 | 005 | Accueil conducteur | Ordinateur | 11 | non vérifié | à faire |
 | 006 | Accueil | Téléphone | 3 | oui |  |
 | 007 | Fiche véhicule | Téléphone | 5 | oui |  |
@@ -191,31 +191,31 @@ Ne dis « terminé » que si les 293 écrans figurent dans AVANCEMENT.md avec le
 | 100 | Marquer comme fait | Téléphone | 7 | oui | données et liens ajoutés, voir QUESTIONS 42 à 50 |
 | 101 | Reporter | Téléphone | 7 | oui | données et liens ajoutés, voir QUESTIONS 42 à 50 |
 | 102 | Nouvelle échéance | Téléphone | 7 | oui | champ Note ajouté dessous, QUESTIONS 48 |
-| 103 | Aucune dépense | Ordinateur | 8 | non vérifié | à faire |
-| 104 | Par conducteur | Ordinateur | 8 | non vérifié | à faire |
-| 105 | Toutes les factures | Ordinateur | 8 | non vérifié | à faire |
-| 106 | Nouvelle dépense | Ordinateur | 8 | non vérifié | à faire |
-| 107 | Lecture en cours | Ordinateur | 8 | non vérifié | à faire |
-| 108 | Corriger une facture | Ordinateur | 8 | non vérifié | à faire |
-| 109 | Facture illisible | Ordinateur | 8 | non vérifié | à faire |
-| 110 | Doublon possible | Ordinateur | 8 | non vérifié | à faire |
-| 111 | Refuser une facture | Ordinateur | 8 | non vérifié | à faire |
-| 112 | Détail d'une dépense | Ordinateur | 8 | non vérifié | à faire |
-| 113 | Supprimer une dépense | Ordinateur | 8 | non vérifié | à faire |
-| 114 | Exporter | Ordinateur | 8 | non vérifié | à faire |
-| 115 | Coûts du mois | Téléphone | 8 | non vérifié | à faire |
-| 116 | Coûts de l'année | Téléphone | 8 | non vérifié | à faire |
-| 117 | Aucune dépense | Téléphone | 8 | non vérifié | à faire |
-| 118 | Ajouter, menu | Téléphone | 8 | non vérifié | à faire |
-| 119 | Lecture en cours | Téléphone | 8 | non vérifié | à faire |
-| 120 | À vérifier | Téléphone | 8 | non vérifié | à faire |
-| 121 | Vérifier une facture | Téléphone | 8 | non vérifié | à faire |
-| 122 | Corriger | Téléphone | 8 | non vérifié | à faire |
-| 123 | Illisible | Téléphone | 8 | non vérifié | à faire |
-| 124 | Doublon | Téléphone | 8 | non vérifié | à faire |
-| 125 | Refuser | Téléphone | 8 | non vérifié | à faire |
-| 126 | Nouvelle dépense | Téléphone | 8 | non vérifié | à faire |
-| 127 | Détail | Téléphone | 8 | non vérifié | à faire |
+| 103 | Aucune dépense | Ordinateur | 8 | oui |  |
+| 104 | Par conducteur | Ordinateur | 8 | oui |  |
+| 105 | Toutes les factures | Ordinateur | 8 | oui |  |
+| 106 | Nouvelle dépense | Ordinateur | 8 | oui |  |
+| 107 | Lecture en cours | Ordinateur | 8 | oui |  |
+| 108 | Corriger une facture | Ordinateur | 8 | oui |  |
+| 109 | Facture illisible | Ordinateur | 8 | oui |  |
+| 110 | Doublon possible | Ordinateur | 8 | oui |  |
+| 111 | Refuser une facture | Ordinateur | 8 | oui |  |
+| 112 | Détail d'une dépense | Ordinateur | 8 | oui |  |
+| 113 | Supprimer une dépense | Ordinateur | 8 | oui |  |
+| 114 | Exporter | Ordinateur | 8 | oui |  |
+| 115 | Coûts du mois | Téléphone | 8 | oui |  |
+| 116 | Coûts de l'année | Téléphone | 8 | oui |  |
+| 117 | Aucune dépense | Téléphone | 8 | oui |  |
+| 118 | Ajouter, menu | Téléphone | 8 | oui |  |
+| 119 | Lecture en cours | Téléphone | 8 | oui |  |
+| 120 | À vérifier | Téléphone | 8 | oui |  |
+| 121 | Vérifier une facture | Téléphone | 8 | oui |  |
+| 122 | Corriger | Téléphone | 8 | oui |  |
+| 123 | Illisible | Téléphone | 8 | oui |  |
+| 124 | Doublon | Téléphone | 8 | oui |  |
+| 125 | Refuser | Téléphone | 8 | oui |  |
+| 126 | Nouvelle dépense | Téléphone | 8 | oui |  |
+| 127 | Détail | Téléphone | 8 | oui |  |
 | 128 | Amende à désigner | Ordinateur | 9 | non vérifié | à faire |
 | 129 | Conducteur à choisir | Ordinateur | 9 | non vérifié | à faire |
 | 130 | Amende désignée | Ordinateur | 9 | non vérifié | à faire |
