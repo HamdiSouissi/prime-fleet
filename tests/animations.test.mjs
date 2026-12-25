@@ -36,6 +36,41 @@ const net = async (page, etape) => {
 
 const visibles = (page, selecteur) => page.locator(selecteur).filter({ visible: true });
 
+/** Clique un bouton d'un pop-up qui en ouvre un autre, et suit le second image par image. */
+async function enchainer(page, bouton) {
+  await page.evaluate(() => {
+    document.querySelectorAll('.pf-voile').forEach((v) => { v.dataset.avant = '1'; });
+    window.pfSuite = new Promise((ok) => {
+      const images = []; const reculs = []; let debut = null; let tours = 0;
+      const lire = () => setTimeout(() => {
+        const n = [...document.querySelectorAll('.pf-voile:not(.is-sortie):not([data-avant]) .pf-feuille')].pop();
+        document.querySelectorAll('.pf-scene, .pf-page, .pf-page-cadre').forEach((e) => {
+          const echelle = e.style.transform.match(/^scale\(([\d.]+)/);
+          if (echelle) reculs.push(Number(echelle[1]));
+        });
+        if (n) {
+          debut ??= performance.now();
+          const r = n.getBoundingClientRect();
+          images.push([r.x, r.y, r.width, r.height, n.style.clipPath, n.style.opacity].join());
+        }
+        tours += 1;
+        if (tours < 600 && (debut === null || performance.now() - debut < 1500)) requestAnimationFrame(lire);
+        else ok({ images, reculs });
+      }, 0);
+      requestAnimationFrame(lire);
+    });
+  });
+  await bouton.click();
+  return page.evaluate(() => window.pfSuite);
+}
+
+/** Le second pop-up bouge dès ses premières images. */
+function bouge({ images }, etape) {
+  assert.ok(images.length > 10, `${etape} : second pop-up absent`);
+  assert.ok(new Set(images.slice(0, 6)).size >= 4, `${etape} : second pop-up apparu d’un coup`);
+  assert.notEqual(images[0], images.at(-1), etape);
+}
+
 async function preparer(browser, options) {
   const contexte = await browser.newContext(options);
   await contexte.addInitScript(() => {
@@ -173,6 +208,37 @@ test('animations : ouvrir, fermer, interrompre, sans rien laisser', { timeout: 2
     await iconeDock(p, 'Accueil').first().click();
     await net(p, 'retour à l’accueil');
     assert.equal(await p.locator('.pf-page-cadre').count(), 1);
+    assert.deepEqual(poche.erreurs, []);
+    await poche.contexte.close();
+  });
+
+  await t.test('un pop-up qui en ouvre un autre : le second bouge, ordinateur et téléphone', async () => {
+    const ordi = await preparer(browser, { viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
+    const o = ordi.page;
+    await apiCall(o, 'auth.login', { body: { email, password: motDePasse, rester_connecte: false } });
+    await recharger(o);
+    await iconeDock(o, 'Sinistres et amendes').first().click();
+    await net(o, 'fenêtre Sinistres');
+    await visibles(o, '.pf-win[aria-label="Sinistres et amendes"] button:text-is("Ajouter")').first().click();
+    await auRepos(o);
+    const surOrdi = await enchainer(o, visibles(o, '.pf-voile button:text-is("Un sinistre")').first());
+    bouge(surOrdi, 'amende puis sinistre');
+    // L'arrière-plan reste reculé : il ne revient pas pour repartir.
+    assert.ok(Math.max(...surOrdi.reculs) < 0.983, `recul : ${Math.max(...surOrdi.reculs)}`);
+    assert.deepEqual(ordi.erreurs, []);
+    await ordi.contexte.close();
+
+    const poche = await preparer(browser, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
+    const p = poche.page;
+    await apiCall(p, 'auth.login', { body: { email, password: motDePasse, rester_connecte: false } });
+    await recharger(p);
+    await iconeDock(p, 'Conducteurs').first().click();
+    await net(p, 'onglet Conducteurs');
+    await visibles(p, '.pf-pages main button:has-text("Sara")').first().click({ button: 'right' });
+    await auRepos(p);
+    const surTel = await enchainer(p, visibles(p, '.pf-voile button:has-text("Modifier")').first());
+    bouge(surTel, 'actions puis Modifier');
+    assert.ok(Math.max(...surTel.reculs) < 0.945, `recul : ${Math.max(...surTel.reculs)}`);
     assert.deepEqual(poche.erreurs, []);
     await poche.contexte.close();
   });
