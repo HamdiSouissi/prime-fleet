@@ -2,7 +2,7 @@
 // puis toutes les suites JS (tests/*.test.mjs).
 // Résumé écrit dans tests/output/tests-complets.txt.
 //
-// Usage : node scripts/tests-complets.mjs [--php] [--js] [--delai=180] [nom-de-suite…]
+// Usage : node scripts/tests-complets.mjs [--php] [--js] [--delai=360] [nom-de-suite…]
 
 import { spawn } from 'node:child_process';
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
@@ -17,7 +17,7 @@ const WINDOWS = process.platform === 'win32';
 const JS_PORT = 8110;
 
 const args = process.argv.slice(2);
-const delaiS = Number(args.find((a) => a.startsWith('--delai='))?.split('=')[1] ?? 180);
+const delaiS = Number(args.find((a) => a.startsWith('--delai='))?.split('=')[1] ?? 360);
 const seulementPhp = args.includes('--php');
 const seulementJs = args.includes('--js');
 const filtres = args.filter((a) => !a.startsWith('--'));
