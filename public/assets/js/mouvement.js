@@ -226,6 +226,8 @@ export class Forme {
   async ouvrir(reglage) {
     this.ouvert = true;
     this.d = 0;
+    // Rouverte pendant son effacement : elle revient sur place, sans saut.
+    if (this.efface) return this.revenirSurPlace();
     this.mesurer();
     if (estMouvementReduit() || !this.S) { this.liberer(); this.S = null; this.r.p = 1; this.r.cible = 1; this.r.v = 0; this.el.style.opacity = '0'; await this.fondre(0, 1); if (this.ouvert) this.nettoyer(); return; }
     this.rendre(this.r.p);
@@ -262,7 +264,16 @@ export class Forme {
     actifs.delete(this.r);
     const s = this.el.style;
     s.transformOrigin = '50% 50%'; s.clipPath = '';
-    await durer(REGLAGES.fenetreFermer, (q) => { if (this.ouvert) return; const x = q * q; s.transform = `scale(${1 - 0.06 * x})`; s.opacity = String(1 - x); this.reculer(1 - q); });
+    await durer(REGLAGES.fenetreFermer, (q) => { if (this.ouvert) return; this.efface = q; const x = q * q; s.transform = `scale(${1 - 0.06 * x})`; s.opacity = String(1 - x); this.reculer(1 - q); });
+    if (!this.ouvert) this.efface = 0;
+  }
+
+  async revenirSurPlace() {
+    const de = this.efface;
+    const s = this.el.style;
+    this.efface = 0;
+    await durer(REGLAGES.fenetreFermer * de, (r) => { if (!this.ouvert) return; const q = de * (1 - r); const x = q * q; s.transform = `scale(${1 - 0.06 * x})`; s.opacity = String(1 - x); this.reculer(1 - q); });
+    if (this.ouvert) this.nettoyer();
   }
 
   fondre(a, b) { return durer(REGLAGES.reduit, (q) => { const o = mix(a, b, q); this.el.style.opacity = String(o); this.voir?.(o); }); }
