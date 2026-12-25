@@ -603,6 +603,56 @@ $router->register('factures.valider', static function (Request $request) use (
     Response::success(['depense' => $formatDepense($depense)]);
 });
 
+// Le conducteur corrige la lecture de sa propre facture ; elle reste à vérifier par le gestionnaire.
+$router->register('factures.completer', static function (Request $request) use (&$sessionCourante, $formatFacture): void {
+    $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $acteurId = (string) $sessionCourante['utilisateur']['id'];
+    $p = $request->json();
+    $id = Validator::uuid($p['id'] ?? null, 'L’identifiant de la facture');
+    $pdo = Database::get(Config::all());
+    $repo = new FacturesRepository($pdo, $entrepriseId);
+    $f = $repo->find($id);
+    if ($f === null || (string) $f['cree_par'] !== $acteurId) {
+        Response::error('NOT_FOUND', 'Facture introuvable.', 404);
+    }
+    if (!in_array($f['statut'], ['a_verifier', 'illisible'], true)) {
+        Response::error('DOMAIN_ERROR', 'Cette facture ne peut plus être modifiée.', 409);
+    }
+    $lu = [
+        'categorie' => (string) Validator::enum($p['categorie'] ?? null, DepensesRepository::CATEGORIES, 'La catégorie'),
+        'fournisseur' => Validator::optionalText($p['fournisseur'] ?? null, 'Le fournisseur', 160),
+        'date' => ($p['date'] ?? null) !== null ? Validator::date($p['date'], 'La date') : null,
+        'montant' => ($p['montant_centimes'] ?? null) !== null ? Validator::nonNegativeInt($p['montant_centimes'], 'Le montant TTC', 100000000) : null,
+        'litres' => is_numeric($p['litres'] ?? null) && (float) $p['litres'] > 0 && (float) $p['litres'] < 10000 ? round((float) $p['litres'], 2) : null,
+        'km' => ($p['km'] ?? null) !== null ? Validator::nonNegativeInt($p['km'], 'Le kilométrage') : null,
+    ];
+    $repo->completer($id, $acteurId, $lu);
+    (new JournalAuditRepository($pdo, $entrepriseId))->enregistrer($acteurId, 'facture_completee', 'facture', $id, $request->ip());
+
+    Response::success(['facture' => $formatFacture($repo->find($id) ?? $f)]);
+});
+
+// Le conducteur annule un envoi tant que la facture n'est pas traitée (« Annuler », « Reprendre la photo »).
+$router->register('factures.annuler', static function (Request $request) use (&$sessionCourante): void {
+    $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $acteurId = (string) $sessionCourante['utilisateur']['id'];
+    $p = $request->json();
+    $id = Validator::uuid($p['id'] ?? null, 'L’identifiant de la facture');
+    $pdo = Database::get(Config::all());
+    $repo = new FacturesRepository($pdo, $entrepriseId);
+    $f = $repo->find($id);
+    if ($f === null || (string) $f['cree_par'] !== $acteurId) {
+        Response::error('NOT_FOUND', 'Facture introuvable.', 404);
+    }
+    if (!in_array($f['statut'], ['a_verifier', 'illisible', 'en_lecture'], true)) {
+        Response::error('DOMAIN_ERROR', 'Cette facture ne peut plus être modifiée.', 409);
+    }
+    $repo->refuser($id, 'autre', !empty($p['remplacee']) ? 'Photo remplacée' : 'Envoi annulé', $acteurId);
+    (new JournalAuditRepository($pdo, $entrepriseId))->enregistrer($acteurId, 'facture_annulee', 'facture', $id, $request->ip());
+
+    Response::success(['id' => $id, 'statut' => 'refusee']);
+});
+
 $router->register('factures.refuser', static function (Request $request) use (&$sessionCourante): void {
     $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
     $acteurId = (string) $sessionCourante['utilisateur']['id'];
