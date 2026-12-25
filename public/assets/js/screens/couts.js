@@ -160,7 +160,7 @@ export function renderCoutsDesktop(win, ctx) {
   }
 
   // ---- Centre : toutes les factures (105)
-  const GRILLE = 'gd gc-58-mm1_35-mm1-84-80-92 gap-10 ac w100 p-0-10 couts-grille';
+  const GRILLE = 'gd gc-58-mm1_35-mm1-84-80-92 gap-10 ac w100 p-0-10';
   function peindreTable(zone) {
     const l = lignes();
     garderFocus(zone, () => remplir(zone, h('div bg-fff r-18 sh-carte p-6-8 fn', h(`div ${GRILLE} h-34 fs-12 fw-600`, ['Date', 'Fournisseur', 'Véhicule', 'Catégorie', 'Montant', 'Statut'].map((t) => h(`div mut ${t === 'Montant' ? 'tr' : ''}`, t))),

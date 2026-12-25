@@ -522,7 +522,7 @@ export function fermerCouche(rendreFocus = true) {
 export function poserCouche(panneau, ancre, { alignement = 'gauche', ecart = 6, teinte = false, x = null, y = null, fin = null, focus = true } = {}) {
   fermerCouche(false);
   const retour = document.activeElement;
-  const el = h(`div couche mac ${teinte ? 'is-teinte' : ''}`, panneau);
+  const el = h(`div couche mac`, panneau);
   if (teinte) el.classList.add('is-teinte');
   el.addEventListener('pointerdown', (e) => { if (e.target === el) { e.preventDefault(); fermerCouche(); } });
   el.addEventListener('contextmenu', (e) => { if (e.target === el) { e.preventDefault(); fermerCouche(); } });
