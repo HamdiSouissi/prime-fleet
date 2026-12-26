@@ -4,7 +4,7 @@ import { donnees, suivre } from '../donnees.js';
 import { CHOIX_M, GROS, badgeFichier, capsules, carte, cartePage, chevron, colonneListe, flechesListe, garderFocus, kpi, ligneListe, lignePage, nomVehicule, rangee, tetePage, titreSection, volet, voletVide } from '../fiches.js';
 import { boutonRond } from '../poche.js';
 import {
-  JOURS, app, avatar, avecSquelette, barreLaterale, carteOs, choix, dateCourte, dateDe, detailOs, erreurChargement, euros, h, hr, heure, ico, joursEntre, ligneOs, nomCourt, occuper, ouvrirActions, plaque, pluriel, recherche, remplir, simplifier, toast,
+  JOURS, app, avatar, avecSquelette, barreLaterale, carteOs, choix, dateCourte, dateDe, detailOs, erreurChargement, euros, h, hr, heure, ico, joursEntre, ligneOs, nomCourt, occuper, ouvrirActions, plaque, pluriel, recherche, remplir, simplifier, telAffiche, toast,
 } from '../ui.js';
 import { ouvrirDepense } from './couts-feuilles.js';
 import { choisirFichier } from './documents.js';
@@ -244,7 +244,7 @@ export function renderSinistresDesktop(win, ctx) {
         s.statut === 'declare' ? h('div nb k-a', h('span c-8F5200 fx fn', ico('horloge', 20, 2)), h('span f1 mw0', h('b fw-650 db', `À déclarer à l’assureur avant ${avant(s.dateLimiteAssureur)}`), delaiTexte(s))) : null,
         h('div gd gc-1_15fr-1fr gap-12 as', carte('Suivi', null, [h('div p-6-0-8', frise(etapesSinistre(s, etapes, false), { coche }))]),
           h('div fx col gap-12 mw0', carte('Assureur', ass?.nom ? null : h('button lk', { onClick: () => aller('reglages', { section: 'sinistres' }) }, 'Compléter'), ass?.nom ? [
-            rangee('mnh-48', { titre: ass.nom, sous: ass.contrat ? `Contrat ${ass.contrat}` : null }), ass.telephone ? rangee('mnh-40', { titre: ass.telephone, droite: h('a lk', { href: lienTel(ass.telephone) }, 'Appeler') }) : null,
+            rangee('mnh-48', { titre: ass.nom, sous: ass.contrat ? `Contrat ${ass.contrat}` : null }), ass.telephone ? rangee('mnh-40', { titre: telAffiche(ass.telephone), droite: h('a lk', { href: lienTel(ass.telephone) }, 'Appeler') }) : null,
             ass.email && !clos ? rangee('mnh-40', { titre: ass.email, droite: h('a lk', { href: lienEcrire(s, ass) }, 'Écrire') }) : null].filter(Boolean).slice(0, s.statut === 'declare' ? 3 : 2) : [h('p mut p-4-0-10', 'Assureur de la flotte')]),
           s.autreVehicule || s.tiersInfo ? carte('Tiers', s.tiersInfo ? null : completer, s.tiersInfo ? [rangee('mnh-50', { titre: tiers.nom || tiers.plaque, sous: tiers.sous, droite: tiers.plaque ? plaque({ plaque: tiers.plaque }, 20) : [] })] : [h('p mut p-4-0-10', '—')]) : null)),
         fichiers.length ? carte('Photos et constat', null, [h('div p-4-0-10', vignettesFichiers(fichiers))]) : null,

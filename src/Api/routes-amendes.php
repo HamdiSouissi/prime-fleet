@@ -1032,7 +1032,7 @@ $router->register('amendes.reglages.save', static function (Request $request) us
 
     $telActuel = $actuels['assureurTelephone'];
     $assureurTel = array_key_exists('assureur_telephone', $payload)
-        ? (Validator::estInchange($payload['assureur_telephone'], $telActuel)
+        ? (Validator::estInchange($payload['assureur_telephone'], $telActuel, true)
             ? $telActuel
             : Validator::telephone($payload['assureur_telephone'], 'Le téléphone sinistres', 'assureur_telephone', true))
         : $telActuel;

@@ -101,8 +101,9 @@ export async function ouvrirRdv(e, { detail = null } = {}) {
     dire(ouvrir);
     if (ouvrir) { pli.pli.style.visibility = 'visible'; note.focus({ preventScroll: true }); }
   } }, 'Note (facultatif)');
-  const cLieu = h(`div fl ${mobile ? 'fs-13_5' : ''}`, h('span fx jb', h('span', 'Lieu'), lienNote), lieu);
+  const cLieu = champ(h('span fx jb', h('span', 'Lieu'), lienNote), lieu, { classes: mobile ? 'fs-13_5' : '', bloc: true });
   lieu.setAttribute('aria-label', 'Lieu');
+  lieu.addEventListener('input', () => cLieu.erreur(null));
 
   const zoneJours = h('div');
   const zoneHeures = h('div');

@@ -352,12 +352,12 @@ const normaliserComparaison = (v) => String(v ?? '').trim().replace(/\s+/g, ' ')
 
 /** Vérifie à la sortie du champ (sans popup), puis à chaque frappe tant que l'erreur existe.
     initial : valeur d'origine non vide à ne pas bloquer si elle n'a pas été modifiée (règle 3). */
-export function verifier(champEl, regle, { lire = null, initial = undefined } = {}) {
+export function verifier(champEl, regle, { lire = null, initial = undefined, normaliser = normaliserComparaison } = {}) {
   const lireValeur = lire || (() => (typeof champEl.controle?.lire === 'function' ? champEl.controle.lire() : champEl.cible.value));
-  const ref = initial !== undefined && initial !== null && String(initial).trim() !== '' ? normaliserComparaison(initial) : null;
+  const ref = initial !== undefined && initial !== null && String(initial).trim() !== '' ? normaliser(initial) : null;
   champEl.valide = () => {
     const val = lireValeur();
-    if (ref !== null && normaliserComparaison(val) === ref) { champEl.erreur(null); return true; }
+    if (ref !== null && normaliser(val) === ref) { champEl.erreur(null); return true; }
     const e = regle(val);
     champEl.erreur(e);
     return !e;
@@ -406,7 +406,7 @@ export function champTel(valeur = '', { label = 'Téléphone', court = false, de
     let c = String(s || '').replace(/[^\d+]/g, '');
     if (c.startsWith('+33')) c = `0${c.slice(3)}`;
     else if (c.startsWith('0033')) c = `0${c.slice(4)}`;
-    else if (c.startsWith('+')) return c.slice(0, 15);
+    else if (c.startsWith('+')) return c.slice(0, 30);
     return c.slice(0, 10).replace(/(\d\d)(?=\d)/g, '$1 ');
   };
   const input = h('input', { type: 'tel', inputmode: 'tel', autocomplete: 'tel-national', 'aria-label': label, placeholder: court ? '01 23 45 67 89' : '06 00 00 00 00', value: grouper(valeur), disabled: desactive });

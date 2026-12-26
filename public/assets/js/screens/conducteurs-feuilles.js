@@ -6,7 +6,7 @@ import { isMobileViewport } from '../breakpoints.js';
 import { donnees, signaler } from '../donnees.js';
 import { CHOIX_M, FEUILLE_M, GROS, annuler, aujourdhuiIso, carte, jourPlus, nomVehicule, piedFeuille, rangee, teteFeuille, teteFeuilleM, vide, vignette } from '../fiches.js';
 import {
-  afficherErreurServeur, app, avatar, champ, champDate, champTel, choix, confirmer, couleurPersonne, dateCourte, dateDe, dateLongue, erreurDateNaissance, erreurEmail, erreurNomPersonne, erreurPermisDelivre, erreurTel, h, hr, ico, isoJour, joursEntre, liste, majuscule, moisCourt, nomCourt, occuper, ouvrirVoile, remplir, telAffiche, toast, toutValide, verifier, enDouceur
+  afficherErreurServeur, app, avatar, champ, champDate, champTel, choix, confirmer, couleurPersonne, dateCourte, dateDe, dateLongue, erreurDateNaissance, erreurEmail, erreurNomPersonne, erreurPermisDelivre, erreurTel, h, hr, ico, isoJour, joursEntre, liste, majuscule, moisCourt, nomCourt, occuper, ouvrirVoile, remplir, telAffiche, telInternational, toast, toutValide, verifier, enDouceur
 } from '../ui.js';
 import { choisirFichier, envoyerDocument, refus } from './documents.js';
 
@@ -65,7 +65,7 @@ function champsPersonne(c, mobile) {
     prenom: verifier(champ('Prénom', saisie(m, c?.prenom, { maxlength: '80' })), (x) => erreurNomPersonne(x, { libelle: 'Le prénom' }), { initial: c?.prenom }),
     nom: verifier(champ('Nom', saisie(m, c?.nom, { maxlength: '80' })), (x) => erreurNomPersonne(x, { libelle: 'Le nom' }), { initial: c?.nom }),
     email: verifier(champ(mobile ? 'E-mail' : 'Adresse e-mail', saisie(m, c?.email, { type: 'email', maxlength: '190', autocapitalize: 'none', spellcheck: 'false' })), erreurEmail, { initial: c?.email }),
-    tel: verifier(champ(h('span', c ? 'Téléphone' : 'Téléphone (facultatif)'), tel, { bloc: true, aide: !c && !mobile ? h('span mut fs-12_5 fw-500', 'Numéro français à 10 chiffres. Les espaces se placent tout seuls.') : null }), erreurTel, { initial: c?.telephone }),
+    tel: verifier(champ(h('span', c ? 'Téléphone' : 'Téléphone (facultatif)'), tel, { bloc: true, aide: !c && !mobile ? h('span mut fs-12_5 fw-500', 'Numéro français à 10 chiffres. Les espaces se placent tout seuls.') : null }), erreurTel, { initial: c?.telephone, normaliser: telInternational }),
   };
 }
 const lirePersonne = (f) => ({ prenom: f.prenom.cible.value.trim(), nom: f.nom.cible.value.trim(), email: f.email.cible.value.trim(), telephone: f.tel.controle.lire() || null });

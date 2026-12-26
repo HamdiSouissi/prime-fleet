@@ -137,6 +137,8 @@ const FUSEAUX = ['Europe/Paris', 'America/Guadeloupe', 'America/Martinique', 'Am
 export const emailFacultatif = (v) => (v ? erreurEmail(v) : null);
 export { siretAffiche, tvaAffiche };
 
+const normCompact = (v) => String(v ?? '').replace(/\s+/g, '').toUpperCase();
+const garderAncien = (nouveau, ancien) => (ancien && normCompact(nouveau) === normCompact(ancien) ? ancien : chiffres(nouveau) || null);
 async function sectionEntreprise(s) {
   const d = await s.charger(getEntreprise, 'ces informations');
   if (!d) return;
@@ -153,15 +155,15 @@ async function sectionEntreprise(s) {
 
   if (s.mobile) {
     const peindre = () => {
-      const ouvrir = (nom, cle, valeur, { affiche = (v) => v || '', attrs = {}, regle = null, propre = (v) => v || null } = {}) => () => modifierReglage({ nom, champApi: cle, initial: valeur, valeur: affiche(valeur), attrs: { maxlength: '160', ...attrs }, regle,
+      const ouvrir = (nom, cle, valeur, { affiche = (v) => v || '', attrs = {}, regle = null, normaliser = undefined, propre = (v) => v || null } = {}) => () => modifierReglage({ nom, champApi: cle, initial: valeur, normaliser, valeur: affiche(valeur), attrs: { maxlength: '160', ...attrs }, regle,
         enregistrer: async (v) => { await enregistrer({ [cle]: propre(v) }); peindre(); } });
       s.montrer({}, groupeM('Identité', carteM([
         ligneM('mnh-50', 'Nom affiché', { valeur: e.nom, onClick: ouvrir('Nom affiché', 'nom', e.nom, { attrs: { maxlength: '120' }, regle: (v) => (v.length < 2 ? 'Indiquez un nom.' : null) }) }),
         choixM('mnh-50', 'Fuseau horaire', fuseaux(), e.fuseau || FUSEAUX[0], async (v) => { try { await enregistrer({ fuseau: v }); enregistre(); peindre(); } catch (err) { toast('erreur', err?.message || 'Impossible d’enregistrer.'); } }),
       ])), groupeM('Facturation', carteM([
         ligneM('mnh-50', 'Raison sociale', { valeur: e.raisonSociale, onClick: ouvrir('Raison sociale', 'raison_sociale', e.raisonSociale) }),
-        ligneM('mnh-50', 'SIRET', { valeur: siretAffiche(e.siret), onClick: ouvrir('SIRET', 'siret', e.siret, { affiche: siretAffiche, attrs: { inputmode: 'numeric', maxlength: '20' }, regle: erreurSiret, propre: (v) => chiffres(v) || null }) }),
-        ligneM('mnh-50', 'N° de TVA', { valeur: tvaAffiche(e.numeroTva), onClick: ouvrir('N° de TVA', 'numero_tva', e.numeroTva, { affiche: tvaAffiche, attrs: { maxlength: '32' }, regle: erreurTva, propre: (v) => chiffres(v) || null }) }),
+        ligneM('mnh-50', 'SIRET', { valeur: siretAffiche(e.siret), onClick: ouvrir('SIRET', 'siret', e.siret, { affiche: siretAffiche, attrs: { inputmode: 'numeric', maxlength: '20' }, regle: erreurSiret, normaliser: normCompact, propre: (v) => garderAncien(v, e.siret) }) }),
+        ligneM('mnh-50', 'N° de TVA', { valeur: tvaAffiche(e.numeroTva), onClick: ouvrir('N° de TVA', 'numero_tva', e.numeroTva, { affiche: tvaAffiche, attrs: { maxlength: '32' }, regle: erreurTva, normaliser: normCompact, propre: (v) => garderAncien(v, e.numeroTva) }) }),
         ligneM('mnh-58', 'Adresse', { sous: uneLigne(e.adresseFacturation), onClick: ouvrir('Adresse', 'adresse_facturation', e.adresseFacturation, { affiche: uneLigne, attrs: { maxlength: '255' } }) }),
         ligneM('mnh-58', 'E-mail pour les factures', { sous: e.emailFacturation, onClick: ouvrir('E-mail pour les factures', 'email_facturation', e.emailFacturation, { attrs: { type: 'email' }, regle: emailFacultatif }) }),
       ])));
@@ -174,8 +176,8 @@ async function sectionEntreprise(s) {
   const nom = verifier(saisie('Nom affiché', e.nom, { maxlength: '120' }), (v) => (v.trim().length < 2 ? 'Indiquez un nom.' : null));
   const fuseau = liste(fuseaux(), e.fuseau || FUSEAUX[0], () => {}, { label: 'Fuseau horaire' });
   const raison = saisie('Raison sociale', e.raisonSociale);
-  const siret = verifier(saisie('SIRET', siretAffiche(e.siret), { inputmode: 'numeric', maxlength: '20' }), erreurSiret, { initial: siretAffiche(e.siret) });
-  const tva = verifier(saisie('N° de TVA intracommunautaire', tvaAffiche(e.numeroTva), { maxlength: '32' }), erreurTva, { initial: tvaAffiche(e.numeroTva) });
+  const siret = verifier(saisie('SIRET', siretAffiche(e.siret), { inputmode: 'numeric', maxlength: '20' }), erreurSiret, { initial: e.siret, normaliser: normCompact });
+  const tva = verifier(saisie('N° de TVA intracommunautaire', tvaAffiche(e.numeroTva), { maxlength: '32' }), erreurTva, { initial: e.numeroTva, normaliser: normCompact });
   const email = verifier(saisie('E-mail pour les factures', e.emailFacturation, { type: 'email' }), (v) => emailFacultatif(v.trim()), { initial: e.emailFacturation });
   const adresse = saisie('Adresse', uneLigne(e.adresseFacturation), { maxlength: '255' });
   siret.cible.addEventListener('blur', () => { siret.cible.value = siretAffiche(siret.cible.value); });
@@ -184,7 +186,7 @@ async function sectionEntreprise(s) {
     if (!toutValide([nom, siret, tva, email])) return;
     const v = (c) => c.cible.value.trim() || null;
     try {
-      await enregistrer({ nom: v(nom), fuseau: fuseau.lire(), raison_sociale: v(raison), siret: chiffres(v(siret)) || null, numero_tva: chiffres(v(tva)) || null, adresse_facturation: v(adresse), email_facturation: v(email) });
+      await enregistrer({ nom: v(nom), fuseau: fuseau.lire(), raison_sociale: v(raison), siret: garderAncien(v(siret), e.siret), numero_tva: garderAncien(v(tva), e.numeroTva), adresse_facturation: v(adresse), email_facturation: v(email) });
       enregistre();
     } catch (err) {
       afficherErreurServeur(err, { nom, raison_sociale: raison, siret, numero_tva: tva, adresse_facturation: adresse, email_facturation: email }, { defaut: 'Impossible d’enregistrer.' });

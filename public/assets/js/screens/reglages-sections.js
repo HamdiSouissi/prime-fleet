@@ -5,7 +5,7 @@ import {
 } from '../api.js';
 import { donnees, signaler } from '../donnees.js';
 import { CHOIX_M, GROS } from '../fiches.js';
-import { afficherErreurServeur, app, champ, champNombre, champTel, choix, confirmer, dateCourte, erreurEmail, erreurTel, h, heure, ico, km, liste, nombre, nomCourt, occuper, ouvrirActions, ouvrirMenuListe, pluriel, telAffiche, toast, toutValide, verifier } from '../ui.js';
+import { afficherErreurServeur, app, champ, champNombre, champTel, choix, confirmer, dateCourte, erreurEmail, erreurTel, h, heure, ico, km, liste, nombre, nomCourt, occuper, ouvrirActions, ouvrirMenuListe, pluriel, telAffiche, telInternational, toast, toutValide, verifier } from '../ui.js';
 import { CATEGORIES, champDecimal } from './couts-feuilles.js';
 import { bascule, carteChamps, carteLignes, carteM, choixM, deux, enregistre, groupe, groupeM, ligne, ligneM, menuDoux, modifierReglage, noteM, taille, texteIntro } from './reglages-outils.js';
 import { feuille, ligneInter } from './sinistres-feuilles.js';
@@ -312,16 +312,17 @@ export async function sectionAmendes(s) {
   };
   const emailSinistreOk = (v) => erreurEmail(v, { max: 160, obligatoire: false });
   const telSinistreOk = (v) => erreurTel(v, { court: true });
+  const normTelAssureur = (v) => telInternational(v, { court: true });
   function peindre() {
     const inter = ([cle, api, nom]) => bascule(nom, r[cle] !== false, (v) => sauver({ [api]: v }), l);
     const avis = bascule('Lire les avis de contravention automatiquement', r.lectureAutoAvis !== false, (v) => sauver({ lecture_auto_avis: v }), l);
     if (s.mobile) {
-      const ouvrir = (nom, cle, valeur, attrs = {}, regle = null, controle = null, initial = undefined) => (l ? null : () => modifierReglage({ nom, champApi: cle, initial, valeur, attrs, regle, controle, enregistrer: async (v) => { await sauver({ [cle]: v || null }); peindre(); } }));
+      const ouvrir = (nom, cle, valeur, attrs = {}, regle = null, controle = null, initial = undefined, normaliser = undefined, propre = (v) => v || null) => (l ? null : () => modifierReglage({ nom, champApi: cle, initial, normaliser, valeur, attrs, regle, controle, enregistrer: async (v) => { await sauver({ [cle]: propre(v) }); peindre(); } }));
       const telCtrl = () => { const t = champTel(r.assureurTelephone || '', { label: 'Téléphone sinistres', court: true }); t.classList.add('pf-h-50', 'pf-r-16'); return t; };
       s.montrer({}, carteM(INTERS.map((x) => ligneM('mnh-52', x[2], { valeur: inter(x) }))), groupeM('Assureur de la flotte', carteM([
         ligneM('mnh-46', 'Assureur', { valeur: r.assureurNom, onClick: ouvrir('Assureur', 'assureur_nom', r.assureurNom, { maxlength: '120' }) }),
         ligneM('mnh-46', 'Contrat', { valeur: r.assureurContrat, onClick: ouvrir('N° de contrat', 'assureur_contrat', r.assureurContrat, { maxlength: '80' }) }),
-        ligneM('mnh-46', 'Téléphone', { valeur: telAffiche(r.assureurTelephone), onClick: ouvrir('Téléphone sinistres', 'assureur_telephone', r.assureurTelephone || '', {}, telSinistreOk, telCtrl, r.assureurTelephone) }),
+        ligneM('mnh-46', 'Téléphone', { valeur: telAffiche(r.assureurTelephone), onClick: ouvrir('Téléphone sinistres', 'assureur_telephone', r.assureurTelephone || '', {}, telSinistreOk, telCtrl, r.assureurTelephone, normTelAssureur, (v) => (v && r.assureurTelephone && normTelAssureur(v) === normTelAssureur(r.assureurTelephone) ? r.assureurTelephone : v || null)) }),
         ligneM('mnh-46', 'E-mail', { valeur: coupe(r.assureurEmail), onClick: ouvrir('E-mail sinistres', 'assureur_email', r.assureurEmail, { type: 'email', maxlength: '160' }, emailSinistreOk, null, r.assureurEmail) }),
         ligneM('mnh-46', 'Franchise', { valeur: r.franchiseCentimes === null ? '' : franchise().value, onClick: l ? null : () => modifierReglage({ nom: 'Franchise habituelle', champApi: 'franchise_centimes', controle: () => franchise(taille()), regle: montantOk, enregistrer: async (v) => { await sauver({ franchise_centimes: centimes(v) }); peindre(); } }) }),
       ])), carteM([ligneM('mnh-52', 'Lire les avis automatiquement', { valeur: avis })]));
@@ -331,7 +332,7 @@ export async function sectionAmendes(s) {
     const nom = c('Assureur', r.assureurNom, { maxlength: '120' });
     const contrat = c('N° de contrat', r.assureurContrat, { maxlength: '80' });
     const telInput = champTel(r.assureurTelephone || '', { label: 'Téléphone sinistres', court: true, desactive: l });
-    const tel = verifier(champ('Téléphone sinistres', telInput, { bloc: true }), telSinistreOk, { initial: r.assureurTelephone });
+    const tel = verifier(champ('Téléphone sinistres', telInput, { bloc: true }), telSinistreOk, { initial: r.assureurTelephone, normaliser: normTelAssureur });
     const email = verifier(c('E-mail sinistres', r.assureurEmail, { type: 'email', maxlength: '160' }), emailSinistreOk, { initial: r.assureurEmail });
     const f = franchise();
     f.disabled = l;
@@ -339,7 +340,8 @@ export async function sectionAmendes(s) {
     const envoyer = () => occuper(bouton, async () => {
       if (!toutValide([tel, email, cF])) return;
       const v = (x) => x.cible.value.trim() || null;
-      const telVal = tel.controle.lire() || null;
+      const brutTel = tel.controle.lire() || null;
+      const telVal = brutTel && r.assureurTelephone && normTelAssureur(brutTel) === normTelAssureur(r.assureurTelephone) ? r.assureurTelephone : brutTel;
       try {
         await sauver({ assureur_nom: v(nom), assureur_contrat: v(contrat), assureur_telephone: telVal, assureur_email: v(email), franchise_centimes: centimes(f.lire()) });
         enregistre();

@@ -216,7 +216,7 @@ $router->register('equipe.update', static function (Request $request) use (&$ses
         ? (Validator::estInchange($payload['nom'], $existing['nom']) ? (string) $existing['nom'] : (string) Validator::nomPersonne($payload['nom'], 'Le nom', 80, true, 'nom'))
         : (string) $existing['nom'];
     $telephone = array_key_exists('telephone', $payload)
-        ? (Validator::estInchange($payload['telephone'], $existing['telephone']) ? ($existing['telephone'] !== null ? (string) $existing['telephone'] : null) : Validator::telephone($payload['telephone'], 'Le téléphone', 'telephone'))
+        ? (Validator::estInchange($payload['telephone'], $existing['telephone'], true) ? ($existing['telephone'] !== null ? (string) $existing['telephone'] : null) : Validator::telephone($payload['telephone'], 'Le téléphone', 'telephone'))
         : ($existing['telephone'] !== null ? (string) $existing['telephone'] : null);
     $email = (string) $existing['email'];
     $emailChange = false;

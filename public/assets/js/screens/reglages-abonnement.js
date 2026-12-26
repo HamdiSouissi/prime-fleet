@@ -106,12 +106,14 @@ function ouvrirRecapitulatif(f, periodicite, abo, fact) {
   const premier = premierPrelevement(abo);
   const v = { raison_sociale: fact.raisonSociale || '', siret: fact.siret || '', numero_tva: fact.numeroTva || '', email: fact.email || '', adresse: uneLigne(fact.adresse) };
   let lire = () => v;
+  const normCompact = (x) => String(x ?? '').replace(/\s+/g, '').toUpperCase();
+  const garderAncien = (nouveau, ancien) => (ancien && normCompact(nouveau) === normCompact(ancien) ? ancien : serrer(nouveau));
   const payer = () => occuper(bouton, async () => {
     const facturation = lire();
     if (!facturation) return;
     remplir(zone);
     try {
-      const r = await createCheckoutAbonnement({ forfait: f.code, periodicite, facturation: { ...facturation, siret: serrer(facturation.siret), numero_tva: serrer(facturation.numero_tva) } });
+      const r = await createCheckoutAbonnement({ forfait: f.code, periodicite, facturation: { ...facturation, siret: garderAncien(facturation.siret, fact.siret), numero_tva: garderAncien(facturation.numero_tva, fact.numeroTva) } });
       if (r?.url) window.location.href = r.url;
     } catch (err) { direErreur(zone, err, 'Impossible de lancer le paiement.'); }
   });
@@ -120,9 +122,9 @@ function ouvrirRecapitulatif(f, periodicite, abo, fact) {
   if (mobile) {
     const carte = h('div bg-fff r-18 sh-carte p-2-16 fn');
     const peindre = () => {
-      const modifier = (nom, cle, affiche = (x) => x, attrs = {}, regle = null) => () => modifierReglage({ nom, champApi: cle, initial: fact[cle === 'numero_tva' ? 'numeroTva' : cle], valeur: affiche(v[cle]), attrs, regle, enregistrer: async (x) => { v[cle] = x; peindre(); } });
+      const modifier = (nom, cle, affiche = (x) => x, attrs = {}, regle = null, normaliser = undefined) => () => modifierReglage({ nom, champApi: cle, initial: fact[cle === 'numero_tva' ? 'numeroTva' : cle], normaliser, valeur: affiche(v[cle]), attrs, regle, enregistrer: async (x) => { v[cle] = x; peindre(); } });
       remplir(carte, ligneM('mnh-46', 'Raison sociale', { valeur: v.raison_sociale, onClick: modifier('Raison sociale', 'raison_sociale', undefined, { maxlength: '160' }) }), hr(),
-        ligneM('mnh-46', 'SIRET', { valeur: espaces(v.siret), onClick: modifier('SIRET', 'siret', espaces, { inputmode: 'numeric', maxlength: '20' }, erreurSiret) }), hr(),
+        ligneM('mnh-46', 'SIRET', { valeur: espaces(v.siret), onClick: modifier('SIRET', 'siret', espaces, { inputmode: 'numeric', maxlength: '20' }, erreurSiret, normCompact) }), hr(),
         ligneM('mnh-58', 'E-mail', { sous: v.email, onClick: modifier('E-mail pour les factures', 'email', undefined, { type: 'email' }, (x) => (x ? erreurEmail(x) : null)) }));
     };
     peindre();
@@ -135,8 +137,8 @@ function ouvrirRecapitulatif(f, periodicite, abo, fact) {
 
   const c = (nom, valeur, attrs = {}) => champ(nom, h('input', { value: valeur, autocomplete: 'off', maxlength: '160', ...attrs }));
   const raison = c('Raison sociale', v.raison_sociale);
-  const siret = verifier(c('SIRET', espaces(v.siret), { inputmode: 'numeric', maxlength: '20' }), erreurSiret, { initial: espaces(fact.siret || '') });
-  const tva = verifier(c('N° de TVA', espaces(v.numero_tva), { maxlength: '32' }), erreurTva, { initial: espaces(fact.numeroTva || '') });
+  const siret = verifier(c('SIRET', espaces(v.siret), { inputmode: 'numeric', maxlength: '20' }), erreurSiret, { initial: fact.siret || '', normaliser: normCompact });
+  const tva = verifier(c('N° de TVA', espaces(v.numero_tva), { maxlength: '32' }), erreurTva, { initial: fact.numeroTva || '', normaliser: normCompact });
   const email = verifier(c('E-mail pour les factures', v.email, { type: 'email' }), (x) => (x.trim() ? erreurEmail(x) : null), { initial: fact.email || '' });
   const adresse = c('Adresse de facturation', v.adresse, { maxlength: '255' });
   lire = () => (toutValide([siret, tva, email]) ? { raison_sociale: raison.cible.value.trim(), siret: siret.cible.value, numero_tva: tva.cible.value, email: email.cible.value.trim(), adresse: adresse.cible.value.trim() } : null);

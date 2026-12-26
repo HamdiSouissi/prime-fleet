@@ -58,14 +58,14 @@ $router->register('entreprise.update', static function (Request $request) use (&
         : (string) $actuelle['fuseau'];
     $siretActuel = $actuelle['siret'] ?? null;
     $siret = array_key_exists('siret', $payload)
-        ? (Validator::estInchange($payload['siret'], $siretActuel) ? ($siretActuel !== null ? (string) $siretActuel : null) : Validator::siret($payload['siret'], 'siret'))
+        ? (Validator::estInchange($payload['siret'], $siretActuel, true) ? ($siretActuel !== null ? (string) $siretActuel : null) : Validator::siret($payload['siret'], 'siret'))
         : $siretActuel;
     $raisonSociale = array_key_exists('raison_sociale', $payload)
         ? Validator::optionalText($payload['raison_sociale'], 'La raison sociale', 160, 'raison_sociale')
         : ($actuelle['raison_sociale'] ?? null);
     $tvaActuelle = $actuelle['numero_tva'] ?? null;
     $numeroTva = array_key_exists('numero_tva', $payload)
-        ? (Validator::estInchange($payload['numero_tva'], $tvaActuelle) ? ($tvaActuelle !== null ? (string) $tvaActuelle : null) : Validator::numeroTva($payload['numero_tva'], 'numero_tva'))
+        ? (Validator::estInchange($payload['numero_tva'], $tvaActuelle, true) ? ($tvaActuelle !== null ? (string) $tvaActuelle : null) : Validator::numeroTva($payload['numero_tva'], 'numero_tva'))
         : $tvaActuelle;
     $adresseFacturation = array_key_exists('adresse_facturation', $payload)
         ? Validator::optionalText($payload['adresse_facturation'], 'L’adresse de facturation', 255, 'adresse_facturation')

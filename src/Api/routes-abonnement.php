@@ -125,8 +125,8 @@ $router->register('abonnement.checkout', static function (Request $request) use 
         $emailActuel = $ent['email_facturation'] ?? null;
         $repo->updateFacturation([
             'raison_sociale' => Validator::optionalText($f['raison_sociale'] ?? null, 'La raison sociale', 160, 'raison_sociale'),
-            'siret' => Validator::estInchange($f['siret'] ?? null, $siretActuel) ? ($siretActuel !== null ? (string) $siretActuel : null) : Validator::siret($f['siret'] ?? null, 'siret'),
-            'numero_tva' => Validator::estInchange($f['numero_tva'] ?? null, $tvaActuelle) ? ($tvaActuelle !== null ? (string) $tvaActuelle : null) : Validator::numeroTva($f['numero_tva'] ?? null, 'numero_tva'),
+            'siret' => Validator::estInchange($f['siret'] ?? null, $siretActuel, true) ? ($siretActuel !== null ? (string) $siretActuel : null) : Validator::siret($f['siret'] ?? null, 'siret'),
+            'numero_tva' => Validator::estInchange($f['numero_tva'] ?? null, $tvaActuelle, true) ? ($tvaActuelle !== null ? (string) $tvaActuelle : null) : Validator::numeroTva($f['numero_tva'] ?? null, 'numero_tva'),
             'adresse_facturation' => Validator::optionalText($f['adresse'] ?? null, 'L’adresse de facturation', 255, 'adresse'),
             'email_facturation' => !empty($f['email'])
                 ? (Validator::estInchange($f['email'], $emailActuel) ? (string) $emailActuel : Validator::email($f['email'], 'L’e-mail de facturation', 190, 'email'))

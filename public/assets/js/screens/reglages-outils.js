@@ -43,11 +43,11 @@ export const noteM = (texte, classes = 'p-0-6') => h(`p fs-13 ${classes} c-24344
 export const bascule = (label, actif, envoyer, desactive = false) => interrupteur(actif, envoyer, label, { desactive });
 
 /** « Modifier un réglage » (289) : une feuille par champ. controle(valeur) peut fournir un champ spécial avec .lire(). */
-export function modifierReglage({ nom, valeur = '', attrs = {}, regle = null, controle = null, champApi = null, initial = undefined, titre = 'Modifier un réglage', enregistrer }) {
+export function modifierReglage({ nom, valeur = '', attrs = {}, regle = null, controle = null, champApi = null, initial = undefined, normaliser = undefined, titre = 'Modifier un réglage', enregistrer }) {
   const saisie = controle ? controle(valeur) : h(`input ${taille()}`, { value: valeur ?? '', autocomplete: 'off', ...attrs });
   const cBase = champ(nom, saisie);
   const lire = () => (saisie.lire ? saisie.lire() : saisie.value.trim());
-  const c = regle ? verifier(cBase, regle, { lire, initial }) : cBase;
+  const c = regle ? verifier(cBase, regle, { lire, initial, normaliser }) : cBase;
   const depart = saisie.value;
   return feuille({ titre, largeur: 'w-480', haute: 'haute-324', corps: [c], action: 'Enregistrer', focus: true, modifie: () => saisie.value !== depart,
     champs: champApi ? { [champApi]: c } : {},

@@ -36,7 +36,7 @@ final class Validator
     }
 
     /** Indique si une donnée entrante est identique à une ancienne valeur non vide (règle de non-blocage). */
-    public static function estInchange(mixed $entrant, mixed $existant): bool
+    public static function estInchange(mixed $entrant, mixed $existant, bool $ignorerSeparateurs = false): bool
     {
         if ($existant === null) {
             return false;
@@ -48,8 +48,14 @@ final class Validator
         if (!is_string($entrant) && !is_int($entrant) && !is_float($entrant)) {
             return false;
         }
+        $nouveau = trim((string) $entrant);
+        if ($ignorerSeparateurs) {
+            $norm = static fn (string $s): string => mb_strtoupper((string) preg_replace('/[\s.\-()\x{00A0}\x{202F}]/u', '', $s), 'UTF-8');
 
-        return trim((string) $entrant) === $ancien;
+            return $norm($nouveau) === $norm($ancien);
+        }
+
+        return $nouveau === $ancien;
     }
 
     /** Texte obligatoire borné en longueur. */
