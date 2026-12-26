@@ -320,6 +320,7 @@
 .pf-fl input, .pf-fl select {
   height: 42px;
   width: 100%;
+  min-width: 0;
   border: 0;
   border-radius: 13px;
   background: #fff;
@@ -443,7 +444,8 @@
   letter-spacing: .01em;
 }
 .pf-tel.pf-f, .pf-tel:focus-within { box-shadow: 0 0 0 1.5px #0A6CFF,0 0 0 5px rgba(10,108,255,.2); }
-.pf-tel.pf-e { box-shadow: 0 0 0 1.5px #C31522,0 0 0 5px rgba(195,21,34,.14); }
+.pf-tel.pf-e, .pf-depot-ligne.pf-e, .pf-e-zone { box-shadow: 0 0 0 1.5px #C31522,0 0 0 5px rgba(195,21,34,.14); }
+.pf-gf input[aria-invalid=true] { box-shadow: 0 0 0 1.5px #C31522, 0 0 0 5px rgba(195,21,34,.14); }
 
 /* Connexion et inscription : une seule carte de verre */
 .pf-gcard {
@@ -604,6 +606,7 @@
 
 /* composants des écrans complémentaires */
 .pf-sl {
+  min-width: 0;
   height: 42px;
   width: 100%;
   border-radius: 13px;

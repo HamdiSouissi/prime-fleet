@@ -43,11 +43,11 @@ $router->register('auth.signup', static function (Request $request) use ($buildA
         Response::error('CGU_REQUIRED', 'Vous devez accepter les conditions d’utilisation.', 400);
     }
 
-    $nomEntreprise = Validator::text($payload['entreprise_nom'] ?? null, 'Le nom de l’entreprise', 120, 2);
-    $prenom = Validator::text($payload['prenom'] ?? null, 'Le prénom', 80, 1);
-    $nom = Validator::text($payload['nom'] ?? null, 'Le nom', 80, 1);
-    $email = Validator::email($payload['email'] ?? null);
-    $password = Validator::password($payload['password'] ?? null);
+    $nomEntreprise = Validator::text($payload['entreprise_nom'] ?? null, 'Le nom de l’entreprise', 120, 2, 'entreprise_nom');
+    $prenom = Validator::nomPersonne($payload['prenom'] ?? null, 'Le prénom', 80, true, 'prenom');
+    $nom = Validator::nomPersonne($payload['nom'] ?? null, 'Le nom', 80, true, 'nom');
+    $email = Validator::email($payload['email'] ?? null, 'L’adresse e-mail', 190, 'email');
+    $password = Validator::password($payload['password'] ?? null, 'password');
 
     $auth = $buildAuth();
     $result = $auth->signup($nomEntreprise, $prenom, $nom, $email, $password, $request->ip());
@@ -86,7 +86,7 @@ $router->register('auth.login', static function (Request $request) use ($buildAu
     $resterConnecte = array_key_exists('rester_connecte', $payload) ? (bool) $payload['rester_connecte'] : true;
 
     if ($email === '' || $password === '') {
-        Response::error('INVALID_LOGIN', 'Renseignez votre e-mail et votre mot de passe.', 400);
+        Response::error('INVALID_LOGIN', 'Renseignez votre e-mail et votre mot de passe.', 400, ['champ' => $email === '' ? 'email' : 'password']);
     }
 
     $auth = $buildAuth();
@@ -108,7 +108,7 @@ $router->register('auth.login', static function (Request $request) use ($buildAu
 
 // Mot de passe oublié : même réponse et même durée, que le compte existe ou non.
 $router->register('auth.forgot', static function (Request $request) use ($buildAuth): void {
-    $email = Validator::email($request->json()['email'] ?? null);
+    $email = Validator::email($request->json()['email'] ?? null, 'L’adresse e-mail', 190, 'email');
     $auth = $buildAuth();
     // Adresse du lien : configuration, sinon l'origine de la page déjà contrôlée par OriginGuard.
     $adresse = rtrim((string) (Config::get('app.public_url', '') ?: ($request->header('Origin') ?? '')), '/');
@@ -127,7 +127,7 @@ $router->register('auth.reset', static function (Request $request) use ($buildAu
         Response::success(['email' => $auth->lireLienMotDePasse($jeton)]);
     }
 
-    $password = Validator::password($payload['password']);
+    $password = Validator::password($payload['password'], 'password');
     $email = $auth->reinitialiserMotDePasse($jeton, $password, $request->ip());
     try {
         $result = $auth->login($email, $password, $request->ip());
@@ -182,7 +182,7 @@ $router->register('auth.password', static function (Request $request) use ($buil
     $nouveauMdp = is_string($payload['new_password'] ?? null) ? (string) $payload['new_password'] : '';
 
     if ($ancienMdp === '' || $nouveauMdp === '') {
-        Response::error('INVALID_PASSWORD', 'Renseignez le mot de passe actuel et le nouveau mot de passe.', 400);
+        Response::error('INVALID_PASSWORD', 'Renseignez le mot de passe actuel et le nouveau mot de passe.', 400, ['champ' => $ancienMdp === '' ? 'current_password' : 'new_password']);
     }
 
     $rotation = $buildAuth()->changerMotDePasse($sessionCourante, $ancienMdp, $nouveauMdp, $request->ip());

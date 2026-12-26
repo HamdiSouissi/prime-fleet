@@ -3,7 +3,7 @@ import { archiveVehicule, assignAffectation, createVehicule, endAffectation, res
 import { isMobileViewport } from '../breakpoints.js';
 import { donnees, signaler } from '../donnees.js';
 import { CHOIX_M, FEUILLE_M, GROS, annuler, aujourdhuiIso, carte, jourPlus, nomVehicule, piedFeuille, rangee, teteFeuille, teteFeuilleM, vide } from '../fiches.js';
-import { avatar, brancherPlaque, champ, champDate, champNombre, choix, confirmer, dateCourte, dateLongue, dessinVehicule, fermerCouche, h, ico, joursEntre, km, dateDe, liste, nomCourt, occuper, ouvrirVoile, plaque, poserCouche, remplir, simplifier, toast, toutValide, verifier, enDouceur } from '../ui.js';
+import { afficherErreurServeur, avatar, brancherPlaque, champ, champDate, champNombre, choix, confirmer, dateCourte, dateLongue, dessinVehicule, erreurAnnee, erreurKm, erreurVin, fermerCouche, h, ico, joursEntre, km, dateDe, liste, nomCourt, occuper, ouvrirVoile, plaque, poserCouche, remplir, simplifier, toast, toutValide, verifier, enDouceur } from '../ui.js';
 import { ouvrirFeuilleForfaitDepasse } from './reglages-abonnement.js';
 
 const CATEGORIES = [['utilitaire', 'Utilitaire'], ['voiture', 'Voiture'], ['poids_lourd', 'Poids lourd']];
@@ -33,12 +33,12 @@ function champsVehicule(v, conducteurs, mobile) {
   const c = {
     plaque: verifier(champ('Plaque d’immatriculation', brancherPlaque(texte(v?.plaque, { maxlength: '15', autocapitalize: 'characters', spellcheck: 'false' }))), (x) => (!String(x).trim() ? 'Indiquez la plaque.' : String(x).replace(/[^a-z0-9]/gi, '').length < 2 ? 'Plaque incomplète, par exemple GE-482-KL.' : null)),
     departement: champ(mobile ? 'Département' : 'Département (facultatif)', facultatif(DEPARTEMENTS.map((d) => [d, d]), v?.departement, 'Choisir', 'Département')),
-    km: champ(mobile ? 'Kilométrage' : 'Kilométrage actuel', champNombre(v?.kilometrage ?? null, { suffixe: '\u00a0km', classes: m, attrs: { placeholder: '0\u00a0km' } })),
+    km: verifier(champ(mobile ? 'Kilométrage' : 'Kilométrage actuel', champNombre(v?.kilometrage ?? null, { suffixe: '\u00a0km', classes: m, attrs: { placeholder: '0\u00a0km' } })), (x) => erreurKm(x, { obligatoire: false }), { initial: v?.kilometrage }),
     marque: verifier(champ('Marque', texte(v?.marque, { maxlength: '60', placeholder: 'Marque' })), requis('Indiquez la marque.')),
     modele: verifier(champ('Modèle', texte(v?.modele, { maxlength: '80', placeholder: 'Modèle' })), requis('Indiquez le modèle.')),
-    annee: verifier(champ('Année', texte(v?.annee, { inputmode: 'numeric', maxlength: '4', placeholder: String(new Date().getFullYear()) })), (x) => { const n = String(x).trim(); return !n || (/^\d{4}$/.test(n) && n >= 1950 && n <= new Date().getFullYear() + 1) ? null : 'Année incorrecte, par exemple 2022.'; }),
+    annee: verifier(champ('Année', texte(v?.annee, { inputmode: 'numeric', maxlength: '4', placeholder: String(new Date().getFullYear()) })), erreurAnnee, { initial: v?.annee }),
     version: champ('Version (facultatif)', texte(v?.version, { maxlength: '80', placeholder: 'Facultatif' })),
-    vin: champ('Numéro de série (facultatif)', texte(v?.numeroSerie, { maxlength: '40', placeholder: '17 caractères' })),
+    vin: verifier(champ('Numéro de série (facultatif)', texte(v?.numeroSerie, { maxlength: '17', autocapitalize: 'characters', spellcheck: 'false', placeholder: '17 caractères' })), erreurVin, { initial: v?.numeroSerie }),
     conducteur: champ(mobile && v ? 'Conducteur' : 'Conducteur (facultatif)', facultatif(conducteurs.map((p) => [p.id, nomCourt(p)]), v?.conducteur?.id, 'Aucun pour l’instant', 'Conducteur')),
     categorie: seg(CATEGORIES, v?.categorie ?? 'utilitaire', 'Type'),
     energie: seg(energies(mobile || Boolean(v)), v?.energie ?? 'diesel', 'Carburant'),
@@ -50,7 +50,8 @@ function champsVehicule(v, conducteurs, mobile) {
     version: c.version.cible.value.trim() || null, numero_serie: c.vin.cible.value.trim() || null, categorie: c.categorie.valeur, energie: c.energie.valeur,
   });
   c.empreinte = () => JSON.stringify([c.lire(), c.conducteur.controle.lire(), c.statut.valeur]);
-  c.valider = () => toutValide([c.plaque, c.marque, c.modele, c.annee]);
+  c.valider = () => toutValide([c.plaque, c.km, c.marque, c.modele, c.annee, c.vin]);
+  c.map = { plaque: c.plaque, kilometrage: c.km, marque: c.marque, modele: c.modele, annee: c.annee, version: c.version, numero_serie: c.vin };
   return c;
 }
 const bloc = (libelle, controle) => h('div fl', libelle, controle);
@@ -58,7 +59,13 @@ const deux = (...e) => h('div gd gc-m2 gap-10', ...e);
 
 /** Erreur renvoyée par le serveur : à côté du champ concerné, sinon en bas de la feuille. */
 function erreurServeur(err, c, zone, defaut) {
-  if (err?.code === 'PLAQUE_TAKEN' || err?.code === 'PLAQUE_ARCHIVED' || /plaque/i.test(err?.message || '')) { c.plaque.erreur(err.message); c.plaque.focaliser(); } else remplir(zone, h('p red fw-500', { role: 'alert' }, err?.message || defaut));
+  if (!err?.details?.champ && (err?.code === 'PLAQUE_TAKEN' || err?.code === 'PLAQUE_ARCHIVED')) {
+    c.plaque.erreur(err.message);
+    c.plaque.focaliser();
+    toast('erreur', err.message);
+    return;
+  }
+  afficherErreurServeur(err, c.map, { zone, defaut });
 }
 
 /** Nouveau véhicule. apres(id) reçoit le véhicule créé ou restauré. */
@@ -114,7 +121,7 @@ export async function ouvrirNouveauVehicule({ apres = null } = {}) {
     if (mobile) {
       n.className = '';
       n.classList.add(...`feuille haute-792 ${FEUILLE_M}`.split(' ').map((x) => `pf-${x}`));
-      remplir(n, teteFeuilleM('Nouveau véhicule'), h('div f1 mh0 fx col gap-13 corps',
+      remplir(n, teteFeuilleM('Nouveau véhicule'), h('div f1 mh0 fx col gap-13 corps m-0-n6 p-0-6',
         h('div gd gc-1_5fr-1fr gap-10', c.plaque, c.departement),
         ancien ? h('div r-18 bg-FFF1D8 p-15-16 fx col gap-11', { role: 'status' }, h('span', h('b fw-650 db', `Plaque de la ${nomArchive()}, archivée le ${dateLongue(ancien.archiveLe, { jour: false, annee: joursEntre(dateDe(ancien.archiveLe), new Date()) > 300 })}.`), 'Même véhicule ? Restaurez-le pour retrouver son historique. Sinon, continuez.'),
           h('button go h-44 r-22', { onClick: restaurer }, `Restaurer la ${ancien.modele}`)) : null,
@@ -190,7 +197,7 @@ export async function ouvrirModifierVehicule(v, { apres = null } = {}) {
   c.km.cible.addEventListener('input', () => { baisseConfirmee = false; c.km.erreur(null); });
   const archiver = async () => { if (await archiverVehicule(v, { apres: () => apres?.('archive') })) o.fermer(); };
   const n = mobile
-    ? h(`section feuille haute-792 ${FEUILLE_M}`, teteFeuilleM('Modifier le véhicule'), h('div f1 mh0 fx col gap-13 corps', h('div gd gc-1_5fr-1fr gap-10', c.plaque, c.departement), deux(c.marque, c.modele), deux(c.annee, c.km), c.version,
+    ? h(`section feuille haute-792 ${FEUILLE_M}`, teteFeuilleM('Modifier le véhicule'), h('div f1 mh0 fx col gap-13 corps m-0-n6 p-0-6', h('div gd gc-1_5fr-1fr gap-10', c.plaque, c.departement), deux(c.marque, c.modele), deux(c.annee, c.km), c.version,
       h('div fn', c.statut), h('div fn', c.energie), c.conducteur, h('div fn', c.categorie), c.vin, zoneErreur), bouton, h('button red fw-600 h-30 fn', { onClick: archiver }, 'Archiver le véhicule'))
     : h('section feuille w-780', teteFeuille('Modifier le véhicule', null, dessinVehicule(v, 'w-150 mt-n8')),
       h('div p-18-28-22 fx col gap-16 corps', h('div gd gc-m3 gap-12 rg-16', c.plaque, c.departement, c.km, c.marque, c.modele, c.annee),

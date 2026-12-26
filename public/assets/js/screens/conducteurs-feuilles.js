@@ -6,7 +6,7 @@ import { isMobileViewport } from '../breakpoints.js';
 import { donnees, signaler } from '../donnees.js';
 import { CHOIX_M, FEUILLE_M, GROS, annuler, aujourdhuiIso, carte, jourPlus, nomVehicule, piedFeuille, rangee, teteFeuille, teteFeuilleM, vide, vignette } from '../fiches.js';
 import {
-  app, avatar, champ, champDate, champTel, choix, confirmer, couleurPersonne, dateCourte, dateDe, dateLongue, erreurEmail, erreurTel, h, hr, ico, joursEntre, liste, majuscule, moisCourt, nomCourt, occuper, ouvrirVoile, remplir, telAffiche, toast, toutValide, verifier, enDouceur
+  afficherErreurServeur, app, avatar, champ, champDate, champTel, choix, confirmer, couleurPersonne, dateCourte, dateDe, dateLongue, erreurDateNaissance, erreurEmail, erreurNomPersonne, erreurPermisDelivre, erreurTel, h, hr, ico, isoJour, joursEntre, liste, majuscule, moisCourt, nomCourt, occuper, ouvrirVoile, remplir, telAffiche, telInternational, toast, toutValide, verifier, enDouceur
 } from '../ui.js';
 import { choisirFichier, envoyerDocument, refus } from './documents.js';
 
@@ -62,15 +62,16 @@ function champsPersonne(c, mobile) {
   const tel = champTel(c?.telephone || '');
   if (mobile) tel.classList.add('pf-h-50', 'pf-r-16');
   return {
-    prenom: verifier(champ('Prénom', saisie(m, c?.prenom, { maxlength: '80' })), requis('Indiquez le prénom.')),
-    nom: verifier(champ('Nom', saisie(m, c?.nom, { maxlength: '80' })), requis('Indiquez le nom.')),
-    email: verifier(champ(mobile ? 'E-mail' : 'Adresse e-mail', saisie(m, c?.email, { type: 'email', maxlength: '190', autocapitalize: 'none', spellcheck: 'false' })), erreurEmail),
-    tel: verifier(champ(h('span', c ? 'Téléphone' : 'Téléphone (facultatif)'), tel, { bloc: true, aide: !c && !mobile ? h('span mut fs-12_5 fw-500', 'Numéro français à 10 chiffres. Les espaces se placent tout seuls.') : null }), erreurTel),
+    prenom: verifier(champ('Prénom', saisie(m, c?.prenom, { maxlength: '80' })), (x) => erreurNomPersonne(x, { libelle: 'Le prénom' }), { initial: c?.prenom }),
+    nom: verifier(champ('Nom', saisie(m, c?.nom, { maxlength: '80' })), (x) => erreurNomPersonne(x, { libelle: 'Le nom' }), { initial: c?.nom }),
+    email: verifier(champ(mobile ? 'E-mail' : 'Adresse e-mail', saisie(m, c?.email, { type: 'email', maxlength: '190', autocapitalize: 'none', spellcheck: 'false' })), erreurEmail, { initial: c?.email }),
+    tel: verifier(champ(h('span', c ? 'Téléphone' : 'Téléphone (facultatif)'), tel, { bloc: true, aide: !c && !mobile ? h('span mut fs-12_5 fw-500', 'Numéro français à 10 chiffres. Les espaces se placent tout seuls.') : null }), erreurTel, { initial: c?.telephone, normaliser: telInternational }),
   };
 }
 const lirePersonne = (f) => ({ prenom: f.prenom.cible.value.trim(), nom: f.nom.cible.value.trim(), email: f.email.cible.value.trim(), telephone: f.tel.controle.lire() || null });
 function erreurServeur(err, f, zone, defaut) {
-  if (err?.code === 'EMAIL_TAKEN') { f.email.erreur(err.message); f.email.focaliser(); } else remplir(zone, h('p red fw-500', { role: 'alert' }, err?.message || defaut));
+  if (!err?.details?.champ && err?.code === 'EMAIL_TAKEN') { f.email.erreur(err.message); f.email.focaliser(); toast('erreur', err.message); return; }
+  afficherErreurServeur(err, { prenom: f.prenom, nom: f.nom, email: f.email, telephone: f.tel }, { zone, defaut });
 }
 
 // ------------------------------------------------------------------ Mot de passe temporaire
@@ -278,8 +279,11 @@ export function ouvrirQualification(c, q = null, { apres = null } = {}) {
   const type = champ('Type', liste(types.map((t) => [t, LIBELLES[t]]), types[0], null, { label: 'Type', classes: m }));
   if (q) type.controle.disabled = true;
   const format = (v) => dateLongue(v, { jour: false });
-  const obtenue = champ('Obtenue le (facultatif)', champDate(q?.dateObtention || null, () => expire.erreur(null), { label: 'Obtenue le', format, max: aujourdhuiIso(), classes: m, effacable: true }));
-  const expire = champ('Valable jusqu’au', champDate(q?.dateExpiration || null, () => expire.erreur(null), { label: 'Valable jusqu’au', format, classes: m, effacable: true }));
+  const obtenue = verifier(champ('Obtenue le (facultatif)', champDate(q?.dateObtention || null, () => { obtenue.erreur(null); expire.erreur(null); }, { label: 'Obtenue le', format, max: aujourdhuiIso(), classes: m, effacable: true })), (v) => (v && v > aujourdhuiIso() ? 'La date ne peut pas être dans le futur.' : null), { initial: q?.dateObtention });
+  const expire = verifier(champ('Valable jusqu’au', champDate(q?.dateExpiration || null, () => expire.erreur(null), { label: 'Valable jusqu’au', format, classes: m, effacable: true })), (v) => {
+    const o = obtenue.controle.lire();
+    return o && v && v <= o ? 'La date d’expiration doit suivre la date d’obtention.' : null;
+  }, { initial: q?.dateExpiration });
   let fichier = null;
   const zoneF = h('div mnh-48 r-14 bg-EDF3FC sh-inset-0-0-0-1_5-B9CBE6 p-6-7-6-14 fx ac gap-12 c-3B3E45 fw-500 fs-13_5');
   const cDoc = champ('Document (facultatif)', zoneF, { bloc: true });
@@ -289,8 +293,8 @@ export function ouvrirQualification(c, q = null, { apres = null } = {}) {
   const lire = () => ({ type: type.controle.lire(), date_obtention: obtenue.controle.lire() || null, date_expiration: expire.controle.lire() || null });
   const titre = q ? 'Modifier la qualification' : 'Ajouter une qualification';
   const bouton = h(mobile ? `button go ${GROS}` : 'button b k', { data: { principal: '1' }, onClick: async () => {
+    if (!toutValide([obtenue, expire])) return;
     const x = lire();
-    if (x.date_obtention && x.date_expiration && x.date_expiration < x.date_obtention) { expire.erreur('Cette date précède la date d’obtention.'); expire.focaliser(); return; }
     remplir(zone);
     await occuper(bouton, async () => {
       try {
@@ -304,7 +308,7 @@ export function ouvrirQualification(c, q = null, { apres = null } = {}) {
         if (echec) toast('erreur', 'Document non joint', echec); else toast('reussite', q ? 'Qualification enregistrée' : 'Qualification ajoutée', `${LIBELLES[x.type]} · ${nomCourt(c)}`);
         signaler('conducteurs');
         apres?.();
-      } catch (err) { remplir(zone, h('p red fw-500', { role: 'alert' }, err?.message || 'Impossible d’enregistrer cette qualification.')); }
+      } catch (err) { afficherErreurServeur(err, { date_obtention: obtenue, date_expiration: expire }, { zone, defaut: 'Impossible d’enregistrer cette qualification.' }); }
     });
   } }, q ? 'Enregistrer' : 'Ajouter');
   const supprimer = q ? h(`button red fw-600 ${mobile ? 'h-28 fn' : 'fs-14'}`, { onClick: async () => { if (await retirerQualification(q, c, { apres })) o.fermer(); } }, 'Supprimer') : null;
@@ -321,24 +325,30 @@ export function ouvrirDesignation(c, infos, { apres = null } = {}) {
   const mobile = isMobileViewport();
   const m = mobile ? 'h-50 r-16 fs-16' : '';
   const i = infos || {};
-  const date = (label, valeur) => champ(label, champDate(valeur || null, null, { label, format: (v) => dateLongue(v, { jour: false }), max: aujourdhuiIso(), classes: m, effacable: true }));
-  const naissance = date('Date de naissance', i.dateNaissance);
-  const lieu = champ('Lieu de naissance', saisie(m, i.lieuNaissance, { maxlength: '120' }));
+  const date = (label, valeur, onCh = null) => champ(label, champDate(valeur || null, onCh, { label, format: (v) => dateLongue(v, { jour: false }), max: aujourdhuiIso(), classes: m, effacable: true }));
+  const naissance = verifier(date('Date de naissance', i.dateNaissance, () => { naissance.erreur(null); delivre.erreur(null); }), erreurDateNaissance, { initial: i.dateNaissance });
+  const lieu = verifier(champ('Lieu de naissance', saisie(m, i.lieuNaissance, { maxlength: '120' })), (v) => erreurNomPersonne(v, { libelle: 'Le lieu de naissance', obligatoire: false, max: 120 }), { initial: i.lieuNaissance });
   const adresse = champ('Adresse', saisie(m, i.adressePostale, { maxlength: '255' }));
   const numero = champ('N° de permis', saisie(m, i.permisNumero, { maxlength: '40' }));
-  const delivre = date('Délivré le', i.permisDelivreLe);
+  const delivre = verifier(date('Délivré le', i.permisDelivreLe, () => delivre.erreur(null)), (v) => erreurPermisDelivre(v, naissance.controle.lire()), { initial: i.permisDelivreLe });
   const autorite = champ('Par', saisie(m, i.permisAutorite, { maxlength: '120' }));
   const zone = h('div vide-cache');
   const lire = () => ({ date_naissance: naissance.controle.lire() || null, lieu_naissance: lieu.cible.value.trim() || null, adresse_postale: adresse.cible.value.trim() || null, permis_numero: numero.cible.value.trim() || null, permis_delivre_le: delivre.controle.lire() || null, permis_autorite: autorite.cible.value.trim() || null });
-  const bouton = h(mobile ? `button go ${GROS}` : 'button b k', { data: { principal: '1' }, onClick: () => occuper(bouton, async () => {
-    try {
-      await updateMembre({ id: c.id, ...lire() });
-      o.fermer();
-      toast('reussite', 'Informations enregistrées', nomComplet(c));
-      signaler('conducteurs');
-      apres?.();
-    } catch (err) { remplir(zone, h('p red fw-500', { role: 'alert' }, err?.message || 'Impossible d’enregistrer ces informations.')); }
-  }) }, 'Enregistrer');
+  const bouton = h(mobile ? `button go ${GROS}` : 'button b k', { data: { principal: '1' }, onClick: () => {
+    if (!toutValide([naissance, lieu, delivre])) return;
+    remplir(zone);
+    occuper(bouton, async () => {
+      try {
+        await updateMembre({ id: c.id, ...lire() });
+        o.fermer();
+        toast('reussite', 'Informations enregistrées', nomComplet(c));
+        signaler('conducteurs');
+        apres?.();
+      } catch (err) {
+        afficherErreurServeur(err, { date_naissance: naissance, lieu_naissance: lieu, adresse_postale: adresse, permis_numero: numero, permis_delivre_le: delivre, permis_autorite: autorite }, { zone, defaut: 'Impossible d’enregistrer ces informations.' });
+      }
+    });
+  } }, 'Enregistrer');
   const texte = `Demandées par antai.gouv.fr pour désigner ${c.prenom} comme conducteur. Visibles seulement par les gestionnaires et par le conducteur.`;
   const n = mobile
     ? h(`section feuille haute-780 ${FEUILLE_M}`, teteFeuilleM('Informations pour désigner', nomComplet(c)), h('div f1 mh0 fx col gap-13 corps', h('div mut fs-13_5', texte), naissance, lieu, adresse, numero, deux('gap-10', delivre, autorite), zone), bouton)
@@ -377,7 +387,7 @@ export async function ouvrirAffecterVehicule(c, { apres = null } = {}) {
   dire();
   const bouton = h(mobile ? `button go ${GROS}` : 'button b k', { data: { principal: '1' }, onClick: async () => {
     const id = choixV.controle.lire();
-    if (id === null) { choixV.erreur('Choisissez un véhicule.'); choixV.focaliser(); return; }
+    if (id === null) { choixV.erreur('Choisissez un véhicule.'); choixV.focaliser(); toast('erreur', 'Choisissez un véhicule.'); return; }
     await occuper(bouton, async () => {
       try {
         if (id === '') await endAffectation(actuel.affectationId, fin());
@@ -386,7 +396,11 @@ export async function ouvrirAffecterVehicule(c, { apres = null } = {}) {
         toast('reussite', id === '' ? 'Affectation terminée' : 'Véhicule affecté', id === '' ? nomComplet(c) : `${nomVehicule(vehicules.find((x) => x.id === id))} · ${nomCourt(c)}`);
         signaler('vehicules', 'conducteurs');
         apres?.();
-      } catch (err) { (/date|affectation/i.test(err?.message || '') ? date : choixV).erreur(err?.message || 'Impossible d’affecter ce véhicule.'); }
+      } catch (err) {
+        const msg = err?.message || 'Impossible d’affecter ce véhicule.';
+        const cible = err?.details?.champ === 'debut' || /date|affectation/i.test(msg) ? date : choixV;
+        cible.erreur(msg); cible.focaliser(); toast('erreur', msg);
+      }
     });
   } }, 'Affecter le véhicule');
   const sous = `${nomComplet(c)} · ${actuel ? `actuellement ${nomVehicule(actuel)}` : 'sans véhicule'}`;

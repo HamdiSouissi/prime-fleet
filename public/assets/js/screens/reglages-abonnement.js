@@ -5,7 +5,7 @@ import {
 import { isMobileViewport } from '../breakpoints.js';
 import { signaler } from '../donnees.js';
 import { CHOIX_M, FEUILLE_M, GROS, annuler, piedFeuille, teteFeuille, teteFeuilleM } from '../fiches.js';
-import { champ, choix, confirmer, dateCourte, dateDe, dateLongue, erreurEmail, euros, h, hr, ico, joursEntre, majuscule, nombre, occuper, ouvrirVoile, pluriel, remplir, segment, toast, toutValide, verifier } from '../ui.js';
+import { champ, choix, confirmer, dateCourte, dateDe, dateLongue, erreurEmail, erreurSiret, erreurTva, euros, h, hr, ico, joursEntre, majuscule, nombre, occuper, ouvrirVoile, pluriel, remplir, segment, toast, toutValide, verifier } from '../ui.js';
 import { direErreur, zoneErreur } from './couts-feuilles.js';
 import { carteLignes, carteM, deux, groupe, groupeM, ligne, ligneM, modifierReglage, noteM } from './reglages-outils.js';
 
@@ -106,12 +106,14 @@ function ouvrirRecapitulatif(f, periodicite, abo, fact) {
   const premier = premierPrelevement(abo);
   const v = { raison_sociale: fact.raisonSociale || '', siret: fact.siret || '', numero_tva: fact.numeroTva || '', email: fact.email || '', adresse: uneLigne(fact.adresse) };
   let lire = () => v;
+  const normCompact = (x) => String(x ?? '').replace(/\s+/g, '').toUpperCase();
+  const garderAncien = (nouveau, ancien) => (ancien && normCompact(nouveau) === normCompact(ancien) ? ancien : serrer(nouveau));
   const payer = () => occuper(bouton, async () => {
     const facturation = lire();
     if (!facturation) return;
     remplir(zone);
     try {
-      const r = await createCheckoutAbonnement({ forfait: f.code, periodicite, facturation: { ...facturation, siret: serrer(facturation.siret), numero_tva: serrer(facturation.numero_tva) } });
+      const r = await createCheckoutAbonnement({ forfait: f.code, periodicite, facturation: { ...facturation, siret: garderAncien(facturation.siret, fact.siret), numero_tva: garderAncien(facturation.numero_tva, fact.numeroTva) } });
       if (r?.url) window.location.href = r.url;
     } catch (err) { direErreur(zone, err, 'Impossible de lancer le paiement.'); }
   });
@@ -120,9 +122,9 @@ function ouvrirRecapitulatif(f, periodicite, abo, fact) {
   if (mobile) {
     const carte = h('div bg-fff r-18 sh-carte p-2-16 fn');
     const peindre = () => {
-      const modifier = (nom, cle, affiche = (x) => x, attrs = {}, regle = null) => () => modifierReglage({ nom, valeur: affiche(v[cle]), attrs, regle, enregistrer: async (x) => { v[cle] = x; peindre(); } });
+      const modifier = (nom, cle, affiche = (x) => x, attrs = {}, regle = null, normaliser = undefined) => () => modifierReglage({ nom, champApi: cle, initial: fact[cle === 'numero_tva' ? 'numeroTva' : cle], normaliser, valeur: affiche(v[cle]), attrs, regle, enregistrer: async (x) => { v[cle] = x; peindre(); } });
       remplir(carte, ligneM('mnh-46', 'Raison sociale', { valeur: v.raison_sociale, onClick: modifier('Raison sociale', 'raison_sociale', undefined, { maxlength: '160' }) }), hr(),
-        ligneM('mnh-46', 'SIRET', { valeur: espaces(v.siret), onClick: modifier('SIRET', 'siret', espaces, { inputmode: 'numeric', maxlength: '20' }) }), hr(),
+        ligneM('mnh-46', 'SIRET', { valeur: espaces(v.siret), onClick: modifier('SIRET', 'siret', espaces, { inputmode: 'numeric', maxlength: '20' }, erreurSiret, normCompact) }), hr(),
         ligneM('mnh-58', 'E-mail', { sous: v.email, onClick: modifier('E-mail pour les factures', 'email', undefined, { type: 'email' }, (x) => (x ? erreurEmail(x) : null)) }));
     };
     peindre();
@@ -135,11 +137,11 @@ function ouvrirRecapitulatif(f, periodicite, abo, fact) {
 
   const c = (nom, valeur, attrs = {}) => champ(nom, h('input', { value: valeur, autocomplete: 'off', maxlength: '160', ...attrs }));
   const raison = c('Raison sociale', v.raison_sociale);
-  const siret = c('SIRET', espaces(v.siret), { inputmode: 'numeric', maxlength: '20' });
-  const tva = c('N° de TVA', espaces(v.numero_tva), { maxlength: '32' });
-  const email = verifier(c('E-mail pour les factures', v.email, { type: 'email' }), (x) => (x.trim() ? erreurEmail(x) : null));
+  const siret = verifier(c('SIRET', espaces(v.siret), { inputmode: 'numeric', maxlength: '20' }), erreurSiret, { initial: fact.siret || '', normaliser: normCompact });
+  const tva = verifier(c('N° de TVA', espaces(v.numero_tva), { maxlength: '32' }), erreurTva, { initial: fact.numeroTva || '', normaliser: normCompact });
+  const email = verifier(c('E-mail pour les factures', v.email, { type: 'email' }), (x) => (x.trim() ? erreurEmail(x) : null), { initial: fact.email || '' });
   const adresse = c('Adresse de facturation', v.adresse, { maxlength: '255' });
-  lire = () => (toutValide([email]) ? { raison_sociale: raison.cible.value.trim(), siret: siret.cible.value, numero_tva: tva.cible.value, email: email.cible.value.trim(), adresse: adresse.cible.value.trim() } : null);
+  lire = () => (toutValide([siret, tva, email]) ? { raison_sociale: raison.cible.value.trim(), siret: siret.cible.value, numero_tva: tva.cible.value, email: email.cible.value.trim(), adresse: adresse.cible.value.trim() } : null);
   ouvrirVoile(h('section feuille w-860', teteFeuille('Récapitulatif', `Forfait jusqu’à ${f.maxVehicules} véhicules, ${annuel(periodicite) ? 'annuel, 2 mois offerts' : 'mensuel, sans engagement'}`),
     h('div p-18-28-22 fx col gap-16 corps', h('div gd gc-1fr-270 gap-20', h('div fx col gap-13 mw0', deux(raison, siret), deux(tva, email), adresse),
       h('div r-20 bg-noir c-fff p-18-20 fx col gap-11', h('div fx ac gap-8 mw0', h('span f1 c-C5C8CF', nomForfait), h('b fw-650', `${euros(ht, true)} HT`)), h('div fx ac gap-8 mw0', h('span f1 c-C5C8CF', taux), h('b fw-650', euros(total - ht, true))),
@@ -239,6 +241,8 @@ export async function sectionAbonnement(s) {
     const surN = `${pluriel(abo.vehiculesActifs, 'véhicule')} sur ${nombre(abo.maxVehicules)}`;
     const etat = refuse ? h('span pil k-a', 'Paiement en attente') : h('span pil k-g', 'Actif');
     const total = ht === null ? null : euros(ttc(ht, abo), true);
+    // Prochaine échéance : le montant annoncé par Stripe (prorata compris), sinon le prix du forfait.
+    const prochain = d.prochainPrelevementCentimes != null ? euros(d.prochainPrelevementCentimes, true) : total;
     const ouvrirGrille = () => { grille = true; peindre(); };
     const reprendre = (e) => occuper(e.currentTarget, async () => { try { await reprendreAbonnement(); toast('reussite', 'Abonnement repris'); signaler('abonnement'); } catch (err) { toast('erreur', err?.message || 'Impossible de reprendre l’abonnement.'); } });
     const reessayer = (e) => occuper(e.currentTarget, async () => { try { await reessayerPaiementAbonnement(); toast('reussite', 'Paiement accepté'); signaler('abonnement'); } catch (err) { toast('erreur', err?.message || 'Le prélèvement a de nouveau été refusé.'); } });
@@ -253,7 +257,7 @@ export async function sectionAbonnement(s) {
       s.montrer({}, refuse ? h('div r-26 bg-FCE9EA p-18 fn', h('b fw-650 db fs-17', titreRefus), h('p c-3B3E45 lh-1_45 m-4-0-13', texteRefus), h('div fx col gap-10', h(`button go ${GROS}`, { onClick: allerPortail }, 'Mettre à jour le paiement'), h(`button cap ${GROS}`, { onClick: reessayer }, 'Réessayer le prélèvement'))) : null,
         h('div wd r-26 bg-w95 fn p-18', h('div fx ac gap-8 mw0', h('div f1', h('b fw-650 db fs-18', majuscule(nomForfait)), h('div mut fs-14', prix)), etat), h('div h-13'),
           h('div h-7 r-4 bg-DDE3EC ovh', { role: 'progressbar', 'aria-label': 'Véhicules utilisés', 'aria-valuemin': '0', 'aria-valuemax': String(abo.maxVehicules), 'aria-valuenow': String(abo.vehiculesActifs) }, jauge('h-7 r-4')), h('div mut fs-13_5 mt-7', surN)),
-        carteM([refuse || prevue || !abo.periodePayeeFin ? null : ligneM('mnh-48', 'Prochain prélèvement', { valeur: `${dateCourte(abo.periodePayeeFin, { annee: false })} · ${total}` }),
+        carteM([refuse || prevue || !abo.periodePayeeFin ? null : ligneM('mnh-48', 'Prochain prélèvement', { valeur: `${dateCourte(abo.periodePayeeFin, { annee: false })} · ${prochain}` }),
           ligneM('mnh-48', 'Paiement', { valeur: refuse ? 'Refusé' : texteMoyen(moyenPaiement, true), ton: refuse ? 'red' : '', onClick: allerPortail })]),
         factures.length ? groupeM('Factures', carteM(factures.map((f) => { const l = ligneM('mnh-54', f.numero, { sous: `${dateCourte(f.date, { annee: false })}${impayee(f) ? ' · Impayée' : ''}`, valeur: euros(f.montantCentimes, true), onClick: () => {} }); return f.pdfUrl ? h('a fx ac gap-10 mnh-54 w100', { href: f.pdfUrl, target: '_blank', rel: 'noopener noreferrer' }, [...l.childNodes]) : l; }))) : null,
         refuse ? null : h(`button cap ${GROS}`, { onClick: ouvrirGrille }, 'Changer de forfait'), bas);
@@ -263,7 +267,7 @@ export async function sectionAbonnement(s) {
       h('div fx ac gap-9 mw0', h('button go', { onClick: allerPortail }, 'Mettre à jour le paiement'), h('button soft h-36 r-18 bg-fff', { onClick: reessayer }, 'Réessayer le prélèvement')))) : null,
     h('div bg-fff r-22 sh-carte p-20-22 fn', h('div fx ac gap-12 mw0', h('div f1', h('b fw-650 db fs-18', `Forfait ${nomForfait}`), h('div mut', prix)), etat), h('div h-14'),
       h('div fx ac gap-12 mw0', h('div f1 h-9 r-5 bg-E3E8EF', { role: 'progressbar', 'aria-label': 'Véhicules utilisés', 'aria-valuemin': '0', 'aria-valuemax': String(abo.maxVehicules), 'aria-valuenow': String(abo.vehiculesActifs) }, jauge('h-9 r-5')), h('b fw-650', surN))),
-    groupe(null, carteLignes([refuse || prevue || !abo.periodePayeeFin ? null : ligne('mnh-52', 'Prochain prélèvement', majuscule(dateLongue(abo.periodePayeeFin, { annee: false })), total ? `${total} TTC` : null),
+    groupe(null, carteLignes([refuse || prevue || !abo.periodePayeeFin ? null : ligne('mnh-52', 'Prochain prélèvement', majuscule(dateLongue(abo.periodePayeeFin, { annee: false })), prochain ? `${prochain} TTC` : null),
       ligne('mnh-52', 'Moyen de paiement', texteMoyen(moyenPaiement), [refuse ? h('span red', 'Refusé') : null, h('button lk', { onClick: allerPortail }, 'Modifier')])])),
     factures.length ? groupe('Factures', carteLignes(factures.map((f) => ligne('mnh-46', `Facture ${f.numero}`, dateCourte(f.date, { annee: true }), [impayee(f) ? h('span pil k-r', 'Impayée') : null, h('span', euros(f.montantCentimes, true)), pdf(f, 'PDF')])))) : null,
     refuse ? null : groupe(null, carteLignes([

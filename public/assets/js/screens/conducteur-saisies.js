@@ -5,7 +5,7 @@ import { signaler } from '../donnees.js';
 import { CHOIX_M, GROS, annuler, nomVehicule, piedFeuille, teteFeuille } from '../fiches.js';
 import { boutonRond } from '../poche.js';
 import {
-  app, champ, champDate, champDateHeure, champNombre, choix, dateCourte, euros, factureNonPartie, h, hr, ico, km, lireNombre, nombre, occuper, os, ouvrirActions, ouvrirMenuListe, ouvrirVoile, pluriel, plaque, remplir, serveurMuet, toast, toutValide, verifier, enDouceur
+  afficherErreurServeur, app, champ, champDate, champDateHeure, champNombre, choix, dateCourte, erreurKm, erreurLitres, euros, factureNonPartie, h, hr, ico, km, lireNombre, nombre, occuper, os, ouvrirActions, ouvrirMenuListe, ouvrirVoile, pluriel, plaque, remplir, serveurMuet, toast, toutValide, verifier, enDouceur
 } from '../ui.js';
 import {
   CARBURANTS, CATEGORIES_ANOMALIE, GRAVITES, TYPES_SINISTRE, carburantDe, champNu, consoTexte, consommation, contexteSaisie, deposerFacture, derniereSaisie, ecartSuspect, encadre, envoyerAnomalie, envoyerKm, envoyerPlein,
@@ -48,11 +48,10 @@ function ligneM(haut, libelle, valeur, onClick = null) {
 }
 /** Feuille d'un seul champ, ouverte depuis une ligne. */
 function modifierLigne({ titre, controle, lire, regle = null, suite }) {
-  const c = champ(titre, controle);
-  if (regle) c.valide = () => { const e = regle(lire()); c.erreur(e); return !e; };
+  const c = regle ? verifier(champ(titre, controle), regle, { lire }) : champ(titre, controle);
   feuille({ titre, haute: 'haute-324', corps: [c], action: 'Enregistrer', focus: true, enregistrer: { lire: () => (toutValide([c]) ? {} : null), envoyer: async () => suite(lire()) } });
 }
-const modifierCompteur = (valeur, suite) => { const i = champNombre(valeur, { suffixe: '\u00a0km', classes: 'h-50 r-16 fs-16' }); modifierLigne({ titre: 'Compteur', controle: i, lire: () => i.lire(), suite }); };
+const modifierCompteur = (valeur, suite, regle = (v) => erreurKm(v, { obligatoire: false })) => { const i = champNombre(valeur, { suffixe: '\u00a0km', classes: 'h-50 r-16 fs-16' }); modifierLigne({ titre: 'Compteur', controle: i, lire: () => i.lire(), regle, suite }); };
 const modifierTexte = (titre, valeur, max, suite) => { const i = h('input h-50 r-16 fs-16', { value: valeur || '', maxlength: String(max), autocomplete: 'off' }); modifierLigne({ titre, controle: i, lire: () => i.value.trim(), suite }); };
 const sousLePied = (texte) => h('p fs-13 tc c-fff bal', texte);
 
@@ -135,6 +134,14 @@ function feuilleKm(c) {
     info.className = `pf-fw-650 pf-db pf-${alerte ? 'c-FFC45C' : 'c-6FE093'}`;
     info.textContent = alerte ? alerte.texte : v !== null && c.base.valeur > 0 && v >= c.base.valeur ? progression(v, c.base) : '\u00a0';
   };
+  nu.input.addEventListener('blur', () => {
+    const v = lire();
+    if (v !== null) {
+      const e = erreurKm(v, { obligatoire: false });
+      ecran.classList.toggle('pf-e-zone', Boolean(e));
+      if (e) direErreur(zone, null, e);
+    }
+  });
   nu.input.addEventListener('input', () => {
     const n = lire();
     const fin = nu.input.value.length - nu.input.selectionStart;
@@ -143,14 +150,16 @@ function feuilleKm(c) {
     nu.input.setSelectionRange(pos, pos);
     nu.ajuster();
     if (alerte) { alerte = null; peindre(true); nu.input.focus(); nu.input.setSelectionRange(pos, pos); }
+    ecran.classList.remove('pf-e-zone');
     remplir(zone);
     majInfo();
   });
   const envoyer = (bouton, forcer) => occuper(bouton, async () => {
     const valeur = lire();
     const le = date.lire();
-    if (valeur === null) { direErreur(zone, null, 'Indiquez un kilométrage valide.'); nu.input.focus(); return; }
-    if (!le) { direErreur(zone, null, 'Indiquez une date et une heure valides.'); return; }
+    const eKm = erreurKm(valeur, { obligatoire: true });
+    if (eKm) { ecran.classList.add('pf-e-zone'); remplir(zone, h('p red fw-500', { role: 'alert' }, eKm)); toast('erreur', eKm); nu.input.focus(); return; }
+    if (!le || le > maintenant()) { const m = !le ? 'Indiquez une date et une heure valides.' : 'La date ne peut pas être dans le futur.'; remplir(zone, h('p red fw-500', { role: 'alert' }, m)); toast('erreur', m); return; }
     if (!forcer) { alerte = ecartSuspect(valeur, c.base, c.reglages.seuilEcartKm); if (alerte) { peindre(); return; } }
     try {
       const r = await envoyerKm({ valeur, le, photo: photo.fichiers[0] || null, forcer });
@@ -162,7 +171,8 @@ function feuilleKm(c) {
         alerte = ecartSuspect(valeur, c.base, err.details?.seuilEcartKm ?? c.reglages.seuilEcartKm);
         if (alerte) { peindre(); return; }
       }
-      direErreur(zone, err, 'Impossible d’enregistrer le relevé.');
+      if (err?.details?.champ === 'valeur') { ecran.classList.add('pf-e-zone'); nu.input.focus(); }
+      afficherErreurServeur(err, {}, { zone, defaut: 'Impossible d’enregistrer le relevé.' });
     }
   });
   function peindre(garder = false) {
@@ -193,11 +203,15 @@ function pageKm(page, p, c) {
   dire(date.lire());
   const photo = pieces({ bouton: 'Photo du compteur', max: 1, photo: true });
   let alerte = null;
+  const carteCompteur = h('div wd ink r-32 p-22-22-20 ac', h('div w-268', ico('compteur-grand', null, null, 'w100')), h('div fx abl gap-8 mt-6', chiffre, h('span fs-20 c-C5C8CF', 'km')), info, sous);
+  const msgKm = h('span red fs-12_5 fw-500 tc', { role: 'alert', hidden: true });
   const envoyer = (bouton, forcer) => occuper(bouton, async () => {
     const v = valeur();
     const le = date.lire();
-    if (v === null) { toast('erreur', 'Indiquez un kilométrage valide.'); return; }
-    if (!le || le > maintenant()) { toast('erreur', 'Indiquez une date et une heure valides.'); return; }
+    const eKm = erreurKm(v, { obligatoire: true });
+    if (eKm) { carteCompteur.classList.add('pf-e-zone'); msgKm.textContent = eKm; msgKm.hidden = false; toast('erreur', eKm); return; }
+    carteCompteur.classList.remove('pf-e-zone'); msgKm.hidden = true;
+    if (!le || le > maintenant()) { const m = !le ? 'Indiquez une date et une heure valides.' : 'La date ne peut pas être dans le futur.'; toast('erreur', m); return; }
     if (!forcer) { alerte = ecartSuspect(v, c.base, c.reglages.seuilEcartKm); if (alerte) { peindre(); return; } }
     try {
       const r = await envoyerKm({ valeur: v, le, photo: photo.fichiers[0] || null, forcer });
@@ -205,7 +219,9 @@ function pageKm(page, p, c) {
       enregistreKm(r, v, c.base);
     } catch (err) {
       if (err?.code === 'KM_A_VERIFIER') { c.base = { ...c.base, valeur: err.details?.dernierKm ?? c.base.valeur }; alerte = ecartSuspect(v, c.base, err.details?.seuilEcartKm ?? c.reglages.seuilEcartKm); if (alerte) { peindre(); return; } }
-      toast('erreur', err?.message || 'Impossible d’enregistrer le relevé.');
+      const m = err?.message || 'Impossible d’enregistrer le relevé.';
+      if (err?.details?.champ === 'valeur') { carteCompteur.classList.add('pf-e-zone'); msgKm.textContent = m; msgKm.hidden = false; }
+      toast('erreur', m);
     }
   });
   const comparer = () => {
@@ -223,11 +239,11 @@ function pageKm(page, p, c) {
     remplir(pied, alerte ? h('div gd gc-m2 gap-10', h('button cap h-52 r-26 fw-600 w100 fn jc fs-15 p-0-6', { onClick: (e) => envoyer(e.currentTarget, true) }, 'Envoyer quand même'), h(`button go ${GROS}`, { onClick: () => { alerte = null; texte = ''; peindre(); } }, 'Corriger'))
       : h('button go fs-16 h-54 r-27 w100 jc', { onClick: (e) => envoyer(e.currentTarget, false) }, 'Enregistrer'));
   }
-  const taper = (x) => { alerte = null; texte = x === null ? texte.slice(0, -1) : `${texte}${x}`.replace(/^0+(?=\d)/, '').slice(0, 7); peindre(); };
+  const taper = (x) => { alerte = null; carteCompteur.classList.remove('pf-e-zone'); msgKm.hidden = true; texte = x === null ? texte.slice(0, -1) : `${texte}${x}`.replace(/^0+(?=\d)/, '').slice(0, 7); peindre(); };
   const touche = (x) => h('button cap h-56 r-28 bg-fff jc fs-25 fw-500', { onClick: () => taper(x) }, x);
   // La première vue garde la hauteur de l'écran (010) ; la date et la photo (187) viennent dessous, au défilement.
   page.append(h('div vue-pleine', teteSaisie('Kilométrage', null, p.retour),
-    h('div wd ink r-32 p-22-22-20 ac', h('div w-268', ico('compteur-grand', null, null, 'w100')), h('div fx abl gap-8 mt-6', chiffre, h('span fs-20 c-C5C8CF', 'km')), info, sous),
+    carteCompteur, msgKm,
     h('div gd gc-x3 gap-9 mta', ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(touche), h('span'), touche('0'), h('button cap h-56 r-28 bg-fff jc fs-25 fw-500', { 'aria-label': 'Effacer', onClick: () => taper(null) }, ico('effacer', 24, 2))), pied),
   h('div wd r-26 bg-w95 fn p-16-18 fx col gap-16', h('div fl', 'Date et heure ', date), h('div fl', 'Photo du compteur (facultatif) ', photo), h('div mut', `${c.prenom} voit le relevé tout de suite.`)));
   document.addEventListener('keydown', (e) => {
@@ -245,6 +261,11 @@ export async function saisirPlein(ctx) {
   if (!c) return;
   if (isMobileViewport()) ctx.pousser((page, p) => pagePlein(page, p, c)); else feuillePlein(c);
 }
+const regleMontantPlein = (n) => {
+  if (n === null || Number.isNaN(n) || n <= 0) return 'Indiquez un montant TTC valide.';
+  if (Math.round(n * 100) > 500000) return 'Le montant ne doit pas dépasser 5 000\u00a0€.';
+  return null;
+};
 const regleNombre = (message) => (n) => (n === null || Number.isNaN(n) || n <= 0 ? message : null);
 const LITRES = 'Indiquez une quantité valide.';
 const MONTANT = 'Indiquez un montant TTC valide.';
@@ -260,25 +281,30 @@ function feuillePlein(c) {
   const facture = pieces({ texte: 'Glissez la photo de la facture : elle est lue et jointe au plein.', max: 1 });
   const conso = h('div vide-cache');
   const titreLitres = h('span', 'Litres');
-  const cL = champ(titreLitres, litres);
-  const cM = champ('Montant TTC', total);
-  const cK = champ('Compteur (km)', compteur, { aide: `Dernière saisie : ${km(c.base.valeur)}` });
-  cL.valide = () => { const e = regleNombre(LITRES)(litres.lire()); cL.erreur(e); return !e; };
-  cM.valide = () => { const e = regleNombre(MONTANT)(total.lire()); cM.erreur(e); return !e; };
+  const cL = verifier(champ(titreLitres, litres), (v) => erreurLitres(v, { obligatoire: true }), { lire: () => litres.lire() });
+  const cM = verifier(champ('Montant TTC', total), regleMontantPlein, { lire: () => total.lire() });
+  const cK = verifier(champ('Compteur (km)', compteur, { aide: `Dernière saisie : ${km(c.base.valeur)}` }), (v) => erreurKm(v, { obligatoire: false }), { lire: () => compteur.lire() });
+  const cS = champ('Station', station);
   const maj = () => {
     const n = consommation(litres.lire(), compteur.lire(), c);
     remplir(conso, n ? encadre('k-g', 'coche', `Consommation calculée : ${consoTexte(n, carburant)}`) : null);
     titreLitres.textContent = carburant === 'electrique' ? 'kWh' : 'Litres';
   };
-  [litres, compteur, total].forEach((i) => i.addEventListener('input', () => { maj(); i.closest('.pf-fl').erreur(null); }));
+  [litres, compteur, total].forEach((i) => i.addEventListener('input', maj));
   maj();
   feuille({
     titre: 'Ajouter un plein', sous: c.nom, droite: c.plaque(), largeur: 'w-720', action: 'Enregistrer le plein', focus: true, objet: 'ce plein',
+    champs: { litres: cL, montant_centimes: cM, compteur: cK, station: cS },
     modifie: () => [litres, total, compteur, station].some((i) => i.value !== '') || facture.fichiers.length > 0, defaut: 'Impossible d’enregistrer le plein.',
     corps: [h('div fl', 'Carburant', choix(CARBURANTS, carburant, (v) => { carburant = v; maj(); }, { colonnes: 'repeat(3, auto)', label: 'Carburant' })), h('div gd gc-m3 gap-12', cL, cM, cK),
-      h('div gd gc-m2 gap-12', champ('Station', station), h('div fl', 'Date ', date)), h('div fl', 'Facture (facultatif) ', facture), conso],
+      h('div gd gc-m2 gap-12', cS, h('div fl', 'Date ', date)), h('div fl', 'Facture (facultatif) ', facture), conso],
     enregistrer: {
-      lire: () => { const le = date.lire(); return toutValide([cL, cM]) && le ? { carburant, litres: litres.lire(), montant_centimes: centimes(total.lire()), compteur: compteur.lire(), station: station.value.trim() || null, plein_le: le } : null; },
+      lire: () => {
+        if (!toutValide([cL, cM, cK])) return null;
+        const le = date.lire();
+        if (!le || le > maintenant()) { toast('erreur', !le ? 'Indiquez une date valide.' : 'La date ne peut pas être dans le futur.'); return null; }
+        return { carburant, litres: litres.lire(), montant_centimes: centimes(total.lire()), compteur: compteur.lire(), station: station.value.trim() || null, plein_le: le };
+      },
       envoyer: async (p) => { p.reponse = await envoyerPlein(p, facture.fichiers[0] || null); }, apres: (p) => pleinEnregistre(p.reponse, p),
     },
   });
@@ -295,9 +321,23 @@ function pagePlein(page, p, c) {
   const total = decimal('Montant TTC');
   const unite = h('span mut fs-16', 'L');
   const titreLitres = h('span fw-600 fs-16', 'Litres');
-  const grande = (titre, saisie, u) => h('label fx ac jb mnh-72', titre, h('div fx abl gap-6', saisie, u));
+  const errL = h('span red fs-12_5 fw-500 db pb-8', { role: 'alert', hidden: true });
+  const errM = h('span red fs-12_5 fw-500 db pb-8', { role: 'alert', hidden: true });
+  const grande = (titre, saisie, u, errEl) => {
+    const row = h('label fx ac jb mnh-72', titre, h('div fx abl gap-6', saisie, u));
+    return h('div', row, errEl);
+  };
+  const setErr = (el, zone, msg) => {
+    el.textContent = msg || '';
+    el.hidden = !msg;
+    zone.classList.toggle('pf-e-zone', Boolean(msg));
+  };
+  litres.input.addEventListener('blur', () => { if (litres.input.value.trim() !== '') setErr(errL, litres, erreurLitres(litres.lire(), { obligatoire: true })); });
+  litres.input.addEventListener('input', () => { if (!errL.hidden) setErr(errL, litres, erreurLitres(litres.lire(), { obligatoire: true })); });
+  total.input.addEventListener('blur', () => { if (total.input.value.trim() !== '') setErr(errM, total, regleMontantPlein(total.lire())); });
+  total.input.addEventListener('input', () => { if (!errM.hidden) setErr(errM, total, regleMontantPlein(total.lire())); });
   const conso = h('div contenu');
-  const lCompteur = ligneM('mnh-52', 'Compteur', '—', () => modifierCompteur(compteur ?? c.base.valeur, (v) => { compteur = v; lCompteur.definir(v === null ? '—' : km(v)); maj(); }));
+  const lCompteur = ligneM('mnh-52', 'Compteur', '—', () => modifierCompteur(compteur ?? c.base.valeur, (v) => { compteur = v; lCompteur.definir(v === null ? '—' : km(v)); maj(); }, (v) => erreurKm(v, { obligatoire: false })));
   const lStation = ligneM('mnh-52', 'Station', '—', () => modifierTexte('Station', station, 120, (v) => { station = v; lStation.definir(enseigne(v) || '—'); }));
   const bPhoto = h('button cap h-52 r-26 jc gap-10 fw-600 fs-16 fn', { onClick: () => (facture ? ouvrirActions('Facture', [{ icone: 'appareil-photo', label: 'Reprendre la photo', action: photographier }, { icone: 'croix', label: 'Retirer', danger: true, action: () => { facture = null; majPhoto(); } }]) : photographier()) });
   const photographier = () => p.pousser((q, x) => pagePhoto(q, x, (f) => { x.retour(); facture = f; majPhoto(); }));
@@ -311,15 +351,24 @@ function pagePlein(page, p, c) {
   litres.input.addEventListener('input', maj);
   const envoyer = (e) => occuper(e.currentTarget, async () => {
     const [l, m] = [litres.lire(), total.lire()];
-    const manque = regleNombre(LITRES)(l) ? [LITRES, litres] : regleNombre(MONTANT)(m) ? [MONTANT, total] : null;
+    const eL = erreurLitres(l, { obligatoire: true });
+    const eM = regleMontantPlein(m);
+    setErr(errL, litres, eL);
+    setErr(errM, total, eM);
+    const manque = eL ? [eL, litres] : eM ? [eM, total] : null;
     if (manque) { toast('erreur', manque[0]); manque[1].input.focus(); return; }
     const donnees = { carburant, litres: l, montant_centimes: centimes(m), compteur, station: station || null, plein_le: maintenant() };
-    try { const r = await envoyerPlein(donnees, facture); p.retour(); pleinEnregistre(r, donnees); } catch (err) { toast('erreur', err?.message || 'Impossible d’enregistrer le plein.'); }
+    try { const r = await envoyerPlein(donnees, facture); p.retour(); pleinEnregistre(r, donnees); } catch (err) {
+      const msg = err?.message || 'Impossible d’enregistrer le plein.';
+      if (err?.details?.champ === 'litres') { setErr(errL, litres, msg); litres.input.focus(); }
+      else if (err?.details?.champ === 'montant_centimes') { setErr(errM, total, msg); total.input.focus(); }
+      toast('erreur', msg);
+    }
   });
   majPhoto();
   maj();
   page.append(teteSaisie('Plein', null, p.retour), h('div fn', choix(CARBURANTS, carburant, (v) => { carburant = v; maj(); }, { ...CHOIX_M(3), label: 'Carburant' })),
-    carteM(grande(titreLitres, litres, unite), hr(), grande(h('span fw-600 fs-16', 'Montant TTC'), total, h('span mut fs-16', '€'))), carteM(lCompteur, hr(), lStation, conso), bPhoto,
+    carteM(grande(titreLitres, litres, unite, errL), hr(), grande(h('span fw-600 fs-16', 'Montant TTC'), total, h('span mut fs-16', '€'), errM)), carteM(lCompteur, hr(), lStation, conso), bPhoto,
     h('div mta', h(`button go ${GROS}`, { onClick: envoyer }, 'Enregistrer le plein')));
 }
 
@@ -423,16 +472,27 @@ function lireFacture(c, fichier) {
       remplir(pied, h('span f1'), bAnnuler(), h('button b', { onClick: fini }, 'Envoyer quand même'), h('button b k', { data: { principal: '1' }, onClick: () => choisirFichier(async (n) => { if (!verifie(n)) return; await suivi.annuler({ remplacee: true }); o.fermer(); lireFacture(c, n); }) }, 'Reprendre la photo'));
       return;
     }
-    const fournisseur = h('input', { value: f.fournisseur || '', maxlength: '160', autocomplete: 'off' });
+    const fournisseur = h('input', { value: f.fournisseur || '', maxlength: '120', autocomplete: 'off' });
+    const cF = champ('Fournisseur', fournisseur);
     const date = champDate(f.date, null, { label: 'Date', format: dateChiffres, chevron: 0, max: maintenant().slice(0, 10) });
+    const cD = verifier(champ('Date', date), (v) => {
+      if (!v) return null;
+      if (v < '2000-01-01') return 'La date doit être postérieure au 1er janvier 2000.';
+      if (v > maintenant().slice(0, 10)) return 'La date ne peut pas être dans le futur.';
+      return null;
+    });
     const litres = champDecimal(f.litres);
+    const cL = verifier(champ('Litres', litres), (v) => erreurLitres(v, { obligatoire: false }), { lire: () => litres.lire() });
     const total = champDecimal(f.montantCentimes === null ? null : f.montantCentimes / 100, { suffixe: '\u00a0€' });
-    const cM = champ('Montant TTC', total);
-    cM.valide = () => { const e = regleNombre(MONTANT)(total.lire()); cM.erreur(e); return !e; };
-    lire = () => (toutValide([cM]) ? { genre, fournisseur: fournisseur.value.trim(), date: date.lire(), litres: Number.isNaN(litres.lire()) ? null : litres.lire(), montant: centimes(total.lire()), km: f.km } : null);
+    const cM = verifier(champ('Montant TTC', total), (v) => {
+      if (v === null || Number.isNaN(v) || v <= 0) return MONTANT;
+      if (Math.round(v * 100) > 99999999) return 'Le montant ne doit pas dépasser 999 999,99\u00a0€.';
+      return null;
+    }, { lire: () => total.lire() });
+    lire = () => (toutValide([cD, cL, cM]) ? { genre, fournisseur: fournisseur.value.trim(), date: date.lire(), litres: Number.isNaN(litres.lire()) ? null : litres.lire(), montant: centimes(total.lire()), km: f.km } : null);
     if (!estPhoto(fichier)) remplir(gauche, recu(f, 'w-200 tf-v7'));
-    remplir(droite, h('span grn fw-650 fs-15', { role: 'status' }, 'Lue automatiquement'), genres(), champ('Fournisseur', fournisseur), h('div gd gc-m3 gap-10', h('div fl', 'Date ', date), champ('Litres', litres), cM), h('div mut', 'Votre gestionnaire la vérifie, la photo est conservée.'), zone);
-    remplir(pied, h('span f1'), bAnnuler(), h('button b k', { data: { principal: '1' }, onClick: (e) => { const v = lire(); if (v) occuper(e.currentTarget, async () => { try { await completer(f, v); fini(); } catch (err) { direErreur(zone, err, 'Impossible d’envoyer la facture. Réessayez.'); } }); } }, 'Envoyer la facture'));
+    remplir(droite, h('span grn fw-650 fs-15', { role: 'status' }, 'Lue automatiquement'), genres(), cF, h('div gd gc-m3 gap-10', cD, cL, cM), h('div mut', 'Votre gestionnaire la vérifie, la photo est conservée.'), zone);
+    remplir(pied, h('span f1'), bAnnuler(), h('button b k', { data: { principal: '1' }, onClick: (e) => { const v = lire(); if (v) occuper(e.currentTarget, async () => { try { await completer(f, v); fini(); } catch (err) { direErreur(zone, err, 'Impossible d’envoyer la facture. Réessayez.', { fournisseur: cF, date: cD, litres: cL, montant_centimes: cM }); } }); } }, 'Envoyer la facture'));
   }
   enLecture();
   const o = ouvrirVoile(h('section feuille w-860', teteFeuille('Envoyer une facture', c.nom, c.plaque()), h('div p-18-28-22 fx col gap-16 corps', h('div gd gc-290-1fr gap-24', gauche, droite)), pied), { label: 'Envoyer une facture', focus: false, onFermer: () => suivi.arreter() });
@@ -519,7 +579,8 @@ export async function signalerAnomalie(ctx) {
   if (!c) return;
   if (isMobileViewport()) ctx.pousser((page, p) => pageAnomalie(page, p, c)); else feuilleAnomalie(c);
 }
-const VIDE = 'Décrivez brièvement ce que vous constatez.';
+const VIDE = 'Décrivez en 3 à 500 caractères.';
+const regleAnomalie = (v) => { const l = Array.from(String(v ?? '').trim()).length; return l < 3 || l > 500 ? VIDE : null; };
 const arrivee = (n) => (n ? `Votre signalement et ${n > 1 ? `ses ${n} photos` : 'sa photo'} sont arrivés.` : 'Votre signalement est arrivé.');
 const resumeAnomalie = (p) => `${nomCategorieAnomalie(p.categorie)} · ${p.description.replace(/\.$/, '').replace(/^./, (x) => x.toLowerCase())}`;
 const compteurTexte = (n) => (n === null || n === undefined ? '—' : km(n));
@@ -527,17 +588,19 @@ const compteurTexte = (n) => (n === null || n === undefined ? '—' : km(n));
 function feuilleAnomalie(c) {
   let categorie = 'voyant';
   let gravite = 'oui';
-  const texte = h('textarea h-70', { 'aria-label': 'Ce que vous constatez', maxlength: '1000', data: { focus: '1' } });
-  const cT = verifier(champ('Ce que vous constatez', texte), (v) => (v.trim() ? null : VIDE));
+  const texte = h('textarea h-70', { 'aria-label': 'Ce que vous constatez', maxlength: '500', data: { focus: '1' } });
+  const cT = verifier(champ('Ce que vous constatez', texte), regleAnomalie);
   const photos = vignettes({ max: 5, taille: 'w-64 h-64', marge: 'gap-8' });
   const compteur = champNombre(c.base.valeur || null);
+  const cK = verifier(champ('Compteur (km)', compteur), (v) => erreurKm(v, { obligatoire: false }), { lire: () => compteur.lire() });
   feuille({
     titre: 'Signaler une anomalie', sous: c.nom, droite: c.plaque(), largeur: 'w-720', action: 'Envoyer à mon gestionnaire', focus: true, objet: 'ce signalement', modifie: () => texte.value.trim() !== '' || photos.fichiers.length > 0, defaut: 'Impossible d’envoyer le signalement.',
+    champs: { description: cT, compteur: cK },
     corps: [h('div fl', 'Catégorie', choix(CATEGORIES_ANOMALIE, categorie, (v) => { categorie = v; }, { label: 'Catégorie' })), cT,
       h('div gd gc-m2 gap-18', h('div', h('div fl mb-7', 'Photos (jusqu’à 5)'), photos), h('div fl', 'Pouvez-vous rouler\u00a0?', choix(GRAVITES, gravite, (v) => { gravite = v; }, { colonnes: 'repeat(3, auto)', label: 'Pouvez-vous rouler\u00a0?' }))),
-      champ('Compteur (km)', compteur), h('div mut', `${c.gestionnaire ? `${c.prenom}, votre gestionnaire,` : c.prenom} reçoit le message tout de suite.`)],
+      cK, h('div mut', `${c.gestionnaire ? `${c.prenom}, votre gestionnaire,` : c.prenom} reçoit le message tout de suite.`)],
     enregistrer: {
-      lire: () => (toutValide([cT]) ? { categorie, gravite, description: texte.value.trim(), compteur: compteur.lire() } : null),
+      lire: () => (toutValide([cT, cK]) ? { categorie, gravite, description: texte.value.trim(), compteur: compteur.lire() } : null),
       envoyer: async (p) => { p.reponse = await envoyerAnomalie({ categorie: p.categorie, gravite: p.gravite, description: p.description, compteur: p.compteur }, photos.fichiers); },
       apres: (p) => { if (p.reponse.attente) toast('info', HORS_LIGNE, 'L’anomalie partira au retour du réseau.'); else anomalieEnvoyee(c, p, photos.fichiers.length); },
     },
@@ -563,14 +626,21 @@ function pageAnomalie(page, p, c) {
   let categorie = 'voyant';
   let gravite = 'oui';
   let compteur = c.base.valeur || null;
-  const texte = h('textarea h-74 b0 p-12-0 bgn sh-none fs-16 w100 resize-none', { 'aria-label': 'Ce que vous constatez', placeholder: 'Ce que vous constatez', maxlength: '1000' });
+  const texte = h('textarea h-74 b0 p-12-0 bgn sh-none fs-16 w100 resize-none', { 'aria-label': 'Ce que vous constatez', placeholder: 'Ce que vous constatez', maxlength: '500' });
+  const msgDesc = h('span red fs-12_5 fw-500 db pb-8', { role: 'alert', hidden: true });
+  const carteDesc = carteM(texte, msgDesc);
+  const setDescErr = (m) => { msgDesc.textContent = m || ''; msgDesc.hidden = !m; carteDesc.classList.toggle('pf-e-zone', Boolean(m)); };
+  texte.addEventListener('blur', () => { if (texte.value.trim() !== '') setDescErr(regleAnomalie(texte.value)); });
+  texte.addEventListener('input', () => { if (!msgDesc.hidden) setDescErr(regleAnomalie(texte.value)); });
   const photos = vignettes({ max: 5, taille: 'w-76 h-76', marge: 'gap-10' });
   const cats = h('div gd gc-m3 gap-9', { role: 'group', 'aria-label': 'Catégorie' });
   const peindre = () => cats.replaceChildren(...CATEGORIES_ANOMALIE.map(([v, l]) => h(`button h-44 r-22 fw-600 fs-14_5 ${v === categorie ? 'bg-16171A c-fff' : 'bg-w93'}`, { 'aria-pressed': String(v === categorie), onClick: () => { categorie = v; peindre(); cats.querySelector('[aria-pressed=true]').focus({ preventScroll: true }); } }, l)));
   peindre();
-  const lKm = ligneM('mnh-46', 'Compteur', compteurTexte(compteur), () => modifierCompteur(compteur, (v) => { compteur = v; lKm.definir(compteurTexte(v)); }));
+  const lKm = ligneM('mnh-46', 'Compteur', compteurTexte(compteur), () => modifierCompteur(compteur, (v) => { compteur = v; lKm.definir(compteurTexte(v)); }, (v) => erreurKm(v, { obligatoire: false })));
   const envoyer = (e) => occuper(e.currentTarget, async () => {
-    if (!texte.value.trim()) { toast('erreur', VIDE); texte.focus(); return; }
+    const err = regleAnomalie(texte.value);
+    setDescErr(err);
+    if (err) { toast('erreur', err); texte.focus(); return; }
     const d = { categorie, gravite, description: texte.value.trim(), compteur };
     try {
       const r = await envoyerAnomalie(d, photos.fichiers);
@@ -579,9 +649,13 @@ function pageAnomalie(page, p, c) {
       if (r.attente) { toast('info', HORS_LIGNE, 'L’anomalie partira au retour du réseau.'); return; }
       pousser((q, x) => pageEnvoyee(q, x, c, `${arrivee(photos.fichiers.length)} Sa réponse s’affichera dans « Mon historique ».`,
         gravite === 'non' ? h('div r-24 bg-FCE9EA p-15-18', h('b fw-650 db fs-16 c-A80F1C', 'Vous ne pouvez pas rouler'), `Laissez le véhicule à l’arrêt. ${c.prenom} a aussi reçu un e-mail.`) : null, [['Anomalie', resumeAnomalie(d)], ['Véhicule', c.nom], ['Compteur', compteurTexte(compteur)]]));
-    } catch (err) { toast('erreur', err?.message || 'Impossible d’envoyer le signalement.'); }
+    } catch (err2) {
+      const m = err2?.message || 'Impossible d’envoyer le signalement.';
+      if (err2?.details?.champ === 'description') { setDescErr(m); texte.focus(); }
+      toast('erreur', m);
+    }
   });
-  page.append(teteSaisie('Signaler une anomalie', null, p.retour, { classes: 'je pr-10' }), cats, carteM(texte), photos,
+  page.append(teteSaisie('Signaler une anomalie', null, p.retour, { classes: 'je pr-10' }), cats, carteDesc, photos,
     h('div', h('h2 fs-15 fw-650 p-0-6-8 c-10233F', 'Pouvez-vous rouler\u00a0?'), h('div fn', choix(GRAVITES, gravite, (v) => { gravite = v; }, { ...CHOIX_M(3), label: 'Pouvez-vous rouler\u00a0?' }))),
     carteM(ligneM('mnh-46', 'Véhicule', c.nom), hr(), lKm),
     h('div mta fx col gap-10', h(`button go ${GROS}`, { onClick: envoyer }, 'Envoyer à mon gestionnaire'), h('p fs-13 tc c-fff', `${c.gestionnaire ? `${c.prenom}, votre gestionnaire,` : c.prenom} reçoit le message tout de suite.`)));
@@ -616,7 +690,7 @@ function detailsSinistre(c, type) {
   const photos = vignettes({ max: 10, taille: 'w-64 h-64', marge: 'gap-8' });
   const constat = pieces({ texte: 'Recto et verso', max: 2 });
   const lieu = h('input', { maxlength: '180', autocomplete: 'off', data: { focus: '1' } });
-  const texte = h('textarea h-70', { 'aria-label': 'Description', maxlength: '2000' });
+  const texte = h('textarea h-70', { 'aria-label': 'Description', maxlength: '1000' });
   const o = feuille({
     titre: titreSinistre(type), sous: `Aujourd’hui · ${le.slice(11)} · ${c.nom}`, droite: c.plaque(), largeur: 'w-720', action: `Envoyer à ${c.prenom}`, focus: true, objet: 'cette déclaration', plusTard: 'Retour',
     modifie: () => lieu.value.trim() !== '' || texte.value.trim() !== '' || photos.fichiers.length > 0 || constat.fichiers.length > 0, defaut: 'Impossible d’envoyer la déclaration.',
@@ -650,7 +724,7 @@ function pageDetails(page, p, c, type) {
   const oui = (v) => (v === 'oui' ? 'Oui' : 'Non');
   let constat = [];
   const photos = vignettes({ max: 10, taille: 'w-80 h-80', marge: 'gap-10' });
-  const texte = h('textarea h-92 b0 p-12-0 bgn sh-none fs-16 w100 resize-none', { 'aria-label': 'Description', placeholder: 'Description', maxlength: '2000' });
+  const texte = h('textarea h-92 b0 p-12-0 bgn sh-none fs-16 w100 resize-none', { 'aria-label': 'Description', placeholder: 'Description', maxlength: '1000' });
   const lLieu = ligneM('mnh-50', 'Lieu', '—', () => modifierTexte('Lieu', x.lieu, 180, (v) => { x.lieu = v; lLieu.definir(v || '—'); }));
   const lOui = (libelle, cle) => { const l = ligneM('mnh-50', libelle, oui(x[cle]), () => { x[cle] = x[cle] === 'oui' ? 'non' : 'oui'; l.definir(oui(x[cle])); }); return l; };
   const sousConstat = h('span mut', 'recto et verso');

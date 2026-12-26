@@ -5,7 +5,7 @@ import {
 } from '../api.js';
 import { donnees, signaler } from '../donnees.js';
 import { CHOIX_M, GROS } from '../fiches.js';
-import { app, champ, champNombre, choix, confirmer, dateCourte, erreurEmail, h, heure, ico, km, liste, nombre, nomCourt, occuper, ouvrirActions, ouvrirMenuListe, pluriel, telAffiche, toast, toutValide, verifier } from '../ui.js';
+import { afficherErreurServeur, app, champ, champNombre, champTel, choix, confirmer, dateCourte, erreurEmail, erreurTel, h, heure, ico, km, liste, nombre, nomCourt, occuper, ouvrirActions, ouvrirMenuListe, pluriel, telAffiche, telInternational, toast, toutValide, verifier } from '../ui.js';
 import { CATEGORIES, champDecimal } from './couts-feuilles.js';
 import { bascule, carteChamps, carteLignes, carteM, choixM, deux, enregistre, groupe, groupeM, ligne, ligneM, menuDoux, modifierReglage, noteM, taille, texteIntro } from './reglages-outils.js';
 import { feuille, ligneInter } from './sinistres-feuilles.js';
@@ -304,34 +304,50 @@ export async function sectionAmendes(s) {
   const sauver = async (patch) => { r = (await saveReglagesSinistresAmendes(patch)).reglages; signaler('sinistres'); };
   const franchise = (classes = '') => champDecimal(r.franchiseCentimes === null || r.franchiseCentimes === undefined ? null : r.franchiseCentimes / 100, { ...EURO, classes });
   const centimes = (n) => (n === null ? null : Math.round(n * 100));
-  const montantOk = (n) => (Number.isNaN(n) ? 'Montant incorrect.' : null);
+  const montantOk = (n) => {
+    if (n === null || n === '') return null;
+    if (Number.isNaN(n) || n < 0) return 'Montant incorrect.';
+    if (Math.round(n * 100) > 10000000) return 'La franchise ne doit pas dépasser 100 000\u00a0€.';
+    return null;
+  };
+  const emailSinistreOk = (v) => erreurEmail(v, { max: 160, obligatoire: false });
+  const telSinistreOk = (v) => erreurTel(v, { court: true });
+  const normTelAssureur = (v) => telInternational(v, { court: true });
   function peindre() {
     const inter = ([cle, api, nom]) => bascule(nom, r[cle] !== false, (v) => sauver({ [api]: v }), l);
     const avis = bascule('Lire les avis de contravention automatiquement', r.lectureAutoAvis !== false, (v) => sauver({ lecture_auto_avis: v }), l);
     if (s.mobile) {
-      const ouvrir = (nom, cle, valeur, attrs = {}, regle = null) => (l ? null : () => modifierReglage({ nom, valeur, attrs, regle, enregistrer: async (v) => { await sauver({ [cle]: v || null }); peindre(); } }));
+      const ouvrir = (nom, cle, valeur, attrs = {}, regle = null, controle = null, initial = undefined, normaliser = undefined, propre = (v) => v || null) => (l ? null : () => modifierReglage({ nom, champApi: cle, initial, normaliser, valeur, attrs, regle, controle, enregistrer: async (v) => { await sauver({ [cle]: propre(v) }); peindre(); } }));
+      const telCtrl = () => { const t = champTel(r.assureurTelephone || '', { label: 'Téléphone sinistres', court: true }); t.classList.add('pf-h-50', 'pf-r-16'); return t; };
       s.montrer({}, carteM(INTERS.map((x) => ligneM('mnh-52', x[2], { valeur: inter(x) }))), groupeM('Assureur de la flotte', carteM([
         ligneM('mnh-46', 'Assureur', { valeur: r.assureurNom, onClick: ouvrir('Assureur', 'assureur_nom', r.assureurNom, { maxlength: '120' }) }),
         ligneM('mnh-46', 'Contrat', { valeur: r.assureurContrat, onClick: ouvrir('N° de contrat', 'assureur_contrat', r.assureurContrat, { maxlength: '80' }) }),
-        ligneM('mnh-46', 'Téléphone', { valeur: telAffiche(r.assureurTelephone), onClick: ouvrir('Téléphone sinistres', 'assureur_telephone', telAffiche(r.assureurTelephone), { type: 'tel', inputmode: 'tel', maxlength: '40' }) }),
-        ligneM('mnh-46', 'E-mail', { valeur: coupe(r.assureurEmail), onClick: ouvrir('E-mail sinistres', 'assureur_email', r.assureurEmail, { type: 'email', maxlength: '190' }, emailFacultatif) }),
-        ligneM('mnh-46', 'Franchise', { valeur: r.franchiseCentimes === null ? '' : franchise().value, onClick: l ? null : () => modifierReglage({ nom: 'Franchise habituelle', controle: () => franchise(taille()), regle: montantOk, enregistrer: async (v) => { await sauver({ franchise_centimes: centimes(v) }); peindre(); } }) }),
+        ligneM('mnh-46', 'Téléphone', { valeur: telAffiche(r.assureurTelephone), onClick: ouvrir('Téléphone sinistres', 'assureur_telephone', r.assureurTelephone || '', {}, telSinistreOk, telCtrl, r.assureurTelephone, normTelAssureur, (v) => (v && r.assureurTelephone && normTelAssureur(v) === normTelAssureur(r.assureurTelephone) ? r.assureurTelephone : v || null)) }),
+        ligneM('mnh-46', 'E-mail', { valeur: coupe(r.assureurEmail), onClick: ouvrir('E-mail sinistres', 'assureur_email', r.assureurEmail, { type: 'email', maxlength: '160' }, emailSinistreOk, null, r.assureurEmail) }),
+        ligneM('mnh-46', 'Franchise', { valeur: r.franchiseCentimes === null ? '' : franchise().value, onClick: l ? null : () => modifierReglage({ nom: 'Franchise habituelle', champApi: 'franchise_centimes', controle: () => franchise(taille()), regle: montantOk, enregistrer: async (v) => { await sauver({ franchise_centimes: centimes(v) }); peindre(); } }) }),
       ])), carteM([ligneM('mnh-52', 'Lire les avis automatiquement', { valeur: avis })]));
       return;
     }
     const c = (nom, valeur, attrs = {}) => champ(nom, h('input', { value: valeur ?? '', autocomplete: 'off', disabled: l, ...attrs }));
     const nom = c('Assureur', r.assureurNom, { maxlength: '120' });
     const contrat = c('N° de contrat', r.assureurContrat, { maxlength: '80' });
-    const tel = c('Téléphone sinistres', telAffiche(r.assureurTelephone), { type: 'tel', maxlength: '40' });
-    const email = verifier(c('E-mail sinistres', r.assureurEmail, { type: 'email', maxlength: '190' }), (v) => emailFacultatif(v.trim()));
+    const telInput = champTel(r.assureurTelephone || '', { label: 'Téléphone sinistres', court: true, desactive: l });
+    const tel = verifier(champ('Téléphone sinistres', telInput, { bloc: true }), telSinistreOk, { initial: r.assureurTelephone, normaliser: normTelAssureur });
+    const email = verifier(c('E-mail sinistres', r.assureurEmail, { type: 'email', maxlength: '160' }), emailSinistreOk, { initial: r.assureurEmail });
     const f = franchise();
     f.disabled = l;
-    const cF = champ('Franchise habituelle', f);
-    cF.valide = () => { const e = montantOk(f.lire()); cF.erreur(e); return !e; };
+    const cF = verifier(champ('Franchise habituelle', f), montantOk, { lire: () => f.lire() });
     const envoyer = () => occuper(bouton, async () => {
-      if (!toutValide([email, cF])) return;
+      if (!toutValide([tel, email, cF])) return;
       const v = (x) => x.cible.value.trim() || null;
-      try { await sauver({ assureur_nom: v(nom), assureur_contrat: v(contrat), assureur_telephone: v(tel), assureur_email: v(email), franchise_centimes: centimes(f.lire()) }); enregistre(); } catch (err) { echec(err); }
+      const brutTel = tel.controle.lire() || null;
+      const telVal = brutTel && r.assureurTelephone && normTelAssureur(brutTel) === normTelAssureur(r.assureurTelephone) ? r.assureurTelephone : brutTel;
+      try {
+        await sauver({ assureur_nom: v(nom), assureur_contrat: v(contrat), assureur_telephone: telVal, assureur_email: v(email), franchise_centimes: centimes(f.lire()) });
+        enregistre();
+      } catch (err) {
+        afficherErreurServeur(err, { assureur_nom: nom, assureur_contrat: contrat, assureur_telephone: tel, assureur_email: email, franchise_centimes: cF }, { defaut: 'Impossible d’enregistrer.' });
+      }
     });
     const bouton = h('button go', { onClick: envoyer }, 'Enregistrer');
     const champs = carteChamps(deux(nom, contrat), h('div gd gc-1fr-1_3fr-0_8fr gap-12', tel, email, cF));

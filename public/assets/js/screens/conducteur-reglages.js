@@ -29,15 +29,22 @@ export function ouvrirMotDePasse() {
   const actuel = champ('Mot de passe actuel', { type: 'password', autocomplete: 'current-password', data: { focus: '1' } });
   const nouveau = champ('Nouveau mot de passe', { type: 'password', autocomplete: 'new-password' }, true);
   const confirme = champ(mobile ? 'Confirmer' : 'Confirmer le nouveau mot de passe', { type: 'password', autocomplete: 'new-password' });
+  actuel.verifier((v) => (v ? '' : 'Indiquez votre mot de passe actuel.'));
+  nouveau.verifier((v) => (REGLE(v) ? '' : 'Le mot de passe doit contenir au moins 12 caractères, une lettre et un chiffre.'));
+  confirme.verifier((v) => (v === nouveau.valeur ? '' : 'Les deux mots de passe ne correspondent pas.'));
   feuille({
     titre: 'Changer mon mot de passe', largeur: 'w-480', haute: 'haute-614', action: 'Enregistrer', focus: true, modifie: () => [actuel, nouveau, confirme].some((c) => c.valeur !== ''), defaut: 'Impossible d’enregistrer le mot de passe.',
+    champs: { current_password: actuel, new_password: nouveau, password: nouveau },
     corps: [h('div fx col gap-14', actuel.el, nouveau.el, confirme.el), h(`div mut ${mobile ? 'fs-13_5' : ''}`, '12 caractères minimum, avec une lettre et un chiffre.')],
     enregistrer: {
       lire() {
         const e = [[actuel, actuel.valeur ? '' : 'Indiquez votre mot de passe actuel.'], [nouveau, REGLE(nouveau.valeur) ? '' : 'Le mot de passe doit contenir au moins 12 caractères, une lettre et un chiffre.'], [confirme, confirme.valeur === nouveau.valeur ? '' : 'Les deux mots de passe ne correspondent pas.']];
         e.forEach(([c, t]) => c.erreur(t));
         const premier = e.find(([, t]) => t);
-        premier?.[0].input.focus();
+        if (premier) {
+          premier[0].input.focus();
+          toast('erreur', premier[1]);
+        }
         return premier ? null : {};
       },
       async envoyer() { const r = await changePassword(actuel.valeur, nouveau.valeur); if (r?.csrf) setCsrf(r.csrf); },

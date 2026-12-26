@@ -85,11 +85,11 @@ $router->register('equipe.create', static function (Request $request) use (&$ses
     $acteurId = (string) $sessionCourante['utilisateur']['id'];
     $payload = $request->json();
 
-    $prenom = Validator::text($payload['prenom'] ?? null, 'Le prénom', 80, 1);
-    $nom = Validator::text($payload['nom'] ?? null, 'Le nom', 80, 1);
-    $email = Validator::email($payload['email'] ?? null);
-    $role = Validator::role($payload['role'] ?? Roles::CONDUCTEUR);
-    $telephone = Validator::telephone($payload['telephone'] ?? null);
+    $prenom = Validator::nomPersonne($payload['prenom'] ?? null, 'Le prénom', 80, true, 'prenom');
+    $nom = Validator::nomPersonne($payload['nom'] ?? null, 'Le nom', 80, true, 'nom');
+    $email = Validator::email($payload['email'] ?? null, 'L’adresse e-mail', 190, 'email');
+    $role = Validator::role($payload['role'] ?? Roles::CONDUCTEUR, 'role');
+    $telephone = Validator::telephone($payload['telephone'] ?? null, 'Le téléphone', 'telephone');
 
     $rawVehiculeId = $payload['vehicule_id'] ?? null;
     $vehiculeId = null;
@@ -102,7 +102,7 @@ $router->register('equipe.create', static function (Request $request) use (&$ses
 
     $pdo = Database::get(Config::all());
     if (UtilisateursRepository::emailExiste($pdo, $email)) {
-        Response::error('EMAIL_TAKEN', 'Cette adresse e-mail est déjà utilisée.', 409);
+        Response::error('EMAIL_TAKEN', 'Cette adresse e-mail est déjà utilisée.', 409, ['champ' => 'email']);
     }
 
     $motDePasseTemporaire = AuthService::genererMotDePasseTemporaire(12);
@@ -169,7 +169,7 @@ $router->register('equipe.create', static function (Request $request) use (&$ses
         });
     } catch (\PDOException $error) {
         if ($error->getCode() === '23000') {
-            Response::error('EMAIL_TAKEN', 'Cette adresse e-mail est déjà utilisée.', 409);
+            Response::error('EMAIL_TAKEN', 'Cette adresse e-mail est déjà utilisée.', 409, ['champ' => 'email']);
         }
         throw $error;
     }
@@ -210,32 +210,34 @@ $router->register('equipe.update', static function (Request $request) use (&$ses
     }
 
     $prenom = array_key_exists('prenom', $payload)
-        ? Validator::text($payload['prenom'], 'Le prénom', 80, 1)
+        ? (Validator::estInchange($payload['prenom'], $existing['prenom']) ? (string) $existing['prenom'] : (string) Validator::nomPersonne($payload['prenom'], 'Le prénom', 80, true, 'prenom'))
         : (string) $existing['prenom'];
     $nom = array_key_exists('nom', $payload)
-        ? Validator::text($payload['nom'], 'Le nom', 80, 1)
+        ? (Validator::estInchange($payload['nom'], $existing['nom']) ? (string) $existing['nom'] : (string) Validator::nomPersonne($payload['nom'], 'Le nom', 80, true, 'nom'))
         : (string) $existing['nom'];
     $telephone = array_key_exists('telephone', $payload)
-        ? Validator::telephone($payload['telephone'])
+        ? (Validator::estInchange($payload['telephone'], $existing['telephone'], true) ? ($existing['telephone'] !== null ? (string) $existing['telephone'] : null) : Validator::telephone($payload['telephone'], 'Le téléphone', 'telephone'))
         : ($existing['telephone'] !== null ? (string) $existing['telephone'] : null);
     $email = (string) $existing['email'];
     $emailChange = false;
     if (array_key_exists('email', $payload)) {
-        $nouvelEmail = Validator::email($payload['email']);
-        if ($nouvelEmail !== mb_strtolower($email, 'UTF-8')) {
-            // L'adresse sert à se connecter : un gestionnaire ne change que celle d'un conducteur.
-            if ((string) $existing['role'] !== Roles::CONDUCTEUR) {
-                Response::error('FORBIDDEN', 'L’adresse e-mail de ce compte ne peut pas être modifiée ici.', 403);
+        if (!Validator::estInchange($payload['email'], $email)) {
+            $nouvelEmail = Validator::email($payload['email'], 'L’adresse e-mail', 190, 'email');
+            if ($nouvelEmail !== mb_strtolower($email, 'UTF-8')) {
+                // L'adresse sert à se connecter : un gestionnaire ne change que celle d'un conducteur.
+                if ((string) $existing['role'] !== Roles::CONDUCTEUR) {
+                    Response::error('FORBIDDEN', 'L’adresse e-mail de ce compte ne peut pas être modifiée ici.', 403, ['champ' => 'email']);
+                }
+                if (UtilisateursRepository::emailExiste($pdo, $nouvelEmail)) {
+                    Response::error('EMAIL_TAKEN', 'Cette adresse e-mail est déjà utilisée.', 409, ['champ' => 'email']);
+                }
+                $email = $nouvelEmail;
+                $emailChange = true;
             }
-            if (UtilisateursRepository::emailExiste($pdo, $nouvelEmail)) {
-                Response::error('EMAIL_TAKEN', 'Cette adresse e-mail est déjà utilisée.', 409);
-            }
-            $email = $nouvelEmail;
-            $emailChange = true;
         }
     }
     $disponibilite = array_key_exists('disponibilite', $payload)
-        ? Validator::enum($payload['disponibilite'], ['active', 'conge'], 'La disponibilité')
+        ? Validator::enum($payload['disponibilite'], ['active', 'conge'], 'La disponibilité', 'disponibilite')
         : (string) ($existing['disponibilite'] ?? 'active');
 
     $champsDesignation = ['date_naissance', 'lieu_naissance', 'adresse_postale', 'permis_numero', 'permis_delivre_le', 'permis_autorite'];
@@ -249,24 +251,30 @@ $router->register('equipe.update', static function (Request $request) use (&$ses
     $infosDesignation = null;
     if ($modifieDesignation) {
         $actuelsDes = $users->findInfosDesignation($targetId) ?? [];
+        $dnActuelle = $actuelsDes['dateNaissance'] ?? null;
+        $dateNaissance = array_key_exists('date_naissance', $payload)
+            ? (Validator::estInchange($payload['date_naissance'], $dnActuelle) ? $dnActuelle : Validator::dateNaissance($payload['date_naissance'], 'date_naissance'))
+            : $dnActuelle;
+        $lnActuel = $actuelsDes['lieuNaissance'] ?? null;
+        $lieuNaissance = array_key_exists('lieu_naissance', $payload)
+            ? (Validator::estInchange($payload['lieu_naissance'], $lnActuel) ? $lnActuel : Validator::nomPersonne($payload['lieu_naissance'], 'Le lieu de naissance', 120, false, 'lieu_naissance'))
+            : $lnActuel;
+        $pdActuel = $actuelsDes['permisDelivreLe'] ?? null;
+        $permisDelivreLe = array_key_exists('permis_delivre_le', $payload)
+            ? (Validator::estInchange($payload['permis_delivre_le'], $pdActuel) ? $pdActuel : Validator::dateDelivrancePermis($payload['permis_delivre_le'], is_string($dateNaissance) ? $dateNaissance : null, 'permis_delivre_le'))
+            : $pdActuel;
         $infosDesignation = [
-            'date_naissance' => array_key_exists('date_naissance', $payload)
-                ? Validator::optionalDate($payload['date_naissance'], 'La date de naissance')
-                : ($actuelsDes['dateNaissance'] ?? null),
-            'lieu_naissance' => array_key_exists('lieu_naissance', $payload)
-                ? Validator::optionalText($payload['lieu_naissance'], 'Le lieu de naissance', 120)
-                : ($actuelsDes['lieuNaissance'] ?? null),
+            'date_naissance' => $dateNaissance,
+            'lieu_naissance' => $lieuNaissance,
             'adresse_postale' => array_key_exists('adresse_postale', $payload)
-                ? Validator::optionalText($payload['adresse_postale'], 'L’adresse postale', 255)
+                ? Validator::optionalText($payload['adresse_postale'], 'L’adresse postale', 255, 'adresse_postale')
                 : ($actuelsDes['adressePostale'] ?? null),
             'permis_numero' => array_key_exists('permis_numero', $payload)
-                ? Validator::optionalText($payload['permis_numero'], 'Le numéro de permis', 40)
+                ? Validator::optionalText($payload['permis_numero'], 'Le numéro de permis', 40, 'permis_numero')
                 : ($actuelsDes['permisNumero'] ?? null),
-            'permis_delivre_le' => array_key_exists('permis_delivre_le', $payload)
-                ? Validator::optionalDate($payload['permis_delivre_le'], 'La date de délivrance du permis')
-                : ($actuelsDes['permisDelivreLe'] ?? null),
+            'permis_delivre_le' => $permisDelivreLe,
             'permis_autorite' => array_key_exists('permis_autorite', $payload)
-                ? Validator::optionalText($payload['permis_autorite'], 'L’autorité de délivrance', 120)
+                ? Validator::optionalText($payload['permis_autorite'], 'L’autorité de délivrance', 120, 'permis_autorite')
                 : ($actuelsDes['permisAutorite'] ?? null),
         ];
     }
@@ -303,7 +311,7 @@ $router->register('equipe.update', static function (Request $request) use (&$ses
         });
     } catch (\PDOException $error) {
         if ($error->getCode() === '23000') {
-            Response::error('EMAIL_TAKEN', 'Cette adresse e-mail est déjà utilisée.', 409);
+            Response::error('EMAIL_TAKEN', 'Cette adresse e-mail est déjà utilisée.', 409, ['champ' => 'email']);
         }
         throw $error;
     }

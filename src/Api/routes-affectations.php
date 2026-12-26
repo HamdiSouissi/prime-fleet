@@ -68,11 +68,14 @@ $router->register('qualifications.save', static function (Request $request) use 
 
     $conducteurId = Validator::uuid($payload['conducteur_id'] ?? null, 'L’identifiant du conducteur');
     $type = Validator::enum($payload['type'] ?? null, $typesQualification, 'Le type de qualification');
-    $dateObtention = Validator::optionalDate($payload['date_obtention'] ?? null, 'La date d’obtention');
-    $dateExpiration = Validator::optionalDate($payload['date_expiration'] ?? null, 'La date d’expiration');
+    $dateObtention = Validator::optionalDate($payload['date_obtention'] ?? null, 'La date d’obtention', 'date_obtention');
+    $dateExpiration = Validator::optionalDate($payload['date_expiration'] ?? null, 'La date d’expiration', 'date_expiration');
 
-    if ($dateObtention !== null && $dateExpiration !== null && $dateExpiration < $dateObtention) {
-        throw new \InvalidArgumentException('La date d’expiration ne peut pas précéder la date d’obtention.');
+    if ($dateObtention !== null && $dateObtention > date('Y-m-d')) {
+        Validator::fail('La date ne peut pas être dans le futur.', 'date_obtention');
+    }
+    if ($dateObtention !== null && $dateExpiration !== null && $dateExpiration <= $dateObtention) {
+        Validator::fail('La date d’expiration doit suivre la date d’obtention.', 'date_expiration');
     }
 
     $pdo = Database::get(Config::all());

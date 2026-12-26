@@ -230,29 +230,45 @@ $router->register('amendes.create', static function (Request $request) use (&$se
     $acteurId = (string) $sessionCourante['utilisateur']['id'];
     $payload = $request->json();
 
-    $numeroAvis = Validator::text($payload['numero_avis'] ?? null, 'Le numéro d’avis', 40, 2);
+    $numeroAvis = Validator::text($payload['numero_avis'] ?? null, 'Le numéro d’avis', 40, 2, 'numero_avis');
     $dateInfraction = $parseDateTime($payload['date_infraction'] ?? null, 'La date et l’heure de l’infraction');
+    $jourInfraction = substr($dateInfraction, 0, 10);
+    if ($jourInfraction > date('Y-m-d') || $dateInfraction > date('Y-m-d H:i:s', time() + 900)) {
+        Validator::fail('La date ne peut pas être dans le futur.', 'date_infraction');
+    }
     $dateAvis = isset($payload['date_avis']) && $payload['date_avis'] !== ''
-        ? Validator::date($payload['date_avis'], 'La date de l’avis')
-        : substr($dateInfraction, 0, 10);
-    $infraction = Validator::text($payload['infraction'] ?? null, 'L’infraction', 160, 2);
-    $lieu = Validator::optionalText($payload['lieu'] ?? null, 'Le lieu', 180);
-    $vitesse = Validator::optionalText($payload['vitesse'] ?? null, 'La vitesse', 40);
-    $montantForfaitaire = Validator::nonNegativeInt($payload['montant_forfaitaire_centimes'] ?? null, 'Le montant', 10000000);
+        ? Validator::date($payload['date_avis'], 'La date de l’avis', 'date_avis')
+        : $jourInfraction;
+    if ($dateAvis > date('Y-m-d')) {
+        Validator::fail('La date ne peut pas être dans le futur.', 'date_avis');
+    }
+    if ($dateAvis < $jourInfraction) {
+        Validator::fail('Vérifiez la date.', 'date_avis');
+    }
+    $infraction = Validator::text($payload['infraction'] ?? null, 'L’infraction', 160, 2, 'infraction');
+    $lieu = Validator::optionalText($payload['lieu'] ?? null, 'Le lieu', 180, 'lieu');
+    $vitesse = Validator::optionalText($payload['vitesse'] ?? null, 'La vitesse', 40, 'vitesse');
+    $montantForfaitaire = Validator::montantCentimes($payload['montant_forfaitaire_centimes'] ?? null, 10000000, 'Le montant', 'montant_forfaitaire_centimes', true);
     $montantMinore = isset($payload['montant_minore_centimes']) && $payload['montant_minore_centimes'] !== '' && $payload['montant_minore_centimes'] !== null
-        ? Validator::nonNegativeInt($payload['montant_minore_centimes'], 'Le montant minoré', 10000000)
+        ? Validator::montantCentimes($payload['montant_minore_centimes'], 10000000, 'Le montant', 'montant_minore_centimes')
         : null;
     $montantMajore = isset($payload['montant_majore_centimes']) && $payload['montant_majore_centimes'] !== '' && $payload['montant_majore_centimes'] !== null
-        ? Validator::nonNegativeInt($payload['montant_majore_centimes'], 'Le montant majoré', 10000000)
+        ? Validator::montantCentimes($payload['montant_majore_centimes'], 10000000, 'Le montant', 'montant_majore_centimes')
         : null;
-    $dateLimiteMinoreLue = Validator::optionalDate($payload['date_limite_minore'] ?? null, 'La date limite minorée');
-    $points = Validator::nonNegativeInt($payload['points'] ?? 0, 'Les points', 12);
-    $plaqueLue = Validator::optionalText($payload['plaque_lue'] ?? null, 'La plaque', 20);
+    if ($montantMinore !== null && $montantMinore > $montantForfaitaire) {
+        Validator::fail('Le montant minoré doit être inférieur au montant forfaitaire.', 'montant_minore_centimes');
+    }
+    if ($montantMajore !== null && $montantMajore < $montantForfaitaire) {
+        Validator::fail('Le montant majoré doit être supérieur au montant forfaitaire.', 'montant_majore_centimes');
+    }
+    $dateLimiteMinoreLue = Validator::optionalDate($payload['date_limite_minore'] ?? null, 'La date limite minorée', 'date_limite_minore');
+    $points = Validator::nonNegativeInt($payload['points'] ?? 0, 'Les points', 12, 'points');
+    $plaqueLue = Validator::optionalText($payload['plaque_lue'] ?? null, 'La plaque', 20, 'plaque_lue');
 
     $pdo = Database::get(Config::all());
     $repo = new AmendesRepository($pdo, $entrepriseId);
     if ($repo->findByNumeroAvis($numeroAvis) !== null) {
-        Response::error('NUMERO_AVIS_EXISTANT', 'Un avis portant ce numéro existe déjà.', 409);
+        Response::error('NUMERO_AVIS_EXISTANT', 'Un avis portant ce numéro existe déjà.', 409, ['champ' => 'numero_avis']);
     }
 
     $vRepo = new VehiculesRepository($pdo, $entrepriseId);
@@ -676,8 +692,11 @@ $router->register('amendes.designer', static function (Request $request) use (&$
     $id = Validator::uuid($payload['id'] ?? null, 'L’identifiant de l’amende');
     $conducteurId = Validator::uuid($payload['conducteur_id'] ?? null, 'Le conducteur');
     $designeeLe = isset($payload['designee_le']) && $payload['designee_le'] !== ''
-        ? Validator::date($payload['designee_le'], 'La date de désignation')
+        ? Validator::date($payload['designee_le'], 'La date de désignation', 'designee_le')
         : date('Y-m-d');
+    if ($designeeLe > date('Y-m-d')) {
+        Validator::fail('La date ne peut pas être dans le futur.', 'designee_le');
+    }
     $prevenir = !array_key_exists('prevenir_conducteur', $payload) || (bool) $payload['prevenir_conducteur'];
 
     $pdo = Database::get(Config::all());
@@ -688,6 +707,10 @@ $router->register('amendes.designer', static function (Request $request) use (&$
     }
     if ((string) $row['statut'] !== 'a_designer') {
         Response::error('STATUT_INVALIDE', 'Cette amende ne peut plus être désignée.', 409);
+    }
+    $jourInfraction = substr((string) ($row['date_infraction'] ?? ''), 0, 10);
+    if ($jourInfraction !== '' && $designeeLe < $jourInfraction) {
+        Validator::fail('Vérifiez la date.', 'designee_le');
     }
 
     $uRepo = new UtilisateursRepository($pdo, $entrepriseId);
@@ -760,11 +783,14 @@ $router->register('amendes.payer', static function (Request $request) use (&$ses
     $payload = $isMultipart ? $_POST : $request->json();
 
     $id = Validator::uuid($payload['id'] ?? null, 'L’identifiant de l’amende');
-    $montant = Validator::nonNegativeInt($payload['montant_centimes'] ?? null, 'Le montant payé', 10000000);
+    $montant = Validator::montantCentimes($payload['montant_centimes'] ?? null, 10000000, 'Le montant', 'montant_centimes', true);
     $payeeLe = isset($payload['payee_le']) && $payload['payee_le'] !== ''
-        ? Validator::date($payload['payee_le'], 'La date du paiement')
+        ? Validator::date($payload['payee_le'], 'La date du paiement', 'payee_le')
         : date('Y-m-d');
-    $moyen = Validator::optionalText($payload['moyen'] ?? null, 'Le moyen de paiement', 80);
+    if ($payeeLe > date('Y-m-d')) {
+        Validator::fail('La date ne peut pas être dans le futur.', 'payee_le');
+    }
+    $moyen = Validator::optionalText($payload['moyen'] ?? null, 'Le moyen de paiement', 80, 'moyen');
     $ajouterCouts = !array_key_exists('ajouter_couts', $payload)
         || filter_var($payload['ajouter_couts'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) !== false;
 
@@ -773,6 +799,10 @@ $router->register('amendes.payer', static function (Request $request) use (&$ses
     $row = $repo->findById($id);
     if ($row === null) {
         Response::error('AMENDE_INTROUVABLE', 'Amende introuvable.', 404);
+    }
+    $jourInfraction = substr((string) ($row['date_infraction'] ?? ''), 0, 10);
+    if ($jourInfraction !== '' && $payeeLe < $jourInfraction) {
+        Validator::fail('Vérifiez la date.', 'payee_le');
     }
 
     $justif = null;
@@ -858,18 +888,25 @@ $router->register('amendes.contester', static function (Request $request) use (&
     $payload = $isMultipart ? $_POST : $request->json();
 
     $id = Validator::uuid($payload['id'] ?? null, 'L’identifiant de l’amende');
-    $motif = Validator::enum($payload['motif'] ?? null, AmendesRepository::MOTIFS_CONTESTATION, 'Le motif');
-    $explication = Validator::optionalText($payload['explication'] ?? null, 'L’explication', 500);
+    $motif = Validator::enum($payload['motif'] ?? null, AmendesRepository::MOTIFS_CONTESTATION, 'Le motif', 'motif');
+    $explication = Validator::optionalText($payload['explication'] ?? null, 'L’explication', 500, 'explication');
     $envoyeeLe = isset($payload['envoyee_le']) && $payload['envoyee_le'] !== ''
-        ? Validator::date($payload['envoyee_le'], 'La date d’envoi')
+        ? Validator::date($payload['envoyee_le'], 'La date d’envoi', 'envoyee_le')
         : date('Y-m-d');
-    $reference = Validator::optionalText($payload['reference'] ?? null, 'La référence de contestation', 80);
+    if ($envoyeeLe > date('Y-m-d')) {
+        Validator::fail('La date ne peut pas être dans le futur.', 'envoyee_le');
+    }
+    $reference = Validator::optionalText($payload['reference'] ?? null, 'La référence de contestation', 80, 'reference');
 
     $pdo = Database::get(Config::all());
     $repo = new AmendesRepository($pdo, $entrepriseId);
     $row = $repo->findById($id);
     if ($row === null) {
         Response::error('AMENDE_INTROUVABLE', 'Amende introuvable.', 404);
+    }
+    $jourInfraction = substr((string) ($row['date_infraction'] ?? ''), 0, 10);
+    if ($jourInfraction !== '' && $envoyeeLe < $jourInfraction) {
+        Validator::fail('Vérifiez la date.', 'envoyee_le');
     }
 
     $piecesStockees = [];
@@ -984,14 +1021,26 @@ $router->register('amendes.reglages.save', static function (Request $request) us
 
     $bool = static fn (string $k, bool $defaut): bool => array_key_exists($k, $payload) ? (bool) $payload[$k] : $defaut;
 
+    $emailActuel = $actuels['assureurEmail'];
     $assureurEmail = array_key_exists('assureur_email', $payload)
-        ? (trim((string) ($payload['assureur_email'] ?? '')) === '' ? null : Validator::email($payload['assureur_email'], 'L’e-mail sinistres'))
-        : $actuels['assureurEmail'];
+        ? (trim((string) ($payload['assureur_email'] ?? '')) === ''
+            ? null
+            : (Validator::estInchange($payload['assureur_email'], $emailActuel)
+                ? $emailActuel
+                : Validator::email($payload['assureur_email'], 'L’adresse', 160, 'assureur_email')))
+        : $emailActuel;
+
+    $telActuel = $actuels['assureurTelephone'];
+    $assureurTel = array_key_exists('assureur_telephone', $payload)
+        ? (Validator::estInchange($payload['assureur_telephone'], $telActuel, true)
+            ? $telActuel
+            : Validator::telephone($payload['assureur_telephone'], 'Le téléphone sinistres', 'assureur_telephone', true))
+        : $telActuel;
 
     $franchise = array_key_exists('franchise_centimes', $payload)
         ? ($payload['franchise_centimes'] === null || $payload['franchise_centimes'] === ''
             ? null
-            : Validator::nonNegativeInt($payload['franchise_centimes'], 'La franchise habituelle', 10000000))
+            : Validator::montantCentimes($payload['franchise_centimes'], 10000000, 'La franchise', 'franchise_centimes'))
         : $actuels['franchiseCentimes'];
 
     $repo->save([
@@ -999,14 +1048,12 @@ $router->register('amendes.reglages.save', static function (Request $request) us
         'rappeler_sinistres' => $bool('rappeler_sinistres', $actuels['rappelerSinistres']),
         'prevenir_conducteur' => $bool('prevenir_conducteur', $actuels['prevenirConducteur']),
         'assureur_nom' => array_key_exists('assureur_nom', $payload)
-            ? Validator::optionalText($payload['assureur_nom'], 'L’assureur', 120)
+            ? Validator::optionalText($payload['assureur_nom'], 'L’assureur', 120, 'assureur_nom')
             : $actuels['assureurNom'],
         'assureur_contrat' => array_key_exists('assureur_contrat', $payload)
-            ? Validator::optionalText($payload['assureur_contrat'], 'Le numéro de contrat', 80)
+            ? Validator::optionalText($payload['assureur_contrat'], 'Le numéro de contrat', 80, 'assureur_contrat')
             : $actuels['assureurContrat'],
-        'assureur_telephone' => array_key_exists('assureur_telephone', $payload)
-            ? Validator::optionalText($payload['assureur_telephone'], 'Le téléphone sinistres', 40)
-            : $actuels['assureurTelephone'],
+        'assureur_telephone' => $assureurTel,
         'assureur_email' => $assureurEmail,
         'franchise_centimes' => $franchise,
         'lecture_auto_avis' => $bool('lecture_auto_avis', $actuels['lectureAutoAvis']),

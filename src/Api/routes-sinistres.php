@@ -203,16 +203,19 @@ $router->register('sinistres.create', static function (Request $request) use (
     } elseif (preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateStr) === 1) {
         $dateSinistre = $dateStr . ' 00:00:00';
     } else {
-        throw new \InvalidArgumentException('La date du sinistre est invalide.');
+        Validator::fail('La date du sinistre est invalide.', 'date_sinistre');
+    }
+    if (substr($dateSinistre, 0, 10) > date('Y-m-d') || $dateSinistre > date('Y-m-d H:i:s', time() + 900)) {
+        Validator::fail('La date ne peut pas être dans le futur.', 'date_sinistre');
     }
 
-    $lieu = Validator::optionalText($payload['lieu'] ?? null, 'Le lieu', 180);
-    $description = Validator::optionalText($payload['description'] ?? null, 'La description', 1000);
-    $tiersInfo = Validator::optionalText($payload['tiers_info'] ?? null, 'Les informations du tiers', 200);
+    $lieu = Validator::optionalText($payload['lieu'] ?? null, 'Le lieu', 180, 'lieu');
+    $description = Validator::optionalText($payload['description'] ?? null, 'La description', 1000, 'description');
+    $tiersInfo = Validator::optionalText($payload['tiers_info'] ?? null, 'Les informations du tiers', 200, 'tiers_info');
     $autreVehicule = filter_var($payload['autre_vehicule'] ?? false, FILTER_VALIDATE_BOOLEAN);
     $blesses = filter_var($payload['blesses'] ?? false, FILTER_VALIDATE_BOOLEAN);
     $compteur = isset($payload['compteur']) && $payload['compteur'] !== '' && $payload['compteur'] !== null
-        ? Validator::nonNegativeInt($payload['compteur'], 'Le compteur', 9999999)
+        ? Validator::kilometrage($payload['compteur'], false, 'compteur')
         : null;
 
     if ($estConducteur) {
@@ -248,10 +251,10 @@ $router->register('sinistres.create', static function (Request $request) use (
             : 'a_determiner';
         $reglages = (new SinistresAmendesReglagesRepository($pdo, $entrepriseId))->get();
         $franchise = isset($payload['franchise_centimes']) && $payload['franchise_centimes'] !== ''
-            ? Validator::nonNegativeInt($payload['franchise_centimes'], 'La franchise', 10000000)
+            ? Validator::montantCentimes($payload['franchise_centimes'], 10000000, 'La franchise', 'franchise_centimes')
             : $reglages['franchiseCentimes'];
         $devis = isset($payload['devis_centimes']) && $payload['devis_centimes'] !== ''
-            ? Validator::nonNegativeInt($payload['devis_centimes'], 'Le devis', 50000000)
+            ? Validator::montantCentimes($payload['devis_centimes'], 50000000, 'Le montant', 'devis_centimes')
             : null;
     }
 
@@ -533,9 +536,12 @@ $router->register('sinistres.declarer_assureur', static function (Request $reque
 
     $id = Validator::uuid($payload['id'] ?? null, 'L’identifiant du sinistre');
     $dateDeclaration = isset($payload['date_declaration']) && $payload['date_declaration'] !== ''
-        ? Validator::date($payload['date_declaration'], 'La date de déclaration')
+        ? Validator::date($payload['date_declaration'], 'La date de déclaration', 'date_declaration')
         : date('Y-m-d');
-    $numeroDossier = Validator::optionalText($payload['numero_dossier'] ?? null, 'Le numéro de dossier', 80);
+    if ($dateDeclaration > date('Y-m-d')) {
+        Validator::fail('La date ne peut pas être dans le futur.', 'date_declaration');
+    }
+    $numeroDossier = Validator::optionalText($payload['numero_dossier'] ?? null, 'Le numéro de dossier', 80, 'numero_dossier');
 
     $pdo = Database::get(Config::all());
     $repo = new SinistresRepository($pdo, $entrepriseId);
@@ -545,6 +551,10 @@ $router->register('sinistres.declarer_assureur', static function (Request $reque
     }
     if ((string) $row['statut'] === 'clos') {
         Response::error('STATUT_INVALIDE', 'Ce sinistre est déjà clos.', 409);
+    }
+    $jourSinistre = substr((string) ($row['date_sinistre'] ?? ''), 0, 10);
+    if ($jourSinistre !== '' && $dateDeclaration < $jourSinistre) {
+        Validator::fail('Vérifiez la date.', 'date_declaration');
     }
 
     $reglages = (new SinistresAmendesReglagesRepository($pdo, $entrepriseId))->get();
@@ -579,10 +589,10 @@ $router->register('sinistres.completer', static function (Request $request) use 
     $payload = $request->json();
 
     $id = Validator::uuid($payload['id'] ?? null, 'L’identifiant du sinistre');
-    $tiersInfo = Validator::optionalText($payload['tiers_info'] ?? null, 'Les informations du tiers', 200);
-    $description = Validator::optionalText($payload['description'] ?? null, 'La description', 1000);
+    $tiersInfo = Validator::optionalText($payload['tiers_info'] ?? null, 'Les informations du tiers', 200, 'tiers_info');
+    $description = Validator::optionalText($payload['description'] ?? null, 'La description', 1000, 'description');
     $devis = isset($payload['devis_centimes']) && $payload['devis_centimes'] !== ''
-        ? Validator::nonNegativeInt($payload['devis_centimes'], 'Le devis', 50000000)
+        ? Validator::montantCentimes($payload['devis_centimes'], 50000000, 'Le montant', 'devis_centimes')
         : null;
 
     $pdo = Database::get(Config::all());
@@ -697,14 +707,17 @@ $router->register('sinistres.clore', static function (Request $request) use (&$s
     $payload = $isMultipart ? $_POST : $request->json();
 
     $id = Validator::uuid($payload['id'] ?? null, 'L’identifiant du sinistre');
-    $coutReparations = Validator::nonNegativeInt($payload['cout_reparations_centimes'] ?? 0, 'Le coût des réparations', 50000000);
-    $remboursement = Validator::nonNegativeInt($payload['remboursement_centimes'] ?? 0, 'Le remboursement', 50000000);
+    $coutReparations = Validator::montantCentimes($payload['cout_reparations_centimes'] ?? 0, 50000000, 'Le montant', 'cout_reparations_centimes');
+    $remboursement = Validator::montantCentimes($payload['remboursement_centimes'] ?? 0, 50000000, 'Le montant', 'remboursement_centimes');
     $franchise = isset($payload['franchise_centimes']) && $payload['franchise_centimes'] !== '' && $payload['franchise_centimes'] !== null
-        ? Validator::nonNegativeInt($payload['franchise_centimes'], 'La franchise', 10000000)
+        ? Validator::montantCentimes($payload['franchise_centimes'], 10000000, 'La franchise', 'franchise_centimes')
         : null;
     $clotureLe = isset($payload['cloture_le']) && $payload['cloture_le'] !== ''
-        ? Validator::date($payload['cloture_le'], 'La date de clôture')
+        ? Validator::date($payload['cloture_le'], 'La date de clôture', 'cloture_le')
         : date('Y-m-d');
+    if ($clotureLe > date('Y-m-d')) {
+        Validator::fail('La date ne peut pas être dans le futur.', 'cloture_le');
+    }
     $ajouterCouts = !array_key_exists('ajouter_couts', $payload)
         || filter_var($payload['ajouter_couts'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) !== false;
 
@@ -715,6 +728,10 @@ $router->register('sinistres.clore', static function (Request $request) use (&$s
     $row = $repo->findById($id);
     if ($row === null) {
         Response::error('SINISTRE_INTROUVABLE', 'Sinistre introuvable.', 404);
+    }
+    $jourSinistre = substr((string) ($row['date_sinistre'] ?? ''), 0, 10);
+    if ($jourSinistre !== '' && $clotureLe < $jourSinistre) {
+        Validator::fail('Vérifiez la date.', 'cloture_le');
     }
 
     $pieces = [];

@@ -169,47 +169,56 @@ $decrireDoublon = static function (\PDO $pdo, string $entrepriseId, ?string $id)
  * @return array<string, mixed>
  */
 $validerDepense = static function (\PDO $pdo, string $entrepriseId, array $p) use ($categoriesDepense): array {
-    $categorie = Validator::enum($p['categorie'] ?? null, $categoriesDepense, 'La catégorie');
+    $categorie = Validator::enum($p['categorie'] ?? null, $categoriesDepense, 'La catégorie', 'categorie');
     $flotte = ($p['flotte'] ?? false) === true;
     $vehiculeId = null;
     if ($flotte) {
         if ($categorie !== 'assurance') {
-            throw new InvalidArgumentException('Seule une assurance peut être répartie sur toute la flotte.');
+            Validator::fail('Seule une assurance peut être répartie sur toute la flotte.', 'vehicule_id');
         }
     } else {
-        $vehiculeId = Validator::uuid($p['vehicule_id'] ?? null, 'Le véhicule');
+        $vehiculeId = Validator::uuid($p['vehicule_id'] ?? null, 'Le véhicule', 'vehicule_id');
         if ((new VehiculesRepository($pdo, $entrepriseId))->findById($vehiculeId) === null) {
-            throw new InvalidArgumentException('Véhicule introuvable.');
+            Validator::fail('Véhicule introuvable.', 'vehicule_id');
         }
     }
-    $date = Validator::date($p['date'] ?? null, 'La date');
-    if ($date > date('Y-m-d') || $date < '2000-01-01') {
-        throw new InvalidArgumentException('La date de la dépense ne peut pas être dans le futur.');
+    $date = Validator::date($p['date'] ?? null, 'La date', 'date');
+    if ($date < '2000-01-01') {
+        Validator::fail('La date doit être postérieure au 1er janvier 2000.', 'date');
+    }
+    if ($date > date('Y-m-d')) {
+        Validator::fail('La date ne peut pas être dans le futur.', 'date');
     }
     $montant = $p['montant_centimes'] ?? null;
-    if (!is_int($montant) || $montant <= 0 || $montant > 99999999) {
-        throw new InvalidArgumentException('Le montant doit être supérieur à 0 €.');
+    if (!is_int($montant) || $montant <= 0) {
+        Validator::fail('Le montant doit être supérieur à 0 €.', 'montant_centimes');
+    }
+    if ($montant > 99999999) {
+        Validator::fail('Le montant ne doit pas dépasser 999 999,99 €.', 'montant_centimes');
     }
     $tva = $p['tva_centimes'] ?? null;
     if ($tva !== null && (!is_int($tva) || $tva < 0 || $tva > $montant)) {
-        throw new InvalidArgumentException('La TVA est invalide.');
+        Validator::fail('La TVA doit être comprise entre 0 et le montant TTC.', 'tva_centimes');
     }
-    $km = Validator::optionalPositiveInt($p['km'] ?? null, 'Le kilométrage', 5000000);
+    $km = Validator::kilometrage($p['km'] ?? null, false, 'km');
     $litres = null;
     if (($p['litres'] ?? null) !== null && $p['litres'] !== '') {
-        if (!is_numeric($p['litres']) || (float) $p['litres'] <= 0 || (float) $p['litres'] > 2000) {
-            throw new InvalidArgumentException('Le nombre de litres est invalide.');
+        if (!is_numeric($p['litres']) || (float) $p['litres'] <= 0) {
+            Validator::fail('Le nombre de litres doit être supérieur à 0.', 'litres');
+        }
+        if ((float) $p['litres'] > 2000) {
+            Validator::fail('Le nombre de litres ne doit pas dépasser 2 000.', 'litres');
         }
         $litres = number_format((float) $p['litres'], 2, '.', '');
     }
     $persoId = null;
     if (($p['categorie_perso_id'] ?? null) !== null) {
         if ($categorie !== 'autre') {
-            throw new InvalidArgumentException('Une catégorie personnelle se range sous « Autre ».');
+            Validator::fail('Une catégorie personnelle se range sous « Autre ».', 'categorie_perso_id');
         }
-        $persoId = Validator::uuid($p['categorie_perso_id'], 'La catégorie');
+        $persoId = Validator::uuid($p['categorie_perso_id'], 'La catégorie', 'categorie_perso_id');
         if ((new DepensesRepository($pdo, $entrepriseId))->categoriePerso($persoId) === null) {
-            throw new InvalidArgumentException('Catégorie introuvable.');
+            Validator::fail('Catégorie introuvable.', 'categorie_perso_id');
         }
     }
     $depenses = new DepensesRepository($pdo, $entrepriseId);
@@ -219,12 +228,12 @@ $validerDepense = static function (\PDO $pdo, string $entrepriseId, array $p) us
         'conducteur_id' => $vehiculeId !== null ? $depenses->conducteurAuJour($vehiculeId, $date) : null,
         'categorie' => $categorie,
         'categorie_perso_id' => $persoId,
-        'libelle' => Validator::optionalText($p['libelle'] ?? null, 'Le libellé', 120),
+        'libelle' => Validator::optionalText($p['libelle'] ?? null, 'Le libellé', 120, 'libelle'),
         'date_depense' => $date,
         'montant_centimes' => $montant,
         'tva_centimes' => $tva,
-        'fournisseur' => Validator::optionalText($p['fournisseur'] ?? null, 'Le fournisseur', 120),
-        'note' => Validator::optionalText($p['note'] ?? null, 'La note', 200),
+        'fournisseur' => Validator::optionalText($p['fournisseur'] ?? null, 'Le fournisseur', 120, 'fournisseur'),
+        'note' => Validator::optionalText($p['note'] ?? null, 'La note', 200, 'note'),
         'km' => $km,
         'litres' => $categorie === 'carburant' ? $litres : null,
     ];
@@ -618,13 +627,37 @@ $router->register('factures.completer', static function (Request $request) use (
     if (!in_array($f['statut'], ['a_verifier', 'illisible'], true)) {
         Response::error('DOMAIN_ERROR', 'Cette facture ne peut plus être modifiée.', 409);
     }
+    $dateCompleter = null;
+    if (($p['date'] ?? null) !== null && $p['date'] !== '') {
+        $dateCompleter = Validator::date($p['date'], 'La date', 'date');
+        if ($dateCompleter < '2000-01-01') {
+            Validator::fail('La date doit être postérieure au 1er janvier 2000.', 'date');
+        }
+        if ($dateCompleter > date('Y-m-d')) {
+            Validator::fail('La date ne peut pas être dans le futur.', 'date');
+        }
+    }
+    $montantCompleter = null;
+    if (($p['montant_centimes'] ?? null) !== null && $p['montant_centimes'] !== '') {
+        $montantCompleter = Validator::nonNegativeInt($p['montant_centimes'], 'Le montant TTC', 99999999, 'montant_centimes');
+    }
+    $litresCompleter = null;
+    if (($p['litres'] ?? null) !== null && $p['litres'] !== '') {
+        if (!is_numeric($p['litres']) || (float) $p['litres'] <= 0) {
+            Validator::fail('Le nombre de litres doit être supérieur à 0.', 'litres');
+        }
+        if ((float) $p['litres'] > 2000) {
+            Validator::fail('Le nombre de litres ne doit pas dépasser 2 000.', 'litres');
+        }
+        $litresCompleter = round((float) $p['litres'], 2);
+    }
     $lu = [
-        'categorie' => (string) Validator::enum($p['categorie'] ?? null, DepensesRepository::CATEGORIES, 'La catégorie'),
-        'fournisseur' => Validator::optionalText($p['fournisseur'] ?? null, 'Le fournisseur', 160),
-        'date' => ($p['date'] ?? null) !== null ? Validator::date($p['date'], 'La date') : null,
-        'montant' => ($p['montant_centimes'] ?? null) !== null ? Validator::nonNegativeInt($p['montant_centimes'], 'Le montant TTC', 100000000) : null,
-        'litres' => is_numeric($p['litres'] ?? null) && (float) $p['litres'] > 0 && (float) $p['litres'] < 10000 ? round((float) $p['litres'], 2) : null,
-        'km' => ($p['km'] ?? null) !== null ? Validator::nonNegativeInt($p['km'], 'Le kilométrage') : null,
+        'categorie' => (string) Validator::enum($p['categorie'] ?? null, DepensesRepository::CATEGORIES, 'La catégorie', 'categorie'),
+        'fournisseur' => Validator::optionalText($p['fournisseur'] ?? null, 'Le fournisseur', 120, 'fournisseur'),
+        'date' => $dateCompleter,
+        'montant' => $montantCompleter,
+        'litres' => $litresCompleter,
+        'km' => ($p['km'] ?? null) !== null && $p['km'] !== '' ? Validator::kilometrage($p['km'], false, 'km') : null,
     ];
     $repo->completer($id, $acteurId, $lu);
     (new JournalAuditRepository($pdo, $entrepriseId))->enregistrer($acteurId, 'facture_completee', 'facture', $id, $request->ip());

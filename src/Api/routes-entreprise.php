@@ -44,7 +44,7 @@ $router->register('entreprise.update', static function (Request $request) use (&
     $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
     $acteurId = (string) $sessionCourante['utilisateur']['id'];
     $payload = $request->json();
-    $nom = Validator::text($payload['nom'] ?? null, 'Le nom de l’entreprise', 120, 2);
+    $nom = Validator::text($payload['nom'] ?? null, 'Le nom de l’entreprise', 120, 2, 'nom');
 
     $pdo = Database::get(Config::all());
     $aboRepo = new \PrimeFleet\Repositories\AbonnementsRepository($pdo, $entrepriseId);
@@ -54,23 +54,30 @@ $router->register('entreprise.update', static function (Request $request) use (&
     }
 
     $fuseau = array_key_exists('fuseau', $payload)
-        ? Validator::text($payload['fuseau'], 'Le fuseau horaire', 64, 3)
+        ? Validator::text($payload['fuseau'], 'Le fuseau horaire', 64, 3, 'fuseau')
         : (string) $actuelle['fuseau'];
+    $siretActuel = $actuelle['siret'] ?? null;
     $siret = array_key_exists('siret', $payload)
-        ? Validator::optionalText($payload['siret'], 'Le SIRET', 20)
-        : ($actuelle['siret'] ?? null);
+        ? (Validator::estInchange($payload['siret'], $siretActuel, true) ? ($siretActuel !== null ? (string) $siretActuel : null) : Validator::siret($payload['siret'], 'siret'))
+        : $siretActuel;
     $raisonSociale = array_key_exists('raison_sociale', $payload)
-        ? Validator::optionalText($payload['raison_sociale'], 'La raison sociale', 160)
+        ? Validator::optionalText($payload['raison_sociale'], 'La raison sociale', 160, 'raison_sociale')
         : ($actuelle['raison_sociale'] ?? null);
+    $tvaActuelle = $actuelle['numero_tva'] ?? null;
     $numeroTva = array_key_exists('numero_tva', $payload)
-        ? Validator::optionalText($payload['numero_tva'], 'Le numéro de TVA', 32)
-        : ($actuelle['numero_tva'] ?? null);
+        ? (Validator::estInchange($payload['numero_tva'], $tvaActuelle, true) ? ($tvaActuelle !== null ? (string) $tvaActuelle : null) : Validator::numeroTva($payload['numero_tva'], 'numero_tva'))
+        : $tvaActuelle;
     $adresseFacturation = array_key_exists('adresse_facturation', $payload)
-        ? Validator::optionalText($payload['adresse_facturation'], 'L’adresse de facturation', 255)
+        ? Validator::optionalText($payload['adresse_facturation'], 'L’adresse de facturation', 255, 'adresse_facturation')
         : ($actuelle['adresse_facturation'] ?? null);
+    $emailFacturationActuel = $actuelle['email_facturation'] ?? null;
     $emailFacturation = array_key_exists('email_facturation', $payload)
-        ? (trim((string) ($payload['email_facturation'] ?? '')) === '' ? null : Validator::email($payload['email_facturation'], 'L’e-mail de facturation'))
-        : ($actuelle['email_facturation'] ?? null);
+        ? (trim((string) ($payload['email_facturation'] ?? '')) === ''
+            ? null
+            : (Validator::estInchange($payload['email_facturation'], $emailFacturationActuel)
+                ? (string) $emailFacturationActuel
+                : Validator::email($payload['email_facturation'], 'L’e-mail de facturation', 190, 'email_facturation')))
+        : $emailFacturationActuel;
 
     $entreprise = Repository::enTransaction($pdo, static function () use (
         $pdo,

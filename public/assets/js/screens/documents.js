@@ -120,7 +120,7 @@ export function ouvrirAjoutDocument(cible, { fichier = null, apres = null } = {}
   async function valider() {
     if (progres !== null) return;
     if (!f) { choisir(); return; }
-    if (!nom.value.trim()) { cNom.erreur('Donnez un nom à ce document.'); cNom.focaliser(); return; }
+    if (!nom.value.trim()) { cNom.erreur('Donnez un nom à ce document.'); cNom.focaliser(); toast('erreur', 'Donnez un nom à ce document.'); return; }
     progres = 0;
     peindre();
     const d = new FormData();
