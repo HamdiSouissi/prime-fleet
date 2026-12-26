@@ -3,7 +3,7 @@ import { anomaliePhotoUrl, chargerImageApi, corrigerReleveKm, getAnomalie, prend
 import { donnees, signaler, suivre } from '../donnees.js';
 import { boutonRond } from '../poche.js';
 import {
-  app, avatar, avecSquelette, carteOs, champ, champDate, champNombre, dateCourte, dateDe, dateLongue, dessinVehicule, erreurChargement, euros, h, heure, hr, ico, interrupteur, isoJour, joursEntre, km, lireNombre, majuscule, nomCourt, nombre, occuper, ouvrirVoile, plaque, pluriel, remplir, toast, virgule,
+  afficherErreurServeur, app, avatar, avecSquelette, carteOs, champ, champDate, champNombre, dateCourte, dateDe, dateLongue, dessinVehicule, erreurChargement, erreurKm, euros, h, heure, hr, ico, interrupteur, isoJour, joursEntre, km, lireNombre, majuscule, nomCourt, nombre, occuper, ouvrirVoile, plaque, pluriel, remplir, toast, toutValide, verifier, virgule,
 } from '../ui.js';
 import { isMobileViewport } from '../breakpoints.js';
 import { relancerConducteur } from './accueil-widgets.js';
@@ -76,11 +76,11 @@ export async function verifierReleve(r, { apres = null } = {}) {
   const v = await completer(r.vehicule, r.vehiculeId);
   const e = ecart(r);
   const saisie = champNombre(r.valeurProbable ?? r.valeurPrecedente ?? null, { classes: mobile ? 'h-50 r-16 fs-16' : '' });
-  const c = champ('Valeur corrigée (km)', saisie, { aide: !mobile && r.valeurPrecedente !== null ? `Dernière saisie valide : ${km(r.valeurPrecedente)}` : null });
+  const c = verifier(champ('Valeur corrigée (km)', saisie, { aide: !mobile && r.valeurPrecedente !== null ? `Dernière saisie valide : ${km(r.valeurPrecedente)}` : null }), (x) => erreurKm(x, { obligatoire: true }), { lire: () => saisie.lire() });
   const depart = saisie.value;
   const quand = `${aujourdhui(r.releveLe) ? (dateDe(r.releveLe).getHours() < 12 ? 'ce matin' : 'aujourd’hui') : `le ${dateCourte(r.releveLe)}`} à ${heure(r.releveLe)}`;
   const envoyer = (mode) => async (ev) => {
-    if (mode === 'corriger' && saisie.lire() === null) { c.erreur('Indiquez le kilométrage lu au compteur.'); c.focaliser(); return; }
+    if (mode === 'corriger' && !toutValide([c])) return;
     await occuper(ev.currentTarget, async () => {
       try {
         await corrigerReleveKm({ id: r.id, mode, valeur: mode === 'corriger' ? saisie.lire() : undefined });
@@ -88,7 +88,7 @@ export async function verifierReleve(r, { apres = null } = {}) {
         toast('reussite', 'Kilométrage enregistré', nomV(v));
         signaler('activite');
         apres?.();
-      } catch (err) { c.erreur(err?.message || 'Impossible de corriger ce relevé.'); }
+      } catch (err) { afficherErreurServeur(err, { valeur: c }, { defaut: 'Impossible de corriger ce relevé.' }); }
     });
   };
   const note = h('div nb k-a', h('span c-8F5200 fx fn', ico('attention', 20, 2)), h('span f1 mw0', mobile
@@ -139,13 +139,25 @@ export async function ouvrirReglement(a, { apres = null } = {}) {
   const fournisseur = h(`input ${M}`, { maxlength: '120' });
   const fichier = champFichier(mobile);
   let prevenir = true;
-  const cCout = champ(mobile ? 'Coût TTC' : 'Coût TTC (facultatif)', cout);
+  const cKm = verifier(champ('Kilométrage (facultatif)', compteur), (x) => erreurKm(x, { obligatoire: false }), { lire: () => compteur.lire() });
+  const cCout = verifier(champ(mobile ? 'Coût TTC' : 'Coût TTC (facultatif)', cout), (x) => {
+    if (x === null || String(cout.value).trim() === '') return null;
+    const n = lireNombre(x);
+    if (n === null || Number.isNaN(n) || n < 0) return 'Montant invalide, par exemple 24,90.';
+    if (Math.round(n * 100) > 50000000) return 'Le coût TTC ne doit pas dépasser 500 000\u00a0€.';
+    return null;
+  });
+  const cFour = champ('Fournisseur', fournisseur);
+  const cDate = champ('Date', date);
   const erreur = h('div vide-cache', { role: 'alert' });
   const bascule = h('div bg-fff sh-carte r-16 p-12-14 fx ac gap-12 fn', h('span f1', h('b fw-650 db fs-14', `Prévenir ${prenom}`), h('span mut', `Il voit « Réglée » et votre note${mobile ? '' : ' dans son application'}`)), interrupteur(true, (x) => { prevenir = x; }, `Prévenir ${prenom}`));
   const envoyer = async (ev) => {
+    if (!toutValide([!mobile ? cKm : null, cCout].filter(Boolean))) return;
     const n = lireNombre(cout.value);
-    if (n !== null && (Number.isNaN(n) || n < 0)) { cCout.erreur('Montant invalide, par exemple 24,90.'); return; }
-    if (fichier.lire() && !n) { cCout.erreur('Indiquez le coût pour joindre la facture à une dépense.'); cout.focus(); return; }
+    if (fichier.lire() && !n) {
+      const m = 'Indiquez le coût pour joindre la facture à une dépense.';
+      cCout.erreur(m); cCout.focaliser(); toast('erreur', m); return;
+    }
     await occuper(ev.currentTarget, async () => {
       try {
         let factureId = null;
@@ -162,16 +174,16 @@ export async function ouvrirReglement(a, { apres = null } = {}) {
         toast('reussite', 'Anomalie réglée', nomV(v));
         signaler('activite', ...(n ? ['couts'] : []));
         apres?.();
-      } catch (err) { remplir(erreur, h('span red fs-13 fw-500', err?.message || 'Enregistrement impossible')); }
+      } catch (err) { afficherErreurServeur(err, { date_reglement: cDate, km_reglement: cKm, montant_centimes: cCout, fournisseur: cFour }, { zone: erreur, defaut: 'Enregistrement impossible' }); }
     });
   };
   const n = mobile
     ? h(`section feuille haute-704 ${FEUILLE_M}`, teteMobile('Anomalie réglée', `${nomV(v)} · ${quoi}`),
-      h('div f1 mh0 fx col gap-13 corps', champ('Date', date), champ('Ce qui a été fait', fait), h('div gd gc-m2 gap-10 fn', cCout, champ('Fournisseur', fournisseur)), fichier, bascule, erreur),
+      h('div f1 mh0 fx col gap-13 corps', cDate, champ('Ce qui a été fait', fait), h('div gd gc-m2 gap-10 fn', cCout, cFour), fichier, bascule, erreur),
       h('button go h-52 r-26 fs-16 fw-600 w100 fn jc', { data: { principal: '1' }, onClick: envoyer }, 'Marquer réglée'))
     : h('section feuille w-680', teteBureau('Marquer l’anomalie réglée', `${nomV(v)} · ${quoi}`, plaque(v, 28)),
-      h('div p-18-28-22 fx col gap-16 corps', h('div gd gc-m2 gap-12', champ('Date', date), champ('Kilométrage (facultatif)', compteur)), champ('Ce qui a été fait', fait),
-        h('div gd gc-m2 gap-12', cCout, champ('Fournisseur', fournisseur)), h('div fl', 'Justificatif (facultatif)', fichier),
+      h('div p-18-28-22 fx col gap-16 corps', h('div gd gc-m2 gap-12', cDate, cKm), champ('Ce qui a été fait', fait),
+        h('div gd gc-m2 gap-12', cCout, cFour), h('div fl', 'Justificatif (facultatif)', fichier),
         h('div mut mt-n6', `Avec un coût, une dépense « Réparations » est ajoutée au ${nomV(v)}.`), bascule, erreur),
       h('div bdt-1-solid-n08 p-16-28-20 fx ac gap-10 fn', h('span f1'), h('button b', { data: { fermer: '1' } }, 'Annuler'), h('button b k', { data: { principal: '1' }, onClick: envoyer }, 'Marquer réglée')));
   const o = ouvrirVoile(n, { modifie: () => Boolean(fait.value || cout.value || fournisseur.value || compteur.value || fichier.lire()), focus: false });
@@ -329,5 +341,5 @@ function repondre(a, ctx) {
   const texte = h('textarea h-90 r-16 fs-16', { maxlength: '500', placeholder: 'Par exemple : passe chez Speedy demain matin, c’est réservé.' });
   const c = champ(`Répondre à ${prenom}`, texte, { aide: `${prenom} voit votre réponse et le statut dans son application.` });
   const o = ouvrirVoile(h(`section feuille ${FEUILLE_M}`, teteMobile('Répondre', nomV(a.vehicule)), h('div corps', c),
-    h('button go h-52 r-26 fs-16 fw-600 w100 fn jc', { data: { principal: '1' }, onClick: async (e) => { if (!texte.value.trim()) { c.erreur('Écrivez votre réponse.'); return; } if (await prendreEnCharge(e.currentTarget, a, texte.value.trim())) { o.fermer(); ctx.retour(); } } }, 'Envoyer la réponse')), { modifie: () => Boolean(texte.value.trim()) });
+    h('button go h-52 r-26 fs-16 fw-600 w100 fn jc', { data: { principal: '1' }, onClick: async (e) => { if (!texte.value.trim()) { c.erreur('Écrivez votre réponse.'); c.focaliser(); toast('erreur', 'Écrivez votre réponse.'); return; } if (await prendreEnCharge(e.currentTarget, a, texte.value.trim())) { o.fermer(); ctx.retour(); } } }, 'Envoyer la réponse')), { modifie: () => Boolean(texte.value.trim()) });
 }

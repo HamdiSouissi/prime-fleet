@@ -224,15 +224,17 @@ export function ilYa(v) {
 }
 export const nomCourt = (p) => (p ? `${String(p.prenom || '').trim()}${p.nom ? ` ${String(p.nom).trim().charAt(0).toUpperCase()}.` : ''}` : '');
 
-/** Numéro français : « 06 39 98 12 34 ». Un numéro étranger reste tel quel. */
+/** Numéro français : « 06 39 98 12 34 ». Un numéro court à 4 chiffres reste tel quel. */
 export function telAffiche(v) {
   const s = String(v || '').replace(/[\s.\-()]/g, '');
-  const m = s.match(/^(?:\+33|0033|0)(\d{9})$/);
+  if (/^\d{4}$/.test(s)) return s;
+  const m = s.match(/^(?:\+33|0033|0)([1-9]\d{8})$/);
   return m ? `0${m[1]}`.replace(/(\d\d)(?=\d)/g, `$1${NBSP}`) : String(v || '');
 }
-export function telInternational(v) {
+export function telInternational(v, { court = false } = {}) {
   const s = String(v || '').replace(/[\s.\-()]/g, '');
-  const m = s.match(/^(?:\+33|0033|0)(\d{9})$/);
+  if (court && /^\d{4}$/.test(s)) return s;
+  const m = s.match(/^(?:\+33|0033|0)([1-9]\d{8})$/);
   return m ? `+33${m[1]}` : s;
 }
 
@@ -318,51 +320,95 @@ export function champ(libelle, controle, { aide = null, classes = '', bloc = fal
   n.erreur = (texte, ton = 'red') => {
     msg?.remove();
     msg = null;
+    n.messageErreur = texte || null;
+    const estConteneur = controle.classList?.contains('pf-tel')
+      || controle.classList?.contains('pf-depot')
+      || controle.classList?.contains('pf-depot-ligne')
+      || !cible.matches?.('input, textarea, select, button.pf-sl');
     if (!texte) {
       cible.removeAttribute('aria-invalid');
       cible.removeAttribute('aria-describedby');
-      controle.classList?.remove('pf-e');
+      controle.classList?.remove('pf-e', 'pf-e-zone');
       return;
     }
     numeroChamp += 1;
     msg = h(`span ${ton} fs-12_5 fw-500`, { id: `pf-err-${numeroChamp}`, role: 'alert' }, texte);
     n.appendChild(msg);
-    if (controle.classList?.contains('pf-tel')) controle.classList.add('pf-e');
-    else cible.setAttribute('aria-invalid', 'true');
+    if (estConteneur) {
+      controle.classList?.add(controle.classList?.contains('pf-tel') || controle.classList?.contains('pf-depot') || controle.classList?.contains('pf-depot-ligne') ? 'pf-e' : 'pf-e-zone');
+    } else {
+      cible.setAttribute('aria-invalid', 'true');
+    }
     cible.setAttribute('aria-describedby', msg.id);
   };
+  n.messageErreur = null;
   n.controle = controle;
   n.cible = cible;
-  n.focaliser = () => cible.focus();
+  n.focaliser = () => { cible.focus?.(); n.scrollIntoView?.({ block: 'nearest' }); };
   return n;
 }
 
-/** Vérifie à la sortie du champ, puis à chaque frappe tant que l'erreur existe. regle(valeur) renvoie un message ou null. */
-export function verifier(champEl, regle) {
-  const lire = () => champEl.cible.value;
-  champEl.valide = () => { const e = regle(lire()); champEl.erreur(e); return !e; };
-  champEl.cible.addEventListener('blur', () => { if (lire() !== '' || champEl.touche) champEl.valide(); });
-  champEl.cible.addEventListener('input', () => { champEl.touche = true; if (champEl.cible.getAttribute('aria-invalid') || champEl.controle.classList?.contains('pf-e')) champEl.valide(); });
+const normaliserComparaison = (v) => String(v ?? '').trim().replace(/\s+/g, ' ');
+
+/** Vérifie à la sortie du champ (sans popup), puis à chaque frappe tant que l'erreur existe.
+    initial : valeur d'origine non vide à ne pas bloquer si elle n'a pas été modifiée (règle 3). */
+export function verifier(champEl, regle, { lire = null, initial = undefined } = {}) {
+  const lireValeur = lire || (() => (typeof champEl.controle?.lire === 'function' ? champEl.controle.lire() : champEl.cible.value));
+  const ref = initial !== undefined && initial !== null && String(initial).trim() !== '' ? normaliserComparaison(initial) : null;
+  champEl.valide = () => {
+    const val = lireValeur();
+    if (ref !== null && normaliserComparaison(val) === ref) { champEl.erreur(null); return true; }
+    const e = regle(val);
+    champEl.erreur(e);
+    return !e;
+  };
+  const aErreur = () => Boolean(champEl.cible.getAttribute('aria-invalid') || champEl.controle.classList?.contains('pf-e') || champEl.controle.classList?.contains('pf-e-zone'));
+  champEl.cible.addEventListener('blur', () => {
+    const val = lireValeur();
+    if ((val !== '' && val !== null && val !== undefined) || champEl.touche) champEl.valide();
+  });
+  champEl.cible.addEventListener('input', () => { champEl.touche = true; if (aErreur()) champEl.valide(); });
+  champEl.cible.addEventListener('change', () => { champEl.touche = true; if (aErreur()) champEl.valide(); });
   return champEl;
 }
 
-/** Valide une liste de champs et met le focus sur le premier en erreur. */
+/** Valide une liste de champs, met le focus sur le premier en erreur et affiche une seule popup. */
 export function toutValide(champs) {
-  const faux = champs.filter((c) => c.isConnected && c.valide && !c.valide());
-  faux[0]?.focaliser();
+  const faux = champs.filter((c) => c?.isConnected && c.valide && !c.valide());
+  if (faux.length) {
+    faux[0].focaliser();
+    if (faux[0].messageErreur) toast('erreur', faux[0].messageErreur);
+  }
   return faux.length === 0;
 }
 
-/** Champ téléphone français (026). */
-export function champTel(valeur = '', { label = 'Téléphone' } = {}) {
+/** Affiche une erreur API sur son champ si err.details.champ est présent, sinon dans la zone, plus une popup toast. */
+export function afficherErreurServeur(err, champsMap = {}, { zone = null, defaut = 'Une erreur est survenue.' } = {}) {
+  const msg = err?.message || defaut;
+  const cle = err?.details?.champ;
+  const cible = cle && champsMap?.[cle];
+  if (cible) {
+    if (typeof cible.erreur === 'function') cible.erreur(msg);
+    if (typeof cible.focaliser === 'function') cible.focaliser();
+    else cible.input?.focus?.();
+  } else if (zone) {
+    remplir(zone, h('p red fw-500', { role: 'alert' }, msg));
+    zone.scrollIntoView?.({ block: 'nearest' });
+  }
+  toast('erreur', msg);
+  return Boolean(cible);
+}
+
+/** Champ téléphone français (026). court=true autorise aussi un numéro court à 4 chiffres (assureur). */
+export function champTel(valeur = '', { label = 'Téléphone', court = false, desactive = false } = {}) {
   const grouper = (s) => {
-    let c = String(s).replace(/[^\d+]/g, '');
+    let c = String(s || '').replace(/[^\d+]/g, '');
     if (c.startsWith('+33')) c = `0${c.slice(3)}`;
     else if (c.startsWith('0033')) c = `0${c.slice(4)}`;
-    else if (c.startsWith('+')) return c;
+    else if (c.startsWith('+')) return c.slice(0, 15);
     return c.slice(0, 10).replace(/(\d\d)(?=\d)/g, '$1 ');
   };
-  const input = h('input', { type: 'tel', inputmode: 'tel', autocomplete: 'tel-national', 'aria-label': label, placeholder: '06 00 00 00 00', value: grouper(valeur) });
+  const input = h('input', { type: 'tel', inputmode: 'tel', autocomplete: 'tel-national', 'aria-label': label, placeholder: court ? '01 23 45 67 89' : '06 00 00 00 00', value: grouper(valeur), disabled: desactive });
   input.addEventListener('input', () => {
     const avant = input.value.slice(0, input.selectionStart).replace(/\D/g, '').length;
     const fin = input.selectionStart === input.value.length;
@@ -375,17 +421,94 @@ export function champTel(valeur = '', { label = 'Téléphone' } = {}) {
     }
   });
   const n = h('div tel', h('span cc', { 'aria-label': 'Pays : France' }, ico('drapeau-france', 20, null, 'r-3 db'), 'FR'), input);
-  n.lire = () => telInternational(input.value);
+  n.lire = () => telInternational(input.value, { court });
+  n.input = input;
   return n;
 }
-export function erreurTel(v) {
-  const s = String(v || '').replace(/\s/g, '');
-  if (!s || s.startsWith('+')) return null;
-  const manque = 10 - s.length;
-  if (manque > 0) return manque > 1 ? `Il manque ${manque} chiffres.` : 'Il manque 1 chiffre.';
-  return /^0[1-9]\d{8}$/.test(s) ? null : 'Numéro incorrect, par exemple 06 39 98 12 34.';
+export function erreurTel(v, { court = false } = {}) {
+  const brut = String(v || '').trim();
+  if (!brut) return null;
+  const s = brut.replace(/[\s.\-()\u00a0\u202f]/g, '');
+  if (court && /^\d{4}$/.test(s)) return null;
+  if (/^(?:\+33|0033|0)[1-9]\d{8}$/.test(s)) return null;
+  return 'Numéro incorrect, par exemple 06 39 98 12 34.';
 }
-export const erreurEmail = (v) => (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v || '').trim()) ? null : 'Adresse incomplète, par exemple nom@entreprise.fr.');
+export function erreurEmail(v, { max = 190, obligatoire = true } = {}) {
+  const s = String(v || '').trim();
+  if (!s) return obligatoire ? 'Adresse incomplète, par exemple nom@entreprise.fr.' : null;
+  if (Array.from(s).length > max) return `L’adresse ne doit pas dépasser ${max} caractères.`;
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s) ? null : 'Adresse incomplète, par exemple nom@entreprise.fr.';
+}
+export const KM_MAX = 5000000;
+export function erreurKm(v, { obligatoire = false } = {}) {
+  if (v === null || v === undefined || String(v).trim() === '') return obligatoire ? 'Indiquez un kilométrage valide.' : null;
+  const n = typeof v === 'number' ? v : lireNombre(v);
+  if (n === null || Number.isNaN(n) || n < 0 || !Number.isInteger(Math.round(n))) return 'Indiquez un kilométrage valide.';
+  if (n > KM_MAX) return 'Le kilométrage ne doit pas dépasser 5 000 000 km.';
+  return null;
+}
+export function erreurAnnee(v) {
+  const s = String(v ?? '').trim();
+  if (!s) return null;
+  const max = new Date().getFullYear();
+  if (!/^\d{4}$/.test(s)) return `L’année doit être comprise entre 1950 et ${max}.`;
+  const n = Number(s);
+  return n >= 1950 && n <= max ? null : `L’année doit être comprise entre 1950 et ${max}.`;
+}
+export function erreurVin(v) {
+  const s = String(v ?? '').trim().toUpperCase();
+  if (!s) return null;
+  return /^[A-HJ-NPR-Z0-9]{17}$/.test(s) ? null : 'Le numéro de série compte 17 caractères, sans I, O ni Q.';
+}
+export function erreurNomPersonne(v, { libelle = 'Le nom', obligatoire = true, max = 80 } = {}) {
+  const s = String(v ?? '').trim();
+  if (!s) return obligatoire ? `${libelle} ne peut pas être vide.` : null;
+  if (Array.from(s).length > max) return `${libelle} ne doit pas dépasser ${max} caractères.`;
+  return /^[\p{L}\s'\u2019-]+$/u.test(s) ? null : `${libelle} ne doit pas contenir de chiffres.`;
+}
+export function erreurDateNaissance(v) {
+  const s = String(v ?? '').trim();
+  if (!s) return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return 'Vérifiez la date de naissance.';
+  const now = new Date();
+  const min = new Date(now.getFullYear() - 100, now.getMonth(), now.getDate());
+  const max = new Date(now.getFullYear() - 16, now.getMonth(), now.getDate());
+  const isoMin = isoJour(min);
+  const isoMax = isoJour(max);
+  return s >= isoMin && s <= isoMax ? null : 'Vérifiez la date de naissance.';
+}
+export function erreurPermisDelivre(v, dateNaissance = null) {
+  const s = String(v ?? '').trim();
+  if (!s) return null;
+  const auj = isoJour(new Date());
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || s > auj) return 'Vérifiez la date de délivrance.';
+  if (dateNaissance && s <= dateNaissance) return 'Vérifiez la date de délivrance.';
+  return null;
+}
+export function erreurSiret(v) {
+  const s = String(v ?? '').replace(/\s/g, '');
+  if (!s) return null;
+  return /^\d{14}$/.test(s) ? null : 'Le SIRET compte 14 chiffres.';
+}
+export function erreurTva(v) {
+  const s = String(v ?? '').replace(/\s/g, '').toUpperCase();
+  if (!s) return null;
+  return /^FR[0-9A-Z]{2}\d{9}$/.test(s) ? null : 'Numéro incorrect, par exemple FR 12 345678901.';
+}
+export function erreurLitres(v, { obligatoire = false } = {}) {
+  if (v === null || v === undefined || String(v).trim() === '') return obligatoire ? 'Le nombre de litres doit être supérieur à 0.' : null;
+  const n = typeof v === 'number' ? v : lireNombre(v);
+  if (n === null || Number.isNaN(n) || n <= 0) return 'Le nombre de litres doit être supérieur à 0.';
+  if (n > 2000) return 'Le nombre de litres ne doit pas dépasser 2 000.';
+  return null;
+}
+export function erreurDateEcheance(v, { obligatoire = true } = {}) {
+  const s = String(v ?? '').trim();
+  if (!s) return obligatoire ? 'Choisissez une date.' : null;
+  const now = new Date();
+  const max = isoJour(new Date(now.getFullYear() + 10, now.getMonth(), now.getDate()));
+  return /^\d{4}-\d{2}-\d{2}$/.test(s) && s >= '2000-01-01' && s <= max ? null : 'Vérifiez la date de l’échéance.';
+}
 
 /** Champ plaque : majuscules et tirets placés pendant la frappe. */
 export function brancherPlaque(input) {

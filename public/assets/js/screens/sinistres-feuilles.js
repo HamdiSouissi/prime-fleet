@@ -94,14 +94,14 @@ export function pieces({ texte, bouton, max = 5, photo = false }) {
 }
 
 /** Ouvre une feuille à enregistrer : ordinateur ou téléphone, zone d'erreur et bouton principal compris. */
-export function feuille({ titre, sous = null, droite = null, largeur, haute, corps, corpsM = corps, action, gauche = null, plusTard = null, desactive = false, objet = null, modifie = null, focus = false, defaut, enregistrer }) {
+export function feuille({ titre, sous = null, droite = null, largeur, haute, corps, corpsM = corps, action, gauche = null, plusTard = null, desactive = false, objet = null, modifie = null, focus = false, defaut, champs = {}, enregistrer }) {
   const mobile = isMobileViewport();
   const zone = zoneErreur();
   const bouton = h(mobile ? `button go ${GROS}` : 'button b k', { data: { principal: '1' }, disabled: desactive, onClick: () => {
     const p = enregistrer.lire ? enregistrer.lire() : {};
     if (!p) return;
     remplir(zone);
-    occuper(bouton, async () => { try { await enregistrer.envoyer(p); o.fermer(); await enregistrer.apres?.(p); } catch (err) { direErreur(zone, err, defaut); zone.scrollIntoView({ block: 'nearest' }); } });
+    occuper(bouton, async () => { try { await enregistrer.envoyer(p); o.fermer(); await enregistrer.apres?.(p); } catch (err) { direErreur(zone, err, defaut, champs); zone.scrollIntoView({ block: 'nearest' }); } });
   } }, action);
   const n = mobile
     ? h(`section feuille ${haute} ${FEUILLE_M}`, teteFeuilleM(titre, sous), h('div f1 mh0 corps fx col gap-13 m-0-n6 p-0-6', corpsM), zone, bouton)
@@ -197,7 +197,45 @@ export function formulaireAmende(refs, r, { onConducteur = null } = {}) {
   const cAvis = champ('Date de l’avis', avis, { aide });
   const dire = () => { aide.textContent = avis.lire() ? `Désignation possible jusqu’au ${dateLongue(jourPlus(avis.lire(), delai), { jour: false, annee: false })}` : ''; };
   dire();
-  for (const x of [num, lieu, total, minore, majore, points]) x.cible.addEventListener('input', () => x.erreur(null));
+  const auj = aujourdhuiIso();
+  const regleTotal = () => {
+    const f = centimes(total.controle.lire());
+    if (f === null || Number.isNaN(f) || f <= 0) return 'Montant invalide.';
+    if (f > 10000000) return 'Le montant ne doit pas dépasser 100 000\u00a0€.';
+    return null;
+  };
+  const regleMinore = () => {
+    const v = centimes(minore.controle.lire());
+    if (v === null) return null;
+    if (Number.isNaN(v) || v < 0) return 'Montant invalide.';
+    if (v > 10000000) return 'Le montant ne doit pas dépasser 100 000\u00a0€.';
+    const f = centimes(total.controle.lire());
+    if (f !== null && !Number.isNaN(f) && f > 0 && v > f) return 'Le montant minoré doit être inférieur au montant forfaitaire.';
+    return null;
+  };
+  const regleMajore = () => {
+    const v = centimes(majore.controle.lire());
+    if (v === null) return null;
+    if (Number.isNaN(v) || v < 0) return 'Montant invalide.';
+    if (v > 10000000) return 'Le montant ne doit pas dépasser 100 000\u00a0€.';
+    const f = centimes(total.controle.lire());
+    if (f !== null && !Number.isNaN(f) && f > 0 && v < f) return 'Le montant majoré doit être supérieur au montant forfaitaire.';
+    return null;
+  };
+  const reglePoints = () => {
+    const pt = points.controle.lire();
+    if (pt === null) return null;
+    return Number.isNaN(pt) || pt < 0 || pt > 12 ? 'De 0 à 12.' : null;
+  };
+  const brancherBlur = (cx, regle) => {
+    cx.cible.addEventListener('blur', () => { if (cx.cible.value.trim() !== '') cx.erreur(regle()); });
+    cx.cible.addEventListener('input', () => { if (cx.cible.getAttribute('aria-invalid') === 'true') cx.erreur(regle()); else cx.erreur(null); });
+  };
+  brancherBlur(total, regleTotal);
+  brancherBlur(minore, regleMinore);
+  brancherBlur(majore, regleMajore);
+  brancherBlur(points, reglePoints);
+  for (const x of [num, lieu]) x.cible.addEventListener('input', () => x.erreur(null));
 
   // Véhicule : retrouvé par sa plaque, ou choisi dans la flotte.
   let vehicule = r?.vehicule || null;
@@ -263,13 +301,25 @@ export function formulaireAmende(refs, r, { onConducteur = null } = {}) {
     if (typeof p.date_infraction !== 'string') non(cQuand, 'La date est invalide.');
     else if (p.date_infraction > maintenant()) non(cQuand, 'La date ne peut pas être dans le futur.');
     if (!p.infraction || p.infraction.length < 2) non(cInfr, 'L’infraction est invalide.');
-    const f = centimes(total.controle.lire());
-    if (!(f > 0)) non(total, 'Montant invalide.');
-    p.montant_forfaitaire_centimes = f;
-    for (const [cle, x] of [['montant_minore_centimes', minore], ['montant_majore_centimes', majore]]) { p[cle] = centimes(x.controle.lire()); if (Number.isNaN(p[cle])) non(x, 'Montant invalide.'); }
-    if (Number.isNaN(p.points) || p.points < 0 || p.points > 12) non(points, 'De 0 à 12.');
+    const eTotal = regleTotal();
+    if (eTotal) non(total, eTotal);
+    p.montant_forfaitaire_centimes = centimes(total.controle.lire());
+    const eMin = regleMinore();
+    if (eMin) non(minore, eMin);
+    p.montant_minore_centimes = centimes(minore.controle.lire());
+    const eMaj = regleMajore();
+    if (eMaj) non(majore, eMaj);
+    p.montant_majore_centimes = centimes(majore.controle.lire());
+    const ePt = reglePoints();
+    if (ePt) non(points, ePt);
     if (!p.date_avis) non(cAvis, 'La date est invalide.');
-    if (erreurs.length) { erreurs[0].focaliser(); return null; }
+    else if (p.date_avis > auj) non(cAvis, 'La date ne peut pas être dans le futur.');
+    else if (typeof p.date_infraction === 'string' && p.date_avis < p.date_infraction.slice(0, 10)) non(cAvis, 'Vérifiez la date.');
+    if (erreurs.length) {
+      erreurs[0].focaliser();
+      if (erreurs[0].messageErreur) toast('erreur', erreurs[0].messageErreur);
+      return null;
+    }
     if (r?.fichier) Object.assign(p, { avis_nom: r.fichier.nom, avis_chemin: r.fichier.chemin, avis_miniature: r.fichier.miniature, avis_mime: r.fichier.mime, avis_taille: r.fichier.taille, avis_sha256: r.fichier.sha256 });
     p.lue_automatiquement = Boolean(r?.lueAutomatiquement);
     p.plaque_lue = l.plaque || null;
@@ -280,7 +330,8 @@ export function formulaireAmende(refs, r, { onConducteur = null } = {}) {
   /** Valeurs saisies au format de la lecture, pour l'aperçu du téléphone. */
   const valeurs = () => ({ ...(r || {}), vehicule, rapprochement: rap, lecture: { ...l, numeroAvis: num.cible.value.trim(), dateInfraction: typeof quand.lire() === 'string' ? quand.lire() : null, infraction: infr.lire(), lieu: lieu.cible.value.trim(), dateAvis: avis.lire(), points: points.controle.lire() ?? 0,
     montantForfaitaireCentimes: centimes(total.controle.lire()), montantMinoreCentimes: centimes(minore.controle.lire()), montantMajoreCentimes: centimes(majore.controle.lire()) } });
-  return { node, lire, valeurs, modifie: () => etat() !== depart, focaliser: () => num.focaliser() };
+  const map = { numero_avis: num, date_infraction: cQuand, infraction: cInfr, lieu, montant_forfaitaire_centimes: total, montant_minore_centimes: minore, montant_majore_centimes: majore, points, date_avis: cAvis, vehicule_id: cVeh };
+  return { node, lire, valeurs, map, modifie: () => etat() !== depart, focaliser: () => num.focaliser() };
 }
 
 export async function enregistrerAmende(p) {
@@ -302,6 +353,7 @@ export async function ouvrirNouvelleAmende(r = null, apres = null) {
     titre: 'Nouvelle amende', sous: lue ? h('span grn fw-650', 'Avis lu automatiquement, vérifiez avant d’enregistrer') : h('span', 'Saisie manuelle'), largeur: r ? 'w-900' : 'w-640', haute: 'haute-792',
     corps: mobile ? f.node : r ? h('div gd gc-270-1fr gap-24', h('div r-18 bg-E6EBF3 fx col ac jc gap-22 ovh', apercuAvis(r), h('button soft bg-fff', { onClick: () => choisirFichier(async (x) => { const n = await lireAvis(x); if (n) { o.fermer(); ouvrirNouvelleAmende(n, apres); } }) }, 'Changer de fichier')), f.node) : f.node,
     action: mobile ? 'Enregistrer' : 'Enregistrer l’amende', modifie: () => Boolean(r) || f.modifie(), objet: 'cette amende', defaut: 'Impossible d’enregistrer l’amende.',
+    champs: f.map,
     enregistrer: { lire: f.lire, envoyer: async (p) => { faite = await enregistrerAmende(p); }, apres: () => apres?.(faite) },
   });
   if (!mobile && !r) f.focaliser();
@@ -407,8 +459,18 @@ export async function ouvrirPayer(a, { apres = null } = {}) {
       h('div nb k-b', h('span c-0058D6 fx fn', ico('info', 20, 2)), h('span f1 mw0', h('b fw-650 db', 'À savoir'), 'En France, une amende ne peut pas être retenue sur le salaire du conducteur.')),
     ],
     gauche: a.regles?.urlPaiement ? lienSite('lk', `Ouvrir ${a.regles.libelleSitePaiement}`, a.regles.urlPaiement) : null, action: 'Enregistrer', objet: 'ce paiement', modifie: () => j.fichiers.length > 0 || quoi === AUTRE, defaut: 'Impossible d’enregistrer le paiement.',
+    champs: { montant_centimes: autre, payee_le: date },
     enregistrer: {
-      lire: () => { const m = quoi === AUTRE ? centimes(autre.controle.lire()) : tot[quoi]; if (!(m > 0)) { autre.erreur('Saisissez un montant supérieur à 0\u00a0€.'); autre.focaliser(); return null; } return { m }; },
+      lire: () => {
+        const dPay = date.controle.lire();
+        const jourInfr = String(a.dateInfraction || '').slice(0, 10);
+        if (dPay > auj) { date.erreur('La date ne peut pas être dans le futur.'); date.focaliser(); toast('erreur', 'La date ne peut pas être dans le futur.'); return null; }
+        if (jourInfr && dPay < jourInfr) { date.erreur('Vérifiez la date.'); date.focaliser(); toast('erreur', 'Vérifiez la date.'); return null; }
+        const m = quoi === AUTRE ? centimes(autre.controle.lire()) : tot[quoi];
+        if (!(m > 0)) { autre.erreur('Saisissez un montant supérieur à 0\u00a0€.'); autre.focaliser(); toast('erreur', 'Saisissez un montant supérieur à 0\u00a0€.'); return null; }
+        if (m > 10000000) { autre.erreur('Le montant ne doit pas dépasser 100 000\u00a0€.'); autre.focaliser(); toast('erreur', 'Le montant ne doit pas dépasser 100 000\u00a0€.'); return null; }
+        return { m };
+      },
       envoyer: async ({ m }) => { await payerAmende(formData({ id: a.id, montant_centimes: String(m), payee_le: date.controle.lire(), moyen: moyen.lire(), ajouter_couts: couts ? '1' : '0', justificatif: j.fichiers[0] })); toast('reussite', 'Paiement enregistré', montant(m)); signaler('sinistres', ...(couts ? ['couts'] : [])); },
       apres,
     },
@@ -431,7 +493,15 @@ export function ouvrirContester(a, { apres = null } = {}) {
     titre: 'Contester l’amende', sous: sousAmende(a), droite: plaqueDe(a.vehicule), largeur: 'w-680', haute: 'haute-724',
     corps: mobile ? [h('div fn', m), champ('Explication', texte), deux('gap-10', date, ref), j, url ? lienSite('lk fs-15 h-30 mt-5 tc', site, url) : null] : [champ('Motif', m, { bloc: true }), champ('Explication', texte), deux('gap-12', date, ref), champ('Pièces envoyées (facultatif)', j, { bloc: true })],
     gauche: url ? lienSite('lk', site, url) : null, action: 'Enregistrer la contestation', objet: 'cette contestation', modifie: () => Boolean(texte.value.trim() || ref.cible.value.trim() || j.fichiers.length), defaut: 'Impossible d’enregistrer la contestation.',
+    champs: { envoyee_le: date, reference: ref },
     enregistrer: {
+      lire: () => {
+        const dEnv = date.controle.lire();
+        const jourInfr = String(a.dateInfraction || '').slice(0, 10);
+        if (dEnv > aujourdhuiIso()) { date.erreur('La date ne peut pas être dans le futur.'); date.focaliser(); toast('erreur', 'La date ne peut pas être dans le futur.'); return null; }
+        if (jourInfr && dEnv < jourInfr) { date.erreur('Vérifiez la date.'); date.focaliser(); toast('erreur', 'Vérifiez la date.'); return null; }
+        return {};
+      },
       envoyer: async () => {
         const d = formData({ id: a.id, motif, explication: texte.value.trim(), envoyee_le: date.controle.lire(), reference: ref.cible.value.trim() });
         j.fichiers.forEach((f) => d.append('pieces[]', f));
@@ -527,13 +597,14 @@ export async function ouvrirSinistre(apres = null) {
       h('div nb k-a', h('span c-8F5200 fx fn', ico('horloge', 20, 2)), h('span f1 mw0', 'À déclarer à l’assureur sous 5 jours ouvrés (2 pour un vol).')),
     ],
     action: 'Déclarer', objet: 'ce sinistre', modifie: () => Boolean(veh.lire() || lieu.cible.value.trim() || photos.length || constat.length), defaut: 'Impossible de déclarer le sinistre.',
+    champs: { vehicule_id: cVeh, date_sinistre: cQuand, lieu },
     enregistrer: {
       lire: () => {
         const e = [];
         if (!veh.lire()) { cVeh.erreur('Choisissez le véhicule concerné.'); e.push(cVeh); }
         const q = quand.lire();
         if (typeof q !== 'string') { cQuand.erreur('La date est invalide.'); e.push(cQuand); } else if (q > maintenant()) { cQuand.erreur('La date ne peut pas être dans le futur.'); e.push(cQuand); }
-        if (e.length) { e[0].focaliser(); return null; }
+        if (e.length) { e[0].focaliser(); if (e[0].messageErreur) toast('erreur', e[0].messageErreur); return null; }
         return { q };
       },
       envoyer: async ({ q }) => {
@@ -557,7 +628,16 @@ export function ouvrirDeclare(s, assureur, { apres = null } = {}) {
   const ass = assureur?.nom ? h('div mut fs-14 mt-n4', `Assureur\u00a0: ${assureur.nom}${assureur.contrat ? ` · contrat ${assureur.contrat}` : ''}`) : null;
   feuille({
     titre: 'Déclaré à l’assureur', sous: sousSinistre(s), droite: plaqueDe(s.vehicule), largeur: 'w-560', haute: '', corps: [ass, deux('gap-12', date, num)], corpsM: [ass, date, num], action: 'C’est déclaré', objet: 'cette déclaration', modifie: () => Boolean(num.cible.value.trim()), defaut: 'Impossible d’enregistrer.',
-    enregistrer: { envoyer: async () => { await declarerSinistreAssureur({ id: s.id, date_declaration: date.controle.lire(), numero_dossier: num.cible.value.trim() || null }); toast('reussite', 'Déclaré à l’assureur', sousSinistre(s)); signaler('sinistres'); }, apres },
+    champs: { date_declaration: date, numero_dossier: num },
+    enregistrer: {
+      lire: () => {
+        const dDecl = date.controle.lire();
+        const jourSin = String(s.dateSinistre || '').slice(0, 10);
+        if (dDecl > aujourdhuiIso()) { date.erreur('La date ne peut pas être dans le futur.'); date.focaliser(); toast('erreur', 'La date ne peut pas être dans le futur.'); return null; }
+        if (jourSin && dDecl < jourSin) { date.erreur('Vérifiez la date.'); date.focaliser(); toast('erreur', 'Vérifiez la date.'); return null; }
+        return {};
+      },
+      envoyer: async () => { await declarerSinistreAssureur({ id: s.id, date_declaration: date.controle.lire(), numero_dossier: num.cible.value.trim() || null }); toast('reussite', 'Déclaré à l’assureur', sousSinistre(s)); signaler('sinistres'); }, apres },
   });
 }
 
@@ -570,8 +650,9 @@ export function ouvrirEtape(s, { apres = null } = {}) {
   feuille({
     titre: 'Ajouter une étape', sous: sousSinistre(s), droite: plaqueDe(s.vehicule), largeur: 'w-560', haute: 'haute-644', corps: [nom, deux('gap-12', date, note), champ('Pièces (facultatif)', j, { bloc: true })], corpsM: [nom, date, note, j], action: 'Ajouter l’étape', focus: true,
     objet: 'cette étape', modifie: () => Boolean(nom.cible.value.trim() || note.cible.value.trim() || j.fichiers.length), defaut: 'Impossible d’ajouter l’étape.',
+    champs: { libelle: nom, date_etape: date, note },
     enregistrer: {
-      lire: () => { if (nom.cible.value.trim().length < 2) { nom.erreur('Le libellé de l’étape est invalide.'); nom.focaliser(); return null; } return {}; },
+      lire: () => { if (nom.cible.value.trim().length < 2) { nom.erreur('Le libellé de l’étape est invalide.'); nom.focaliser(); toast('erreur', 'Le libellé de l’étape est invalide.'); return null; } return {}; },
       envoyer: async () => {
         // Une date à venir est un rendez-vous : l'étape reste à faire dans le suivi.
         const d = formData({ sinistre_id: s.id, libelle: nom.cible.value.trim(), date_etape: date.controle.lire(), note: note.cible.value.trim(), statut: date.controle.lire() > aujourdhuiIso() ? 'a_faire' : 'fait' });
@@ -589,14 +670,28 @@ export function ouvrirEtape(s, { apres = null } = {}) {
 export function ouvrirCompleter(s, { apres = null } = {}) {
   const tiers = champ('Tiers (facultatif)', saisie(s.tiersInfo, { maxlength: '200', placeholder: 'Peugeot 208 · AB-512-QL · assuré MAAF' }));
   const texte = h(`textarea ${isMobileViewport() ? 'h-92 fs-16' : 'h-72'}`, { 'aria-label': 'Description', maxlength: '1000' }, s.description || '');
+  const cTexte = champ('Description (facultatif)', texte);
   const devis = champ('Devis du garage (facultatif)', champDecimal(s.devisCentimes === null ? null : s.devisCentimes / 100, { ...EURO, classes: taille() }));
+  const regleDevis = () => {
+    const m = centimes(devis.controle.lire());
+    if (m === null) return null;
+    if (Number.isNaN(m) || m < 0) return 'Montant invalide.';
+    if (m > 50000000) return 'Le montant ne doit pas dépasser 500 000\u00a0€.';
+    return null;
+  };
+  devis.cible.addEventListener('blur', () => { if (devis.cible.value.trim() !== '') devis.erreur(regleDevis()); });
   devis.cible.addEventListener('input', () => devis.erreur(null));
   const etat = () => JSON.stringify([tiers.cible.value, texte.value, devis.cible.value]);
   const depart = etat();
   feuille({
-    titre: 'Compléter', sous: sousSinistre(s), droite: plaqueDe(s.vehicule), largeur: 'w-560', haute: '', corps: [tiers, champ('Description (facultatif)', texte), devis], action: 'Enregistrer', focus: true, objet: 'ce sinistre', modifie: () => etat() !== depart, defaut: 'Impossible d’enregistrer.',
+    titre: 'Compléter', sous: sousSinistre(s), droite: plaqueDe(s.vehicule), largeur: 'w-560', haute: '', corps: [tiers, cTexte, devis], action: 'Enregistrer', focus: true, objet: 'ce sinistre', modifie: () => etat() !== depart, defaut: 'Impossible d’enregistrer.',
+    champs: { tiers_info: tiers, description: cTexte, devis_centimes: devis },
     enregistrer: {
-      lire: () => { const m = centimes(devis.controle.lire()); if (Number.isNaN(m)) { devis.erreur('Montant invalide.'); devis.focaliser(); return null; } return { m }; },
+      lire: () => {
+        const e = regleDevis();
+        if (e) { devis.erreur(e); devis.focaliser(); toast('erreur', e); return null; }
+        return { m: centimes(devis.controle.lire()) };
+      },
       envoyer: async ({ m }) => { await completerSinistre({ id: s.id, tiers_info: tiers.cible.value.trim() || null, description: texte.value.trim() || null, devis_centimes: m }); toast('reussite', 'Sinistre enregistré', sousSinistre(s)); signaler('sinistres'); },
       apres,
     },
@@ -634,8 +729,25 @@ export function ouvrirClore(s, { apres = null } = {}) {
       h('div gd gc-m3 gap-12', cout, remb, fran), date, h('div bg-fff r-18 sh-carte p-14-18 gd gc-x3', { 'aria-live': 'polite' }, [['Réparations', tR], ['Assureur', tA], ['Reste à charge', tC]].map(([t, v]) => h('div', h('div mut', t), v))),
       champ('Factures et courrier de l’assureur (facultatif)', j, { bloc: true }), inter],
     action: 'Clore le sinistre', objet: 'cette clôture', modifie: () => j.fichiers.length > 0 || val(remb) > 0, defaut: 'Impossible de clore le sinistre.',
+    champs: { cout_reparations_centimes: cout, remboursement_centimes: remb, franchise_centimes: fran, cloture_le: date },
     enregistrer: {
-      lire: () => { const mauvais = [cout, remb, fran].filter((x) => Number.isNaN(val(x))); mauvais.forEach((x) => x.erreur('Montant invalide.')); if (mauvais.length) { mauvais[0].focaliser(); return null; } return {}; },
+      lire: () => {
+        const errs = [];
+        const check = (x, max, msgMax) => {
+          const n = val(x);
+          if (Number.isNaN(n) || n < 0) { x.erreur('Montant invalide.'); errs.push(x); }
+          else if (n > max) { x.erreur(msgMax); errs.push(x); }
+        };
+        check(cout, 50000000, 'Le montant ne doit pas dépasser 500 000\u00a0€.');
+        check(remb, 50000000, 'Le montant ne doit pas dépasser 500 000\u00a0€.');
+        check(fran, 10000000, 'La franchise ne doit pas dépasser 100 000\u00a0€.');
+        const dClot = date.controle.lire();
+        const jourSin = String(s.dateSinistre || '').slice(0, 10);
+        if (dClot > aujourdhuiIso()) { date.erreur('La date ne peut pas être dans le futur.'); errs.push(date); }
+        else if (jourSin && dClot < jourSin) { date.erreur('Vérifiez la date.'); errs.push(date); }
+        if (errs.length) { errs[0].focaliser(); if (errs[0].messageErreur) toast('erreur', errs[0].messageErreur); return null; }
+        return {};
+      },
       envoyer: async () => {
         const d = formData({ id: s.id, cout_reparations_centimes: String(val(cout)), remboursement_centimes: String(val(remb)), franchise_centimes: String(val(fran)), cloture_le: date.controle.lire(), ajouter_couts: couts ? '1' : '0' });
         j.fichiers.forEach((f) => d.append('pieces[]', f));

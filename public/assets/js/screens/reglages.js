@@ -3,7 +3,7 @@ import { getEntreprise, updateEntreprise } from '../api.js';
 import { donnees, suivre } from '../donnees.js';
 import { tetePage, chevron } from '../fiches.js';
 import { titrePage } from '../poche.js';
-import { app, avatar, avecSquelette, carteOs, champ, erreurChargement, erreurEmail, feux, h, hr, ligneOs, liste, occuper, recherche, remplir, simplifier, toast, toutValide, verifier } from '../ui.js';
+import { afficherErreurServeur, app, avatar, avecSquelette, carteOs, champ, erreurChargement, erreurEmail, erreurSiret, erreurTva, feux, h, hr, ligneOs, liste, occuper, recherche, remplir, simplifier, toast, toutValide, verifier } from '../ui.js';
 import { sectionAbonnement } from './reglages-abonnement.js';
 import { carteChamps, carteLignes, carteM, deux, enregistre, groupe, groupeM, ligne, ligneM, modifierReglage, noteM, choixM, texteIntro } from './reglages-outils.js';
 import { sectionAmendes, sectionApplication, sectionCategories, sectionLecture, sectionRappels, sectionTypes } from './reglages-sections.js';
@@ -153,15 +153,15 @@ async function sectionEntreprise(s) {
 
   if (s.mobile) {
     const peindre = () => {
-      const ouvrir = (nom, cle, valeur, { affiche = (v) => v || '', attrs = {}, regle = null, propre = (v) => v || null } = {}) => () => modifierReglage({ nom, valeur: affiche(valeur), attrs: { maxlength: '160', ...attrs }, regle,
+      const ouvrir = (nom, cle, valeur, { affiche = (v) => v || '', attrs = {}, regle = null, propre = (v) => v || null } = {}) => () => modifierReglage({ nom, champApi: cle, initial: valeur, valeur: affiche(valeur), attrs: { maxlength: '160', ...attrs }, regle,
         enregistrer: async (v) => { await enregistrer({ [cle]: propre(v) }); peindre(); } });
       s.montrer({}, groupeM('Identité', carteM([
         ligneM('mnh-50', 'Nom affiché', { valeur: e.nom, onClick: ouvrir('Nom affiché', 'nom', e.nom, { attrs: { maxlength: '120' }, regle: (v) => (v.length < 2 ? 'Indiquez un nom.' : null) }) }),
         choixM('mnh-50', 'Fuseau horaire', fuseaux(), e.fuseau || FUSEAUX[0], async (v) => { try { await enregistrer({ fuseau: v }); enregistre(); peindre(); } catch (err) { toast('erreur', err?.message || 'Impossible d’enregistrer.'); } }),
       ])), groupeM('Facturation', carteM([
         ligneM('mnh-50', 'Raison sociale', { valeur: e.raisonSociale, onClick: ouvrir('Raison sociale', 'raison_sociale', e.raisonSociale) }),
-        ligneM('mnh-50', 'SIRET', { valeur: siretAffiche(e.siret), onClick: ouvrir('SIRET', 'siret', e.siret, { affiche: siretAffiche, attrs: { inputmode: 'numeric', maxlength: '20' }, propre: (v) => chiffres(v) || null }) }),
-        ligneM('mnh-50', 'N° de TVA', { valeur: tvaAffiche(e.numeroTva), onClick: ouvrir('N° de TVA', 'numero_tva', e.numeroTva, { affiche: tvaAffiche, attrs: { maxlength: '32' }, propre: (v) => chiffres(v) || null }) }),
+        ligneM('mnh-50', 'SIRET', { valeur: siretAffiche(e.siret), onClick: ouvrir('SIRET', 'siret', e.siret, { affiche: siretAffiche, attrs: { inputmode: 'numeric', maxlength: '20' }, regle: erreurSiret, propre: (v) => chiffres(v) || null }) }),
+        ligneM('mnh-50', 'N° de TVA', { valeur: tvaAffiche(e.numeroTva), onClick: ouvrir('N° de TVA', 'numero_tva', e.numeroTva, { affiche: tvaAffiche, attrs: { maxlength: '32' }, regle: erreurTva, propre: (v) => chiffres(v) || null }) }),
         ligneM('mnh-58', 'Adresse', { sous: uneLigne(e.adresseFacturation), onClick: ouvrir('Adresse', 'adresse_facturation', e.adresseFacturation, { affiche: uneLigne, attrs: { maxlength: '255' } }) }),
         ligneM('mnh-58', 'E-mail pour les factures', { sous: e.emailFacturation, onClick: ouvrir('E-mail pour les factures', 'email_facturation', e.emailFacturation, { attrs: { type: 'email' }, regle: emailFacultatif }) }),
       ])));
@@ -174,19 +174,21 @@ async function sectionEntreprise(s) {
   const nom = verifier(saisie('Nom affiché', e.nom, { maxlength: '120' }), (v) => (v.trim().length < 2 ? 'Indiquez un nom.' : null));
   const fuseau = liste(fuseaux(), e.fuseau || FUSEAUX[0], () => {}, { label: 'Fuseau horaire' });
   const raison = saisie('Raison sociale', e.raisonSociale);
-  const siret = saisie('SIRET', siretAffiche(e.siret), { inputmode: 'numeric', maxlength: '20' });
-  const tva = saisie('N° de TVA intracommunautaire', tvaAffiche(e.numeroTva), { maxlength: '32' });
-  const email = verifier(saisie('E-mail pour les factures', e.emailFacturation, { type: 'email' }), (v) => emailFacultatif(v.trim()));
+  const siret = verifier(saisie('SIRET', siretAffiche(e.siret), { inputmode: 'numeric', maxlength: '20' }), erreurSiret, { initial: siretAffiche(e.siret) });
+  const tva = verifier(saisie('N° de TVA intracommunautaire', tvaAffiche(e.numeroTva), { maxlength: '32' }), erreurTva, { initial: tvaAffiche(e.numeroTva) });
+  const email = verifier(saisie('E-mail pour les factures', e.emailFacturation, { type: 'email' }), (v) => emailFacultatif(v.trim()), { initial: e.emailFacturation });
   const adresse = saisie('Adresse', uneLigne(e.adresseFacturation), { maxlength: '255' });
   siret.cible.addEventListener('blur', () => { siret.cible.value = siretAffiche(siret.cible.value); });
   tva.cible.addEventListener('blur', () => { tva.cible.value = tvaAffiche(tva.cible.value); });
   const envoyer = () => occuper(bouton, async () => {
-    if (!toutValide([nom, email])) return;
+    if (!toutValide([nom, siret, tva, email])) return;
     const v = (c) => c.cible.value.trim() || null;
     try {
       await enregistrer({ nom: v(nom), fuseau: fuseau.lire(), raison_sociale: v(raison), siret: chiffres(v(siret)) || null, numero_tva: chiffres(v(tva)) || null, adresse_facturation: v(adresse), email_facturation: v(email) });
       enregistre();
-    } catch (err) { toast('erreur', err?.message || 'Impossible d’enregistrer.'); }
+    } catch (err) {
+      afficherErreurServeur(err, { nom, raison_sociale: raison, siret, numero_tva: tva, adresse_facturation: adresse, email_facturation: email }, { defaut: 'Impossible d’enregistrer.' });
+    }
   });
   const bouton = h('button go', { onClick: envoyer }, 'Enregistrer');
   const corps = [groupe('Identité', carteChamps(deux(nom, champ('Fuseau horaire', fuseau)))), groupe('Facturation', carteChamps(deux(raison, siret), deux(tva, email), adresse)),

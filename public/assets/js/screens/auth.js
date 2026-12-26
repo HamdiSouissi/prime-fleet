@@ -2,7 +2,7 @@
 
 import { changePassword, forgotPassword, login, readResetLink, resetPassword, signup } from '../api.js';
 import { barreDeMenus } from '../bureau.js';
-import { app, erreurEmail, h, ico, occuper } from '../ui.js';
+import { afficherErreurServeur, app, erreurEmail, erreurNomPersonne, h, ico, occuper, toast } from '../ui.js';
 
 const SIGNATURE = 'Développé par Prime Vision Solutions · 2026';
 let numero = 0;
@@ -55,8 +55,14 @@ export function champ(libelle, attrs, bouton = false) {
     if (texte) input.setAttribute('aria-describedby', message.id);
     else input.removeAttribute('aria-describedby');
   };
-  input.addEventListener('input', () => erreur(''));
-  return { el, input, erreur, get valeur() { return input.value; } };
+  input.addEventListener('input', () => {
+    if (input.getAttribute('aria-invalid') === 'true' && typeof el._regle === 'function') erreur(el._regle(input.value));
+    else erreur('');
+  });
+  input.addEventListener('blur', () => {
+    if (typeof el._regle === 'function' && input.value !== '') erreur(el._regle(input.value));
+  });
+  return { el, input, erreur, verifier: (r) => { el._regle = r; }, get valeur() { return input.value; } };
 }
 
 const champEmail = (valeur = '') => champ('E-mail', { type: 'email', name: 'email', autocomplete: 'username', inputmode: 'email', maxlength: 190, placeholder: 'prenom@entreprise.fr', value: valeur });
@@ -114,7 +120,11 @@ export function renderAuthScreen(root, { onAuthenticated, initialMode = 'login',
     const carte = formulaire('', bouton, async () => {
       avis.dire('');
       if (!email.valeur.trim() || !mdp.valeur) {
-        avis.dire('Renseignez votre e-mail et votre mot de passe.');
+        const msg = 'Renseignez votre e-mail et votre mot de passe.';
+        avis.dire(msg);
+        toast('erreur', msg);
+        if (!email.valeur.trim()) email.erreur('Renseignez votre e-mail.');
+        if (!mdp.valeur) mdp.erreur('Renseignez votre mot de passe.');
         (email.valeur.trim() ? mdp : email).input.focus();
         return;
       }
@@ -123,7 +133,8 @@ export function renderAuthScreen(root, { onAuthenticated, initialMode = 'login',
       } catch (err) {
         avis.dire(err.message);
         if (err.code === 'LOGIN_REFUSED') mdp.input.setAttribute('aria-invalid', 'true');
-        mdp.input.focus();
+        afficherErreurServeur(err, { email, password: mdp }, { defaut: err.message });
+        if (!err?.details?.champ) mdp.input.focus();
       }
     },
     entete('Prime Fleet', 'Connectez-vous à votre espace'),
@@ -144,6 +155,12 @@ export function renderAuthScreen(root, { onAuthenticated, initialMode = 'login',
     const nom = champ('Nom', { type: 'text', name: 'family-name', autocomplete: 'family-name', autocapitalize: 'words', maxlength: 80, placeholder: 'Souissi' });
     const email = champEmail();
     const mdp = champ('Mot de passe', { type: 'password', name: 'new-password', autocomplete: 'new-password', placeholder: '12 caractères minimum' }, true);
+    const rEnt = (v) => (String(v).trim().length < 2 ? 'Indiquez le nom de l’entreprise.' : '');
+    const rPre = (v) => erreurNomPersonne(v, { libelle: 'Le prénom' }) || '';
+    const rNom = (v) => erreurNomPersonne(v, { libelle: 'Le nom' }) || '';
+    const rEmail = (v) => erreurEmail(v) || '';
+    const rMdp = (v) => (longueurOk(v) && melangeOk(v) ? '' : MSG_REGLES);
+    entreprise.verifier(rEnt); prenom.verifier(rPre); nom.verifier(rNom); email.verifier(rEmail); mdp.verifier(rMdp);
     // Champ piège : invisible pour une personne, rempli par les robots.
     const piege = h('input honeypot', { type: 'text', name: 'website', tabindex: '-1', autocomplete: 'off', 'aria-hidden': 'true' });
     const avis = bandeau();
@@ -153,14 +170,12 @@ export function renderAuthScreen(root, { onAuthenticated, initialMode = 'login',
 
     const carte = formulaire('gcard-l', bouton, async () => {
       avis.dire('');
-      entreprise.erreur(entreprise.valeur.trim().length < 2 ? 'Indiquez le nom de l’entreprise.' : '');
-      prenom.erreur(prenom.valeur.trim() ? '' : 'Indiquez votre prénom.');
-      nom.erreur(nom.valeur.trim() ? '' : 'Indiquez votre nom.');
-      email.erreur(erreurEmail(email.valeur));
-      mdp.erreur(longueurOk(mdp.valeur) && melangeOk(mdp.valeur) ? '' : MSG_REGLES);
-      const faux = [entreprise, prenom, nom, email, mdp].find((c) => c.input.getAttribute('aria-invalid') === 'true');
-      if (faux) {
-        faux.input.focus();
+      const checks = [[entreprise, rEnt(entreprise.valeur)], [prenom, rPre(prenom.valeur)], [nom, rNom(nom.valeur)], [email, rEmail(email.valeur)], [mdp, rMdp(mdp.valeur)]];
+      checks.forEach(([c, msg]) => c.erreur(msg));
+      const premier = checks.find(([, msg]) => Boolean(msg));
+      if (premier) {
+        premier[0].input.focus();
+        toast('erreur', premier[1]);
         return;
       }
       try {
@@ -176,6 +191,7 @@ export function renderAuthScreen(root, { onAuthenticated, initialMode = 'login',
         }));
       } catch (err) {
         avis.dire(err.message || 'Impossible de finaliser l’inscription.');
+        afficherErreurServeur(err, { entreprise_nom: entreprise, prenom, nom, email, password: mdp }, { defaut: 'Impossible de finaliser l’inscription.' });
       }
     },
     piege,
@@ -190,6 +206,7 @@ export function renderAuthScreen(root, { onAuthenticated, initialMode = 'login',
 
   function oubli(emailInitial = '', message = '') {
     const email = champEmail(emailInitial);
+    email.verifier((v) => erreurEmail(v) || '');
     const avis = bandeau();
     avis.dire(message);
     const bouton = h('button cta', { type: 'submit' }, 'Envoyer le lien');
@@ -199,6 +216,7 @@ export function renderAuthScreen(root, { onAuthenticated, initialMode = 'login',
       email.erreur(faux);
       if (faux) {
         email.input.focus();
+        toast('erreur', faux);
         return;
       }
       try {
@@ -206,6 +224,7 @@ export function renderAuthScreen(root, { onAuthenticated, initialMode = 'login',
         envoye(email.valeur.trim());
       } catch (err) {
         avis.dire(err.message);
+        afficherErreurServeur(err, { email }, { defaut: err.message });
       }
     },
     entete('Mot de passe oublié\u00a0?', 'Indiquez votre e-mail. Vous recevrez un lien pour en choisir un nouveau.'),
@@ -270,7 +289,7 @@ export function renderAuthScreen(root, { onAuthenticated, initialMode = 'login',
         else connexion(adresse);
       } catch (err) {
         if (err.code === 'DOMAIN_ERROR') oubli(adresse, err.message);
-        else avis.dire(err.message);
+        else { avis.dire(err.message); afficherErreurServeur(err, { password: mdp }, { defaut: err.message }); }
       }
     },
     entete('Nouveau mot de passe', `Choisissez un nouveau mot de passe pour ${adresse}.`, app('a-fac w-64 h-64 r-19', 'ico-cadenas')),
@@ -290,17 +309,24 @@ export function renderAuthScreen(root, { onAuthenticated, initialMode = 'login',
 /** Règles communes aux deux écrans de changement ; place le message sous le champ concerné. */
 function controler(mdp, confirme, ancien = null) {
   let faux = null;
+  let msg = '';
   if (!longueurOk(mdp.valeur) || !melangeOk(mdp.valeur)) {
-    mdp.erreur(MSG_REGLES);
+    msg = MSG_REGLES;
+    mdp.erreur(msg);
     faux = mdp;
   } else if (ancien && ancien.valeur === mdp.valeur) {
-    mdp.erreur('Le nouveau mot de passe doit être différent du mot de passe temporaire.');
+    msg = 'Le nouveau mot de passe doit être différent du mot de passe temporaire.';
+    mdp.erreur(msg);
     faux = mdp;
   } else if (mdp.valeur !== confirme.valeur) {
-    confirme.erreur('Les deux nouveaux mots de passe ne correspondent pas.');
+    msg = 'Les deux nouveaux mots de passe ne correspondent pas.';
+    confirme.erreur(msg);
     faux = confirme;
   }
-  faux?.input.focus();
+  if (faux) {
+    faux.input.focus();
+    toast('erreur', msg);
+  }
   return !faux;
 }
 
@@ -319,8 +345,10 @@ export function renderPasswordRequiredScreen(root, { onPasswordChanged, seDeconn
   const carte = formulaire('gcard-l gcard-s', bouton, async () => {
     avis.dire('');
     if (!ancien.valeur) {
-      ancien.erreur('Indiquez le mot de passe temporaire.');
+      const msg = 'Indiquez le mot de passe temporaire.';
+      ancien.erreur(msg);
       ancien.input.focus();
+      toast('erreur', msg);
       return;
     }
     if (!controler(mdp, confirme, ancien)) return;
@@ -330,6 +358,7 @@ export function renderPasswordRequiredScreen(root, { onPasswordChanged, seDeconn
       onPasswordChanged(data);
     } catch (err) {
       avis.dire(err.message || 'Impossible de modifier le mot de passe.');
+      afficherErreurServeur(err, { current_password: ancien, new_password: mdp, password: mdp }, { defaut: 'Impossible de modifier le mot de passe.' });
     }
   },
   entete('Choisissez votre mot de passe', 'Le mot de passe temporaire remis par votre gestionnaire ne sert qu’une fois. Choisissez le vôtre pour continuer.', app('a-fac w-64 h-64 r-19', 'ico-cadenas'), true),

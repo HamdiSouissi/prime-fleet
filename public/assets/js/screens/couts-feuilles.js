@@ -6,7 +6,7 @@ import { isMobileViewport } from '../breakpoints.js';
 import { donnees, signaler } from '../donnees.js';
 import { FEUILLE_M, GROS, annuler, aujourdhuiIso, nomVehicule, piedFeuille, poidsFichier, teteFeuille, teteFeuilleM } from '../fiches.js';
 import {
-  champ, champDate, champNombre, choix, confirmer, factureNonPartie, serveurMuet, dateCourte, dateDe, dateLongue, euros, h, hr, ico, interrupteur, km, liste, lireNombre, majuscule, nomCourt, occuper, os, ouvrirVoile, remplir, toast, virgule, enDouceur,
+  afficherErreurServeur, champ, champDate, champNombre, choix, confirmer, erreurKm, erreurLitres, factureNonPartie, serveurMuet, dateCourte, dateDe, dateLongue, euros, h, hr, ico, interrupteur, km, liste, lireNombre, majuscule, nomCourt, occuper, os, ouvrirVoile, remplir, toast, virgule, enDouceur,
 } from '../ui.js';
 import { choisirFichier, refus } from './documents.js';
 
@@ -185,7 +185,38 @@ export function formulaire(refs, valeurs = {}, forme = 'feuille', { signalerManq
       i.addEventListener('input', () => { i.classList.remove('pf-w'); mot.remove(); }, { once: true });
     }
   }
-  for (const [i, cx] of [[m, cM], [tva, cT], [k, cK], [l, cL]]) i.addEventListener('input', () => cx.erreur(null));
+  const regleDate = () => {
+    const d = date.lire();
+    if (!d) return 'Indiquez la date de la dépense.';
+    if (d < '2000-01-01') return 'La date doit être postérieure au 1er janvier 2000.';
+    if (d > auj) return 'La date ne peut pas être dans le futur.';
+    return null;
+  };
+  const regleMontant = () => {
+    const total = m.lire();
+    if (total === null || Number.isNaN(total) || total <= 0) return 'Saisissez un montant supérieur à 0\u00a0€.';
+    if (Math.round(total * 100) > 99999999) return 'Le montant ne doit pas dépasser 999 999,99\u00a0€.';
+    return null;
+  };
+  const regleTva = () => {
+    if (tva.value.trim() === '') return null;
+    const t = tva.lire();
+    const total = m.lire();
+    const cTot = total !== null && !Number.isNaN(total) ? Math.round(total * 100) : null;
+    if (t === null || Number.isNaN(t) || t < 0) return 'La TVA doit être comprise entre 0 et le montant TTC.';
+    if (cTot !== null && Math.round(t * 100) > cTot) return 'La TVA doit être comprise entre 0 et le montant TTC.';
+    return null;
+  };
+  const regleKm = () => (k.value.trim() === '' ? null : erreurKm(k.lire(), { obligatoire: false }));
+  const regleLitres = () => (categorie !== 'carburant' || l.value.trim() === '' ? null : erreurLitres(l.lire(), { obligatoire: false }));
+  const brancherBlur = (input, cx, regle) => {
+    input.addEventListener('blur', () => { if (input.value.trim() !== '') cx.erreur(regle()); });
+    input.addEventListener('input', () => { if (cx.cible.getAttribute('aria-invalid') === 'true') cx.erreur(regle()); else cx.erreur(null); });
+  };
+  brancherBlur(m, cM, regleMontant);
+  brancherBlur(tva, cT, regleTva);
+  brancherBlur(k, cK, regleKm);
+  brancherBlur(l, cL, regleLitres);
 
   const deux = (gap, ...e) => h(`div gd gc-m2 ${gap}`, ...e);
   const node = h(`div fx col ${forme === 'feuille' ? 'gap-16' : forme === 'volet' ? 'gap-12' : 'gap-13'}`);
@@ -221,30 +252,39 @@ export function formulaire(refs, valeurs = {}, forme = 'feuille', { signalerManq
     const non = (cx, texte) => { cx.erreur(texte); erreurs.push(cx); };
     [cV, cD, cM, cT, cK, cL].forEach((x) => x.erreur(null));
     if (!v.lire()) non(cV, 'Choisissez le véhicule concerné.');
-    if (!date.lire()) non(cD, 'Indiquez la date de la dépense.');
-    else if (date.lire() > auj) non(cD, 'La date ne peut pas être dans le futur.');
+    const eDate = regleDate();
+    if (eDate) non(cD, eDate);
+    const eMontant = regleMontant();
+    if (eMontant) non(cM, eMontant);
     const total = m.lire();
-    const centimes = total ? Math.round(total * 100) : 0;
-    if (!centimes || centimes <= 0) non(cM, 'Saisissez un montant supérieur à 0\u00a0€.');
+    const centimes = total && !Number.isNaN(total) ? Math.round(total * 100) : 0;
     let t = tva.lire();
-    if (t !== null) t = Math.round(t * 100);
-    if (t !== null && (Number.isNaN(t) || t > centimes)) { if (visible(cT)) { if (centimes) non(cT, 'La TVA est invalide.'); } else t = null; }
+    if (t !== null && !Number.isNaN(t)) t = Math.round(t * 100);
+    const eTva = regleTva();
+    if (eTva) { if (visible(cT)) non(cT, eTva); else t = null; }
     const compteur = k.lire();
-    if (visible(cK) && k.value.trim() !== '' && (compteur === null || compteur < 0)) non(cK, 'Le kilométrage est invalide.');
+    const eKm = visible(cK) ? regleKm() : null;
+    if (eKm) non(cK, eKm);
     const q = categorie === 'carburant' ? l.lire() : null;
-    if (q !== null && !(q > 0)) non(cL, 'Le nombre de litres est invalide.');
-    if (erreurs.length) { erreurs[0].focaliser(); return null; }
-    const p = { categorie, date: date.lire(), montant_centimes: centimes, tva_centimes: t, km: compteur || null, litres: q, fournisseur: four.value.trim() || null, note: note.value.trim() || null };
+    const eLitres = visible(cL) ? regleLitres() : null;
+    if (eLitres) non(cL, eLitres);
+    if (erreurs.length) {
+      erreurs[0].focaliser();
+      if (erreurs[0].messageErreur) toast('erreur', erreurs[0].messageErreur);
+      return null;
+    }
+    const p = { categorie, date: date.lire(), montant_centimes: centimes, tva_centimes: t, km: compteur === null ? null : compteur, litres: q, fournisseur: four.value.trim() || null, note: note.value.trim() || null };
     if (v.lire() === FLOTTE) p.flotte = true; else p.vehicule_id = v.lire();
     if (categorie === 'autre' && perso.lire()) p.categorie_perso_id = perso.lire();
     if (valeurs.libelle && (p.note === valeurs.libelle || p.note === valeurs.note)) p.libelle = valeurs.libelle;
     return p;
   }
-  return { node, lire, modifie: () => depart() !== initial, montant: m, focaliser: () => (manque ? v : m).focus({ preventScroll: true }) };
+  const map = { vehicule_id: cV, date: cD, montant_centimes: cM, tva_centimes: cT, km: cK, litres: cL, fournisseur: cF, note: cN, categorie: cC, categorie_perso_id: cP };
+  return { node, lire, map, modifie: () => depart() !== initial, montant: m, focaliser: () => (manque ? v : m).focus({ preventScroll: true }) };
 }
 
 export const zoneErreur = () => h('div vide-cache');
-export const direErreur = (zone, err, defaut) => remplir(zone, h('p red fw-500', { role: 'alert' }, err?.message || defaut));
+export const direErreur = (zone, err, defaut, champsMap = {}) => afficherErreurServeur(err, champsMap, { zone, defaut });
 
 // ------------------------------------------------------------------ Nouvelle dépense, modification
 
@@ -258,7 +298,7 @@ async function feuilleDepense({ titre, action, valeurs, enregistrer, nouvelle = 
   let justificatif = null;
   const bouton = h(mobile ? `button go ${GROS}` : 'button b k', { data: { principal: '1' }, onClick: (e) => {
     const p = form.lire();
-    if (p) occuper(e.currentTarget, async () => { try { await enregistrer(p, justificatif, refs.vehicules); o.fermer(); } catch (err) { direErreur(zone, err, nouvelle ? 'Impossible d’ajouter la dépense.' : 'Impossible d’enregistrer la dépense.'); } });
+    if (p) occuper(e.currentTarget, async () => { try { await enregistrer(p, justificatif, refs.vehicules); o.fermer(); } catch (err) { direErreur(zone, err, nouvelle ? 'Impossible d’ajouter la dépense.' : 'Impossible d’enregistrer la dépense.', form.map); } });
   } }, action);
   let n;
   if (mobile) {
@@ -311,7 +351,7 @@ export async function ouvrirCorrection(f, apres = null) {
   const o = ouvrirVoile(h(`section feuille haute-780 ${FEUILLE_M}`, teteFeuilleM(main ? 'Saisir à la main' : 'Corriger', ['Facture', enseigne(f.fournisseur), '· photo jointe'].filter(Boolean).join(' ')),
     h('div f1 mh0 corps m-0-n6 p-0-6', form.node), zone, h(`button go ${GROS}`, { data: { principal: '1' }, onClick: (e) => {
       const p = form.lire();
-      if (p) occuper(e.currentTarget, async () => { try { await validerCorrigee(f, p, refs.vehicules); o.fermer(); apres?.(); } catch (err) { direErreur(zone, err, 'Impossible de valider la dépense.'); } });
+      if (p) occuper(e.currentTarget, async () => { try { await validerCorrigee(f, p, refs.vehicules); o.fermer(); apres?.(); } catch (err) { direErreur(zone, err, 'Impossible de valider la dépense.', form.map); } });
     } }, 'Enregistrer et valider')), { focus: false, modifie: form.modifie, objet: 'cette facture' });
 }
 

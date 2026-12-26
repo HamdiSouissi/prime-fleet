@@ -5,7 +5,7 @@ import {
 import { isMobileViewport } from '../breakpoints.js';
 import { signaler } from '../donnees.js';
 import { CHOIX_M, FEUILLE_M, GROS, annuler, piedFeuille, teteFeuille, teteFeuilleM } from '../fiches.js';
-import { champ, choix, confirmer, dateCourte, dateDe, dateLongue, erreurEmail, euros, h, hr, ico, joursEntre, majuscule, nombre, occuper, ouvrirVoile, pluriel, remplir, segment, toast, toutValide, verifier } from '../ui.js';
+import { champ, choix, confirmer, dateCourte, dateDe, dateLongue, erreurEmail, erreurSiret, erreurTva, euros, h, hr, ico, joursEntre, majuscule, nombre, occuper, ouvrirVoile, pluriel, remplir, segment, toast, toutValide, verifier } from '../ui.js';
 import { direErreur, zoneErreur } from './couts-feuilles.js';
 import { carteLignes, carteM, deux, groupe, groupeM, ligne, ligneM, modifierReglage, noteM } from './reglages-outils.js';
 
@@ -120,9 +120,9 @@ function ouvrirRecapitulatif(f, periodicite, abo, fact) {
   if (mobile) {
     const carte = h('div bg-fff r-18 sh-carte p-2-16 fn');
     const peindre = () => {
-      const modifier = (nom, cle, affiche = (x) => x, attrs = {}, regle = null) => () => modifierReglage({ nom, valeur: affiche(v[cle]), attrs, regle, enregistrer: async (x) => { v[cle] = x; peindre(); } });
+      const modifier = (nom, cle, affiche = (x) => x, attrs = {}, regle = null) => () => modifierReglage({ nom, champApi: cle, initial: fact[cle === 'numero_tva' ? 'numeroTva' : cle], valeur: affiche(v[cle]), attrs, regle, enregistrer: async (x) => { v[cle] = x; peindre(); } });
       remplir(carte, ligneM('mnh-46', 'Raison sociale', { valeur: v.raison_sociale, onClick: modifier('Raison sociale', 'raison_sociale', undefined, { maxlength: '160' }) }), hr(),
-        ligneM('mnh-46', 'SIRET', { valeur: espaces(v.siret), onClick: modifier('SIRET', 'siret', espaces, { inputmode: 'numeric', maxlength: '20' }) }), hr(),
+        ligneM('mnh-46', 'SIRET', { valeur: espaces(v.siret), onClick: modifier('SIRET', 'siret', espaces, { inputmode: 'numeric', maxlength: '20' }, erreurSiret) }), hr(),
         ligneM('mnh-58', 'E-mail', { sous: v.email, onClick: modifier('E-mail pour les factures', 'email', undefined, { type: 'email' }, (x) => (x ? erreurEmail(x) : null)) }));
     };
     peindre();
@@ -135,11 +135,11 @@ function ouvrirRecapitulatif(f, periodicite, abo, fact) {
 
   const c = (nom, valeur, attrs = {}) => champ(nom, h('input', { value: valeur, autocomplete: 'off', maxlength: '160', ...attrs }));
   const raison = c('Raison sociale', v.raison_sociale);
-  const siret = c('SIRET', espaces(v.siret), { inputmode: 'numeric', maxlength: '20' });
-  const tva = c('N° de TVA', espaces(v.numero_tva), { maxlength: '32' });
-  const email = verifier(c('E-mail pour les factures', v.email, { type: 'email' }), (x) => (x.trim() ? erreurEmail(x) : null));
+  const siret = verifier(c('SIRET', espaces(v.siret), { inputmode: 'numeric', maxlength: '20' }), erreurSiret, { initial: espaces(fact.siret || '') });
+  const tva = verifier(c('N° de TVA', espaces(v.numero_tva), { maxlength: '32' }), erreurTva, { initial: espaces(fact.numeroTva || '') });
+  const email = verifier(c('E-mail pour les factures', v.email, { type: 'email' }), (x) => (x.trim() ? erreurEmail(x) : null), { initial: fact.email || '' });
   const adresse = c('Adresse de facturation', v.adresse, { maxlength: '255' });
-  lire = () => (toutValide([email]) ? { raison_sociale: raison.cible.value.trim(), siret: siret.cible.value, numero_tva: tva.cible.value, email: email.cible.value.trim(), adresse: adresse.cible.value.trim() } : null);
+  lire = () => (toutValide([siret, tva, email]) ? { raison_sociale: raison.cible.value.trim(), siret: siret.cible.value, numero_tva: tva.cible.value, email: email.cible.value.trim(), adresse: adresse.cible.value.trim() } : null);
   ouvrirVoile(h('section feuille w-860', teteFeuille('Récapitulatif', `Forfait jusqu’à ${f.maxVehicules} véhicules, ${annuel(periodicite) ? 'annuel, 2 mois offerts' : 'mensuel, sans engagement'}`),
     h('div p-18-28-22 fx col gap-16 corps', h('div gd gc-1fr-270 gap-20', h('div fx col gap-13 mw0', deux(raison, siret), deux(tva, email), adresse),
       h('div r-20 bg-noir c-fff p-18-20 fx col gap-11', h('div fx ac gap-8 mw0', h('span f1 c-C5C8CF', nomForfait), h('b fw-650', `${euros(ht, true)} HT`)), h('div fx ac gap-8 mw0', h('span f1 c-C5C8CF', taux), h('b fw-650', euros(total - ht, true))),

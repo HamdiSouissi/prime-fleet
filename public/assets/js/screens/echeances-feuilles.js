@@ -6,13 +6,13 @@ import { donnees, signaler } from '../donnees.js';
 import { cibleEcheance, paliersRappel, titreEcheance } from '../echeances-textes.js';
 import { CHOIX_M, FEUILLE_M, GROS, annuler, aujourdhuiIso, badgeFichier, jourPlus, nomVehicule, piedFeuille, poidsFichier, teteFeuille, teteFeuilleM } from '../fiches.js';
 import {
-  JOURS_COURTS, MOIS, casesMois, champ, champDate, champNombre, choix, confirmer, dateCourte, dateDe, dateLongue, dessinVehicule, h, heure, ico, interrupteur, isoJour, km, liste, majuscule, nomCourt, occuper, ouvrirCalendrier, ouvrirVoile, plaque, remplir, toast, enDouceur
+  JOURS_COURTS, MOIS, afficherErreurServeur, casesMois, champ, champDate, champNombre, choix, confirmer, dateCourte, dateDe, dateLongue, dessinVehicule, erreurDateEcheance, erreurKm, h, heure, ico, interrupteur, isoJour, km, liste, majuscule, nomCourt, occuper, ouvrirCalendrier, ouvrirVoile, plaque, remplir, toast, toutValide, verifier, enDouceur
 } from '../ui.js';
 import { choisirFichier, envoyerDocument, refus } from './documents.js';
 
 const M = 'h-50 r-16 fs-16';
 const saisie = (classes, valeur, attrs = {}) => h(`input ${classes}`, { value: valeur || '', autocomplete: 'off', ...attrs });
-const texteErreur = (zone, err, defaut) => remplir(zone, h('p red fw-500', { role: 'alert' }, err?.message || defaut));
+const texteErreur = (zone, err, defaut, champsMap = {}) => afficherErreurServeur(err, champsMap, { zone, defaut });
 const deux = (gap, ...e) => h(`div gd gc-m2 ${gap}`, ...e);
 const estControle = (e) => e.type?.categorie === 'controle_technique';
 const sousTitre = (e) => `${titreEcheance(e)} · ${cibleEcheance(e)}`;
@@ -163,7 +163,7 @@ export async function ouvrirRdv(e, { detail = null } = {}) {
       if (x?.conducteurPrevenu === false) toast('erreur', 'Rendez-vous enregistré', `L’e-mail à ${nomCourt(c)} n’est pas parti.`);
       else toast('reussite', 'Rendez-vous enregistré', `${majuscule(dateLongue(nouveau, { annee: false }))} à ${heure(nouveau)}`);
       signaler('echeances');
-    } catch (err) { texteErreur(zone, err, 'Impossible d’enregistrer ce rendez-vous.'); }
+    } catch (err) { texteErreur(zone, err, 'Impossible d’enregistrer ce rendez-vous.', { lieu: cLieu }); }
   }) }, 'Enregistrer le rendez-vous');
 
   let n;
@@ -263,10 +263,10 @@ export async function ouvrirNouvelleEcheance({ preCible = null, proposee = null,
   function peindreValeur() {
     if (mode === 'km') {
       const i = champNombre(etat.km, { suffixe: '\u00a0km', classes: m, attrs: { placeholder: `Compteur ${km(vehicules.find((v) => v.id === etat.vehicule)?.kilometrage ?? 0)}` } });
-      i.addEventListener('input', () => { etat.km = i.lire(); cValeur.erreur(null); });
-      cValeur = champ('Kilométrage', i);
+      i.addEventListener('input', () => { etat.km = i.lire(); });
+      cValeur = verifier(champ('Kilométrage', i), (v) => erreurKm(v, { obligatoire: true }));
     } else {
-      cValeur = champ('Date', champDate(etat.date, (x) => { etat.date = x; cValeur.erreur(null); }, { label: 'Date', format: (x) => (mobile ? dateCourte(x, { annee: true }) : majuscule(dateLongue(x))), classes: m }));
+      cValeur = verifier(champ('Date', champDate(etat.date, (x) => { etat.date = x; cValeur.erreur(null); }, { label: 'Date', format: (x) => (mobile ? dateCourte(x, { annee: true }) : majuscule(dateLongue(x))), classes: m })), (v) => erreurDateEcheance(v, { obligatoire: true }));
     }
     remplir(zoneValeur, cValeur);
     const l = [...REPETE[mode]];
@@ -281,9 +281,11 @@ export async function ouvrirNouvelleEcheance({ preCible = null, proposee = null,
   const bouton = h(mobile ? `button go ${GROS}` : 'button b k', { data: { principal: '1' }, onClick: async () => {
     remplir(zone);
     const cible = etat[pour];
-    if (!cible) { cCible.erreur(pour === 'vehicule' ? 'Ajoutez d’abord un véhicule.' : 'Ajoutez d’abord un conducteur.'); cCible.focaliser(); return; }
-    if (mode === 'km' && etat.km === null) { cValeur.erreur('Indiquez le kilométrage de l’échéance.'); cValeur.focaliser(); return; }
-    if (mode === 'date' && !etat.date) { cValeur.erreur('Indiquez la date de l’échéance.'); cValeur.focaliser(); return; }
+    if (!cible) {
+      const msg = pour === 'vehicule' ? 'Ajoutez d’abord un véhicule.' : 'Ajoutez d’abord un conducteur.';
+      cCible.erreur(msg); cCible.focaliser(); toast('erreur', msg); return;
+    }
+    if (!toutValide([cValeur])) return;
     await occuper(bouton, async () => {
       try {
         const x = await createEcheance({
@@ -294,7 +296,10 @@ export async function ouvrirNouvelleEcheance({ preCible = null, proposee = null,
         toast('reussite', 'Échéance ajoutée', x?.echeance ? sousTitre(x.echeance) : null);
         apres?.(x?.echeance?.id);
         signaler('echeances');
-      } catch (err) { texteErreur(zone, err, 'Impossible d’ajouter cette échéance.'); }
+      } catch (err) {
+        const map = { [mode === 'km' ? 'km_echeance' : 'date_echeance']: cValeur, vehicule_id: cCible, conducteur_id: cCible, note: cNote };
+        texteErreur(zone, err, 'Impossible d’ajouter cette échéance.', map);
+      }
     });
   } }, 'Ajouter l’échéance');
 
@@ -350,8 +355,8 @@ export async function ouvrirFait(e, { detail = null } = {}) {
   let documentId = null;
   const zone = h('div vide-cache');
 
-  const faitLe = champ('Fait le', champDate(aujourdhuiIso(), () => peindreSuite(), { label: 'Fait le', format: (x) => (mobile ? majuscule(dateCourte(x, { jour: true, annee: false })) : majuscule(dateLongue(x))), max: aujourdhuiIso(), classes: m }));
-  const releve = v ? champ('Kilométrage', champNombre(v.kilometrage, { suffixe: '\u00a0km', classes: m })) : null;
+  const faitLe = verifier(champ('Fait le', champDate(aujourdhuiIso(), () => { faitLe.erreur(null); peindreSuite(); }, { label: 'Fait le', format: (x) => (mobile ? majuscule(dateCourte(x, { jour: true, annee: false })) : majuscule(dateLongue(x))), max: aujourdhuiIso(), classes: m })), (v) => (v && v > aujourdhuiIso() ? 'La date ne peut pas être dans le futur.' : null));
+  const releve = v ? verifier(champ('Kilométrage', champNombre(v.kilometrage, { suffixe: '\u00a0km', classes: m })), (x) => erreurKm(x, { obligatoire: false }), { initial: v.kilometrage }) : null;
   releve?.cible.addEventListener('input', () => { if (e.mode === 'km') peindreSuite(); });
   const lieu = champ('Lieu', saisie(m, e.rdv?.lieu ?? d?.dernierFait?.lieu ?? '', { maxlength: '120' }));
   const res = estControle(e) ? choix([['favorable', 'Favorable'], ['contre_visite', 'Contre-visite'], ['defavorable', 'Défavorable']], resultat, (x) => { resultat = x; }, { label: 'Résultat', ...(mobile ? CHOIX_M(3) : {}) }) : null;
@@ -359,7 +364,7 @@ export async function ouvrirFait(e, { detail = null } = {}) {
 
   const suite = h('div nb k-g', { 'aria-live': 'polite' });
   const kmSuite = champNombre(null, { suffixe: '\u00a0km', classes: m });
-  const cKmSuite = champ('Prochaine échéance', kmSuite);
+  const cKmSuite = verifier(champ('Prochaine échéance', kmSuite), (x) => erreurKm(x, { obligatoire: false }));
   cKmSuite.hidden = true;
   kmSuite.addEventListener('input', () => { choisie = kmSuite.lire(); peindreSuite(); });
   const prevue = () => {
@@ -385,16 +390,26 @@ export async function ouvrirFait(e, { detail = null } = {}) {
     remplir(suite, h('span c-1B7036 fx fn', ico('horloge', 20, 2)), h('span f1 mw0', h('b fw-650 db', texte), sous), b);
     if (garde) b.focus();
   }
-  const expire = qualification ? champ('Nouvelle date d’expiration', champDate(null, (x) => { choisie = x; expire.erreur(null); }, { label: 'Nouvelle date d’expiration', format: (x) => dateLongue(x, { jour: false, annee: true }), min: jourPlus(aujourdhuiIso(), 1), classes: m })) : null;
+  const expire = qualification ? verifier(champ('Nouvelle date d’expiration', champDate(null, (x) => { choisie = x; expire.erreur(null); }, { label: 'Nouvelle date d’expiration', format: (x) => dateLongue(x, { jour: false, annee: true }), min: jourPlus(aujourdhuiIso(), 1), classes: m })), (x) => {
+    if (!x) return 'Indiquez la nouvelle date d’expiration.';
+    const fl = faitLe.controle.lire();
+    if (fl && x <= fl) return 'La nouvelle date doit suivre la date de réalisation.';
+    return erreurDateEcheance(x, { obligatoire: true });
+  }) : null;
   if (!qualification) peindreSuite();
 
   const bouton = h(mobile ? `button go ${GROS}` : 'button b k', { data: { principal: '1' }, onClick: async () => {
     remplir(zone);
-    if (qualification && !choisie) { expire.erreur('Indiquez la nouvelle date d’expiration.'); expire.focaliser(); return; }
+    const aVerifier = [faitLe, releve, expire, !cKmSuite.hidden ? cKmSuite : null].filter(Boolean);
+    if (!toutValide(aVerifier)) return;
+    const jour = faitLe.controle.lire();
+    const p = prevue();
+    if (!qualification && e.mode !== 'km' && p && jour && p <= jour) {
+      toast('erreur', 'La nouvelle date doit suivre la date de réalisation.');
+      return;
+    }
     await occuper(bouton, async () => {
       try {
-        const jour = faitLe.controle.lire();
-        const p = prevue();
         const f = justif.fichier();
         if (f && !documentId) documentId = await envoyerJustificatif(e, f, estControle(e) ? `PV du contrôle ${jour.slice(0, 4)}` : null);
         await marquerEcheanceFaite({
@@ -406,7 +421,9 @@ export async function ouvrirFait(e, { detail = null } = {}) {
         if (documentId) signaler('vehicules', 'conducteurs');
         if (releve) donnees.vider('vehicules', 'accueil', 'activite');
         signaler('echeances');
-      } catch (err) { texteErreur(zone, err, 'Impossible d’enregistrer cette échéance.'); }
+      } catch (err) {
+        texteErreur(zone, err, 'Impossible d’enregistrer cette échéance.', { fait_le: faitLe, fait_km: releve, lieu, prochaine_date: expire, prochain_km: cKmSuite });
+      }
     });
   } }, 'Marquer comme fait');
 
@@ -431,16 +448,15 @@ export function ouvrirReport(e) {
   let documentId = null;
   const quand = () => { if (auKm) { const k = valeur.cible.lire(); return k === null ? 'Reporter' : `Reporter à ${km(k)}`; } return `Reporter au ${dateLongue(valeur.controle.lire(), { jour: false, annee: false })}`; };
   const valeur = auKm
-    ? champ('Nouveau kilométrage', champNombre(e.kmEcheance + 1000, { suffixe: '\u00a0km', classes: m }))
-    : champ('Nouvelle date', champDate(jourPlus(base, 30), () => { valeur.erreur(null); bouton.textContent = quand(); }, { label: 'Nouvelle date', format: (x) => (mobile ? `${majuscule(JOURS_COURTS[dateDe(x).getDay()])} ${dateLongue(x, { jour: false, annee: true })}` : majuscule(dateLongue(x))), min: jourPlus(aujourdhuiIso(), 1), classes: m }));
-  if (auKm) valeur.cible.addEventListener('input', () => { valeur.erreur(null); bouton.textContent = quand(); });
-  const zoneMotif = h(`textarea ${mobile ? 'h-92' : 'h-74'}`, { maxlength: '300', placeholder: 'Pourquoi reporter\u00a0?', onInput: () => motif.erreur(null) });
-  const motif = champ('Motif (obligatoire)', zoneMotif);
+    ? verifier(champ('Nouveau kilométrage', champNombre(e.kmEcheance + 1000, { suffixe: '\u00a0km', classes: m })), (x) => erreurKm(x, { obligatoire: true }) || (x > e.kmEcheance ? null : 'Le nouveau kilométrage doit dépasser l’ancien.'))
+    : verifier(champ('Nouvelle date', champDate(jourPlus(base, 30), () => { valeur.erreur(null); bouton.textContent = quand(); }, { label: 'Nouvelle date', format: (x) => (mobile ? `${majuscule(JOURS_COURTS[dateDe(x).getDay()])} ${dateLongue(x, { jour: false, annee: true })}` : majuscule(dateLongue(x))), min: jourPlus(aujourdhuiIso(), 1), classes: m })), (x) => erreurDateEcheance(x, { obligatoire: true }));
+  if (auKm) valeur.cible.addEventListener('input', () => { bouton.textContent = quand(); });
+  const zoneMotif = h(`textarea ${mobile ? 'h-92' : 'h-74'}`, { maxlength: '300', placeholder: 'Pourquoi reporter\u00a0?' });
+  const motif = verifier(champ('Motif (obligatoire)', zoneMotif), (x) => (String(x).trim().length < 3 ? 'Expliquez en quelques mots pourquoi vous reportez (3 caractères minimum).' : null));
   const justif = zoneJustificatif(mobile, { libelle: 'Justificatif (facultatif)', facultatif: true });
   const bouton = h(mobile ? `button go ${GROS}` : 'button b k', { data: { principal: '1' }, onClick: async () => {
     remplir(zone);
-    if (auKm && !((valeur.cible.lire() ?? 0) > e.kmEcheance)) { valeur.erreur('Le nouveau kilométrage doit dépasser l’ancien.'); valeur.focaliser(); return; }
-    if (zoneMotif.value.trim().length < 3) { motif.erreur('Expliquez en quelques mots pourquoi vous reportez (3 caractères minimum).'); motif.focaliser(); return; }
+    if (!toutValide([valeur, motif])) return;
     await occuper(bouton, async () => {
       try {
         if (justif.fichier() && !documentId) documentId = await envoyerJustificatif(e, justif.fichier());
@@ -448,7 +464,7 @@ export function ouvrirReport(e) {
         o.fermer();
         toast('reussite', 'Échéance reportée', sousTitre(e));
         signaler('echeances');
-      } catch (err) { texteErreur(zone, err, 'Impossible de reporter cette échéance.'); }
+      } catch (err) { texteErreur(zone, err, 'Impossible de reporter cette échéance.', { [auKm ? 'nouveau_km' : 'nouvelle_date']: valeur, motif }); }
     });
   } });
   bouton.textContent = quand();
