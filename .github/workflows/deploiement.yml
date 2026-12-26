@@ -116,7 +116,8 @@ jobs:
         if: env.ESSAI != 'true'
         run: |
           set -euo pipefail
-          $SSH_CMD "$SSH_CIBLE" "cd ~/$DOSSIER && php8.5 scripts/backup-db.php"
+          # Premier déploiement : le serveur est vide, il n'y a encore rien à sauvegarder.
+          $SSH_CMD "$SSH_CIBLE" "cd ~/$DOSSIER && if [ -f scripts/backup-db.php ]; then php8.5 scripts/backup-db.php; else echo 'Premier déploiement : pas de sauvegarde.'; fi"
 
       - name: Archive du code actuel (5 dernières gardées)
         if: env.ESSAI != 'true'
@@ -124,6 +125,7 @@ jobs:
           set -euo pipefail
           $SSH_CMD "$SSH_CIBLE" "bash -s -- $DOSSIER" <<'REMOTE'
           set -euo pipefail
+          if [ ! -d ~/"$1"/src ]; then echo "Premier déploiement : pas de code à archiver."; exit 0; fi
           mkdir -p ~/sauvegardes-code-fleet
           archive=~/sauvegardes-code-fleet/code-$(date +%Y%m%d-%H%M).tar.gz
           tar -czf "$archive" -C ~/"$1" public src scripts database lang
