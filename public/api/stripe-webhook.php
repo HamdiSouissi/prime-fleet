@@ -80,6 +80,11 @@ try {
         'customer.subscription.created', 'customer.subscription.updated', 'customer.subscription.deleted' => isset($obj['id']) ? (string) $obj['id'] : null,
         default => isset($obj['subscription']) && is_string($obj['subscription']) ? $obj['subscription'] : null,
     };
+    // API récentes : l'abonnement d'une facture et la fin de période ont changé de place.
+    $subscriptionId ??= is_string($obj['parent']['subscription_details']['subscription'] ?? null)
+        ? $obj['parent']['subscription_details']['subscription']
+        : null;
+    $finPeriode = $obj['current_period_end'] ?? $obj['items']['data'][0]['current_period_end'] ?? null;
 
     $entreprise = AbonnementsRepository::findEntrepriseParStripe($pdo, $customerId, $subscriptionId);
     if ($entreprise === null && !empty($obj['metadata']['entreprise_id']) && is_string($obj['metadata']['entreprise_id'])) {
@@ -142,11 +147,11 @@ try {
                     'stripe_customer_id' => $customerId ?? $entreprise['stripe_customer_id'],
                     'stripe_subscription_id' => $subscriptionId ?? $entreprise['stripe_subscription_id'],
                 ];
-                if (!empty($obj['current_period_end']) && is_numeric($obj['current_period_end'])) {
-                    $fields['periode_payee_fin'] = date('Y-m-d H:i:s', (int) $obj['current_period_end']);
+                if (!empty($finPeriode) && is_numeric($finPeriode)) {
+                    $fields['periode_payee_fin'] = date('Y-m-d H:i:s', (int) $finPeriode);
                 }
-                if (!empty($obj['cancel_at_period_end']) && !empty($obj['current_period_end'])) {
-                    $fields['resiliation_pour'] = date('Y-m-d H:i:s', (int) $obj['current_period_end']);
+                if (!empty($obj['cancel_at_period_end']) && !empty($finPeriode)) {
+                    $fields['resiliation_pour'] = date('Y-m-d H:i:s', (int) $finPeriode);
                 } else {
                     $fields['resiliation_pour'] = null;
                 }

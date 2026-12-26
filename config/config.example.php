@@ -149,6 +149,7 @@ return [
         'stripe' => [
             'secret_key' => '',        // sk_test_... ou sk_live_...
             'webhook_secret' => '',    // whsec_...
+            'taux_tva_id' => '',       // txr_... (TVA 20 %, hors taxe) ; obligatoire sans Stripe Tax
             'timeout_secondes' => 20,
         ],
         // Forfaits affichés et identifiants de prix Stripe (annuel = 10 mois = 2 mois offerts).

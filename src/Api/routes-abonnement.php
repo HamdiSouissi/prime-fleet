@@ -111,6 +111,14 @@ $router->register('abonnement.checkout', static function (Request $request) use 
         Response::error('STRIPE_NON_CONFIGURE', 'Le paiement Stripe n’est pas encore configuré sur ce serveur.', 503);
     }
 
+    // TVA : Stripe Tax, sinon un taux fixe. Sans l'un des deux, Stripe encaisserait le HT seul.
+    $taxeAutomatique = Config::get('abonnement.stripe_tax_actif', false) === true;
+    $tauxTvaId = trim((string) Config::get('abonnement.stripe.taux_tva_id', ''));
+    if (!$taxeAutomatique && $tauxTvaId === '' && $service->tauxTvaPourcent() > 0) {
+        error_log('Paiement refusé : abonnement.stripe.taux_tva_id est vide dans la configuration.');
+        Response::error('STRIPE_NON_CONFIGURE', 'Le paiement Stripe n’est pas encore configuré sur ce serveur.', 503);
+    }
+
     $repo = new AbonnementsRepository($pdo, $entrepriseId);
     $ent = $repo->getEntreprise();
     if ($ent === null) {
@@ -170,8 +178,11 @@ $router->register('abonnement.checkout', static function (Request $request) use 
         ],
     ];
 
-    if (Config::get('abonnement.stripe_tax_actif', false) === true) {
+    if ($taxeAutomatique) {
         $params['automatic_tax'] = ['enabled' => 'true'];
+    } elseif ($tauxTvaId !== '') {
+        // Le taux reste sur l'abonnement : renouvellements et changements de forfait compris.
+        $params['subscription_data']['default_tax_rates'] = [$tauxTvaId];
     }
 
     // Si l'essai court encore, premier prélèvement à la fin de l'essai (C4).
