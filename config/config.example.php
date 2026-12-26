@@ -155,22 +155,22 @@ return [
         'forfaits' => [
             'flotte_5' => [
                 'max_vehicules' => 5,
-                'prix_mensuel_ht_centimes' => 2900,
-                'prix_annuel_ht_centimes' => 29000,
+                'prix_mensuel_ht_centimes' => 4900,
+                'prix_annuel_ht_centimes' => 49000,
                 'stripe_price_mensuel' => '',  // price_...
                 'stripe_price_annuel' => '',   // price_...
             ],
             'flotte_15' => [
                 'max_vehicules' => 15,
-                'prix_mensuel_ht_centimes' => 5900,
-                'prix_annuel_ht_centimes' => 59000,
+                'prix_mensuel_ht_centimes' => 11900,
+                'prix_annuel_ht_centimes' => 119000,
                 'stripe_price_mensuel' => '',  // price_...
                 'stripe_price_annuel' => '',   // price_...
             ],
             'flotte_30' => [
                 'max_vehicules' => 30,
-                'prix_mensuel_ht_centimes' => 9900,
-                'prix_annuel_ht_centimes' => 99000,
+                'prix_mensuel_ht_centimes' => 21900,
+                'prix_annuel_ht_centimes' => 219000,
                 'stripe_price_mensuel' => '',  // price_...
                 'stripe_price_annuel' => '',   // price_...
             ],
