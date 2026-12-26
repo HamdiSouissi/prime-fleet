@@ -68,6 +68,8 @@ return [
             'login' => 120,
             'login_compte' => 20,
             'signup' => 10,
+            // Espaces ouverts au plus par adresse IP sur 24 heures.
+            'signup_jour' => 10,
             'logout' => 30,
             'forgot' => 5,
             'reset' => 15,

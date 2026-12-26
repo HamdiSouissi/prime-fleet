@@ -288,8 +288,25 @@ function lireLienMotDePasse() {
   return m[1];
 }
 
+/** Lien « Confirmer mon adresse » envoyé à l'inscription ; retiré aussitôt de la barre d'adresse. */
+function lireLienConfirmation() {
+  const m = /^#confirmer-adresse=([0-9a-f]{64})$/i.exec(location.hash);
+  if (!m) return null;
+  history.replaceState(null, '', location.pathname + location.search);
+  return m[1];
+}
+
+/** Lien reçu par e-mail présent dans l'adresse : écran à ouvrir et jeton. */
+function lireLienCourriel() {
+  const motDePasse = lireLienMotDePasse();
+  if (motDePasse) return { mode: 'reset', jeton: motDePasse };
+  const confirmation = lireLienConfirmation();
+  return confirmation ? { mode: 'confirm', jeton: confirmation } : null;
+}
+
 async function boot() {
-  const jeton = lireLienMotDePasse();
+  const lienRecu = lireLienCourriel();
+  const jeton = lienRecu?.jeton;
   const session = jeton ? Promise.reject(new Error('lien')) : fetchMe();
   suivreChargement([
     document.fonts?.ready,
@@ -311,16 +328,16 @@ async function boot() {
         return;
       }
     }
-    await renderAuthScreen(appRoot, { onAuthenticated: handleAuthenticated, initialMode: jeton ? 'reset' : 'login', jeton });
+    await renderAuthScreen(appRoot, { onAuthenticated: handleAuthenticated, initialMode: lienRecu?.mode ?? 'login', jeton });
     finirVersConnexion();
   }
 }
 
 window.addEventListener('hashchange', () => {
-  const jeton = lireLienMotDePasse();
-  if (!jeton) return;
+  const lienRecu = lireLienCourriel();
+  if (!lienRecu) return;
   clearShell();
-  renderAuthScreen(appRoot, { onAuthenticated: handleAuthenticated, initialMode: 'reset', jeton });
+  renderAuthScreen(appRoot, { onAuthenticated: handleAuthenticated, initialMode: lienRecu.mode, jeton: lienRecu.jeton });
 });
 
 initPwa();

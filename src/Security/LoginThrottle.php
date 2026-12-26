@@ -47,6 +47,13 @@ final class LoginThrottle
         $statement->execute([$normalizedEmail, $ip, $reussie ? 1 : 0]);
     }
 
+    /** Oublie les échecs d'une adresse : réservé à qui a prouvé qu'elle lui appartient. */
+    public function effacerEchecs(string $email): void
+    {
+        $this->pdo->prepare('DELETE FROM tentatives_connexion WHERE email = ? AND reussie = 0')
+            ->execute([mb_strtolower(trim($email), 'UTF-8')]);
+    }
+
     /** @return array{couple: int, ip: int, email: int} */
     private function compter(?string $email, string $ip): array
     {

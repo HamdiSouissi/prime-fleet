@@ -20,7 +20,21 @@ $router->register('ping', static function (): void {
     ]);
 }, ['GET', 'POST']);
 
-$router->register('auth.signup', static function (Request $request) use ($buildAuth): void {
+// Adresse des liens envoyés par e-mail : configuration, sinon l'origine de la page, et seulement si elle désigne
+// le serveur appelé (une origine locale forgée contre le serveur en ligne ne fabrique aucun lien).
+$adresseApplication = static function (Request $request): string {
+    $configuree = rtrim((string) Config::get('app.public_url', ''), '/');
+    if ($configuree !== '') {
+        return $configuree;
+    }
+
+    $origine = rtrim((string) ($request->header('Origin') ?? ''), '/');
+    $hote = strtolower((string) ($request->header('Host') ?? ''));
+
+    return $hote !== '' && strtolower((string) preg_replace('#^https?://#i', '', $origine)) === $hote ? $origine : '';
+};
+
+$router->register('auth.signup', static function (Request $request) use ($buildAuth, $adresseApplication): void {
     $payload = $request->json();
 
     // Protection anti-robot sans service externe : champ piège caché + délai minimal de remplissage.
@@ -52,6 +66,14 @@ $router->register('auth.signup', static function (Request $request) use ($buildA
     $auth = $buildAuth();
     $result = $auth->signup($nomEntreprise, $prenom, $nom, $email, $password, $request->ip());
 
+    // Adresse déjà inscrite : même réponse qu'une inscription ; son titulaire reçoit le lien de mot de passe.
+    if ($result === null) {
+        $adresse = $adresseApplication($request);
+        Response::successPuis(['confirmation' => true], static function () use ($auth, $email, $adresse, $request): void {
+            $auth->demanderNouveauMotDePasse($email, $adresse, $request->ip(), MailerService::depuisConfig());
+        });
+    }
+
     // Initialisation essai gratuit (C1).
     $pdo = \PrimeFleet\Support\Database::get(Config::all());
     $entId = (string) $result['entreprise']['id'];
@@ -64,22 +86,20 @@ $router->register('auth.signup', static function (Request $request) use ($buildA
     );
     $stInit->execute([$essaiJours, $entId]);
 
-    // Révoque toute éventuelle session précédente de ce navigateur.
-    $ancien = $request->cookie(AuthService::nomCookie());
-    if ($ancien !== null && $ancien !== $result['token']) {
-        $auth->deconnexion($ancien, $request->ip());
-    }
-
-    AuthService::poserCookie($result['token'], true);
-    Response::success([
-        'utilisateur' => $result['utilisateur'],
-        'entreprise' => $result['entreprise'],
-        'csrf' => $result['csrf'],
-        'i18n' => ['dict' => \PrimeFleet\Support\I18n::dictionnaire()],
-    ], 201);
+    $adresse = $adresseApplication($request);
+    Response::successPuis(['confirmation' => true], static function () use ($auth, $result, $nomEntreprise, $adresse): void {
+        $auth->envoyerConfirmation(
+            (string) $result['utilisateur']['email'],
+            (string) $result['utilisateur']['prenom'],
+            $nomEntreprise,
+            $result['jeton'],
+            $adresse,
+            MailerService::depuisConfig()
+        );
+    });
 });
 
-$router->register('auth.login', static function (Request $request) use ($buildAuth): void {
+$router->register('auth.login', static function (Request $request) use ($buildAuth, $adresseApplication): void {
     $payload = $request->json();
     $email = is_string($payload['email'] ?? null) ? trim((string) $payload['email']) : '';
     $password = is_string($payload['password'] ?? null) ? (string) $payload['password'] : '';
@@ -90,7 +110,12 @@ $router->register('auth.login', static function (Request $request) use ($buildAu
     }
 
     $auth = $buildAuth();
-    $result = $auth->login($email, $password, $request->ip(), $resterConnecte);
+    try {
+        $result = $auth->login($email, $password, $request->ip(), $resterConnecte);
+    } catch (\PrimeFleet\Security\AdresseNonConfirmeeException $attente) {
+        $auth->renvoyerConfirmation($attente->compte, $adresseApplication($request), MailerService::depuisConfig());
+        Response::error('EMAIL_NON_CONFIRME', $attente->getMessage(), 403);
+    }
 
     $ancien = $request->cookie(AuthService::nomCookie());
     if ($ancien !== null && $ancien !== $result['token']) {
@@ -107,11 +132,10 @@ $router->register('auth.login', static function (Request $request) use ($buildAu
 });
 
 // Mot de passe oublié : même réponse et même durée, que le compte existe ou non.
-$router->register('auth.forgot', static function (Request $request) use ($buildAuth): void {
+$router->register('auth.forgot', static function (Request $request) use ($buildAuth, $adresseApplication): void {
     $email = Validator::email($request->json()['email'] ?? null, 'L’adresse e-mail', 190, 'email');
     $auth = $buildAuth();
-    // Adresse du lien : configuration, sinon l'origine de la page déjà contrôlée par OriginGuard.
-    $adresse = rtrim((string) (Config::get('app.public_url', '') ?: ($request->header('Origin') ?? '')), '/');
+    $adresse = $adresseApplication($request);
 
     Response::successPuis(['demande' => true], static function () use ($auth, $email, $adresse, $request): void {
         $auth->demanderNouveauMotDePasse($email, $adresse, $request->ip(), MailerService::depuisConfig());
@@ -144,6 +168,12 @@ $router->register('auth.reset', static function (Request $request) use ($buildAu
         'csrf' => $result['csrf'],
         'i18n' => ['dict' => \PrimeFleet\Support\I18n::dictionnaire()],
     ]);
+});
+
+// Lien de confirmation d'adresse : aucune session n'est ouverte, la personne se connecte ensuite.
+$router->register('auth.confirm', static function (Request $request) use ($buildAuth): void {
+    $jeton = is_string($request->json()['jeton'] ?? null) ? (string) $request->json()['jeton'] : '';
+    Response::success(['email' => $buildAuth()->confirmerAdresse($jeton, $request->ip())]);
 });
 
 $router->register('auth.logout', static function (Request $request) use ($buildAuth): void {

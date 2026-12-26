@@ -6,6 +6,7 @@ namespace PrimeFleet\Services;
 use DomainException;
 use PrimeFleet\Config;
 use PrimeFleet\Http\Request;
+use PrimeFleet\Repositories\ConfirmationsEmailRepository;
 use PrimeFleet\Repositories\DemandesMotDePasseRepository;
 use PrimeFleet\Repositories\EntreprisesRepository;
 use PrimeFleet\Repositories\JournalAuditRepository;
@@ -13,7 +14,9 @@ use PrimeFleet\Repositories\Repository;
 use PrimeFleet\Repositories\SessionsRepository;
 use PrimeFleet\Repositories\UtilisateursRepository;
 use PrimeFleet\Security\LoginThrottle;
+use PrimeFleet\Security\AdresseNonConfirmeeException;
 use PrimeFleet\Security\Roles;
+use PrimeFleet\Security\TooManyAttemptsException;
 use PrimeFleet\Security\Validator;
 use PrimeFleet\Support\PurgeService;
 
@@ -27,6 +30,7 @@ final class AuthService
     public const DUREE_COURTE_HEURES_DEFAUT = 12;
     public const MDP_MAX_OCTETS = 72;
     private const LIENS_MDP_PAR_HEURE = 5;
+    private const INSCRIPTIONS_PAR_JOUR = 10;
 
     /** Hash bcrypt factice (comparaison en temps constant quand l'e-mail est absent). */
     private const HASH_FACTICE = '$2y$10$iQ0pO7.yqOp5DESReVh4..AmD6BRM8LZxZNWRc3WqWcKO3pkPpaLW';
@@ -68,8 +72,10 @@ final class AuthService
 
     /**
      * Inscription libre d'une entreprise et de son premier gestionnaire dans une seule transaction.
+     * Aucune session n'est ouverte : l'adresse doit d'abord être confirmée par le lien envoyé.
      *
-     * @return array{token: string, csrf: string, utilisateur: array<string, mixed>, entreprise: array<string, mixed>}
+     * @return array{jeton: string, utilisateur: array<string, mixed>, entreprise: array<string, mixed>}|null
+     *         null : l'adresse a déjà un compte, rien n'est créé.
      */
     public function signup(
         string $nomEntreprise,
@@ -78,14 +84,22 @@ final class AuthService
         string $email,
         string $password,
         string $ip
-    ): array {
-        $normalizedEmail = mb_strtolower(trim($email), 'UTF-8');
-        if (UtilisateursRepository::emailExiste($this->pdo, $normalizedEmail)) {
-            // Message neutre : ne confirme pas l'existence du compte.
-            throw new DomainException('Impossible de finaliser l’inscription avec ces informations.');
+    ): ?array {
+        // Plafond d'espaces ouverts par adresse IP sur 24 heures (contre les inscriptions en série).
+        $plafond = (int) Config::get('rate_limit.auth.signup_jour', self::INSCRIPTIONS_PAR_JOUR);
+        if (JournalAuditRepository::compterInscriptions($this->pdo, $ip) >= $plafond) {
+            throw new TooManyAttemptsException('Trop de tentatives. Réessayez demain.', 86400);
         }
 
+        $normalizedEmail = mb_strtolower(trim($email), 'UTF-8');
+        // Calculé dans les deux cas : la durée de réponse ne dit pas si l'adresse existe.
         $passwordHash = password_hash($password, PASSWORD_DEFAULT);
+        if (UtilisateursRepository::emailExiste($this->pdo, $normalizedEmail)) {
+            // Compte dans le plafond d'inscriptions, pour que l'essai d'adresses reste lent.
+            JournalAuditRepository::enregistrerHorsSession($this->pdo, null, null, 'inscription', null, null, $ip);
+
+            return null;
+        }
 
         try {
             return Repository::enTransaction($this->pdo, function () use (
@@ -110,24 +124,15 @@ final class AuthService
                     null
                 );
 
-                $token = bin2hex(random_bytes(32));
-                $csrf = bin2hex(random_bytes(32));
-
-                $sessions = new SessionsRepository($this->pdo, $entrepriseId);
-                $sessions->create(
-                    self::hashToken($token),
-                    (string) $user['id'],
-                    $csrf,
-                    self::dureeJours(),
-                    $this->userAgent
-                );
+                $jeton = bin2hex(random_bytes(32));
+                (new ConfirmationsEmailRepository($this->pdo, $entrepriseId))
+                    ->creer((string) $user['id'], self::hashToken($jeton));
 
                 $audit = new JournalAuditRepository($this->pdo, $entrepriseId);
                 $audit->enregistrer((string) $user['id'], 'inscription', 'entreprise', $entrepriseId, $ip);
 
                 return [
-                    'token' => $token,
-                    'csrf' => $csrf,
+                    'jeton' => $jeton,
                     'utilisateur' => self::formaterUtilisateur($user),
                     'entreprise' => self::formaterEntreprise($entreprise),
                 ];
@@ -207,6 +212,10 @@ final class AuthService
 
         $entrepriseId = (string) $row['entreprise_id'];
         $userId = (string) $row['id'];
+
+        if ((new ConfirmationsEmailRepository($this->pdo, $entrepriseId))->enAttente($userId)) {
+            throw new AdresseNonConfirmeeException($row);
+        }
 
         if (password_needs_rehash((string) $row['password_hash'], PASSWORD_DEFAULT)) {
             $users = new UtilisateursRepository($this->pdo, $entrepriseId);
@@ -390,6 +399,69 @@ final class AuthService
         ];
     }
 
+    /** Envoie le lien de confirmation d'adresse (même gabarit que l'e-mail 280). */
+    public function envoyerConfirmation(
+        string $email,
+        string $prenom,
+        string $nomEntreprise,
+        string $jeton,
+        string $adresseApplication,
+        MailerService $mailer
+    ): void {
+        if ($adresseApplication === '') {
+            return;
+        }
+
+        // Le jeton est placé après « # » : il n'apparaît ni dans les journaux du serveur ni dans l'en-tête Referer.
+        $bouton = ['texte' => 'Confirmer mon adresse', 'lien' => $adresseApplication . '/#confirmer-adresse=' . $jeton];
+        $titre = 'Confirmez votre adresse e-mail';
+        $message = 'Bonjour ' . $prenom . ', confirmez votre adresse pour ouvrir votre espace Prime Fleet. Le lien est valable 1 heure et ne sert qu’une fois.';
+        $note = 'Vous n’avez rien demandé ? Ignorez cet e-mail.';
+        $pied = $nomEntreprise . '. Vous recevez cet e-mail parce qu’un espace a été créé avec votre adresse.';
+        [$texte, $html] = ModeleEmail::composer(['titre' => $titre, 'message' => $message, 'bouton' => $bouton, 'note' => $note, 'pied' => $pied]);
+        $mailer->envoyer($email, $titre, $texte, $html);
+    }
+
+    /**
+     * Nouveau lien pour un compte en attente (connexion avec le bon mot de passe).
+     *
+     * @param array<string, mixed> $compte
+     */
+    public function renvoyerConfirmation(array $compte, string $adresseApplication, MailerService $mailer): void
+    {
+        $jeton = bin2hex(random_bytes(32));
+        $confirmations = new ConfirmationsEmailRepository($this->pdo, (string) $compte['entreprise_id']);
+        if ($confirmations->renouveler((string) $compte['id'], self::hashToken($jeton))) {
+            $this->envoyerConfirmation(
+                (string) $compte['email'],
+                (string) $compte['prenom'],
+                (string) $compte['entreprise_nom'],
+                $jeton,
+                $adresseApplication,
+                $mailer
+            );
+        }
+    }
+
+    /** Marque l'adresse comme confirmée et la renvoie. */
+    public function confirmerAdresse(string $jeton, string $ip): string
+    {
+        $compte = strlen($jeton) === 64 && ctype_xdigit($jeton)
+            ? ConfirmationsEmailRepository::trouverValide($this->pdo, self::hashToken($jeton))
+            : null;
+        if ($compte === null) {
+            throw new DomainException('Ce lien n’est plus valable. Connectez-vous pour en recevoir un nouveau.');
+        }
+
+        $entrepriseId = (string) $compte['entreprise_id'];
+        $userId = (string) $compte['id'];
+        (new ConfirmationsEmailRepository($this->pdo, $entrepriseId))->confirmer($userId);
+        (new JournalAuditRepository($this->pdo, $entrepriseId))
+            ->enregistrer($userId, 'adresse_confirmee', 'utilisateur', $userId, $ip);
+
+        return (string) $compte['email'];
+    }
+
     /**
      * Envoie un lien de nouveau mot de passe si le compte existe et est actif (e-mail 280).
      * Ne renvoie rien : l'appelant répond la même chose dans tous les cas.
@@ -451,6 +523,10 @@ final class AuthService
 
             (new UtilisateursRepository($this->pdo, $entrepriseId))->updatePassword($userId, $hash, false);
             (new DemandesMotDePasseRepository($this->pdo, $entrepriseId))->fermerToutes($userId);
+            // Débloque un compte qu'un tiers aurait fait bloquer à force d'essais.
+            $this->throttle->effacerEchecs((string) $compte['email']);
+            // Le lien reçu par e-mail prouve aussi que l'adresse appartient à la personne.
+            (new ConfirmationsEmailRepository($this->pdo, $entrepriseId))->confirmer($userId);
             (new SessionsRepository($this->pdo, $entrepriseId))->deleteAllForUser($userId);
             (new JournalAuditRepository($this->pdo, $entrepriseId))
                 ->enregistrer($userId, 'mot_de_passe_reinitialise', 'utilisateur', $userId, $ip);

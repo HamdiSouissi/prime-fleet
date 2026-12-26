@@ -1,6 +1,6 @@
 // Connexion, inscription, mot de passe oublié, nouveau mot de passe et premier mot de passe (028 à 033, 185, 203, 275, 276, 290, 291).
 
-import { changePassword, forgotPassword, login, readResetLink, resetPassword, signup } from '../api.js';
+import { changePassword, confirmEmail, forgotPassword, login, readResetLink, resetPassword, signup } from '../api.js';
 import { barreDeMenus } from '../bureau.js';
 import { afficherErreurServeur, app, erreurEmail, erreurNomPersonne, h, ico, occuper, toast } from '../ui.js';
 
@@ -181,7 +181,7 @@ export function renderAuthScreen(root, { onAuthenticated, initialMode = 'login',
         return;
       }
       try {
-        entrer(await signup({
+        await signup({
           entreprise_nom: entreprise.valeur.trim(),
           prenom: prenom.valeur.trim(),
           nom: nom.valeur.trim(),
@@ -190,7 +190,8 @@ export function renderAuthScreen(root, { onAuthenticated, initialMode = 'login',
           cgu_acceptees: true,
           website: piege.value,
           form_opened_at: ouvertA,
-        }));
+        });
+        aConfirmer(email.valeur.trim(), mdp.valeur);
       } catch (err) {
         const place = afficherErreurServeur(err, { entreprise_nom: entreprise, prenom, nom, email, password: mdp }, { defaut: 'Impossible de finaliser l’inscription.' });
         if (!place) avis.dire(err.message || 'Impossible de finaliser l’inscription.');
@@ -236,14 +237,36 @@ export function renderAuthScreen(root, { onAuthenticated, initialMode = 'login',
     poser(root, carte, 'Mot de passe oublié');
   }
 
-  function envoye(adresse) {
+  /** Après l'inscription : même écran que « Lien envoyé ». Renvoyer passe par la connexion, qui réexpédie le lien.
+      Le texte et la réaction restent les mêmes si l'adresse avait déjà un compte. */
+  function aConfirmer(adresse, motDePasse) {
+    envoye(adresse, `Un lien vient de partir à ${adresse}. Il est valable 1 heure.`, async () => {
+      try {
+        entrer(await login(adresse, motDePasse));
+      } catch (err) {
+        if (err.code !== 'EMAIL_NON_CONFIRME' && err.code !== 'LOGIN_REFUSED') throw err;
+      }
+    });
+  }
+
+  async function confirmation(code) {
+    try {
+      const { email } = await confirmEmail(code);
+      connexion(email);
+      toast('reussite', 'Adresse confirmée');
+    } catch (err) {
+      connexion('', err.message);
+    }
+  }
+
+  function envoye(adresse, texte = `Si un compte existe pour ${adresse}, un lien vient de partir. Il est valable 1 heure.`, relancer = () => forgotPassword(adresse)) {
     const avis = bandeau();
     const renvoyer = h('button lk fs-14', {
       disabled: true,
       onClick: () => occuper(renvoyer, async () => {
         avis.dire('');
         try {
-          await forgotPassword(adresse);
+          await relancer();
           patienter();
         } catch (err) {
           avis.dire(err.message);
@@ -257,7 +280,7 @@ export function renderAuthScreen(root, { onAuthenticated, initialMode = 'login',
       minuteur = setTimeout(() => { renvoyer.disabled = false; }, 60000);
     };
     const carte = h('div gcard',
-      entete('Lien envoyé', `Si un compte existe pour ${adresse}, un lien vient de partir. Il est valable 1 heure.`, app('a-cou w-64 h-64 r-19', 'ico-valide')),
+      entete('Lien envoyé', texte, app('a-cou w-64 h-64 r-19', 'ico-valide')),
       avis.el,
       h('button cta', { onClick: () => connexion(adresse) }, 'Revenir à la connexion'),
       renvoyer);
@@ -305,6 +328,7 @@ export function renderAuthScreen(root, { onAuthenticated, initialMode = 'login',
   }
 
   if (initialMode === 'reset') return nouveau(jeton);
+  if (initialMode === 'confirm') return confirmation(jeton);
   if (initialMode === 'signup') inscription();
   else if (initialMode === 'forgot') oubli();
   else connexion();

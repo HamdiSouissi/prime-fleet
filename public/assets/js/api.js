@@ -134,6 +134,10 @@ export function forgotPassword(email) {
 }
 
 /** Contrôle le lien reçu par e-mail : { email }. */
+export function confirmEmail(jeton) {
+  return apiPost('auth.confirm', { jeton });
+}
+
 export function readResetLink(jeton) {
   return apiPost('auth.reset', { jeton });
 }
