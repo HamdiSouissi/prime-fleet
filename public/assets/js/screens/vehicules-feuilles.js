@@ -121,7 +121,7 @@ export async function ouvrirNouveauVehicule({ apres = null } = {}) {
     if (mobile) {
       n.className = '';
       n.classList.add(...`feuille haute-792 ${FEUILLE_M}`.split(' ').map((x) => `pf-${x}`));
-      remplir(n, teteFeuilleM('Nouveau véhicule'), h('div f1 mh0 fx col gap-13 corps',
+      remplir(n, teteFeuilleM('Nouveau véhicule'), h('div f1 mh0 fx col gap-13 corps m-0-n6 p-0-6',
         h('div gd gc-1_5fr-1fr gap-10', c.plaque, c.departement),
         ancien ? h('div r-18 bg-FFF1D8 p-15-16 fx col gap-11', { role: 'status' }, h('span', h('b fw-650 db', `Plaque de la ${nomArchive()}, archivée le ${dateLongue(ancien.archiveLe, { jour: false, annee: joursEntre(dateDe(ancien.archiveLe), new Date()) > 300 })}.`), 'Même véhicule ? Restaurez-le pour retrouver son historique. Sinon, continuez.'),
           h('button go h-44 r-22', { onClick: restaurer }, `Restaurer la ${ancien.modele}`)) : null,
@@ -197,7 +197,7 @@ export async function ouvrirModifierVehicule(v, { apres = null } = {}) {
   c.km.cible.addEventListener('input', () => { baisseConfirmee = false; c.km.erreur(null); });
   const archiver = async () => { if (await archiverVehicule(v, { apres: () => apres?.('archive') })) o.fermer(); };
   const n = mobile
-    ? h(`section feuille haute-792 ${FEUILLE_M}`, teteFeuilleM('Modifier le véhicule'), h('div f1 mh0 fx col gap-13 corps', h('div gd gc-1_5fr-1fr gap-10', c.plaque, c.departement), deux(c.marque, c.modele), deux(c.annee, c.km), c.version,
+    ? h(`section feuille haute-792 ${FEUILLE_M}`, teteFeuilleM('Modifier le véhicule'), h('div f1 mh0 fx col gap-13 corps m-0-n6 p-0-6', h('div gd gc-1_5fr-1fr gap-10', c.plaque, c.departement), deux(c.marque, c.modele), deux(c.annee, c.km), c.version,
       h('div fn', c.statut), h('div fn', c.energie), c.conducteur, h('div fn', c.categorie), c.vin, zoneErreur), bouton, h('button red fw-600 h-30 fn', { onClick: archiver }, 'Archiver le véhicule'))
     : h('section feuille w-780', teteFeuille('Modifier le véhicule', null, dessinVehicule(v, 'w-150 mt-n8')),
       h('div p-18-28-22 fx col gap-16 corps', h('div gd gc-m3 gap-12 rg-16', c.plaque, c.departement, c.km, c.marque, c.modele, c.annee),

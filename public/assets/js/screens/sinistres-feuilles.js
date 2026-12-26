@@ -247,16 +247,20 @@ export function formulaireAmende(refs, r, { onConducteur = null } = {}) {
   }
   function montrerVehicule() {
     if (vehicule && !mobile) {
-      const b = h('button fx ac gap-10 mw0 h-42 tl', { 'aria-label': `Véhicule : ${nomVehicule(vehicule)}, ${vehicule.plaque}`, 'aria-haspopup': 'listbox', onClick: () => ouvrirListe(b, options(), vehicule.id, prendre) }, plaque(vehicule, 32),
+      const b = h('button fx ac gap-10 mw0 h-42 tl r-13 p-0-8', { 'aria-label': `Véhicule : ${nomVehicule(vehicule)}, ${vehicule.plaque}`, 'aria-haspopup': 'listbox', onClick: () => ouvrirListe(b, options(), vehicule.id, prendre) }, plaque(vehicule, 32),
         h('b grn fw-650', `${nomVehicule(vehicule)}${vehicule.id === r?.vehicule?.id ? ' trouvé' : ''}`));
-      remplir(cVeh, h('div fl mb-6', 'Plaque'), b);
+      const x = champ('Plaque', b, { bloc: true });
+      remplir(cVeh, x);
+      cVeh.erreur = (m) => x.erreur(m);
+      cVeh.focaliser = () => x.focaliser();
       return;
     }
     const inconnue = !vehicule && l.plaque;
     const s = liste(options, vehicule?.id ?? null, prendre, { label: 'Véhicule', vide: 'Choisir un véhicule', classes: `${c} ${inconnue ? 'w' : ''}` });
     const x = champ(mobile ? 'Véhicule' : 'Plaque', s, { aide: inconnue ? h('small', h('span amb', `Plaque lue\u00a0: ${l.plaque}, véhicule inconnu`)) : null });
     remplir(cVeh, x);
-    cVeh.focaliser = () => s.focus();
+    cVeh.erreur = (m) => x.erreur(m);
+    cVeh.focaliser = () => x.focaliser();
   }
 
   // Conducteur retrouvé d'après le véhicule et l'heure.

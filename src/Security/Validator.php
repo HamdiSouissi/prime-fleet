@@ -149,11 +149,11 @@ final class Validator
         ?string $champ = 'email'
     ): string {
         if (!is_string($value)) {
-            self::fail('Adresse incomplète, par exemple nom@entreprise.fr.', $champ);
+            self::fail('Indiquez l’adresse e-mail.', $champ);
         }
         $trimmed = trim($value);
         if ($trimmed === '') {
-            self::fail('Adresse incomplète, par exemple nom@entreprise.fr.', $champ);
+            self::fail('Indiquez l’adresse e-mail.', $champ);
         }
         if (mb_strlen($trimmed, 'UTF-8') > $maxLength) {
             self::fail(sprintf('%s ne doit pas dépasser %d caractères.', $field, $maxLength), $champ);

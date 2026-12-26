@@ -363,7 +363,8 @@ export function verifier(champEl, regle, { lire = null, initial = undefined } = 
     return !e;
   };
   const aErreur = () => Boolean(champEl.cible.getAttribute('aria-invalid') || champEl.controle.classList?.contains('pf-e') || champEl.controle.classList?.contains('pf-e-zone'));
-  champEl.cible.addEventListener('blur', () => {
+  champEl.cible.addEventListener('blur', (ev) => {
+    if (ev.relatedTarget?.matches?.('button[data-principal], button[type="submit"], button.pf-go, button.pf-b.pf-k, button.pf-cta')) return;
     const val = lireValeur();
     if ((val !== '' && val !== null && val !== undefined) || champEl.touche) champEl.valide();
   });
@@ -435,7 +436,7 @@ export function erreurTel(v, { court = false } = {}) {
 }
 export function erreurEmail(v, { max = 190, obligatoire = true } = {}) {
   const s = String(v || '').trim();
-  if (!s) return obligatoire ? 'Adresse incomplète, par exemple nom@entreprise.fr.' : null;
+  if (!s) return obligatoire ? 'Indiquez l’adresse e-mail.' : null;
   if (Array.from(s).length > max) return `L’adresse ne doit pas dépasser ${max} caractères.`;
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s) ? null : 'Adresse incomplète, par exemple nom@entreprise.fr.';
 }
