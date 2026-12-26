@@ -35,12 +35,12 @@ $buildStorageConducteur = static function (): DocumentStorageService {
     return new DocumentStorageService($dir, $maxBytes > 0 ? $maxBytes : 10485760);
 };
 
-$validerDateHeure = static function (mixed $raw, string $champ): string {
+$validerDateHeure = static function (mixed $raw, string $libelle, ?string $champApi = null): string {
     if ($raw === null || $raw === '') {
         return date('Y-m-d H:i:s');
     }
     if (!is_string($raw)) {
-        throw new InvalidArgumentException($champ . ' est invalide.');
+        Validator::fail($libelle . ' est invalide.', $champApi);
     }
     $s = trim($raw);
     $formats = ['Y-m-d H:i:s', 'Y-m-d H:i', 'Y-m-d\TH:i:s', 'Y-m-d\TH:i', 'Y-m-d'];
@@ -53,10 +53,10 @@ $validerDateHeure = static function (mixed $raw, string $champ): string {
         }
     }
     if ($dt === null) {
-        throw new InvalidArgumentException($champ . ' est invalide.');
+        Validator::fail($libelle . ' est invalide.', $champApi);
     }
     if ($dt->getTimestamp() > time() + 900) {
-        throw new InvalidArgumentException($champ . ' ne peut pas être dans le futur.');
+        Validator::fail('La date ne peut pas être dans le futur.', $champApi);
     }
 
     return $dt->format('Y-m-d H:i:s');
@@ -291,8 +291,8 @@ $router->register('releves.create', static function (Request $request) use (
     $vehiculeId = (string) $vehicule['id'];
     $dernierKm = (int) $vehicule['kilometrage'];
 
-    $valeur = Validator::nonNegativeInt($p['valeur'] ?? null, 'Le kilométrage', 5000000);
-    $releveLe = $validerDateHeure($p['releve_le'] ?? null, 'La date du relevé');
+    $valeur = Validator::kilometrage($p['valeur'] ?? null, true, 'valeur');
+    $releveLe = $validerDateHeure($p['releve_le'] ?? null, 'La date du relevé', 'releve_le');
     $forcer = !empty($p['forcer']) || !empty($p['envoyer_quand_meme'])
         || ($p['forcer'] ?? '') === '1' || ($p['envoyer_quand_meme'] ?? '') === '1';
 
@@ -434,26 +434,26 @@ $router->register('pleins.create', static function (Request $request) use (
     $vehiculeId = (string) $vehicule['id'];
     $dernierKm = (int) $vehicule['kilometrage'];
 
-    $carburant = Validator::enum($p['carburant'] ?? 'gazole', PleinsRepository::CARBURANTS, 'Le carburant');
+    $carburant = Validator::enum($p['carburant'] ?? 'gazole', PleinsRepository::CARBURANTS, 'Le carburant', 'carburant');
     $litresRaw = $p['litres'] ?? null;
     if (is_string($litresRaw)) {
         $litresRaw = str_replace(',', '.', trim($litresRaw));
     }
-    if (!is_numeric($litresRaw) || (float) $litresRaw <= 0 || (float) $litresRaw > 2000) {
-        throw new InvalidArgumentException('La quantité (litres ou kWh) doit être comprise entre 0,01 et 2 000.');
+    if (!is_numeric($litresRaw) || (float) $litresRaw <= 0) {
+        Validator::fail('Le nombre de litres doit être supérieur à 0.', 'litres');
+    }
+    if ((float) $litresRaw > 2000) {
+        Validator::fail('Le nombre de litres ne doit pas dépasser 2 000.', 'litres');
     }
     $litres = number_format((float) $litresRaw, 2, '.', '');
 
-    $montantCentimes = Validator::nonNegativeInt($p['montant_centimes'] ?? null, 'Le montant TTC', 50000000);
-    if ($montantCentimes <= 0) {
-        throw new InvalidArgumentException('Le montant TTC doit être supérieur à 0 €.');
-    }
+    $montantCentimes = Validator::montantCentimes($p['montant_centimes'] ?? null, 500000, 'Le montant', 'montant_centimes', true);
 
     $compteur = isset($p['compteur']) && $p['compteur'] !== '' && $p['compteur'] !== null
-        ? Validator::nonNegativeInt($p['compteur'], 'Le compteur', 5000000)
+        ? Validator::kilometrage($p['compteur'], false, 'compteur')
         : null;
-    $station = Validator::optionalText($p['station'] ?? null, 'La station', 120);
-    $pleinLe = $validerDateHeure($p['plein_le'] ?? null, 'La date du plein');
+    $station = Validator::optionalText($p['station'] ?? null, 'La station', 120, 'station');
+    $pleinLe = $validerDateHeure($p['plein_le'] ?? null, 'La date du plein', 'plein_le');
 
     $factureId = null;
     if (isset($p['facture_id']) && is_string($p['facture_id']) && $p['facture_id'] !== '') {
@@ -618,11 +618,19 @@ $router->register('anomalies.create', static function (Request $request) use (
     $vehicule = $vehiculeActuelConducteur($pdo, $entrepriseId, $conducteurId);
     $vehiculeId = (string) $vehicule['id'];
 
-    $categorie = Validator::enum($p['categorie'] ?? null, AnomaliesRepository::CATEGORIES, 'La catégorie');
-    $description = Validator::text($p['description'] ?? null, 'La description', 500, 3);
-    $gravite = Validator::enum($p['gravite'] ?? 'oui', AnomaliesRepository::GRAVITES, 'La gravité');
+    $categorie = Validator::enum($p['categorie'] ?? null, AnomaliesRepository::CATEGORIES, 'La catégorie', 'categorie');
+    $rawDesc = $p['description'] ?? null;
+    if (!is_string($rawDesc)) {
+        Validator::fail('Décrivez en 3 à 500 caractères.', 'description');
+    }
+    $description = trim($rawDesc);
+    $descLen = mb_strlen($description, 'UTF-8');
+    if ($descLen < 3 || $descLen > 500) {
+        Validator::fail('Décrivez en 3 à 500 caractères.', 'description');
+    }
+    $gravite = Validator::enum($p['gravite'] ?? 'oui', AnomaliesRepository::GRAVITES, 'La gravité', 'gravite');
     $compteur = isset($p['compteur']) && $p['compteur'] !== ''
-        ? Validator::nonNegativeInt($p['compteur'], 'Le compteur', 5000000)
+        ? Validator::kilometrage($p['compteur'], false, 'compteur')
         : (int) $vehicule['kilometrage'];
 
     $fichiers = $extraireFichiersPhotos();

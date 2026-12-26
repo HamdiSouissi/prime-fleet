@@ -120,12 +120,17 @@ $router->register('abonnement.checkout', static function (Request $request) use 
     // Sauvegarde des informations de facturation saisies en C4 si fournies.
     if (is_array($payload['facturation'] ?? null)) {
         $f = $payload['facturation'];
+        $siretActuel = $ent['siret'] ?? null;
+        $tvaActuelle = $ent['numero_tva'] ?? null;
+        $emailActuel = $ent['email_facturation'] ?? null;
         $repo->updateFacturation([
-            'raison_sociale' => Validator::optionalText($f['raison_sociale'] ?? null, 'La raison sociale', 160),
-            'siret' => Validator::optionalText($f['siret'] ?? null, 'Le SIRET', 20),
-            'numero_tva' => Validator::optionalText($f['numero_tva'] ?? null, 'Le numéro de TVA', 32),
-            'adresse_facturation' => Validator::optionalText($f['adresse'] ?? null, 'L’adresse de facturation', 255),
-            'email_facturation' => !empty($f['email']) ? Validator::email($f['email'], 'L’e-mail de facturation') : null,
+            'raison_sociale' => Validator::optionalText($f['raison_sociale'] ?? null, 'La raison sociale', 160, 'raison_sociale'),
+            'siret' => Validator::estInchange($f['siret'] ?? null, $siretActuel) ? ($siretActuel !== null ? (string) $siretActuel : null) : Validator::siret($f['siret'] ?? null, 'siret'),
+            'numero_tva' => Validator::estInchange($f['numero_tva'] ?? null, $tvaActuelle) ? ($tvaActuelle !== null ? (string) $tvaActuelle : null) : Validator::numeroTva($f['numero_tva'] ?? null, 'numero_tva'),
+            'adresse_facturation' => Validator::optionalText($f['adresse'] ?? null, 'L’adresse de facturation', 255, 'adresse'),
+            'email_facturation' => !empty($f['email'])
+                ? (Validator::estInchange($f['email'], $emailActuel) ? (string) $emailActuel : Validator::email($f['email'], 'L’e-mail de facturation', 190, 'email'))
+                : null,
         ]);
         $ent = $repo->getEntreprise() ?? $ent;
     }

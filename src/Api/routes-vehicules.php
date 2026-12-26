@@ -256,20 +256,20 @@ $router->register('vehicules.create', static function (Request $request) use (
     $paysEntreprise = strtoupper((string) ($sessionCourante['entreprise']['pays'] ?? 'FR'));
     $paysPlaque = Validator::paysCode($payload['pays_plaque'] ?? $paysEntreprise, $paysEntreprise);
     $data = [
-        'marque' => Validator::text($payload['marque'] ?? null, 'La marque', 60, 1),
-        'modele' => Validator::text($payload['modele'] ?? null, 'Le modèle', 80, 1),
-        'version' => Validator::optionalText($payload['version'] ?? null, 'La version', 80),
-        'numero_serie' => Validator::optionalText($payload['numero_serie'] ?? null, 'Le numéro de série', 40),
-        'plaque' => Validator::plaque($payload['plaque'] ?? null),
+        'marque' => Validator::text($payload['marque'] ?? null, 'La marque', 60, 1, 'marque'),
+        'modele' => Validator::text($payload['modele'] ?? null, 'Le modèle', 80, 1, 'modele'),
+        'version' => Validator::optionalText($payload['version'] ?? null, 'La version', 80, 'version'),
+        'numero_serie' => Validator::numeroSerie($payload['numero_serie'] ?? null, 'numero_serie'),
+        'plaque' => Validator::plaque($payload['plaque'] ?? null, 'plaque'),
         'pays_plaque' => $paysPlaque,
-        'categorie' => Validator::enum($payload['categorie'] ?? 'utilitaire', $categoriesVehicule, 'La catégorie'),
-        'energie' => Validator::enum($payload['energie'] ?? 'diesel', $energiesVehicule, 'L’énergie'),
-        'annee' => Validator::optionalYear($payload['annee'] ?? null),
-        'puissance_ch' => Validator::optionalPositiveInt($payload['puissance_ch'] ?? null, 'La puissance (ch)', 2000),
-        'kilometrage' => Validator::nonNegativeInt($payload['kilometrage'] ?? 0, 'Le kilométrage', 5000000),
-        'date_releve_km' => Validator::optionalDate($payload['date_releve_km'] ?? null, 'La date du relevé kilométrique')
+        'categorie' => Validator::enum($payload['categorie'] ?? 'utilitaire', $categoriesVehicule, 'La catégorie', 'categorie'),
+        'energie' => Validator::enum($payload['energie'] ?? 'diesel', $energiesVehicule, 'L’énergie', 'energie'),
+        'annee' => Validator::optionalYear($payload['annee'] ?? null, 'L’année', 'annee'),
+        'puissance_ch' => Validator::optionalPositiveInt($payload['puissance_ch'] ?? null, 'La puissance (ch)', 2000, 'puissance_ch'),
+        'kilometrage' => Validator::kilometrage($payload['kilometrage'] ?? 0, true, 'kilometrage'),
+        'date_releve_km' => Validator::optionalDate($payload['date_releve_km'] ?? null, 'La date du relevé kilométrique', 'date_releve_km')
             ?? date('Y-m-d'),
-        'statut' => Validator::enum($payload['statut'] ?? 'en_service', $statutsVehicule, 'Le statut'),
+        'statut' => Validator::enum($payload['statut'] ?? 'en_service', $statutsVehicule, 'Le statut', 'statut'),
     ];
 
     $rawConducteurId = $payload['conducteur_id'] ?? null;
@@ -322,7 +322,7 @@ $router->register('vehicules.create', static function (Request $request) use (
         });
     } catch (\PDOException $error) {
         if ($error->getCode() === '23000') {
-            Response::error('PLAQUE_TAKEN', 'Un véhicule avec cette plaque existe déjà dans votre flotte.', 409);
+            Response::error('PLAQUE_TAKEN', 'Un véhicule avec cette plaque existe déjà dans votre flotte.', 409, ['champ' => 'plaque']);
         }
         throw $error;
     }
@@ -353,60 +353,63 @@ $router->register('vehicules.update', static function (Request $request) use (
         Response::error('VEHICLE_ARCHIVED', 'Un véhicule archivé ne peut plus être modifié.', 409);
     }
 
-    $nouveauKm = array_key_exists('kilometrage', $payload)
-        ? Validator::nonNegativeInt($payload['kilometrage'], 'Le kilométrage', 5000000)
-        : (int) $existing['kilometrage'];
     $ancienKm = (int) $existing['kilometrage'];
+    $nouveauKm = array_key_exists('kilometrage', $payload)
+        ? (Validator::estInchange($payload['kilometrage'], $ancienKm) ? $ancienKm : (int) Validator::kilometrage($payload['kilometrage'], true, 'kilometrage'))
+        : $ancienKm;
     $confirmerBaisse = !empty($payload['confirmer_baisse_km']);
 
     if ($nouveauKm < $ancienKm && !$confirmerBaisse) {
         Response::error(
             'KM_DECREASE_CONFIRMATION_REQUIRED',
             'Le kilométrage est inférieur à la valeur enregistrée. Confirmez la correction pour continuer.',
-            409
+            409,
+            ['champ' => 'kilometrage']
         );
     }
 
     $dateReleve = array_key_exists('date_releve_km', $payload)
-        ? Validator::optionalDate($payload['date_releve_km'], 'La date du relevé kilométrique')
+        ? Validator::optionalDate($payload['date_releve_km'], 'La date du relevé kilométrique', 'date_releve_km')
         : ($nouveauKm !== $ancienKm ? date('Y-m-d') : ($existing['date_releve_km'] !== null ? (string) $existing['date_releve_km'] : null));
 
     $paysPlaqueMaj = array_key_exists('pays_plaque', $payload)
-        ? Validator::paysCode($payload['pays_plaque'], (string) $existing['pays_plaque'])
+        ? Validator::paysCode($payload['pays_plaque'], (string) $existing['pays_plaque'], 'pays_plaque')
         : (string) $existing['pays_plaque'];
+    $vinActuel = ($existing['numero_serie'] ?? null) !== null ? (string) $existing['numero_serie'] : null;
+    $anneeActuelle = $existing['annee'] !== null ? (int) $existing['annee'] : null;
     $data = [
         'marque' => array_key_exists('marque', $payload)
-            ? Validator::text($payload['marque'], 'La marque', 60, 1)
+            ? Validator::text($payload['marque'], 'La marque', 60, 1, 'marque')
             : (string) $existing['marque'],
         'modele' => array_key_exists('modele', $payload)
-            ? Validator::text($payload['modele'], 'Le modèle', 80, 1)
+            ? Validator::text($payload['modele'], 'Le modèle', 80, 1, 'modele')
             : (string) $existing['modele'],
         'version' => array_key_exists('version', $payload)
-            ? Validator::optionalText($payload['version'], 'La version', 80)
+            ? Validator::optionalText($payload['version'], 'La version', 80, 'version')
             : ($existing['version'] !== null ? (string) $existing['version'] : null),
         'numero_serie' => array_key_exists('numero_serie', $payload)
-            ? Validator::optionalText($payload['numero_serie'], 'Le numéro de série', 40)
-            : (($existing['numero_serie'] ?? null) !== null ? (string) $existing['numero_serie'] : null),
+            ? (Validator::estInchange($payload['numero_serie'], $vinActuel) ? $vinActuel : Validator::numeroSerie($payload['numero_serie'], 'numero_serie'))
+            : $vinActuel,
         'plaque' => array_key_exists('plaque', $payload)
-            ? Validator::plaque($payload['plaque'])
+            ? Validator::plaque($payload['plaque'], 'plaque')
             : (string) $existing['plaque'],
         'pays_plaque' => $paysPlaqueMaj,
         'categorie' => array_key_exists('categorie', $payload)
-            ? Validator::enum($payload['categorie'], $categoriesVehicule, 'La catégorie')
+            ? Validator::enum($payload['categorie'], $categoriesVehicule, 'La catégorie', 'categorie')
             : (string) $existing['categorie'],
         'energie' => array_key_exists('energie', $payload)
-            ? Validator::enum($payload['energie'], $energiesVehicule, 'L’énergie')
+            ? Validator::enum($payload['energie'], $energiesVehicule, 'L’énergie', 'energie')
             : (string) $existing['energie'],
         'annee' => array_key_exists('annee', $payload)
-            ? Validator::optionalYear($payload['annee'])
-            : ($existing['annee'] !== null ? (int) $existing['annee'] : null),
+            ? (Validator::estInchange($payload['annee'], $anneeActuelle) ? $anneeActuelle : Validator::optionalYear($payload['annee'], 'L’année', 'annee'))
+            : $anneeActuelle,
         'puissance_ch' => array_key_exists('puissance_ch', $payload)
-            ? Validator::optionalPositiveInt($payload['puissance_ch'], 'La puissance (ch)', 2000)
+            ? Validator::optionalPositiveInt($payload['puissance_ch'], 'La puissance (ch)', 2000, 'puissance_ch')
             : ($existing['puissance_ch'] !== null ? (int) $existing['puissance_ch'] : null),
         'kilometrage' => $nouveauKm,
         'date_releve_km' => $dateReleve,
         'statut' => array_key_exists('statut', $payload)
-            ? Validator::enum($payload['statut'], $statutsVehicule, 'Le statut')
+            ? Validator::enum($payload['statut'], $statutsVehicule, 'Le statut', 'statut')
             : (string) $existing['statut'],
     ];
 
@@ -431,7 +434,7 @@ $router->register('vehicules.update', static function (Request $request) use (
         });
     } catch (\PDOException $error) {
         if ($error->getCode() === '23000') {
-            Response::error('PLAQUE_TAKEN', 'Un véhicule avec cette plaque existe déjà dans votre flotte.', 409);
+            Response::error('PLAQUE_TAKEN', 'Un véhicule avec cette plaque existe déjà dans votre flotte.', 409, ['champ' => 'plaque']);
         }
         throw $error;
     }

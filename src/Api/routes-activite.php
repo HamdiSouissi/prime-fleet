@@ -528,15 +528,25 @@ $router->register('anomalies.regler', static function (Request $request) use (&$
     $p = $request->json();
 
     $id = Validator::uuid($p['id'] ?? null, 'L’identifiant de l’anomalie');
-    $dateReglement = Validator::optionalDate($p['date_reglement'] ?? null, 'La date') ?? date('Y-m-d');
+    $dateReglement = Validator::optionalDate($p['date_reglement'] ?? null, 'La date', 'date_reglement') ?? date('Y-m-d');
+    if ($dateReglement > date('Y-m-d')) {
+        Validator::fail('La date ne peut pas être dans le futur.', 'date_reglement');
+    }
     $kmReglement = isset($p['km_reglement']) && $p['km_reglement'] !== '' && $p['km_reglement'] !== null
-        ? Validator::nonNegativeInt($p['km_reglement'], 'Le kilométrage', 5000000)
+        ? Validator::kilometrage($p['km_reglement'], false, 'km_reglement')
         : null;
-    $note = Validator::optionalText($p['note'] ?? null, 'Ce qui a été fait', 500);
-    $montantCentimes = isset($p['montant_centimes']) && $p['montant_centimes'] !== '' && $p['montant_centimes'] !== null
-        ? Validator::nonNegativeInt($p['montant_centimes'], 'Le coût TTC', 50000000)
-        : null;
-    $fournisseur = Validator::optionalText($p['fournisseur'] ?? null, 'Le fournisseur', 120);
+    $note = Validator::optionalText($p['note'] ?? null, 'Ce qui a été fait', 500, 'note');
+    $montantCentimes = null;
+    if (isset($p['montant_centimes']) && $p['montant_centimes'] !== '' && $p['montant_centimes'] !== null) {
+        if (!is_int($p['montant_centimes']) && !(is_string($p['montant_centimes']) && ctype_digit(trim($p['montant_centimes'])))) {
+            Validator::fail('Le coût TTC doit être un nombre entier positif.', 'montant_centimes');
+        }
+        $montantCentimes = (int) $p['montant_centimes'];
+        if ($montantCentimes < 0 || $montantCentimes > 50000000) {
+            Validator::fail('Le coût TTC ne doit pas dépasser 500 000 €.', 'montant_centimes');
+        }
+    }
+    $fournisseur = Validator::optionalText($p['fournisseur'] ?? null, 'Le fournisseur', 120, 'fournisseur');
     $factureId = isset($p['facture_id']) && is_string($p['facture_id']) && $p['facture_id'] !== ''
         ? Validator::uuid($p['facture_id'], 'Le justificatif')
         : null;
@@ -641,7 +651,7 @@ $router->register('releves.corriger', static function (Request $request) use (&$
     }
 
     if ($mode === 'corriger') {
-        $nouvelleValeur = Validator::nonNegativeInt($p['valeur'] ?? null, 'Le kilométrage corrigé', 5000000);
+        $nouvelleValeur = (int) Validator::kilometrage($p['valeur'] ?? null, true, 'valeur');
         $statut = 'corrige';
         $valeurFinale = $nouvelleValeur;
     } else {

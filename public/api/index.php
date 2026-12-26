@@ -169,6 +169,9 @@ if ($action === 'auth.login') {
 
 try {
     $router->dispatch();
+} catch (\PrimeFleet\Security\ValidationException $error) {
+    $details = $error->champ() !== null ? ['champ' => $error->champ()] : [];
+    Response::error('INVALID_INPUT', $error->getMessage(), 400, $details);
 } catch (\InvalidArgumentException $error) {
     Response::error('INVALID_INPUT', $error->getMessage(), 400);
 } catch (TooManyAttemptsException $error) {

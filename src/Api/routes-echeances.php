@@ -365,24 +365,29 @@ $router->register('echeances.create', static function (Request $request) use (
         $data['conducteur_id'] = (string) $conducteur['id'];
     }
 
-    $mode = Validator::enum($payload['mode'] ?? 'date', ['date', 'km'], 'Le mode d’échéance');
+    $mode = Validator::enum($payload['mode'] ?? 'date', ['date', 'km'], 'Le mode d’échéance', 'mode');
     if ($mode === 'km' && $cibleType !== 'vehicule') {
-        throw new InvalidArgumentException('Une échéance au kilométrage concerne un véhicule.');
+        Validator::fail('Une échéance au kilométrage concerne un véhicule.', 'mode');
     }
     $data['mode'] = $mode;
+    $dateMaxEcheance = (new DateTimeImmutable('today'))->modify('+10 years')->format('Y-m-d');
     if ($mode === 'date') {
-        $data['date_echeance'] = Validator::date($payload['date_echeance'] ?? null, 'La date d’échéance');
+        $dateEcheance = Validator::date($payload['date_echeance'] ?? null, 'La date d’échéance', 'date_echeance');
+        if ($dateEcheance < '2000-01-01' || $dateEcheance > $dateMaxEcheance) {
+            Validator::fail('Vérifiez la date de l’échéance.', 'date_echeance');
+        }
+        $data['date_echeance'] = $dateEcheance;
     } else {
-        $data['km_echeance'] = Validator::nonNegativeInt($payload['km_echeance'] ?? null, 'Le kilométrage d’échéance', 5000000);
+        $data['km_echeance'] = Validator::kilometrage($payload['km_echeance'] ?? null, true, 'km_echeance');
     }
     $data['repetition_mois'] = array_key_exists('repetition_mois', $payload)
-        ? Validator::optionalPositiveInt($payload['repetition_mois'], 'La répétition (mois)', 240)
+        ? Validator::optionalPositiveInt($payload['repetition_mois'], 'La répétition (mois)', 240, 'repetition_mois')
         : ($type['frequence_mois'] !== null ? (int) $type['frequence_mois'] : null);
     $data['repetition_km'] = array_key_exists('repetition_km', $payload)
-        ? Validator::optionalPositiveInt($payload['repetition_km'], 'La répétition (km)', 1000000)
+        ? Validator::optionalPositiveInt($payload['repetition_km'], 'La répétition (km)', 1000000, 'repetition_km')
         : ($type['frequence_km'] !== null ? (int) $type['frequence_km'] : null);
-    $data['note'] = Validator::optionalText($payload['note'] ?? null, 'La note', 200);
-    $data['titre'] = Validator::optionalText($payload['titre'] ?? null, 'Le titre', 120);
+    $data['note'] = Validator::optionalText($payload['note'] ?? null, 'La note', 200, 'note');
+    $data['titre'] = Validator::optionalText($payload['titre'] ?? null, 'Le titre', 120, 'titre');
 
     $id = Repository::enTransaction($pdo, static function () use ($pdo, $entrepriseId, $acteurId, $data, $request): string {
         $r = new EcheancesRepository($pdo, $entrepriseId);
@@ -422,18 +427,18 @@ $router->register('echeances.rdv', static function (Request $request) use (
 
     $rdv = null;
     if (!$annuler) {
-        $date = Validator::date($payload['date'] ?? null, 'La date du rendez-vous');
+        $date = Validator::date($payload['date'] ?? null, 'La date du rendez-vous', 'date');
         $heure = $payload['heure'] ?? '09:00';
         if (!is_string($heure) || preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $heure) !== 1) {
-            throw new InvalidArgumentException('L’heure du rendez-vous doit être au format HH:MM.');
+            Validator::fail('L’heure du rendez-vous doit être au format HH:MM.', 'heure');
         }
         if ($date < date('Y-m-d')) {
-            throw new InvalidArgumentException('Le rendez-vous ne peut pas être dans le passé.');
+            Validator::fail('Le rendez-vous ne peut pas être dans le passé.', 'date');
         }
         $rdv = [
             'rdv_le' => $date . ' ' . $heure . ':00',
-            'lieu' => Validator::optionalText($payload['lieu'] ?? null, 'Le lieu', 120),
-            'note' => Validator::optionalText($payload['note'] ?? null, 'La note', 200),
+            'lieu' => Validator::optionalText($payload['lieu'] ?? null, 'Le lieu', 120, 'lieu'),
+            'note' => Validator::optionalText($payload['note'] ?? null, 'La note', 200, 'note'),
             'prevenir' => !empty($payload['prevenir_conducteur']),
         ];
     }
@@ -462,7 +467,7 @@ $router->register('echeances.rdv', static function (Request $request) use (
         return null;
     });
     if ($erreur !== null) {
-        Response::error($erreur[0], $erreur[1], $erreur[2]);
+        Response::error($erreur[0], $erreur[1], $erreur[2], $erreur[3] ?? []);
     }
 
     $repo = new EcheancesRepository($pdo, $entrepriseId);
@@ -491,20 +496,24 @@ $router->register('echeances.done', static function (Request $request) use (
     $payload = $request->json();
     $pdo = Database::get(Config::all());
 
-    $faitLe = Validator::optionalDate($payload['fait_le'] ?? null, 'La date de réalisation') ?? date('Y-m-d');
+    $faitLe = Validator::optionalDate($payload['fait_le'] ?? null, 'La date de réalisation', 'fait_le') ?? date('Y-m-d');
     if ($faitLe > date('Y-m-d')) {
-        throw new InvalidArgumentException('La date de réalisation ne peut pas être dans le futur.');
+        Validator::fail('La date ne peut pas être dans le futur.', 'fait_le');
     }
     $faitKm = array_key_exists('fait_km', $payload) && $payload['fait_km'] !== null && $payload['fait_km'] !== ''
-        ? Validator::nonNegativeInt($payload['fait_km'], 'Le kilométrage', 5000000)
+        ? Validator::kilometrage($payload['fait_km'], false, 'fait_km')
         : null;
-    $lieu = Validator::optionalText($payload['lieu'] ?? null, 'Le lieu', 120);
+    $lieu = Validator::optionalText($payload['lieu'] ?? null, 'Le lieu', 120, 'lieu');
     $resultat = ($payload['resultat'] ?? null) !== null && $payload['resultat'] !== ''
-        ? Validator::enum($payload['resultat'], $resultatsEcheance, 'Le résultat')
+        ? Validator::enum($payload['resultat'], $resultatsEcheance, 'Le résultat', 'resultat')
         : null;
-    $prochaineDate = Validator::optionalDate($payload['prochaine_date'] ?? null, 'La prochaine échéance');
+    $prochaineDate = Validator::optionalDate($payload['prochaine_date'] ?? null, 'La prochaine échéance', 'prochaine_date');
+    $dateMaxEcheance = (new DateTimeImmutable('today'))->modify('+10 years')->format('Y-m-d');
+    if ($prochaineDate !== null && ($prochaineDate < '2000-01-01' || $prochaineDate > $dateMaxEcheance)) {
+        Validator::fail('Vérifiez la date de l’échéance.', 'prochaine_date');
+    }
     $prochainKm = array_key_exists('prochain_km', $payload) && $payload['prochain_km'] !== null && $payload['prochain_km'] !== ''
-        ? Validator::nonNegativeInt($payload['prochain_km'], 'Le prochain kilométrage', 5000000)
+        ? Validator::kilometrage($payload['prochain_km'], false, 'prochain_km')
         : null;
 
     $erreur = Repository::enTransaction($pdo, static function () use (
@@ -525,7 +534,7 @@ $router->register('echeances.done', static function (Request $request) use (
             return ['NEXT_DATE_REQUIRED', 'Indiquez la nouvelle date d’expiration pour mettre à jour le dossier du conducteur.', 400];
         }
         if ($prochaineDate !== null && $prochaineDate <= $faitLe) {
-            return ['INVALID_INPUT', 'La prochaine échéance doit être postérieure à la date de réalisation.', 400];
+            return ['INVALID_INPUT', 'La nouvelle date doit suivre la date de réalisation.', 400, ['champ' => 'prochaine_date']];
         }
 
         $repo->marquerFait($id, ['fait_le' => $faitLe, 'fait_km' => $faitKm, 'lieu' => $lieu, 'resultat' => $resultat]);
@@ -564,7 +573,7 @@ $router->register('echeances.done', static function (Request $request) use (
         return null;
     });
     if ($erreur !== null) {
-        Response::error($erreur[0], $erreur[1], $erreur[2]);
+        Response::error($erreur[0], $erreur[1], $erreur[2], $erreur[3] ?? []);
     }
 
     $repo = new EcheancesRepository($pdo, $entrepriseId);
@@ -581,9 +590,10 @@ $router->register('echeances.postpone', static function (Request $request) use (
     $acteurId = (string) $sessionCourante['utilisateur']['id'];
     $payload = $request->json();
     $pdo = Database::get(Config::all());
-    $motif = Validator::text($payload['motif'] ?? null, 'Le motif', 300, 3);
+    $motif = Validator::text($payload['motif'] ?? null, 'Le motif', 300, 3, 'motif');
+    $dateMaxEcheance = (new DateTimeImmutable('today'))->modify('+10 years')->format('Y-m-d');
 
-    $erreur = Repository::enTransaction($pdo, static function () use ($pdo, $entrepriseId, $acteurId, $payload, $motif, $chargerOuverte, $verifierJustificatif, $request): ?array {
+    $erreur = Repository::enTransaction($pdo, static function () use ($pdo, $entrepriseId, $acteurId, $payload, $motif, $dateMaxEcheance, $chargerOuverte, $verifierJustificatif, $request): ?array {
         $repo = new EcheancesRepository($pdo, $entrepriseId);
         $res = $chargerOuverte($repo, $payload['id'] ?? null);
         if (isset($res['erreur'])) {
@@ -594,13 +604,16 @@ $router->register('echeances.postpone', static function (Request $request) use (
         $documentId = $verifierJustificatif(new DocumentsRepository($pdo, $entrepriseId), $payload['document_id'] ?? null, $row);
 
         if ((string) $row['mode'] === 'km') {
-            $nouveauKm = Validator::nonNegativeInt($payload['nouveau_km'] ?? null, 'Le nouveau kilométrage', 5000000);
+            $nouveauKm = (int) Validator::kilometrage($payload['nouveau_km'] ?? null, true, 'nouveau_km');
             $repo->reporter($id, null, $nouveauKm);
             $repo->evenement($id, 'report', $acteurId, null, null, $motif, ((int) $row['km_echeance']) . ' km → ' . $nouveauKm . ' km', $documentId);
         } else {
-            $nouvelle = Validator::date($payload['nouvelle_date'] ?? null, 'La nouvelle date');
+            $nouvelle = Validator::date($payload['nouvelle_date'] ?? null, 'La nouvelle date', 'nouvelle_date');
+            if ($nouvelle < '2000-01-01' || $nouvelle > $dateMaxEcheance) {
+                return ['INVALID_INPUT', 'Vérifiez la date de l’échéance.', 400, ['champ' => 'nouvelle_date']];
+            }
             if ($nouvelle === (string) $row['date_echeance']) {
-                return ['INVALID_INPUT', 'La nouvelle date est identique à la date actuelle.', 400];
+                return ['INVALID_INPUT', 'La nouvelle date est identique à la date actuelle.', 400, ['champ' => 'nouvelle_date']];
             }
             $repo->reporter($id, $nouvelle, null);
             $repo->evenement($id, 'report', $acteurId, (string) $row['date_echeance'], $nouvelle, $motif, null, $documentId);
@@ -610,7 +623,7 @@ $router->register('echeances.postpone', static function (Request $request) use (
         return null;
     });
     if ($erreur !== null) {
-        Response::error($erreur[0], $erreur[1], $erreur[2]);
+        Response::error($erreur[0], $erreur[1], $erreur[2], $erreur[3] ?? []);
     }
 
     $repo = new EcheancesRepository($pdo, $entrepriseId);
@@ -637,7 +650,7 @@ $router->register('echeances.cancel', static function (Request $request) use (&$
         return null;
     });
     if ($erreur !== null) {
-        Response::error($erreur[0], $erreur[1], $erreur[2]);
+        Response::error($erreur[0], $erreur[1], $erreur[2], $erreur[3] ?? []);
     }
 
     Response::success(['id' => Validator::uuid($payload['id'] ?? null), 'annulee' => true]);
@@ -753,7 +766,7 @@ $router->register('rappels.save', static function (Request $request) use (&$sess
         throw new InvalidArgumentException('L’heure d’envoi doit être au format HH:MM.');
     }
     $adresse = array_key_exists('adresse_supplementaire', $payload)
-        ? (($payload['adresse_supplementaire'] === null || $payload['adresse_supplementaire'] === '') ? null : Validator::email($payload['adresse_supplementaire']))
+        ? (($payload['adresse_supplementaire'] === null || $payload['adresse_supplementaire'] === '') ? null : Validator::email($payload['adresse_supplementaire'], 'L’adresse e-mail', 190, 'adresse_supplementaire'))
         : $actuels['adresseSupplementaire'];
 
     $repo->enregistrerReglagesRappels([
