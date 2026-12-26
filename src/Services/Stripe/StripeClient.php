@@ -98,6 +98,14 @@ final class StripeClient
         return isset($res['data']) && is_array($res['data']) ? $res['data'] : [];
     }
 
+    /** Montant TTC que Stripe prélèvera à la prochaine échéance, prorata d'un changement de forfait compris. */
+    public function prochainPrelevement(string $subscriptionId): ?int
+    {
+        $apercu = $this->request('POST', 'invoices/create_preview', ['subscription' => $subscriptionId]);
+
+        return isset($apercu['amount_due']) ? (int) $apercu['amount_due'] : null;
+    }
+
     /**
      * Moyen de paiement de l'abonnement, sinon le premier du client.
      *

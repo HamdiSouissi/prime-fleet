@@ -64,6 +64,15 @@ $router->register('abonnement.get', static function () use (&$sessionCourante): 
         }
     }
 
+    $prochainPrelevement = null;
+    if (!empty($ent['stripe_subscription_id']) && $service->stripe()->estConfigure()) {
+        try {
+            $prochainPrelevement = $service->stripe()->prochainPrelevement((string) $ent['stripe_subscription_id']);
+        } catch (\Throwable) {
+            // Facultatif : l'écran affiche alors le prix du forfait.
+        }
+    }
+
     $forfaitsPublics = [];
     foreach ($service->forfaits() as $code => $f) {
         $forfaitsPublics[] = [
@@ -86,6 +95,7 @@ $router->register('abonnement.get', static function () use (&$sessionCourante): 
         ],
         'factures' => $factures,
         'moyenPaiement' => $moyenPaiement,
+        'prochainPrelevementCentimes' => $prochainPrelevement,
     ]);
 }, ['GET']);
 
