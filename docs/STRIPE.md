@@ -8,9 +8,9 @@ Créez 3 produits dans le tableau de bord Stripe (https://dashboard.stripe.com/p
 
 | Forfait | Clé config | Limite | Prix mensuel HT | Prix annuel HT (10 mois) |
 |---|---|---|---|---|
-| Prime Fleet · 5 véhicules | `flotte_5` | 5 véhicules | 29,00 € / mois | 290,00 € / an |
-| Prime Fleet · 15 véhicules | `flotte_15` | 15 véhicules | 59,00 € / mois | 590,00 € / an |
-| Prime Fleet · 30 véhicules | `flotte_30` | 30 véhicules | 99,00 € / mois | 990,00 € / an |
+| Prime Fleet · 5 véhicules | `flotte_5` | 5 véhicules | 49,00 € / mois | 490,00 € / an |
+| Prime Fleet · 15 véhicules | `flotte_15` | 15 véhicules | 119,00 € / mois | 1 190,00 € / an |
+| Prime Fleet · 30 véhicules | `flotte_30` | 30 véhicules | 219,00 € / mois | 2 190,00 € / an |
 
 Reportez les identifiants `price_...` dans `config/config.php` sous `abonnement.forfaits.<cle>.stripe_price_mensuel` et `stripe_price_annuel`.
 
