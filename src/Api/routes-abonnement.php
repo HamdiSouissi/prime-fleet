@@ -145,12 +145,15 @@ $router->register('abonnement.checkout', static function (Request $request) use 
             'name' => (string) ($ent['raison_sociale'] ?? $ent['nom'] ?? ''),
             'email' => (string) ($ent['email_facturation'] ?? $sessionCourante['utilisateur']['email'] ?? ''),
             'metadata' => ['entreprise_id' => $entrepriseId],
+            // Factures, e-mails et libellés Stripe en français.
+            'preferred_locales' => ['fr'],
         ]);
         $customerId = (string) $cust['id'];
         $repo->setStripeCustomerId($customerId);
     }
 
-    $baseUrl = rtrim((string) Config::get('app.url', 'http://localhost/prime-fleet/public'), '/');
+    // Retour après paiement : app.public_url, sinon app.url (ancien réglage), sinon l'origine de la demande (déjà contrôlée).
+    $baseUrl = rtrim((string) (Config::get('app.public_url', '') ?: Config::get('app.url', '') ?: ($request->header('Origin') ?? '')), '/');
 
     $params = [
         'mode' => 'subscription',
@@ -207,7 +210,7 @@ $router->register('abonnement.checkout', static function (Request $request) use 
 }, ['POST']);
 
 // ------------------------------------------------------------------ abonnement.portail
-$router->register('abonnement.portail', static function () use (&$sessionCourante): void {
+$router->register('abonnement.portail', static function (Request $request) use (&$sessionCourante): void {
     $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
     $pdo = Database::get(Config::all());
     $service = new AbonnementService($pdo);
@@ -217,7 +220,7 @@ $router->register('abonnement.portail', static function () use (&$sessionCourant
     if ($ent === null || empty($ent['stripe_customer_id'])) {
         Response::error('AUCUN_CLIENT_STRIPE', 'Aucun espace client Stripe n’est associé à cette entreprise.', 404);
     }
-    $baseUrl = rtrim((string) Config::get('app.url', 'http://localhost/prime-fleet/public'), '/');
+    $baseUrl = rtrim((string) (Config::get('app.public_url', '') ?: Config::get('app.url', '') ?: ($request->header('Origin') ?? '')), '/');
     $session = $service->stripe()->creerSessionPortail((string) $ent['stripe_customer_id'], $baseUrl . '/', 'fr');
 
     Response::success(['url' => (string) ($session['url'] ?? '')]);
