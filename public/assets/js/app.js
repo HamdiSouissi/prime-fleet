@@ -33,6 +33,9 @@ import { renderMonVehiculeDesktop, renderMonVehiculeMobile } from './screens/con
 import { envoyerFacture } from './screens/couts-feuilles.js';
 import { abonnerAppareil, detacherAppareil, preparerNotifications } from './notifications-push.js';
 
+// Zoom bloqué sur téléphone : Safari sur iOS ignore « user-scalable=no », il faut annuler le pincement.
+document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+
 const appRoot = document.getElementById('app');
 const state = {
   user: null,

@@ -92,3 +92,6 @@ textarea:focus-visible {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Zoom bloqué sur écran tactile : on fait défiler, sans pincer ni toucher deux fois pour agrandir. */
+@media (pointer: coarse) { html { touch-action: pan-x pan-y; } }
