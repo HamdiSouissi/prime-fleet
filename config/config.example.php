@@ -68,6 +68,8 @@ return [
             'login' => 120,
             'login_compte' => 20,
             'signup' => 10,
+            // Espaces ouverts au plus par adresse IP sur 24 heures.
+            'signup_jour' => 10,
             'logout' => 30,
             'forgot' => 5,
             'reset' => 15,
@@ -140,8 +142,9 @@ return [
         'conservation_jours' => 90,
         'contact_sur_devis' => 'contact@primevisionsolutions.fr',
         // Liens vers les documents juridiques (textes fournis par Hamdi).
-        'url_cgu' => 'https://primevisionsolutions.fr/cgu',
-        'url_confidentialite' => 'https://primevisionsolutions.fr/confidentialite',
+        'url_cgu' => 'https://prime-fleet.fr/conditions-de-vente',
+        'url_confidentialite' => 'https://prime-fleet.fr/donnees-personnelles',
+        'url_mentions' => 'https://prime-fleet.fr/mentions-legales',
         // TVA : taux français, 20 %.
         'tva_fr_pourcent' => 20,
         'stripe_tax_actif' => false,

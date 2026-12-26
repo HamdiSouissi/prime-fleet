@@ -83,6 +83,10 @@ final class DocumentStorageService
                 if (!@move_uploaded_file($tmpPath, $fullPath)) {
                     throw new RuntimeException('Impossible d’enregistrer le document.');
                 }
+                // PDF laissé tel quel ; une photo HEIC perd sa position GPS.
+                if ($mime !== 'application/pdf') {
+                    \PrimeFleet\Support\PositionPhoto::effacer($fullPath);
+                }
             }
 
             $storedSize = filesize($fullPath);

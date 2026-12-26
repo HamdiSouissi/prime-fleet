@@ -36,4 +36,16 @@ final class JournalAuditRepository extends Repository
         );
         $statement->execute([$entrepriseId, $utilisateurId, $action, $cibleType, $cibleId, $ip]);
     }
+
+    /** Inscriptions venues d'une adresse IP sur les 24 dernières heures (avant toute session). */
+    public static function compterInscriptions(\PDO $pdo, string $ip): int
+    {
+        $statement = $pdo->prepare(
+            "SELECT COUNT(*) FROM journal_audit
+             WHERE action = 'inscription' AND ip = ? AND cree_le > DATE_SUB(NOW(), INTERVAL 1 DAY)"
+        );
+        $statement->execute([$ip]);
+
+        return (int) $statement->fetchColumn();
+    }
 }

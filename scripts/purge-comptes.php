@@ -71,6 +71,9 @@ foreach ($cibles as $ent) {
     $del = $pdo->prepare('DELETE FROM entreprises WHERE id = ?');
     $del->execute([$id]);
     $nbFichiers = $supprimerDossier($uploadsDir);
+    foreach (glob(dirname(__DIR__) . '/storage/exports/export-' . $id . '-*.zip') ?: [] as $archive) {
+        $nbFichiers += (int) @unlink($archive);
+    }
     echo sprintf("  - [SUPPRIME] %s (%s), prévue le %s — %d fichier(s) supprimé(s)\n", $nom, $id, $datePrev, $nbFichiers);
 }
 

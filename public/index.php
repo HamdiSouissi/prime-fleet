@@ -9,7 +9,7 @@ require __DIR__ . '/../src/bootstrap.php';
 
 Response::applySecurityHeaders();
 
-$assetVersion = '46';
+$assetVersion = '47';
 // Simple indice d'affichage : la session est toujours vérifiée par l'API.
 $rapide = isset($_COOKIE[AuthService::nomCookie()]);
 $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -37,7 +37,7 @@ $v = rawurlencode($assetVersion);
   <link rel="stylesheet" href="/assets/css/utilitaires.css?v=<?= $v ?>">
 </head>
 <body>
-  <div id="app" data-cgu="<?= $e((string) Config::get('abonnement.url_cgu', '')) ?>" data-confidentialite="<?= $e((string) Config::get('abonnement.url_confidentialite', '')) ?>"></div>
+  <div id="app" data-cgu="<?= $e((string) Config::get('abonnement.url_cgu', 'https://prime-fleet.fr/conditions-de-vente')) ?>" data-confidentialite="<?= $e((string) Config::get('abonnement.url_confidentialite', 'https://prime-fleet.fr/donnees-personnelles')) ?>" data-mentions="<?= $e((string) Config::get('abonnement.url_mentions', 'https://prime-fleet.fr/mentions-legales')) ?>"></div>
 <?php require __DIR__ . '/../src/Vues/chargement.php'; ?>
   <script type="module" src="/assets/js/app.js?v=<?= $v ?>"></script>
 </body>

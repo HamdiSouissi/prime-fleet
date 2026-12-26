@@ -193,10 +193,16 @@ TXT;
         ];
     }
 
+    /** Fichier « rien » du système : « NUL » créerait un vrai fichier sous Linux. */
+    private static function sansSortie(): string
+    {
+        return PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null';
+    }
+
     private function texteDuPdf(string $chemin): ?string
     {
         $bin = (string) ($this->configIa['pdftotext'] ?? 'pdftotext');
-        $cmd = escapeshellcmd($bin) . ' -layout -enc UTF-8 ' . escapeshellarg($chemin) . ' - 2>NUL';
+        $cmd = escapeshellcmd($bin) . ' -layout -enc UTF-8 ' . escapeshellarg($chemin) . ' - 2>' . self::sansSortie();
         $out = @shell_exec($cmd);
         if (!is_string($out)) {
             return null;
@@ -210,7 +216,7 @@ TXT;
     {
         $bin = (string) ($this->configIa['pdftoppm'] ?? 'pdftoppm');
         $prefix = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'pf_avis_' . bin2hex(random_bytes(6));
-        $cmd = escapeshellcmd($bin) . ' -png -r 150 -f 1 -l 1 -singlefile ' . escapeshellarg($chemin) . ' ' . escapeshellarg($prefix) . ' 2>NUL';
+        $cmd = escapeshellcmd($bin) . ' -png -r 150 -f 1 -l 1 -singlefile ' . escapeshellarg($chemin) . ' ' . escapeshellarg($prefix) . ' 2>' . self::sansSortie();
         @shell_exec($cmd);
         $png = $prefix . '.png';
         if (!is_file($png)) {

@@ -59,6 +59,31 @@ final class StripeClient
         ]);
     }
 
+    /** Le client a-t-il un abonnement qui prélève ou réclame encore un paiement ? */
+    public function aUnAbonnementEnCours(string $customerId): bool
+    {
+        // Sans filtre de statut, Stripe écarte déjà les abonnements résiliés.
+        $res = $this->request('GET', 'subscriptions', ['customer' => $customerId, 'limit' => 20]);
+        foreach ($res['data'] ?? [] as $abonnement) {
+            if (in_array($abonnement['status'] ?? '', ['active', 'trialing', 'past_due', 'unpaid', 'paused'], true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Rend inutilisables les pages de paiement encore ouvertes du client. */
+    public function fermerSessionsCheckoutOuvertes(string $customerId): void
+    {
+        $res = $this->request('GET', 'checkout/sessions', ['customer' => $customerId, 'status' => 'open', 'limit' => 20]);
+        foreach ($res['data'] ?? [] as $session) {
+            if (is_string($session['id'] ?? null)) {
+                $this->request('POST', 'checkout/sessions/' . rawurlencode($session['id']) . '/expire');
+            }
+        }
+    }
+
     /** @return array<string, mixed> */
     public function getAbonnement(string $subscriptionId): array
     {

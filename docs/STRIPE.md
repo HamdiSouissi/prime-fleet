@@ -48,7 +48,7 @@ Dans **Paramètres › Facturation › Modèle de facture**, renseignez les ment
 - N° SIREN / SIRET et RCS (ville d'immatriculation)
 - N° de TVA intracommunautaire
 - Pénalités de retard et indemnité forfaitaire de recouvrement (40 € B2B)
-- Conditions générales de vente et politique de confidentialité (`abonnement.url_cgu`, `abonnement.url_confidentialite` dans `config/config.php`).
+- Conditions générales de vente et politique de confidentialité (`abonnement.url_cgu`, `abonnement.url_confidentialite`, `abonnement.url_mentions` dans `config/config.php`).
 
 ## 5. Cartes de test Stripe
 

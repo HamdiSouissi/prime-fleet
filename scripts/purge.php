@@ -21,6 +21,7 @@ $pdo = Database::get($config);
 $base = PurgeService::purgerBase($pdo, 24);
 $rateFiles = PurgeService::purgerRateLimit(dirname(__DIR__) . '/storage/cache/rate-limit', 3600);
 $orphelins = PurgeService::listerOrphelinsUploads(dirname(__DIR__) . '/storage/uploads', $pdo);
+echo sprintf("Archives d'export expirées : %d supprimée(s).\n", PurgeService::purgerExports(dirname(__DIR__) . '/storage/exports'));
 
 echo sprintf(
     "Purge terminée : %d tentative(s), %d session(s) expirée(s), %d fichier(s) rate-limit supprimé(s).\n",
