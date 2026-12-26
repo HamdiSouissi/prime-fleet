@@ -52,6 +52,17 @@ final class AbonnementService
         return is_array($f) && $f !== [] ? $f : $defaut;
     }
 
+    /** Message de refus si la flotte dépasse le forfait demandé, sinon null. */
+    public function refusCapacite(string $entrepriseId, string $code): ?string
+    {
+        $max = (int) ($this->forfaits()[$code]['max_vehicules'] ?? 0);
+        $actifs = (int) ($this->etat($entrepriseId)['vehiculesActifs'] ?? 0);
+
+        return $actifs > $max
+            ? sprintf('Ce forfait couvre %d véhicules et vous en avez %d. Choisissez un forfait plus grand.', $max, $actifs)
+            : null;
+    }
+
     /**
      * Calcule l'état effectif d'abonnement d'une entreprise (sans écrire en base).
      *
@@ -218,6 +229,7 @@ final class AbonnementService
         if (!is_dir($exportDir)) {
             mkdir($exportDir, 0750, true);
         }
+        \PrimeFleet\Support\PurgeService::purgerExports($exportDir);
 
         $nomFichier = 'export-' . $entrepriseId . '-' . date('Ymd-His') . '-' . bin2hex(random_bytes(4)) . '.zip';
         $cheminAbsolu = $exportDir . '/' . $nomFichier;

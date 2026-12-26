@@ -100,6 +100,11 @@ $router->register('abonnement.checkout', static function (Request $request) use 
     $forfaits = $service->forfaits();
 
     $codeForfait = Validator::enum($payload['forfait'] ?? null, array_keys($forfaits), 'Le forfait');
+
+    $refus = $service->refusCapacite($entrepriseId, $codeForfait);
+    if ($refus !== null) {
+        Response::error('FORFAIT_TROP_PETIT', $refus, 409);
+    }
     $periodicite = Validator::enum($payload['periodicite'] ?? 'mensuel', ['mensuel', 'annuel'], 'La périodicité');
 
     $priceId = (string) ($periodicite === 'annuel'
@@ -187,6 +192,14 @@ $router->register('abonnement.checkout', static function (Request $request) use 
         }
     }
 
+    // Jamais deux abonnements : on ferme les paiements restés ouverts (autre onglet), puis, s'il en existe
+    // déjà un chez Stripe (même avant l'arrivée du webhook), on envoie vers l'espace client au lieu de payer.
+    $stripe->fermerSessionsCheckoutOuvertes($customerId);
+    if ($stripe->aUnAbonnementEnCours($customerId)) {
+        $portail = $stripe->creerSessionPortail($customerId, $baseUrl . '/', 'fr');
+        Response::success(['url' => (string) ($portail['url'] ?? '')]);
+    }
+
     $session = $stripe->creerSessionCheckout($params);
 
     (new JournalAuditRepository($pdo, $entrepriseId))->enregistrer(
@@ -239,6 +252,14 @@ $router->register('abonnement.changer', static function (Request $request) use (
         Response::error('ABONNEMENT_INACTIF', 'Aucun abonnement Stripe actif à modifier.', 409);
     }
 
+    $refus = $service->refusCapacite($entrepriseId, $codeForfait);
+    if ($refus !== null) {
+        Response::error('FORFAIT_TROP_PETIT', $refus, 409);
+    }
+    // En annuel, une montée de gamme est facturée tout de suite, pas au renouvellement dans un an.
+    $montee = (int) $forfaits[$codeForfait]['max_vehicules']
+        > (int) ($forfaits[(string) ($ent['forfait'] ?? '')]['max_vehicules'] ?? 0);
+
     $stripe = $service->stripe();
     $sub = $stripe->getAbonnement((string) $ent['stripe_subscription_id']);
     $itemId = $sub['items']['data'][0]['id'] ?? null;
@@ -248,7 +269,7 @@ $router->register('abonnement.changer', static function (Request $request) use (
 
     $stripe->modifierAbonnement((string) $ent['stripe_subscription_id'], [
         'items' => [['id' => $itemId, 'price' => $priceId]],
-        'proration_behavior' => 'create_prorations',
+        'proration_behavior' => $periodicite === 'annuel' && $montee ? 'always_invoice' : 'create_prorations',
     ]);
     // Stripe a accepté : la capacité change tout de suite, sans attendre le webhook.
     $repo->updateEtatAbonnement(['forfait' => $codeForfait, 'periodicite' => $periodicite]);
