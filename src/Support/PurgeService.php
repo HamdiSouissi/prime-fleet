@@ -57,6 +57,21 @@ final class PurgeService
         return $deleted;
     }
 
+    /** Supprime les archives d'export dont le lien (15 minutes) a expiré sans avoir été utilisé. */
+    public static function purgerExports(string $directory, int $maxAgeSeconds = 900): int
+    {
+        $cutoff = time() - max(900, $maxAgeSeconds);
+        $deleted = 0;
+        foreach (glob($directory . DIRECTORY_SEPARATOR . 'export-*.zip') ?: [] as $file) {
+            $mtime = is_file($file) ? filemtime($file) : false;
+            if ($mtime !== false && $mtime < $cutoff && @unlink($file)) {
+                $deleted++;
+            }
+        }
+
+        return $deleted;
+    }
+
     /**
      * Signale les fichiers présents dans storage/uploads/ qui ne sont plus référencés
      * dans la table documents (aucune suppression automatique).

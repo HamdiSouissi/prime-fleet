@@ -6,6 +6,8 @@ config/config.php
 storage/logs/*
 storage/cache/*
 storage/uploads/*
+# Sauvegardes de la base
+storage/backups/
 !storage/logs/.gitkeep
 !storage/cache/.gitkeep
 !storage/uploads/.gitkeep
