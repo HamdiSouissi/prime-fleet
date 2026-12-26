@@ -241,6 +241,8 @@ export async function sectionAbonnement(s) {
     const surN = `${pluriel(abo.vehiculesActifs, 'véhicule')} sur ${nombre(abo.maxVehicules)}`;
     const etat = refuse ? h('span pil k-a', 'Paiement en attente') : h('span pil k-g', 'Actif');
     const total = ht === null ? null : euros(ttc(ht, abo), true);
+    // Prochaine échéance : le montant annoncé par Stripe (prorata compris), sinon le prix du forfait.
+    const prochain = d.prochainPrelevementCentimes != null ? euros(d.prochainPrelevementCentimes, true) : total;
     const ouvrirGrille = () => { grille = true; peindre(); };
     const reprendre = (e) => occuper(e.currentTarget, async () => { try { await reprendreAbonnement(); toast('reussite', 'Abonnement repris'); signaler('abonnement'); } catch (err) { toast('erreur', err?.message || 'Impossible de reprendre l’abonnement.'); } });
     const reessayer = (e) => occuper(e.currentTarget, async () => { try { await reessayerPaiementAbonnement(); toast('reussite', 'Paiement accepté'); signaler('abonnement'); } catch (err) { toast('erreur', err?.message || 'Le prélèvement a de nouveau été refusé.'); } });
@@ -255,7 +257,7 @@ export async function sectionAbonnement(s) {
       s.montrer({}, refuse ? h('div r-26 bg-FCE9EA p-18 fn', h('b fw-650 db fs-17', titreRefus), h('p c-3B3E45 lh-1_45 m-4-0-13', texteRefus), h('div fx col gap-10', h(`button go ${GROS}`, { onClick: allerPortail }, 'Mettre à jour le paiement'), h(`button cap ${GROS}`, { onClick: reessayer }, 'Réessayer le prélèvement'))) : null,
         h('div wd r-26 bg-w95 fn p-18', h('div fx ac gap-8 mw0', h('div f1', h('b fw-650 db fs-18', majuscule(nomForfait)), h('div mut fs-14', prix)), etat), h('div h-13'),
           h('div h-7 r-4 bg-DDE3EC ovh', { role: 'progressbar', 'aria-label': 'Véhicules utilisés', 'aria-valuemin': '0', 'aria-valuemax': String(abo.maxVehicules), 'aria-valuenow': String(abo.vehiculesActifs) }, jauge('h-7 r-4')), h('div mut fs-13_5 mt-7', surN)),
-        carteM([refuse || prevue || !abo.periodePayeeFin ? null : ligneM('mnh-48', 'Prochain prélèvement', { valeur: `${dateCourte(abo.periodePayeeFin, { annee: false })} · ${total}` }),
+        carteM([refuse || prevue || !abo.periodePayeeFin ? null : ligneM('mnh-48', 'Prochain prélèvement', { valeur: `${dateCourte(abo.periodePayeeFin, { annee: false })} · ${prochain}` }),
           ligneM('mnh-48', 'Paiement', { valeur: refuse ? 'Refusé' : texteMoyen(moyenPaiement, true), ton: refuse ? 'red' : '', onClick: allerPortail })]),
         factures.length ? groupeM('Factures', carteM(factures.map((f) => { const l = ligneM('mnh-54', f.numero, { sous: `${dateCourte(f.date, { annee: false })}${impayee(f) ? ' · Impayée' : ''}`, valeur: euros(f.montantCentimes, true), onClick: () => {} }); return f.pdfUrl ? h('a fx ac gap-10 mnh-54 w100', { href: f.pdfUrl, target: '_blank', rel: 'noopener noreferrer' }, [...l.childNodes]) : l; }))) : null,
         refuse ? null : h(`button cap ${GROS}`, { onClick: ouvrirGrille }, 'Changer de forfait'), bas);
@@ -265,7 +267,7 @@ export async function sectionAbonnement(s) {
       h('div fx ac gap-9 mw0', h('button go', { onClick: allerPortail }, 'Mettre à jour le paiement'), h('button soft h-36 r-18 bg-fff', { onClick: reessayer }, 'Réessayer le prélèvement')))) : null,
     h('div bg-fff r-22 sh-carte p-20-22 fn', h('div fx ac gap-12 mw0', h('div f1', h('b fw-650 db fs-18', `Forfait ${nomForfait}`), h('div mut', prix)), etat), h('div h-14'),
       h('div fx ac gap-12 mw0', h('div f1 h-9 r-5 bg-E3E8EF', { role: 'progressbar', 'aria-label': 'Véhicules utilisés', 'aria-valuemin': '0', 'aria-valuemax': String(abo.maxVehicules), 'aria-valuenow': String(abo.vehiculesActifs) }, jauge('h-9 r-5')), h('b fw-650', surN))),
-    groupe(null, carteLignes([refuse || prevue || !abo.periodePayeeFin ? null : ligne('mnh-52', 'Prochain prélèvement', majuscule(dateLongue(abo.periodePayeeFin, { annee: false })), total ? `${total} TTC` : null),
+    groupe(null, carteLignes([refuse || prevue || !abo.periodePayeeFin ? null : ligne('mnh-52', 'Prochain prélèvement', majuscule(dateLongue(abo.periodePayeeFin, { annee: false })), prochain ? `${prochain} TTC` : null),
       ligne('mnh-52', 'Moyen de paiement', texteMoyen(moyenPaiement), [refuse ? h('span red', 'Refusé') : null, h('button lk', { onClick: allerPortail }, 'Modifier')])])),
     factures.length ? groupe('Factures', carteLignes(factures.map((f) => ligne('mnh-46', `Facture ${f.numero}`, dateCourte(f.date, { annee: true }), [impayee(f) ? h('span pil k-r', 'Impayée') : null, h('span', euros(f.montantCentimes, true)), pdf(f, 'PDF')])))) : null,
     refuse ? null : groupe(null, carteLignes([

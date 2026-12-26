@@ -8,9 +8,9 @@ Créez 3 produits dans le tableau de bord Stripe (https://dashboard.stripe.com/p
 
 | Forfait | Clé config | Limite | Prix mensuel HT | Prix annuel HT (10 mois) |
 |---|---|---|---|---|
-| Prime Fleet · 5 véhicules | `flotte_5` | 5 véhicules | 29,00 € / mois | 290,00 € / an |
-| Prime Fleet · 15 véhicules | `flotte_15` | 15 véhicules | 59,00 € / mois | 590,00 € / an |
-| Prime Fleet · 30 véhicules | `flotte_30` | 30 véhicules | 99,00 € / mois | 990,00 € / an |
+| Prime Fleet · 5 véhicules | `flotte_5` | 5 véhicules | 49,00 € / mois | 490,00 € / an |
+| Prime Fleet · 15 véhicules | `flotte_15` | 15 véhicules | 119,00 € / mois | 1 190,00 € / an |
+| Prime Fleet · 30 véhicules | `flotte_30` | 30 véhicules | 219,00 € / mois | 2 190,00 € / an |
 
 Reportez les identifiants `price_...` dans `config/config.php` sous `abonnement.forfaits.<cle>.stripe_price_mensuel` et `stripe_price_annuel`.
 
@@ -38,7 +38,7 @@ Reportez les identifiants `price_...` dans `config/config.php` sous `abonnement.
    - la mise à jour du moyen de paiement (carte + prélèvement SEPA),
    - le téléchargement de l'historique des factures.
 2. Activez **Carte bancaire** et **Prélèvement SEPA** dans **Paramètres › Moyens de paiement**.
-3. **Stripe Tax** est désactivé par défaut (`abonnement.stripe_tax_actif => false`) car payant. La TVA française (20 %) est gérée par la configuration.
+3. **Stripe Tax** est désactivé par défaut (`abonnement.stripe_tax_actif => false`) car payant. Créez à la place un taux de taxe **TVA 20 %, hors taxe** (Catalogue de produits › Taux de taxe) et reportez son identifiant `txr_...` dans `abonnement.stripe.taux_tva_id`. Sans ce taux, l'application refuse d'ouvrir le paiement.
 
 ## 4. Mentions obligatoires des factures Stripe (à fournir/valider par Hamdi)
 

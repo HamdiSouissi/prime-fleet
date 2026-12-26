@@ -64,6 +64,15 @@ $router->register('abonnement.get', static function () use (&$sessionCourante): 
         }
     }
 
+    $prochainPrelevement = null;
+    if (!empty($ent['stripe_subscription_id']) && $service->stripe()->estConfigure()) {
+        try {
+            $prochainPrelevement = $service->stripe()->prochainPrelevement((string) $ent['stripe_subscription_id']);
+        } catch (\Throwable) {
+            // Facultatif : l'écran affiche alors le prix du forfait.
+        }
+    }
+
     $forfaitsPublics = [];
     foreach ($service->forfaits() as $code => $f) {
         $forfaitsPublics[] = [
@@ -86,6 +95,7 @@ $router->register('abonnement.get', static function () use (&$sessionCourante): 
         ],
         'factures' => $factures,
         'moyenPaiement' => $moyenPaiement,
+        'prochainPrelevementCentimes' => $prochainPrelevement,
     ]);
 }, ['GET']);
 
@@ -108,6 +118,14 @@ $router->register('abonnement.checkout', static function (Request $request) use 
 
     $stripe = $service->stripe();
     if (!$stripe->estConfigure() || $priceId === '') {
+        Response::error('STRIPE_NON_CONFIGURE', 'Le paiement Stripe n’est pas encore configuré sur ce serveur.', 503);
+    }
+
+    // TVA : Stripe Tax, sinon un taux fixe. Sans l'un des deux, Stripe encaisserait le HT seul.
+    $taxeAutomatique = Config::get('abonnement.stripe_tax_actif', false) === true;
+    $tauxTvaId = trim((string) Config::get('abonnement.stripe.taux_tva_id', ''));
+    if (!$taxeAutomatique && $tauxTvaId === '' && $service->tauxTvaPourcent() > 0) {
+        error_log('Paiement refusé : abonnement.stripe.taux_tva_id est vide dans la configuration.');
         Response::error('STRIPE_NON_CONFIGURE', 'Le paiement Stripe n’est pas encore configuré sur ce serveur.', 503);
     }
 
@@ -142,12 +160,15 @@ $router->register('abonnement.checkout', static function (Request $request) use 
             'name' => (string) ($ent['raison_sociale'] ?? $ent['nom'] ?? ''),
             'email' => (string) ($ent['email_facturation'] ?? $sessionCourante['utilisateur']['email'] ?? ''),
             'metadata' => ['entreprise_id' => $entrepriseId],
+            // Factures, e-mails et libellés Stripe en français.
+            'preferred_locales' => ['fr'],
         ]);
         $customerId = (string) $cust['id'];
         $repo->setStripeCustomerId($customerId);
     }
 
-    $baseUrl = rtrim((string) Config::get('app.url', 'http://localhost/prime-fleet/public'), '/');
+    // Retour après paiement : app.public_url, sinon app.url (ancien réglage), sinon l'origine de la demande (déjà contrôlée).
+    $baseUrl = rtrim((string) (Config::get('app.public_url', '') ?: Config::get('app.url', '') ?: ($request->header('Origin') ?? '')), '/');
 
     $params = [
         'mode' => 'subscription',
@@ -175,8 +196,11 @@ $router->register('abonnement.checkout', static function (Request $request) use 
         ],
     ];
 
-    if (Config::get('abonnement.stripe_tax_actif', false) === true) {
+    if ($taxeAutomatique) {
         $params['automatic_tax'] = ['enabled' => 'true'];
+    } elseif ($tauxTvaId !== '') {
+        // Le taux reste sur l'abonnement : renouvellements et changements de forfait compris.
+        $params['subscription_data']['default_tax_rates'] = [$tauxTvaId];
     }
 
     // Si l'essai court encore, premier prélèvement à la fin de l'essai (C4).
@@ -201,7 +225,7 @@ $router->register('abonnement.checkout', static function (Request $request) use 
 }, ['POST']);
 
 // ------------------------------------------------------------------ abonnement.portail
-$router->register('abonnement.portail', static function () use (&$sessionCourante): void {
+$router->register('abonnement.portail', static function (Request $request) use (&$sessionCourante): void {
     $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
     $pdo = Database::get(Config::all());
     $service = new AbonnementService($pdo);
@@ -211,7 +235,7 @@ $router->register('abonnement.portail', static function () use (&$sessionCourant
     if ($ent === null || empty($ent['stripe_customer_id'])) {
         Response::error('AUCUN_CLIENT_STRIPE', 'Aucun espace client Stripe n’est associé à cette entreprise.', 404);
     }
-    $baseUrl = rtrim((string) Config::get('app.url', 'http://localhost/prime-fleet/public'), '/');
+    $baseUrl = rtrim((string) (Config::get('app.public_url', '') ?: Config::get('app.url', '') ?: ($request->header('Origin') ?? '')), '/');
     $session = $service->stripe()->creerSessionPortail((string) $ent['stripe_customer_id'], $baseUrl . '/', 'fr');
 
     Response::success(['url' => (string) ($session['url'] ?? '')]);
