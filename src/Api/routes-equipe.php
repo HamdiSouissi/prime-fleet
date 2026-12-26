@@ -434,6 +434,10 @@ $router->register('equipe.reset_password', static function (Request $request) us
     if ($target === null) {
         Response::error('NOT_FOUND', 'Compte introuvable.', 404);
     }
+    // Un gestionnaire ne prend pas la main sur un autre : celui-ci passe par « Mot de passe oublié ».
+    if ((string) $target['role'] !== Roles::CONDUCTEUR) {
+        Response::error('FORBIDDEN', 'Le mot de passe de ce compte ne peut pas être réinitialisé ici.', 403);
+    }
 
     $motDePasseTemporaire = AuthService::genererMotDePasseTemporaire(12);
     $passwordHash = password_hash($motDePasseTemporaire, PASSWORD_DEFAULT);
