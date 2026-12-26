@@ -153,8 +153,8 @@ export function renderAuthScreen(root, { onAuthenticated, initialMode = 'login',
   function inscription() {
     const ouvertA = Math.floor(Date.now() / 1000);
     const entreprise = champ('Nom de l’entreprise', { type: 'text', name: 'organization', autocomplete: 'organization', autocapitalize: 'words', maxlength: 120, placeholder: 'Transports Martin' });
-    const prenom = champ('Prénom', { type: 'text', name: 'given-name', autocomplete: 'given-name', autocapitalize: 'words', maxlength: 80, placeholder: 'Hamdi' });
-    const nom = champ('Nom', { type: 'text', name: 'family-name', autocomplete: 'family-name', autocapitalize: 'words', maxlength: 80, placeholder: 'Souissi' });
+    const prenom = champ('Prénom', { type: 'text', name: 'given-name', autocomplete: 'given-name', autocapitalize: 'words', maxlength: 80, placeholder: 'Camille' });
+    const nom = champ('Nom', { type: 'text', name: 'family-name', autocomplete: 'family-name', autocapitalize: 'words', maxlength: 80, placeholder: 'Martin' });
     const email = champEmail();
     const mdp = champ('Mot de passe', { type: 'password', name: 'new-password', autocomplete: 'new-password', placeholder: '12 caractères minimum' }, true);
     const rEnt = (v) => (String(v).trim().length < 2 ? 'Indiquez le nom de l’entreprise.' : '');
