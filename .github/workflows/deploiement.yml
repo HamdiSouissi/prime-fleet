@@ -60,7 +60,8 @@ jobs:
       - name: Versions identiques (sw.js = index.php)
         run: |
           set -euo pipefail
-          a=$(grep -oP "\$assetVersion = '\K[^']+" public/index.php)
+          # Le « $ » doit rester échappé pour grep : entre guillemets doubles, bash retire la barre oblique.
+          a=$(grep -oP "\\\$assetVersion = '\K[^']+" public/index.php)
           b=$(grep -oP "const ASSET_VERSION = '\K[^']+" public/sw.js)
           echo "index.php : $a — sw.js : $b"
           [ "$a" = "$b" ] || { echo "::error::Versions différentes entre index.php et sw.js"; exit 1; }
