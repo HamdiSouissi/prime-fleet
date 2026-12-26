@@ -38,7 +38,7 @@ Reportez les identifiants `price_...` dans `config/config.php` sous `abonnement.
    - la mise à jour du moyen de paiement (carte + prélèvement SEPA),
    - le téléchargement de l'historique des factures.
 2. Activez **Carte bancaire** et **Prélèvement SEPA** dans **Paramètres › Moyens de paiement**.
-3. **Stripe Tax** est désactivé par défaut (`abonnement.stripe_tax_actif => false`) car payant. La TVA française (20 %) est gérée par la configuration.
+3. **Stripe Tax** est désactivé par défaut (`abonnement.stripe_tax_actif => false`) car payant. Créez à la place un taux de taxe **TVA 20 %, hors taxe** (Catalogue de produits › Taux de taxe) et reportez son identifiant `txr_...` dans `abonnement.stripe.taux_tva_id`. Sans ce taux, l'application refuse d'ouvrir le paiement.
 
 ## 4. Mentions obligatoires des factures Stripe (à fournir/valider par Hamdi)
 
