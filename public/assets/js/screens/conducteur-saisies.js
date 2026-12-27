@@ -1016,17 +1016,19 @@ function feuilleAnomalie(c) {
     remplir(catWrap, seg);
     if (champsOranges.has('categorie')) marquerAVerifier(seg, catWrap);
   };
+  const segGrav = choix(GRAVITES, gravite, (v) => {
+    gravite = v;
+    gravTouchee = true;
+    graviteProposee = false;
+    champsOranges.delete('gravite');
+    leverAVerifier(segGrav);
+    majBande();
+  }, { colonnes: 'repeat(3, auto)', label: 'Pouvez-vous rouler\u00a0?' });
+  remplir(gravWrap, segGrav);
   const peindreGrav = () => {
-    const seg = choix(GRAVITES, gravite, (v) => {
-      gravite = v;
-      gravTouchee = true;
-      graviteProposee = false;
-      champsOranges.delete('gravite');
-      leverAVerifier(seg);
-      majBande();
-    }, { colonnes: 'repeat(3, auto)', label: 'Pouvez-vous rouler\u00a0?' });
-    remplir(gravWrap, seg);
-    if (champsOranges.has('gravite')) marquerAVerifier(seg, gravWrap);
+    segGrav.choisir(gravite);
+    if (champsOranges.has('gravite')) marquerAVerifier(segGrav, gravWrap);
+    else leverAVerifier(segGrav);
   };
 
   const majConseil = () => {
@@ -1358,17 +1360,18 @@ function pageAnomalie(page, p, c) {
     }, l)));
   };
 
+  const segGrav = choix(GRAVITES, gravite, (v) => {
+    gravite = v;
+    gravTouchee = true;
+    graviteProposee = false;
+    champsOranges.delete('gravite');
+    segGrav.classList.remove('pf-an-desc-w');
+    majBande();
+  }, { ...CHOIX_M(3), label: 'Pouvez-vous rouler\u00a0?' });
+  remplir(gravWrap, segGrav);
   const peindreGrav = () => {
-    const seg = choix(GRAVITES, gravite, (v) => {
-      gravite = v;
-      gravTouchee = true;
-      graviteProposee = false;
-      champsOranges.delete('gravite');
-      seg.classList.remove('pf-an-desc-w');
-      majBande();
-    }, { ...CHOIX_M(3), label: 'Pouvez-vous rouler\u00a0?' });
-    if (champsOranges.has('gravite')) seg.classList.add('pf-an-desc-w');
-    remplir(gravWrap, seg);
+    segGrav.choisir(gravite);
+    segGrav.classList.toggle('pf-an-desc-w', champsOranges.has('gravite'));
   };
 
   const majConseils = () => {
