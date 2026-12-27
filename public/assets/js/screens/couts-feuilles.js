@@ -376,9 +376,14 @@ export function ouvrirLecture(facture, fichier) {
   function saisir(main) {
     enDouceur(droite, () => montrerSaisie(main));
   }
+  let barreLecture = null;
+  let barreLim = null;
   function montrerSaisie(main) {
+    barreLecture?.detacher?.();
+    barreLecture = null;
+    barreLim?.detacher?.();
+    barreLim = f.lectureLimitee ? barrePhotos({ reserverHauteur: false, phrase: 'Remplissez les champs. La photo est gardée.' }) : null;
     form = formulaire(refs, main ? { vehicule: f.vehicule } : f, 'volet', { signalerManques: !main });
-    const barreLim = f.lectureLimitee ? barrePhotos({ reserverHauteur: false, phrase: 'Remplissez les champs. La photo est gardée.' }) : null;
     remplir(droite, barreLim, form.node, zone);
     remplir(pied, bAnnuler('Annuler l’envoi'), h('span f1'), fermer(), h('button b k', { data: { principal: '1' }, onClick: (e) => {
       const p = form.lire();
@@ -389,8 +394,9 @@ export function ouvrirLecture(facture, fichier) {
   async function peindre() {
     remplir(gauche, f.statut === 'illisible' ? h('div fil-v2 op-0_75', recu(f, 'w-226 tf-v7')) : recu(f, 'w-226 tf-v7'));
     if (f.statut === 'en_lecture') {
-      const barre = barrePhotos({ reserverHauteur: false });
-      remplir(droite, h('div fx ac gap-12 mw0', { role: 'status' }, ico('chargement', 22, null, 'tourne'), h('div', h('b fw-650 db fs-15', 'Lecture de la facture…'), h('div mut', 'En général moins d’une minute.'))), barre,
+      barreLecture?.detacher?.();
+      barreLecture = barrePhotos({ reserverHauteur: false });
+      remplir(droite, h('div fx ac gap-12 mw0', { role: 'status' }, ico('chargement', 22, null, 'tourne'), h('div', h('b fw-650 db fs-15', 'Lecture de la facture…'), h('div mut', 'En général moins d’une minute.'))), barreLecture,
         attente('Fournisseur'), h('div gd gc-m2 gap-12', attente('Date'), attente('Montant TTC')), attente('Véhicule'), h('p c-3B3E45 lh-1_45', 'Vous pouvez fermer\u00a0: elle vous attendra dans «\u00a0Factures à vérifier\u00a0».'), zone);
       remplir(pied, bAnnuler('Annuler l’envoi'), h('span f1'), fermer(true));
       return;
@@ -405,7 +411,7 @@ export function ouvrirLecture(facture, fichier) {
     } else saisir(false);
   }
   const o = ouvrirVoile(h('section feuille w-780', teteFeuille('Nouvelle dépense', `${fichier.name} · ${poidsFichier(fichier.size)}`), h('div p-18-28-22 fx col gap-16 corps', h('div gd gc-300-1fr gap-24', gauche, droite)), pied),
-    { label: 'Facture déposée, lecture en cours', modifie: () => Boolean(form?.modifie()), objet: 'cette facture', onFermer: () => clearTimeout(minuteur) });
+    { label: 'Facture déposée, lecture en cours', modifie: () => Boolean(form?.modifie()), objet: 'cette facture', onFermer: () => { clearTimeout(minuteur); barreLecture?.detacher?.(); barreLim?.detacher?.(); } });
   const suivre = () => { minuteur = setTimeout(async () => {
     try { ({ facture: f } = await getFacture(f.id)); } catch { /* nouvel essai au prochain passage */ }
     if (!gauche.isConnected) return;

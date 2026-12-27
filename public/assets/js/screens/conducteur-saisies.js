@@ -187,8 +187,12 @@ function feuilleKm(c) {
     libererPhotoUrl();
     photoFichier = fichier;
     photoUrl = URL.createObjectURL(fichier);
-    valeurDeIa = false;
-    champTouche = false;
+    if (valeurDeIa) {
+      nu.input.value = '';
+      nu.ajuster();
+      valeurDeIa = false;
+      champTouche = false;
+    }
     if (limitePhotosAtteinte()) {
       etatLecture = 'limite';
       majVisuelCompteur();
@@ -199,12 +203,23 @@ function feuilleKm(c) {
     majVisuelCompteur();
     peindre(true);
     const { id, signal } = ctrl.demarrer();
-    const res = await lirePhoto('releves.lire_compteur', 'photo', fichier, { signal });
+    let res;
+    try {
+      res = await lirePhoto('releves.lire_compteur', 'photo', fichier, { signal });
+    } catch (err) {
+      if (!ctrl.estActuelle(id)) return;
+      ctrl.terminer(id);
+      etatLecture = 'indisponible';
+      toast('erreur', err?.message || 'Connectez-vous pour continuer.');
+      majVisuelCompteur();
+      peindre(true);
+      return;
+    }
     if (!ctrl.estActuelle(id) || res.etat === 'annule') return;
     ctrl.terminer(id);
     if (res.etat === 'lue' && typeof res.kilometrage === 'number') {
       etatLecture = 'lue';
-      if (!champTouche) {
+      if (!champTouche && nu.input.value.trim() === '') {
         nu.input.value = nombre(res.kilometrage);
         nu.ajuster();
         valeurDeIa = true;
@@ -255,9 +270,9 @@ function feuilleKm(c) {
     }
   });
   nu.input.addEventListener('input', () => {
-    champTouche = true;
-    valeurDeIa = false;
     const n = lire();
+    champTouche = n !== null;
+    valeurDeIa = false;
     const fin = nu.input.value.length - nu.input.selectionStart;
     nu.input.value = n === null ? '' : nombre(n);
     const pos = Math.max(0, nu.input.value.length - fin);
@@ -269,12 +284,16 @@ function feuilleKm(c) {
     majInfo();
   });
   const envoyer = (bouton, forcer) => occuper(bouton, async () => {
-    ctrl.annuler();
     const valeur = lire();
     const le = date.lire();
     const eKm = erreurKm(valeur, { obligatoire: true });
     if (eKm) { ecran.classList.add('pf-e-zone'); remplir(zone, h('p red fw-500', { role: 'alert' }, eKm)); toast('erreur', eKm); nu.input.focus(); return; }
     if (!le || le > maintenant()) { const m = !le ? 'Indiquez une date et une heure valides.' : 'La date ne peut pas être dans le futur.'; remplir(zone, h('p red fw-500', { role: 'alert' }, m)); toast('erreur', m); return; }
+    if (etatLecture === 'lecture') {
+      ctrl.annuler();
+      etatLecture = 'aucune';
+      majVisuelCompteur();
+    }
     if (!forcer) { alerte = ecartSuspect(valeur, c.base, c.reglages.seuilEcartKm); if (alerte) { peindre(); return; } }
     try {
       const r = await envoyerKm({ valeur, le, photo: photoFichier || photo.fichiers[0] || null, forcer });
@@ -335,7 +354,7 @@ function pageKm(page, p, c) {
   const visuel = h('div km-dessin-wrap');
   const carteCompteur = h('div wd ink r-32 p-22-22-20 ac km-card-m', visuel, h('div fx abl gap-8 mt-6', chiffre, h('span fs-20 c-C5C8CF', 'km')), info, sous);
   const msgKm = h('span red fs-12_5 fw-500 tc', { role: 'alert', hidden: true });
-  const statusAnnonce = h('span', { role: 'status', class: 'pf-sr-only' });
+  const statusAnnonce = h('span', { role: 'status', class: 'pf-lecteur' });
 
   const libererPhotoUrl = () => { if (photoUrl) { URL.revokeObjectURL(photoUrl); photoUrl = null; } };
 
@@ -381,8 +400,11 @@ function pageKm(page, p, c) {
     photoUrl = URL.createObjectURL(fichier);
     photo.fichiers.splice(0, photo.fichiers.length, fichier);
     photo.peindre?.();
-    valeurDeIa = false;
-    champTouche = false;
+    if (valeurDeIa) {
+      texte = '';
+      valeurDeIa = false;
+      champTouche = false;
+    }
     if (limitePhotosAtteinte()) {
       etatLecture = 'limite';
       peindre();
@@ -392,13 +414,24 @@ function pageKm(page, p, c) {
     peindre();
 
     const { id, signal } = ctrl.demarrer();
-    const res = await lirePhoto('releves.lire_compteur', 'photo', fichier, { signal });
+    let res;
+    try {
+      res = await lirePhoto('releves.lire_compteur', 'photo', fichier, { signal });
+    } catch (err) {
+      if (!ctrl.estActuelle(id)) return;
+      ctrl.terminer(id);
+      etatLecture = 'indisponible';
+      toast('erreur', err?.message || 'Connectez-vous pour continuer.');
+      statusAnnonce.textContent = 'Lecture indisponible. Tapez le chiffre, la photo est gardée.';
+      peindre();
+      return;
+    }
     if (!ctrl.estActuelle(id) || res.etat === 'annule') return;
     ctrl.terminer(id);
 
     if (res.etat === 'lue' && typeof res.kilometrage === 'number') {
       etatLecture = 'lue';
-      if (!champTouche) {
+      if (!champTouche && texte === '') {
         texte = String(res.kilometrage);
         valeurDeIa = true;
         alerte = ecartSuspect(res.kilometrage, c.base, c.reglages.seuilEcartKm);
@@ -441,13 +474,16 @@ function pageKm(page, p, c) {
   mo.observe(photo, { childList: true, subtree: true });
 
   const envoyer = (bouton, forcer) => occuper(bouton, async () => {
-    ctrl.annuler();
     const v = valeur();
     const le = date.lire();
     const eKm = erreurKm(v, { obligatoire: true });
     if (eKm) { carteCompteur.classList.add('pf-e-zone'); msgKm.textContent = eKm; msgKm.hidden = false; toast('erreur', eKm); return; }
     carteCompteur.classList.remove('pf-e-zone'); msgKm.hidden = true;
     if (!le || le > maintenant()) { const m = !le ? 'Indiquez une date et une heure valides.' : 'La date ne peut pas être dans le futur.'; toast('erreur', m); return; }
+    if (etatLecture === 'lecture') {
+      ctrl.annuler();
+      etatLecture = 'aucune';
+    }
     if (!forcer) { alerte = ecartSuspect(v, c.base, c.reglages.seuilEcartKm); if (alerte) { peindre(); return; } }
     try {
       const r = await envoyerKm({ valeur: v, le, photo: photoFichier || photo.fichiers[0] || null, forcer });
@@ -512,12 +548,12 @@ function pageKm(page, p, c) {
       : h('button go fs-16 h-52 r-26 w100 jc', { onClick: (e) => envoyer(e.currentTarget, false) }, 'Enregistrer'));
   }
   const taper = (x) => {
-    champTouche = true;
     valeurDeIa = false;
     alerte = null;
     carteCompteur.classList.remove('pf-e-zone');
     msgKm.hidden = true;
     texte = x === null ? texte.slice(0, -1) : `${texte}${x}`.replace(/^0+(?=\d)/, '').slice(0, 7);
+    champTouche = texte !== '';
     peindre();
   };
   const touche = (x) => h('button cap h-50 r-25 bg-fff jc fs-25 fw-500', { onClick: () => taper(x) }, x);
@@ -740,9 +776,11 @@ function lireFacture(c, fichier) {
   const genres = () => h('div fl', 'Type de dépense', choix(GENRES, genre, (v) => { genre = v; touche = true; }, { colonnes: 'repeat(3, auto)', label: 'Type de dépense' }));
   const bAnnuler = () => h('button b', { onClick: (e) => occuper(e.currentTarget, async () => { await suivi.annuler(); o.fermer(); }) }, 'Annuler');
   const fini = () => { o.fermer(); envoyee(c); };
+  let barreLecture = null;
   function enLecture() {
-    const barre = barrePhotos({ reserverHauteur: false });
-    remplir(droite, h('div fx ac gap-12 mw0', { role: 'status' }, ico('chargement', 22, null, 'tourne'), h('div', h('b fw-650 db fs-15', 'Lecture de la facture…'), h('div mut', 'De quelques secondes à une minute. Les champs se remplissent tout seuls.'))), barre, genres(),
+    barreLecture?.detacher?.();
+    barreLecture = barrePhotos({ reserverHauteur: false });
+    remplir(droite, h('div fx ac gap-12 mw0', { role: 'status' }, ico('chargement', 22, null, 'tourne'), h('div', h('b fw-650 db fs-15', 'Lecture de la facture…'), h('div mut', 'De quelques secondes à une minute. Les champs se remplissent tout seuls.'))), barreLecture, genres(),
       vide('Fournisseur'), h('div gd gc-m3 gap-10', vide('Date'), vide('Litres'), vide('Montant TTC')), h('div mut', `${c.prenom} vérifiera la lecture.`));
     remplir(pied, h('span f1'), bAnnuler(), h('button b', { onClick: () => { suivi.arreter(); fini(); } }, 'Envoyer sans attendre'), h('button b c-5F626A bg-E3E7EE', { disabled: true }, 'Envoyer la facture'));
   }
@@ -830,10 +868,12 @@ function pageLecture(page, p, c, fichier) {
   const quitter = () => { suivi.annuler(); p.retour(); };
   const fini = () => { p.retour(); envoyee(c); };
   const haut = (titre, sous = null) => teteSaisie(titre, sous, quitter);
+  let barreLecture = null;
   function enLecture() {
-    const barre = barrePhotos({ reserverHauteur: false });
+    barreLecture?.detacher?.();
+    barreLecture = barrePhotos({ reserverHauteur: false });
     remplir(page, haut('Facture', 'Photo prise à l’instant'), h('div f1 r-26 bg-w6 fx ac jc ovh mnh-300', papier(fichier, null, 'w-220 tf-v7')),
-      h('div wd r-26 bg-w95 fn p-16-18', { role: 'status' }, h('div fx ac gap-13 mw0', ico('chargement', 22, null, 'tourne'), h('div', h('b fw-650 db fs-16', 'Lecture de la facture…'), h('div mut fs-14', 'De quelques secondes à une minute.')))), barre,
+      h('div wd r-26 bg-w95 fn p-16-18', { role: 'status' }, h('div fx ac gap-13 mw0', ico('chargement', 22, null, 'tourne'), h('div', h('b fw-650 db fs-16', 'Lecture de la facture…'), h('div mut fs-14', 'De quelques secondes à une minute.')))), barreLecture,
       h(`button cap ${GROS}`, { onClick: () => { suivi.arreter(); fini(); } }, 'Envoyer sans attendre'), sousLePied(`${c.prenom} vérifiera la lecture. En attendant, vous pourrez vérifier vous-même.`));
   }
   function lue(f) {
@@ -857,7 +897,7 @@ function pageLecture(page, p, c, fichier) {
   }
   enLecture();
   const suivi = suivreLecture(fichier, lue, (err) => { const { pousser } = p; p.retour(); envoiRefuse(err, () => pousser((q, x) => pageLecture(q, x, c, fichier))); });
-  p.signal.addEventListener('abort', suivi.arreter, { once: true });
+  p.signal.addEventListener('abort', () => { suivi.arreter(); barreLecture?.detacher?.(); }, { once: true });
 }
 
 // ------------------------------------------------------------------ Anomalie (193, 194, 217, 218)
@@ -921,7 +961,7 @@ function feuilleAnomalie(c) {
   const barre = barrePhotos({ reserverHauteur: false });
   const colDroite = h('div', { hidden: true });
   const zoneLayout = h('div');
-  const annonce = h('span', { role: 'status', class: 'pf-sr-only' });
+  const annonce = h('span', { role: 'status', class: 'pf-lecteur' });
 
   const peindreCats = () => {
     const seg = choix(CATEGORIES_ANOMALIE, categorie, (v) => {
@@ -1067,7 +1107,21 @@ function feuilleAnomalie(c) {
     majBande();
     majConseil();
     const { id, signal } = ctrl.demarrer();
-    const res = await lirePhoto('anomalies.lire_photo', 'photo', f, { signal });
+    let res;
+    try {
+      res = await lirePhoto('anomalies.lire_photo', 'photo', f, { signal });
+    } catch (err) {
+      if (!ctrl.estActuelle(id)) return;
+      ctrl.terminer(id);
+      etatLecture = 'indisponible';
+      toast('erreur', err?.message || 'Connectez-vous pour continuer.');
+      conseilTexte = conseilSelonTexte(texte.value);
+      calculerGraviteProposee();
+      peindreGrav();
+      majBande();
+      majConseil();
+      return;
+    }
     if (!ctrl.estActuelle(id) || res.etat === 'annule') return;
     ctrl.terminer(id);
     if (res.etat === 'lue') {
@@ -1147,6 +1201,7 @@ function feuilleAnomalie(c) {
     focus: true,
     objet: 'ce signalement',
     modifie: () => texte.value.trim() !== '' || photos.fichiers.length > 0,
+    onFermer: () => { ctrl.annuler(); mo.disconnect(); libererUrl(); barre.detacher?.(); clearTimeout(timerTexte); },
     defaut: 'Impossible d’envoyer le signalement.',
     champs: { description: cT, compteur: cK },
     corps: [zoneLayout],
@@ -1234,7 +1289,7 @@ function pageAnomalie(page, p, c) {
   const barre = barrePhotos({ reserverHauteur: true });
   const blocConseilPhoto = h('div fn', { hidden: true });
   const blocConseilTexte = h('div fn', { hidden: true });
-  const annonce = h('span', { role: 'status', class: 'pf-sr-only' });
+  const annonce = h('span', { role: 'status', class: 'pf-lecteur' });
 
   const texte = h('textarea h-74 b0 p-12-0 bgn sh-none fs-16 w100 resize-none', { 'aria-label': 'Ce que vous constatez', placeholder: 'Ce que vous constatez', maxlength: '500' });
   const msgDesc = h('span red fs-12_5 fw-500 db pb-8', { role: 'alert', hidden: true });
@@ -1412,7 +1467,21 @@ function pageAnomalie(page, p, c) {
     majBande();
     majConseils();
     const { id, signal } = ctrl.demarrer();
-    const res = await lirePhoto('anomalies.lire_photo', 'photo', fichier, { signal });
+    let res;
+    try {
+      res = await lirePhoto('anomalies.lire_photo', 'photo', fichier, { signal });
+    } catch (err) {
+      if (!ctrl.estActuelle(id)) return;
+      ctrl.terminer(id);
+      etatLecture = 'indisponible';
+      toast('erreur', err?.message || 'Connectez-vous pour continuer.');
+      conseilTexte = conseilSelonTexte(texte.value);
+      calculerGraviteProposee();
+      peindreGrav();
+      majBande();
+      majConseils();
+      return;
+    }
     if (!ctrl.estActuelle(id) || res.etat === 'annule') return;
     ctrl.terminer(id);
     if (res.etat === 'lue') {

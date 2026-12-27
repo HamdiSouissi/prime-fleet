@@ -96,7 +96,7 @@ export function pieces({ texte, bouton, max = 5, photo = false }) {
 }
 
 /** Ouvre une feuille à enregistrer : ordinateur ou téléphone, zone d'erreur et bouton principal compris. */
-export function feuille({ titre, sous = null, droite = null, largeur, haute, corps, corpsM = corps, action, gauche = null, plusTard = null, desactive = false, objet = null, modifie = null, focus = false, defaut, champs = {}, enregistrer }) {
+export function feuille({ titre, sous = null, droite = null, largeur, haute, corps, corpsM = corps, action, gauche = null, plusTard = null, desactive = false, objet = null, modifie = null, focus = false, onFermer = null, defaut, champs = {}, enregistrer }) {
   const mobile = isMobileViewport();
   const zone = zoneErreur();
   const bouton = h(mobile ? `button go ${GROS}` : 'button b k', { data: { principal: '1' }, disabled: desactive, onClick: () => {
@@ -108,7 +108,7 @@ export function feuille({ titre, sous = null, droite = null, largeur, haute, cor
   const n = mobile
     ? h(`section feuille ${haute} ${FEUILLE_M}`, teteFeuilleM(titre, sous), h('div f1 mh0 corps fx col gap-13 m-0-n6 p-0-6', corpsM), zone, bouton)
     : h(`section feuille ${largeur}`, teteFeuille(titre, sous, droite), h('div p-18-28-22 fx col gap-16 corps', corps, zone), piedFeuille(gauche, h('span f1'), plusTard ? h('button b', { data: { fermer: '1' } }, plusTard) : annuler(), bouton));
-  const o = ouvrirVoile(n, { focus, modifie, objet });
+  const o = ouvrirVoile(n, { focus, modifie, objet, onFermer });
   return { ...o, bouton, zone };
 }
 

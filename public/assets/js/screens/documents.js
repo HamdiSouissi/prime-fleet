@@ -184,7 +184,7 @@ export function ouvrirAjoutDocument(cible, { fichier = null, apres = null } = {}
       phrase: 'Remplissez les champs. Le fichier est gardé comme justificatif.',
     })
     : null;
-  const annonce = h('span', { role: 'status', class: 'pf-sr-only' });
+  const annonce = h('span', { role: 'status', class: 'pf-lecteur' });
 
   const type = liste(TYPES[cible.type].map((t) => [t, TYPES_DOCUMENT[t]]), TYPES[cible.type][0], () => {
     typeTouche = true;

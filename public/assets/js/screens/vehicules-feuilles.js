@@ -102,6 +102,8 @@ export async function ouvrirNouveauVehicule({ apres = null } = {}) {
   const zoneAnnonce = h('span lecteur', { role: 'status', 'aria-live': 'polite' });
   const zonePhoto = h('div');
   const barrePhoto = barrePhotos({ reserverHauteur: false });
+  let barreLimiteVeh = null;
+  const detacherBarreLimiteVeh = () => { barreLimiteVeh?.detacher?.(); barreLimiteVeh = null; };
   const zoneIndispo = h('div vide-cache');
   const canon = (s) => String(s).toUpperCase().replace(/[^A-Z0-9]/g, '');
   const creer = h(mobile ? `button go ${GROS}` : 'button b k', { data: { principal: '1' }, onClick: () => enregistrer() }, 'Ajouter le véhicule');
@@ -418,10 +420,12 @@ export async function ouvrirNouveauVehicule({ apres = null } = {}) {
             h('span c-8F5200 fx fn', ico('info', 20, 2)),
             h('span f1 mw0', h('b fw-650 db', 'Lecture indisponible'), 'Remplissez les champs, la photo est gardée.')));
         } else if (photo.phase === 'limite') {
-          remplir(zoneIndispo, barrePhotos({
+          detacherBarreLimiteVeh();
+          barreLimiteVeh = barrePhotos({
             reserverHauteur: false,
             phrase: 'Remplissez les champs. La photo est gardée.',
-          }));
+          });
+          remplir(zoneIndispo, barreLimiteVeh);
         }
       }
       return;
@@ -451,10 +455,12 @@ export async function ouvrirNouveauVehicule({ apres = null } = {}) {
           h('span c-8F5200 fx fn', ico('info', 20, 2)),
           h('span f1 mw0', h('b fw-650 db', 'Lecture indisponible'), 'Remplissez les champs, la photo est gardée.')));
       } else if (photo.phase === 'limite') {
-        remplir(zoneIndispo, barrePhotos({
+        detacherBarreLimiteVeh();
+        barreLimiteVeh = barrePhotos({
           reserverHauteur: false,
           phrase: 'Remplissez les champs. La photo est gardée.',
-        }));
+        });
+        remplir(zoneIndispo, barreLimiteVeh);
       }
     }
   }
@@ -562,6 +568,7 @@ export async function ouvrirNouveauVehicule({ apres = null } = {}) {
     objet: 'ce véhicule',
     onFermer: () => {
       barrePhoto.detacher?.();
+      detacherBarreLimiteVeh();
       camera?.fermer();
       arreterLecture();
       libererUrl();

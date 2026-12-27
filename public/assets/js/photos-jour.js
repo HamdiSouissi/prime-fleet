@@ -2,7 +2,19 @@
 import { apiGet } from './api.js';
 import { h, ico } from './ui.js';
 
+const formatJourParis = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Europe/Paris',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+const jourParis = () => formatJourParis.format(new Date());
+
 let etatCourant = null; // { utilisees, limite, restantes } | null
+let jourEtat = null; // 'AAAA-MM-JJ' (Europe/Paris)
+let confirmePourEcran = false; // vrai seulement après une réponse du serveur sur l'écran courant
+let generationSession = 0; // incrémenté à la connexion/déconnexion pour ignorer les réponses obsolètes
 let chargementEnCours = null;
 const abonnes = new Set();
 
@@ -17,14 +29,31 @@ function normaliserEtat(brut) {
   return { utilisees, limite, restantes };
 }
 
-/** Retourne le dernier état connu (ou null s'il n'est pas encore chargé). */
-export function etatPhotosJour() {
+function etatValable() {
+  if (!etatCourant || !jourEtat) return null;
+  if (jourEtat !== jourParis()) {
+    etatCourant = null;
+    jourEtat = null;
+    confirmePourEcran = false;
+    return null;
+  }
   return etatCourant;
 }
 
-/** Indique si la dernière réponse connue montre 0 photo restante. */
+/** Vide l'état partagé à la connexion et à la déconnexion. */
+export function reinitialiserPhotosJour() {
+  generationSession += 1;
+  etatCourant = null;
+  jourEtat = null;
+  confirmePourEcran = false;
+  chargementEnCours = null;
+  for (const maj of abonnes) maj(null, false);
+}
+
+/** Indique si la limite est atteinte selon une réponse du serveur du jour confirmée pour l'écran ouvert. */
 export function limitePhotosAtteinte() {
-  return etatCourant !== null && etatCourant.restantes <= 0;
+  const e = etatValable();
+  return e !== null && confirmePourEcran && e.restantes <= 0;
 }
 
 /** Met à jour l'état partagé et toutes les barres affichées. */
@@ -32,33 +61,46 @@ export function majPhotos(photosJour) {
   const n = normaliserEtat(photosJour);
   if (!n) return;
   etatCourant = n;
-  for (const maj of abonnes) maj(n);
+  jourEtat = jourParis();
+  confirmePourEcran = true;
+  for (const maj of abonnes) maj(n, true);
 }
 
-/** Charge l'état depuis `photos.jour` (jamais bloquant, silencieux hors ligne ou en erreur). */
-export async function chargerPhotosJour({ forcer = false } = {}) {
-  if (!navigator.onLine) return etatCourant;
-  if (etatCourant && !forcer) return etatCourant;
+/** Recharge l'état depuis `photos.jour` (jamais bloquant, silencieux hors ligne ou en erreur). */
+export async function chargerPhotosJour({ forcer = true } = {}) {
+  const actuel = etatValable();
+  if (!navigator.onLine) {
+    if (!actuel) confirmePourEcran = false;
+    return actuel;
+  }
+  if (actuel && !forcer) return actuel;
   if (chargementEnCours && !forcer) return chargementEnCours;
 
-  chargementEnCours = apiGet('photos.jour')
+  const gen = generationSession;
+  const promesse = apiGet('photos.jour')
     .then((data) => {
+      if (gen !== generationSession) return null;
       if (data?.photosJour) majPhotos(data.photosJour);
-      return etatCourant;
+      return etatValable();
     })
-    .catch(() => etatCourant)
+    .catch(() => {
+      if (gen !== generationSession) return null;
+      if (!etatValable()) confirmePourEcran = false;
+      return etatValable();
+    })
     .finally(() => {
-      chargementEnCours = null;
+      if (chargementEnCours === promesse) chargementEnCours = null;
     });
 
-  return chargementEnCours;
+  chargementEnCours = promesse;
+  return promesse;
 }
 
-function peindreBarre(refs, etat, { sombre = false, phrase = '' } = {}) {
+function peindreBarre(refs, etat, { reserver = false, phrase = '' } = {}) {
   if (!etat) {
     refs.bloc.hidden = true;
     refs.bloc.setAttribute('aria-hidden', 'true');
-    refs.reserve.hidden = false;
+    refs.reserve.hidden = !reserver;
     return;
   }
 
@@ -88,13 +130,11 @@ function peindreBarre(refs, etat, { sombre = false, phrase = '' } = {}) {
     refs.phrase.textContent = txt;
     refs.phrase.hidden = !txt;
   }
-
-  void sombre;
 }
 
 /**
  * Crée une barre « Mes photos du jour » synchronisée avec l'état global.
- * Réserve sa hauteur tant que la première réponse n'est pas arrivée pour éviter tout décalage.
+ * Recharge `photos.jour` à chaque ouverture en gardant l'ancienne valeur du jour affichée.
  */
 export function barrePhotos({ sombre = false, phrase = '', reserverHauteur = true, seulementSiLimite = false } = {}) {
   const icone = h('span pj-ico', ico('appareil-photo', 17, 2));
@@ -123,47 +163,43 @@ export function barrePhotos({ sombre = false, phrase = '', reserverHauteur = tru
 
   const conteneur = h('div pj-wrap', bloc, reserve);
   const refs = { bloc, reserve, compte, droite, jauge, fill, phrase: pPhrase };
+  let detache = false;
 
-  const appliquer = (etat) => {
-    if (!conteneur.isConnected && !conteneur._pjActif) {
-      // Garde l'abonnement tant que le nœud peut être monté juste après création.
-    }
+  const appliquer = (etat, enCours = false) => {
+    if (detache) return;
     if (seulementSiLimite && (!etat || etat.restantes > 0)) {
       bloc.hidden = true;
       bloc.setAttribute('aria-hidden', 'true');
       reserve.hidden = true;
       return;
     }
-    peindreBarre(refs, etat, { sombre, phrase });
+    peindreBarre(refs, etat, { reserver: reserverHauteur && !seulementSiLimite && enCours && navigator.onLine, phrase });
   };
 
-  conteneur._pjActif = true;
   abonnes.add(appliquer);
 
-  if (etatCourant) {
-    appliquer(etatCourant);
-  } else {
-    chargerPhotosJour().then(() => {
-      if (etatCourant) appliquer(etatCourant);
-      else if (!reserverHauteur || seulementSiLimite) reserve.hidden = true;
-    });
-  }
+  // À chaque ouverture d'écran : l'ancienne valeur du jour reste affichée pendant le rechargement,
+  // mais elle n'est pas considérée comme confirmée tant que la réponse serveur n'est pas arrivée.
+  const existant = etatValable();
+  confirmePourEcran = false;
+  appliquer(existant, !existant);
+
+  const gen = generationSession;
+  chargerPhotosJour({ forcer: true }).then((frais) => {
+    if (detache || gen !== generationSession) return;
+    appliquer(frais, false);
+  });
 
   conteneur.detacher = () => {
-    conteneur._pjActif = false;
+    detache = true;
     abonnes.delete(appliquer);
   };
   conteneur.majPhrase = (nouvellePhrase) => {
     if (!refs.phrase) return;
     phrase = nouvellePhrase;
-    if (etatCourant) peindreBarre(refs, etatCourant, { sombre, phrase });
+    const actuel = etatValable();
+    if (actuel) peindreBarre(refs, actuel, { reserver: false, phrase });
   };
 
   return conteneur;
-}
-
-/** Nettoie les abonnements des barres retirées du DOM (appel léger périodique si besoin). */
-export function actualiserBarresPhotos() {
-  if (!etatCourant) return;
-  for (const maj of abonnes) maj(etatCourant);
 }

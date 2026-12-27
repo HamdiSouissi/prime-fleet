@@ -1,5 +1,5 @@
 // Module commun de lecture par photo (compteur, anomalie, documents).
-import { getCsrf } from './api.js';
+import { ApiError, getCsrf } from './api.js';
 import { majPhotos } from './photos-jour.js';
 import { h } from './ui.js';
 
@@ -55,7 +55,7 @@ export async function reduirePhoto(fichier) {
 /**
  * Envoie un fichier pour lecture IA immédiate (timeout 30 s, sans jamais bloquer hors ligne).
  * Retourne `{ etat: 'indisponible' }` sur erreur réseau/délai/429/5xx, ou `{ etat: 'annule' }` sur annulation volontaire.
- * Une erreur 401 déclenche le même flux de reconnexion que le reste de l'application.
+ * Une erreur 401 lève une ApiError comme api.js.
  */
 export async function lire(action, champ, fichier, { champs = null, signal = undefined } = {}) {
   if (!navigator.onLine) {
@@ -100,23 +100,23 @@ export async function lire(action, champ, fichier, { champs = null, signal = und
       signal: ctrl.signal,
     });
 
-    if (response.status === 401) {
-      window.dispatchEvent(new CustomEvent('pf:unauthenticated'));
-      return { etat: 'indisponible' };
-    }
-
-    if (!response.ok) {
-      return { etat: 'indisponible' };
-    }
-
     let payload = null;
     try {
       payload = await response.json();
     } catch {
-      return { etat: 'indisponible' };
+      payload = null;
     }
 
-    if (!payload || payload.ok !== true || !payload.data) {
+    if (response.status === 401) {
+      throw new ApiError(
+        payload?.error?.code ?? 'UNAUTHENTICATED',
+        payload?.error?.message ?? 'Connectez-vous pour continuer.',
+        401,
+        payload?.error?.details ?? null
+      );
+    }
+
+    if (!response.ok || !payload || payload.ok !== true || !payload.data) {
       return { etat: 'indisponible' };
     }
 
@@ -126,6 +126,9 @@ export async function lire(action, champ, fichier, { champs = null, signal = und
 
     return payload.data;
   } catch (err) {
+    if (err instanceof ApiError && err.status === 401) {
+      throw err;
+    }
     if (err?.name === 'AbortError' && !expire) {
       return { etat: 'annule' };
     }
