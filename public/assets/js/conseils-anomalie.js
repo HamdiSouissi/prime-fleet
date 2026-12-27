@@ -205,7 +205,7 @@ export function conseilSelonTexte(texte) {
   ) {
     trouve.push('surchauffe');
   }
-  if (aUn(t, ['frein']) && aUn(t, ['voyant', 'mou', 'ne freine plus'])) {
+  if (aUn(t, ['frein']) && aUn(t, ['voyant', 'mou', 'molle', 'ne freine plus'])) {
     trouve.push('freins');
   }
   if (aUn(t, ['batterie', 'alternateur']) && aUn(t, ['voyant'])) {
