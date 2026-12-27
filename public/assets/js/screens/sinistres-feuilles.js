@@ -89,6 +89,7 @@ export function pieces({ texte, bouton, max = 5, photo = false }) {
       : h('div mnh-48 r-14 bg-EDF3FC sh-inset-0-0-0-1_5-B9CBE6 p-6-7-6-14 fx ac gap-12 c-3B3E45 fw-500 fs-13_5 depot-ligne', h('span f1', texte), h('button soft bg-fff h-34 r-17', { onClick: choisir }, 'Choisir')));
   }
   if (!mobile) brancherDepot(n, (l) => { if (max === 1) n.fichiers = []; ajouter(l); });
+  n.peindre = peindre;
   peindre();
   return n;
 }

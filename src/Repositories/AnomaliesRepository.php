@@ -52,8 +52,8 @@ final class AnomaliesRepository extends Repository
         $this->run(
             'INSERT INTO anomalies (
                 id, entreprise_id, vehicule_id, conducteur_id, categorie, description,
-                gravite, compteur, statut, client_id
-             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                gravite, conseil_code, compteur, statut, client_id
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [
                 $id,
                 $this->entreprise(),
@@ -62,6 +62,7 @@ final class AnomaliesRepository extends Repository
                 $data['categorie'],
                 $data['description'],
                 $data['gravite'] ?? 'oui',
+                $data['conseil_code'] ?? null,
                 isset($data['compteur']) ? (int) $data['compteur'] : null,
                 'envoyee',
                 $data['client_id'] ?? null,

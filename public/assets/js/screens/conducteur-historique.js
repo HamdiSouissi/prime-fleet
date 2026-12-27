@@ -8,6 +8,7 @@ import {
   MOIS, app, avecSquelette, choix, dateCourte, dateDe, dateLongue, erreurChargement, euros, feux, h, heure, hr, ico, joursEntre, km, majuscule, os, ouvrirVoile, plaque, pluriel, remplir, toast,
 } from '../ui.js';
 import { GRAVITES, REFUS, STATUTS, consoTexte, encadre, lignesFiche, litresTexte, mes, nomCategorieAnomalie, prenomGestionnaire, sansReseau, signeNombre } from './conducteur-donnees.js';
+import { blocConseils } from '../conseils-anomalie.js';
 import { saisirFacture } from './conducteur-saisies.js';
 import { enseigne, nomCategorie, ouvrirJustificatif, recu } from './couts-feuilles.js';
 import { imageApi } from './sinistres-feuilles.js';
@@ -112,7 +113,9 @@ async function detail(e, x) {
   }
   if (e.type === 'anomalie') {
     const { anomalie: a } = await getAnomalie(d.id);
+    const conseils = a.statut !== 'reglee' && a.conseilCode ? blocConseils(a.conseilCode, { gestionnaire: x.gestionnaire, mobile: false }) : null;
     return [teteVolet(sansPoint(a.description), ['Signalée ' + leJour(a.creeLe), v, a.compteur ? km(a.compteur) : null].filter(Boolean).join(' · '), t.etat),
+      conseils,
       carteV('Votre signalement', l38('Catégorie', nomCategorieAnomalie(a.categorie)), hr(), l38('Ce que vous constatez', a.description), hr(), l38('Pouvez-vous rouler\u00a0?', gravite(a)), a.photos?.length ? h('div p-10-0-12 fx gap-10 wrap', a.photos.map((p, i) => photoAnomalie(p, 'w-92 h-70 r-14', i))) : null),
       carteV('Suivi', h('div p-8-0-12', frise(etapesAnomalie(a, prenom, false), { coche })))];
   }
@@ -212,7 +215,8 @@ async function pageSaisie(page, ctx, e) {
       try {
         const [{ anomalie: a }, x] = await avecSquelette(Promise.all([getAnomalie(d.id), mes.historique()]), () => remplir(page, haut, os('h-240 r-26'), os('h-100 r-26')));
         if (ctx.signal.aborted) return;
-        remplir(page, haut, h('div wd r-26 bg-w95 fn p-20-18', frise(etapesAnomalie(a, prenomGestionnaire(x.gestionnaire), true), { mobile: true, coche })),
+        const conseils = a.statut !== 'reglee' && a.conseilCode ? blocConseils(a.conseilCode, { gestionnaire: x.gestionnaire, mobile: true }) : null;
+        remplir(page, haut, conseils, h('div wd r-26 bg-w95 fn p-20-18', frise(etapesAnomalie(a, prenomGestionnaire(x.gestionnaire), true), { mobile: true, coche })),
           a.photos?.length ? h('div fx ac gap-10 mw0 wrap fn', a.photos.map((p, i) => photoAnomalie(p, 'f1 h-108 r-24 mnw-100', i))) : null, l46([['Peut rouler\u00a0?', gravite(a)], a.compteur ? ['Compteur', km(a.compteur)] : null]));
       } catch { if (!ctx.signal.aborted) remplir(page, haut, erreurChargement('ce signalement', charger, 'wd r-26 p-26')); }
     };

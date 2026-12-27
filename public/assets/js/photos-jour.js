@@ -97,7 +97,7 @@ function peindreBarre(refs, etat, { sombre = false, phrase = '' } = {}) {
  * Réserve sa hauteur tant que la première réponse n'est pas arrivée pour éviter tout décalage.
  */
 export function barrePhotos({ sombre = false, phrase = '', reserverHauteur = true, seulementSiLimite = false } = {}) {
-  const icone = h('span pj-ico', ico('camera', 17, 2));
+  const icone = h('span pj-ico', ico('appareil-photo', 17, 2));
   const compte = h('b pj-compte', '');
   const droite = h('b pj-droite', { role: 'status' }, '');
   const ligne = h('div pj-ligne', icone, h('span', 'Mes photos du jour'), compte, droite);

@@ -3,7 +3,8 @@ import { annulerFacture, completerFacture, getFacture } from '../api.js';
 import { isMobileViewport } from '../breakpoints.js';
 import { signaler } from '../donnees.js';
 import { CHOIX_M, GROS, annuler, nomVehicule, piedFeuille, poidsFichier, teteFeuille } from '../fiches.js';
-import { creerControleLecture, lire as lirePhoto } from '../lecture-photo.js';
+import { blocConseils, conseilSelonTexte, CONSEILS } from '../conseils-anomalie.js';
+import { creerControleLecture, leverAVerifier, lire as lirePhoto, marquerAVerifier } from '../lecture-photo.js';
 import { choisirPhotoVehicule, ouvrirCamera } from '../photo-vehicule.js';
 import { barrePhotos, limitePhotosAtteinte } from '../photos-jour.js';
 import { boutonRond } from '../poche.js';
@@ -84,6 +85,7 @@ function vignettes({ max, taille, marge }) {
     }), n.fichiers.length < max ? h(`button ${taille} r-16 bg-EDF3FC sh-inset-0-0-0-1_5-B9CBE6 c-0A62E6 fx ac jc fn`, { 'aria-label': 'Ajouter une photo', onClick: choisir }, ico('plus', 22, 2.4)) : null);
   }
   brancherDepot(n, ajouter);
+  n.peindre = peindre;
   peindre();
   return n;
 }
@@ -378,6 +380,7 @@ function pageKm(page, p, c) {
     photoLoupe = loupe;
     photoUrl = URL.createObjectURL(fichier);
     photo.fichiers.splice(0, photo.fichiers.length, fichier);
+    photo.peindre?.();
     valeurDeIa = false;
     champTouche = false;
     if (limitePhotosAtteinte()) {
@@ -518,7 +521,7 @@ function pageKm(page, p, c) {
     peindre();
   };
   const touche = (x) => h('button cap h-50 r-25 bg-fff jc fs-25 fw-500', { onClick: () => taper(x) }, x);
-  const touchePhoto = h('button cap h-50 r-25 bg-fff jc km-touche-photo', { 'aria-label': 'Photographier le compteur', onClick: () => ouvrirAppareil() }, h('span blu fx', ico('camera', 22, 2)), 'Photo');
+  const touchePhoto = h('button cap h-50 r-25 bg-fff jc km-touche-photo', { 'aria-label': 'Photographier le compteur', onClick: () => ouvrirAppareil() }, h('span blu fx', ico('appareil-photo', 22, 2)), 'Photo');
   // La première vue garde la hauteur de l'écran (306, 330) ; la date et la photo (187) viennent dessous, au défilement.
   page.append(h('div vue-pleine', teteSaisie('Kilométrage', null, p.retour),
     carteCompteur, msgKm, statusAnnonce, barre,
@@ -868,21 +871,281 @@ const compteurTexte = (n) => (n === null || n === undefined ? '—' : km(n));
 function feuilleAnomalie(c) {
   let categorie = 'voyant';
   let gravite = 'oui';
+  let conseilPhoto = null;
+  let conseilTexte = null;
+  let photoLueFichier = null;
+  let photoLueUrl = null;
+  let etatLecture = 'aucune'; // aucune | lecture | lue | non_reconnue | indisponible | limite
+  let catTouchee = false;
+  let descTouchee = false;
+  let gravTouchee = false;
+  let graviteProposee = false;
+  let timerTexte = 0;
+  let champsOranges = new Set();
+  const ctrl = creerControleLecture();
+
+  const conseilActif = () => (photoLueFichier && conseilPhoto ? conseilPhoto : conseilTexte);
+  const libererUrl = () => { if (photoLueUrl) { URL.revokeObjectURL(photoLueUrl); photoLueUrl = null; } };
+
   const texte = h('textarea h-70', { 'aria-label': 'Ce que vous constatez', maxlength: '500', data: { focus: '1' } });
   const cT = verifier(champ('Ce que vous constatez', texte), regleAnomalie);
   const photos = vignettes({ max: 5, taille: 'w-64 h-64', marge: 'gap-8' });
   const compteur = champNombre(c.base.valeur || null);
   const cK = verifier(champ('Compteur (km)', compteur), (v) => erreurKm(v, { obligatoire: false }), { lire: () => compteur.lire() });
-  feuille({
-    titre: 'Signaler une anomalie', sous: c.nom, droite: c.plaque(), largeur: 'w-720', action: 'Envoyer à mon gestionnaire', focus: true, objet: 'ce signalement', modifie: () => texte.value.trim() !== '' || photos.fichiers.length > 0, defaut: 'Impossible d’envoyer le signalement.',
+  const catWrap = h('div');
+  const gravWrap = h('div');
+  const bandeZone = h('div');
+  const barre = barrePhotos({ reserverHauteur: false });
+  const colDroite = h('div', { hidden: true });
+  const zoneLayout = h('div');
+  const annonce = h('span', { role: 'status', class: 'pf-sr-only' });
+
+  const peindreCats = () => {
+    const seg = choix(CATEGORIES_ANOMALIE, categorie, (v) => {
+      categorie = v;
+      catTouchee = true;
+      champsOranges.delete('categorie');
+      leverAVerifier(seg);
+      majBande();
+    }, { label: 'Catégorie' });
+    remplir(catWrap, seg);
+    if (champsOranges.has('categorie')) marquerAVerifier(seg, catWrap);
+  };
+  const peindreGrav = () => {
+    const seg = choix(GRAVITES, gravite, (v) => {
+      gravite = v;
+      gravTouchee = true;
+      graviteProposee = false;
+      champsOranges.delete('gravite');
+      leverAVerifier(seg);
+      majBande();
+    }, { colonnes: 'repeat(3, auto)', label: 'Pouvez-vous rouler\u00a0?' });
+    remplir(gravWrap, seg);
+    if (champsOranges.has('gravite')) marquerAVerifier(seg, gravWrap);
+  };
+
+  const majConseil = () => {
+    const code = conseilActif();
+    const bloc = blocConseils(code, {
+      gestionnaire: c.gestionnaire,
+      mobile: false,
+      role: code && CONSEILS[code]?.niveau === 'rouge' ? 'alert' : 'status',
+    });
+    if (bloc) {
+      remplir(colDroite, bloc);
+      colDroite.hidden = false;
+      zoneLayout.className = 'pf-an-grid-2';
+      o?.noeud.classList.remove('pf-w-720');
+      o?.noeud.classList.add('pf-w-980');
+    } else {
+      remplir(colDroite);
+      colDroite.hidden = true;
+      zoneLayout.className = '';
+      o?.noeud.classList.remove('pf-w-980');
+      o?.noeud.classList.add('pf-w-720');
+    }
+  };
+
+  const majBande = () => {
+    if (!photoLueFichier) {
+      remplir(bandeZone, h('button bande', { onClick: () => choisirPhoto() },
+        h('span vig vig-bleu', ico('appareil-photo', 23, 2)),
+        h('span f1 mw0', h('b fw-650 db fs-14_5', 'Décrire avec une photo'), h('span mut db fs-12_5', 'Voyant, pneu ou choc')),
+        h('span mut fx', ico('chevron-droite', 16, 2.2))));
+      return;
+    }
+    const vig = h('span vig', photoLueUrl ? h('img', { src: photoLueUrl, alt: '' }) : ico('appareil-photo', 20, 2), etatLecture === 'lecture' ? h('span rayon') : null);
+    let titre = 'Photo jointe';
+    let sous = 'Elle part avec le signalement.';
+    let action = h('button soft', { onClick: () => choisirPhoto() }, 'Reprendre');
+    if (etatLecture === 'lecture') {
+      titre = 'Lecture de la photo…';
+      sous = 'La saisie reste possible.';
+      action = h('button soft', { onClick: () => { ctrl.annuler(); etatLecture = 'non_reconnue'; majBande(); } }, 'Annuler');
+    } else if (etatLecture === 'lue' && champsOranges.size > 0) {
+      titre = 'Photo lue';
+      sous = 'Vérifiez ce qui est en orange.';
+    } else if (etatLecture === 'non_reconnue' || etatLecture === 'limite') {
+      titre = 'Photo jointe';
+      sous = 'Décrivez ce que vous constatez.';
+    } else if (etatLecture === 'indisponible') {
+      titre = 'Lecture indisponible';
+      sous = 'Décrivez l’anomalie, la photo est gardée.';
+    }
+    remplir(bandeZone, h('div bande', { role: 'status' }, vig, h('span f1 mw0', h('b fw-650 db fs-14_5', titre), h('span mut db fs-12_5', sous)), action));
+  };
+
+  const appliquerDetectionTexte = () => {
+    if (photoLueFichier && conseilPhoto) return;
+    const nouveau = conseilSelonTexte(texte.value);
+    if (nouveau === conseilTexte) return;
+    conseilTexte = nouveau;
+    if (!gravTouchee) {
+      if (nouveau && CONSEILS[nouveau]?.gravite) {
+        gravite = CONSEILS[nouveau].gravite;
+        graviteProposee = true;
+        champsOranges.add('gravite');
+      } else if (graviteProposee) {
+        gravite = 'oui';
+        graviteProposee = false;
+        champsOranges.delete('gravite');
+      }
+      peindreGrav();
+    }
+    majConseil();
+  };
+
+  texte.addEventListener('focus', () => {
+    if (champsOranges.delete('description')) {
+      leverAVerifier(texte);
+      majBande();
+    }
+  });
+  texte.addEventListener('input', () => {
+    descTouchee = true;
+    if (champsOranges.delete('description')) {
+      leverAVerifier(texte);
+      majBande();
+    }
+    clearTimeout(timerTexte);
+    timerTexte = setTimeout(appliquerDetectionTexte, 600);
+  });
+  texte.addEventListener('blur', () => {
+    clearTimeout(timerTexte);
+    appliquerDetectionTexte();
+  });
+
+  const viderChampsOranges = () => {
+    if (champsOranges.has('categorie') && !catTouchee) categorie = 'voyant';
+    if (champsOranges.has('description') && !descTouchee) texte.value = '';
+    if (champsOranges.has('gravite') && !gravTouchee) { gravite = 'oui'; graviteProposee = false; }
+    champsOranges.clear();
+    leverAVerifier(texte);
+    peindreCats();
+    peindreGrav();
+  };
+
+  const traiterPhoto = async (f) => {
+    if (photos.fichiers.length >= 5 && !photoLueFichier) {
+      toast('info', '5 photos au plus.');
+      return;
+    }
+    ctrl.annuler();
+    viderChampsOranges();
+    libererUrl();
+    if (photoLueFichier) {
+      const idx = photos.fichiers.indexOf(photoLueFichier);
+      if (idx >= 0) photos.fichiers[idx] = f;
+      else photos.fichiers.unshift(f);
+    } else {
+      photos.fichiers.unshift(f);
+    }
+    photoLueFichier = f;
+    photoLueUrl = URL.createObjectURL(f);
+    conseilPhoto = null;
+    photos.peindre?.();
+    if (limitePhotosAtteinte()) {
+      etatLecture = 'limite';
+      majBande();
+      majConseil();
+      return;
+    }
+    etatLecture = 'lecture';
+    majBande();
+    majConseil();
+    const { id, signal } = ctrl.demarrer();
+    const res = await lirePhoto('anomalies.lire_photo', 'photo', f, { signal });
+    if (!ctrl.estActuelle(id) || res.etat === 'annule') return;
+    ctrl.terminer(id);
+    if (res.etat === 'lue') {
+      etatLecture = 'lue';
+      conseilPhoto = res.conseil || null;
+      if (res.categorie && !catTouchee) {
+        categorie = res.categorie;
+        champsOranges.add('categorie');
+      }
+      if (res.description && !descTouchee) {
+        texte.value = res.description;
+        champsOranges.add('description');
+        marquerAVerifier(texte, cT);
+      }
+      if (res.gravite && res.gravite !== 'oui' && !gravTouchee) {
+        gravite = res.gravite;
+        graviteProposee = true;
+        champsOranges.add('gravite');
+      }
+      annonce.textContent = 'Photo lue. Vérifiez ce qui est en orange.';
+    } else if (res.etat === 'limite') {
+      etatLecture = 'limite';
+      annonce.textContent = 'Limite de photos atteinte.';
+    } else if (res.etat === 'non_reconnue') {
+      etatLecture = 'non_reconnue';
+      annonce.textContent = 'Photo jointe. Décrivez ce que vous constatez.';
+    } else {
+      etatLecture = 'indisponible';
+      annonce.textContent = 'Lecture indisponible. Décrivez l’anomalie.';
+    }
+    peindreCats();
+    peindreGrav();
+    majBande();
+    majConseil();
+  };
+
+  const choisirPhoto = () => choisirPhotoVehicule(traiterPhoto, { mobile: false });
+
+  const mo = new MutationObserver(() => {
+    if (photoLueFichier && !photos.fichiers.includes(photoLueFichier)) {
+      ctrl.annuler();
+      libererUrl();
+      photoLueFichier = null;
+      conseilPhoto = null;
+      etatLecture = 'aucune';
+      viderChampsOranges();
+      majBande();
+      majConseil();
+    }
+  });
+  mo.observe(photos, { childList: true, subtree: true });
+
+  peindreCats();
+  peindreGrav();
+  majBande();
+
+  const colGauche = h('div fx col gap-16 mw0',
+    bandeZone,
+    barre,
+    h('div fl', 'Catégorie', catWrap),
+    cT,
+    h('div gd gc-m2 gap-18', h('div', h('div fl mb-7', 'Photos (jusqu’à 5)'), photos), h('div fl', 'Pouvez-vous rouler\u00a0?', gravWrap)),
+    cK,
+    h('div mut', `${c.gestionnaire ? `${c.prenom}, votre gestionnaire,` : c.prenom} reçoit le message tout de suite.`),
+    annonce);
+
+  remplir(zoneLayout, colGauche, colDroite);
+
+  const o = feuille({
+    titre: 'Signaler une anomalie',
+    sous: c.nom,
+    droite: c.plaque(),
+    largeur: 'w-720',
+    action: 'Envoyer à mon gestionnaire',
+    focus: true,
+    objet: 'ce signalement',
+    modifie: () => texte.value.trim() !== '' || photos.fichiers.length > 0,
+    defaut: 'Impossible d’envoyer le signalement.',
     champs: { description: cT, compteur: cK },
-    corps: [h('div fl', 'Catégorie', choix(CATEGORIES_ANOMALIE, categorie, (v) => { categorie = v; }, { label: 'Catégorie' })), cT,
-      h('div gd gc-m2 gap-18', h('div', h('div fl mb-7', 'Photos (jusqu’à 5)'), photos), h('div fl', 'Pouvez-vous rouler\u00a0?', choix(GRAVITES, gravite, (v) => { gravite = v; }, { colonnes: 'repeat(3, auto)', label: 'Pouvez-vous rouler\u00a0?' }))),
-      cK, h('div mut', `${c.gestionnaire ? `${c.prenom}, votre gestionnaire,` : c.prenom} reçoit le message tout de suite.`)],
+    corps: [zoneLayout],
     enregistrer: {
-      lire: () => (toutValide([cT, cK]) ? { categorie, gravite, description: texte.value.trim(), compteur: compteur.lire() } : null),
-      envoyer: async (p) => { p.reponse = await envoyerAnomalie({ categorie: p.categorie, gravite: p.gravite, description: p.description, compteur: p.compteur }, photos.fichiers); },
-      apres: (p) => { if (p.reponse.attente) toast('info', HORS_LIGNE, 'L’anomalie partira au retour du réseau.'); else anomalieEnvoyee(c, p, photos.fichiers.length); },
+      lire: () => {
+        ctrl.annuler();
+        return toutValide([cT, cK]) ? { categorie, gravite, description: texte.value.trim(), compteur: compteur.lire(), conseil_code: conseilActif() || null } : null;
+      },
+      envoyer: async (p) => { p.reponse = await envoyerAnomalie({ categorie: p.categorie, gravite: p.gravite, description: p.description, compteur: p.compteur, conseil_code: p.conseil_code }, photos.fichiers); },
+      apres: (p) => {
+        ctrl.annuler(); mo.disconnect(); libererUrl(); barre.detacher?.(); clearTimeout(timerTexte);
+        if (p.reponse.attente) toast('info', HORS_LIGNE, 'L’anomalie partira au retour du réseau.');
+        else anomalieEnvoyee(c, p, photos.fichiers.length);
+      },
     },
   });
 }
@@ -892,9 +1155,11 @@ function alerteEnvoi(c, texte, ...e) {
 const anomalieEnvoyee = (c, p, n) => {
   const fiche = lignesFiche([['Anomalie', resumeAnomalie(p)], ['Véhicule', c.nom], ['Compteur', compteurTexte(p.compteur)]]);
   fiche.classList.add('pf-mt-12');
-  alerteEnvoi(c, `${arrivee(n)} Sa réponse s’affichera dans « Mon historique ».`, p.gravite === 'non' ? encadre('k-r', 'attention', h('b fw-650 db', 'Vous ne pouvez pas rouler'), `Laissez le véhicule à l’arrêt. ${c.prenom} a aussi reçu un e-mail.`) : null, fiche);
+  const bloc = p.conseil_code ? blocConseils(p.conseil_code, { gestionnaire: c.gestionnaire, mobile: false }) : null;
+  const noteConseils = p.conseil_code ? ' Les conseils restent dans « Mon historique ».' : '';
+  alerteEnvoi(c, `${arrivee(n)} Sa réponse s’affichera dans « Mon historique ».${noteConseils}`, bloc || (p.gravite === 'non' ? encadre('k-r', 'attention', h('b fw-650 db', 'Vous ne pouvez pas rouler'), `Laissez le véhicule à l’arrêt. ${c.prenom} a aussi reçu un e-mail.`) : null), fiche);
 };
-/** Page de confirmation du téléphone (218, 221). */
+/** Page de confirmation du téléphone (218, 221, 324). */
 function pageEnvoyee(page, p, c, texte, encart, lignes) {
   page.classList.add('pf-page-pleine');
   page.append(h('div f1 fx col jc gap-14', h('div wd r-26 bg-w95 fn p-14-18', h('div fx col ac tc p-14-4-8', app('a-cou w-72 h-72 r-22', 'ico-valide'), h('h1 fs-25 fw-700 ls-n0_03em m-16-0-7', `${c.prenom} est au courant`), h('p c-3B3E45 lh-1_45', texte))),
@@ -906,39 +1171,326 @@ function pageAnomalie(page, p, c) {
   let categorie = 'voyant';
   let gravite = 'oui';
   let compteur = c.base.valeur || null;
+  let photoLueFichier = null;
+  let photoLueUrl = null;
+  let etatLecture = 'aucune';
+  let conseilPhoto = null;
+  let conseilTexte = null;
+  let catTouchee = false;
+  let descTouchee = false;
+  let gravTouchee = false;
+  let graviteProposee = false;
+  let timerTexte = 0;
+  const champsOranges = new Set();
+  const ctrl = creerControleLecture();
+
+  const conseilActif = () => (photoLueFichier && conseilPhoto ? conseilPhoto : conseilTexte);
+  const libererUrl = () => { if (photoLueUrl) { URL.revokeObjectURL(photoLueUrl); photoLueUrl = null; } };
+
+  const bandeZone = h('div fn');
+  const barre = barrePhotos({ reserverHauteur: true });
+  const blocConseilPhoto = h('div fn', { hidden: true });
+  const blocConseilTexte = h('div fn', { hidden: true });
+  const annonce = h('span', { role: 'status', class: 'pf-sr-only' });
+
   const texte = h('textarea h-74 b0 p-12-0 bgn sh-none fs-16 w100 resize-none', { 'aria-label': 'Ce que vous constatez', placeholder: 'Ce que vous constatez', maxlength: '500' });
   const msgDesc = h('span red fs-12_5 fw-500 db pb-8', { role: 'alert', hidden: true });
-  const carteDesc = carteM(texte, msgDesc);
+  const msgDescW = h('span an-w-txt', { hidden: true }, 'À vérifier');
+  const carteDesc = carteM(texte, msgDescW, msgDesc);
   const setDescErr = (m) => { msgDesc.textContent = m || ''; msgDesc.hidden = !m; carteDesc.classList.toggle('pf-e-zone', Boolean(m)); };
-  texte.addEventListener('blur', () => { if (texte.value.trim() !== '') setDescErr(regleAnomalie(texte.value)); });
-  texte.addEventListener('input', () => { if (!msgDesc.hidden) setDescErr(regleAnomalie(texte.value)); });
+
   const photos = vignettes({ max: 5, taille: 'w-76 h-76', marge: 'gap-10' });
   const cats = h('div gd gc-m3 gap-9', { role: 'group', 'aria-label': 'Catégorie' });
-  const peindre = () => cats.replaceChildren(...CATEGORIES_ANOMALIE.map(([v, l]) => h(`button h-44 r-22 fw-600 fs-14_5 ${v === categorie ? 'bg-16171A c-fff' : 'bg-w93'}`, { 'aria-pressed': String(v === categorie), onClick: () => { categorie = v; peindre(); cats.querySelector('[aria-pressed=true]').focus({ preventScroll: true }); } }, l)));
-  peindre();
+  const gravWrap = h('div fn');
+
+  const peindreCats = () => {
+    cats.classList.toggle('pf-an-cats-w', champsOranges.has('categorie'));
+    cats.replaceChildren(...CATEGORIES_ANOMALIE.map(([v, l]) => h(`button h-44 r-22 fw-600 fs-14_5 ${v === categorie ? 'bg-16171A c-fff' : 'bg-w93'}`, {
+      'aria-pressed': String(v === categorie),
+      onClick: () => {
+        categorie = v;
+        catTouchee = true;
+        champsOranges.delete('categorie');
+        peindreCats();
+        majBande();
+        cats.querySelector('[aria-pressed=true]')?.focus({ preventScroll: true });
+      },
+    }, l)));
+  };
+
+  const peindreGrav = () => {
+    const seg = choix(GRAVITES, gravite, (v) => {
+      gravite = v;
+      gravTouchee = true;
+      graviteProposee = false;
+      champsOranges.delete('gravite');
+      seg.classList.remove('pf-an-desc-w');
+      majBande();
+    }, { ...CHOIX_M(3), label: 'Pouvez-vous rouler\u00a0?' });
+    if (champsOranges.has('gravite')) seg.classList.add('pf-an-desc-w');
+    remplir(gravWrap, seg);
+  };
+
+  const majConseils = () => {
+    const codePhoto = photoLueFichier ? conseilPhoto : null;
+    const codeTexte = !codePhoto ? conseilTexte : null;
+
+    if (codePhoto) {
+      remplir(blocConseilPhoto, blocConseils(codePhoto, {
+        gestionnaire: c.gestionnaire,
+        mobile: true,
+        role: CONSEILS[codePhoto]?.niveau === 'rouge' ? 'alert' : 'status',
+      }));
+      blocConseilPhoto.hidden = false;
+      remplir(blocConseilTexte);
+      blocConseilTexte.hidden = true;
+      // Sécurité d'abord : avec un conseil affiché, la barre passe sous le bloc de conseils.
+      blocConseilPhoto.after(barre);
+    } else if (codeTexte) {
+      remplir(blocConseilPhoto);
+      blocConseilPhoto.hidden = true;
+      remplir(blocConseilTexte, blocConseils(codeTexte, {
+        gestionnaire: c.gestionnaire,
+        mobile: true,
+        role: CONSEILS[codeTexte]?.niveau === 'rouge' ? 'alert' : 'status',
+      }));
+      blocConseilTexte.hidden = false;
+      blocConseilTexte.after(barre);
+    } else {
+      remplir(blocConseilPhoto);
+      blocConseilPhoto.hidden = true;
+      remplir(blocConseilTexte);
+      blocConseilTexte.hidden = true;
+      bandeZone.after(barre);
+    }
+  };
+
+  const majBande = () => {
+    if (!photoLueFichier) {
+      remplir(bandeZone, h('button bande', { onClick: () => ouvrirAppareil() },
+        h('span vig vig-bleu', ico('appareil-photo', 23, 2)),
+        h('span f1 mw0', h('b fw-650 db fs-15', 'Décrire avec une photo'), h('span mut db fs-13', 'Voyant, pneu ou choc')),
+        h('span mut fx', ico('chevron-droite', 17, 2.2))));
+      return;
+    }
+    const vig = h('span vig', photoLueUrl ? h('img', { src: photoLueUrl, alt: '' }) : ico('appareil-photo', 20, 2), etatLecture === 'lecture' ? h('span rayon') : null);
+    let titre = 'Photo jointe';
+    let sous = 'Elle part avec le signalement.';
+    let btn = h('button soft h-44 r-22 fs-14 p-0-15', { onClick: () => ouvrirAppareil() }, 'Reprendre');
+    if (etatLecture === 'lecture') {
+      titre = 'Lecture de la photo…';
+      sous = 'La saisie reste possible.';
+      btn = h('button soft h-44 r-22 fs-14 p-0-15', { onClick: () => { ctrl.annuler(); etatLecture = 'non_reconnue'; majBande(); } }, 'Annuler');
+    } else if (etatLecture === 'lue' && champsOranges.size > 0) {
+      titre = 'Photo lue';
+      sous = 'Vérifiez ce qui est en orange.';
+    } else if (etatLecture === 'non_reconnue' || etatLecture === 'limite') {
+      titre = 'Photo jointe';
+      sous = 'Décrivez ce que vous constatez.';
+    } else if (etatLecture === 'indisponible') {
+      titre = 'Lecture indisponible';
+      sous = 'Décrivez l’anomalie, la photo est gardée.';
+    }
+    remplir(bandeZone, h('div bande', { role: 'status' }, vig, h('span f1 mw0', h('b fw-650 db fs-15', titre), h('span mut db fs-13', sous)), btn));
+  };
+
+  const viderChampsOranges = () => {
+    if (champsOranges.has('categorie') && !catTouchee) categorie = 'voyant';
+    if (champsOranges.has('description') && !descTouchee) texte.value = '';
+    if (champsOranges.has('gravite') && !gravTouchee) { gravite = 'oui'; graviteProposee = false; }
+    champsOranges.clear();
+    carteDesc.classList.remove('pf-an-desc-w');
+    msgDescW.hidden = true;
+    peindreCats();
+    peindreGrav();
+  };
+
+  const appliquerDetectionTexte = () => {
+    if (photoLueFichier && conseilPhoto) return;
+    const nouveau = conseilSelonTexte(texte.value);
+    if (nouveau === conseilTexte) return;
+    conseilTexte = nouveau;
+    if (!gravTouchee) {
+      if (nouveau && CONSEILS[nouveau]?.gravite) {
+        gravite = CONSEILS[nouveau].gravite;
+        graviteProposee = true;
+        champsOranges.add('gravite');
+      } else if (graviteProposee) {
+        gravite = 'oui';
+        graviteProposee = false;
+        champsOranges.delete('gravite');
+      }
+      peindreGrav();
+    }
+    majConseils();
+  };
+
+  texte.addEventListener('focus', () => {
+    if (champsOranges.delete('description')) {
+      carteDesc.classList.remove('pf-an-desc-w');
+      msgDescW.hidden = true;
+      majBande();
+    }
+  });
+  texte.addEventListener('blur', () => {
+    if (texte.value.trim() !== '') setDescErr(regleAnomalie(texte.value));
+    clearTimeout(timerTexte);
+    appliquerDetectionTexte();
+  });
+  texte.addEventListener('input', () => {
+    descTouchee = true;
+    if (champsOranges.delete('description')) {
+      carteDesc.classList.remove('pf-an-desc-w');
+      msgDescW.hidden = true;
+      majBande();
+    }
+    if (!msgDesc.hidden) setDescErr(regleAnomalie(texte.value));
+    clearTimeout(timerTexte);
+    timerTexte = setTimeout(appliquerDetectionTexte, 600);
+  });
+
+  const recevoirPhoto = async (fichier) => {
+    if (photos.fichiers.length >= 5 && !photoLueFichier) {
+      toast('info', '5 photos au plus.');
+      return;
+    }
+    ctrl.annuler();
+    viderChampsOranges();
+    libererUrl();
+    if (photoLueFichier) {
+      const idx = photos.fichiers.indexOf(photoLueFichier);
+      if (idx >= 0) photos.fichiers[idx] = fichier;
+      else photos.fichiers.unshift(fichier);
+    } else {
+      photos.fichiers.unshift(fichier);
+    }
+    photoLueFichier = fichier;
+    photoLueUrl = URL.createObjectURL(fichier);
+    conseilPhoto = null;
+    // Rafraîchit la vignette de première photo.
+    photos.peindre?.();
+    if (limitePhotosAtteinte()) {
+      etatLecture = 'limite';
+      majBande();
+      majConseils();
+      return;
+    }
+    etatLecture = 'lecture';
+    majBande();
+    majConseils();
+    const { id, signal } = ctrl.demarrer();
+    const res = await lirePhoto('anomalies.lire_photo', 'photo', fichier, { signal });
+    if (!ctrl.estActuelle(id) || res.etat === 'annule') return;
+    ctrl.terminer(id);
+    if (res.etat === 'lue') {
+      etatLecture = 'lue';
+      conseilPhoto = res.conseil || null;
+      if (res.categorie && !catTouchee) {
+        categorie = res.categorie;
+        champsOranges.add('categorie');
+      }
+      if (res.description && !descTouchee) {
+        texte.value = res.description;
+        champsOranges.add('description');
+        carteDesc.classList.add('pf-an-desc-w');
+        msgDescW.hidden = false;
+      }
+      if (res.gravite && res.gravite !== 'oui' && !gravTouchee) {
+        gravite = res.gravite;
+        graviteProposee = true;
+        champsOranges.add('gravite');
+      }
+      annonce.textContent = 'Photo lue. Vérifiez ce qui est en orange.';
+    } else if (res.etat === 'limite') {
+      etatLecture = 'limite';
+      annonce.textContent = 'Limite de photos atteinte.';
+    } else if (res.etat === 'non_reconnue') {
+      etatLecture = 'non_reconnue';
+      annonce.textContent = 'Photo jointe. Décrivez ce que vous constatez.';
+    } else {
+      etatLecture = 'indisponible';
+      annonce.textContent = 'Lecture indisponible. Décrivez l’anomalie.';
+    }
+    peindreCats();
+    peindreGrav();
+    majBande();
+    majConseils();
+  };
+
+  const ouvrirAppareil = () => ouvrirCamera({
+    titre: 'Anomalie',
+    consigne: 'Montrez le voyant, le pneu ou le choc',
+    repere: null,
+    onPhoto: (f) => recevoirPhoto(f),
+  });
+
+  const mo = new MutationObserver(() => {
+    if (photoLueFichier && !photos.fichiers.includes(photoLueFichier)) {
+      ctrl.annuler();
+      libererUrl();
+      photoLueFichier = null;
+      conseilPhoto = null;
+      etatLecture = 'aucune';
+      viderChampsOranges();
+      majBande();
+      majConseils();
+    }
+  });
+  mo.observe(photos, { childList: true, subtree: true });
+
+  peindreCats();
+  peindreGrav();
+  majBande();
+
   const lKm = ligneM('mnh-46', 'Compteur', compteurTexte(compteur), () => modifierCompteur(compteur, (v) => { compteur = v; lKm.definir(compteurTexte(v)); }, (v) => erreurKm(v, { obligatoire: false })));
   const envoyer = (e) => occuper(e.currentTarget, async () => {
+    ctrl.annuler();
     const err = regleAnomalie(texte.value);
     setDescErr(err);
     if (err) { toast('erreur', err); texte.focus(); return; }
-    const d = { categorie, gravite, description: texte.value.trim(), compteur };
+    const code = conseilActif() || null;
+    const d = { categorie, gravite, description: texte.value.trim(), compteur, conseil_code: code };
     try {
       const r = await envoyerAnomalie(d, photos.fichiers);
       const { pousser } = p;
       p.retour();
-      if (r.attente) { toast('info', HORS_LIGNE, 'L’anomalie partira au retour du réseau.'); return; }
-      pousser((q, x) => pageEnvoyee(q, x, c, `${arrivee(photos.fichiers.length)} Sa réponse s’affichera dans « Mon historique ».`,
-        gravite === 'non' ? h('div r-24 bg-FCE9EA p-15-18', h('b fw-650 db fs-16 c-A80F1C', 'Vous ne pouvez pas rouler'), `Laissez le véhicule à l’arrêt. ${c.prenom} a aussi reçu un e-mail.`) : null, [['Anomalie', resumeAnomalie(d)], ['Véhicule', c.nom], ['Compteur', compteurTexte(compteur)]]));
+      if (r.attente) {
+        if (code && CONSEILS[code]?.niveau === 'rouge') {
+          pousser((q, x) => pageEnvoyee(q, x, c, 'Votre signalement partira au retour du réseau.',
+            blocConseils(code, { gestionnaire: c.gestionnaire, mobile: true, role: 'alert' }),
+            [['Anomalie', resumeAnomalie(d)], ['Véhicule', c.nom], ['Compteur', compteurTexte(compteur)]]));
+        } else {
+          toast('info', HORS_LIGNE, 'L’anomalie partira au retour du réseau.');
+        }
+        return;
+      }
+      const encart = code
+        ? blocConseils(code, { gestionnaire: c.gestionnaire, mobile: true })
+        : (gravite === 'non' ? h('div r-24 bg-FCE9EA p-15-18', h('b fw-650 db fs-16 c-A80F1C', 'Vous ne pouvez pas rouler'), `Laissez le véhicule à l’arrêt. ${c.prenom} a aussi reçu un e-mail.`) : null);
+      const noteConseils = code ? ' Les conseils restent dans « Mon historique ».' : '';
+      pousser((q, x) => pageEnvoyee(q, x, c, `${arrivee(photos.fichiers.length)} Sa réponse s’affichera dans « Mon historique ».${noteConseils}`,
+        encart, [['Anomalie', resumeAnomalie(d)], ['Véhicule', c.nom], ['Compteur', compteurTexte(compteur)]]));
     } catch (err2) {
       const m = err2?.message || 'Impossible d’envoyer le signalement.';
       if (err2?.details?.champ === 'description') { setDescErr(m); texte.focus(); }
       toast('erreur', m);
     }
   });
-  page.append(teteSaisie('Signaler une anomalie', null, p.retour, { classes: 'je pr-10' }), cats, carteDesc, photos,
-    h('div', h('h2 fs-15 fw-650 p-0-6-8 c-10233F', 'Pouvez-vous rouler\u00a0?'), h('div fn', choix(GRAVITES, gravite, (v) => { gravite = v; }, { ...CHOIX_M(3), label: 'Pouvez-vous rouler\u00a0?' }))),
+  page.append(
+    teteSaisie('Signaler une anomalie', null, p.retour, { classes: 'je pr-10' }),
+    bandeZone,
+    blocConseilPhoto,
+    barre,
+    annonce,
+    cats,
+    carteDesc,
+    blocConseilTexte,
+    photos,
+    h('div', h('h2 fs-15 fw-650 p-0-6-8 c-10233F', 'Pouvez-vous rouler\u00a0?'), gravWrap),
     carteM(ligneM('mnh-46', 'Véhicule', c.nom), hr(), lKm),
-    h('div mta fx col gap-10', h(`button go ${GROS}`, { onClick: envoyer }, 'Envoyer à mon gestionnaire'), h('p fs-13 tc c-fff', `${c.gestionnaire ? `${c.prenom}, votre gestionnaire,` : c.prenom} reçoit le message tout de suite.`)));
+    h('div mta fx col gap-10', h(`button go ${GROS}`, { onClick: envoyer }, 'Envoyer à mon gestionnaire'), h('p fs-13 tc c-fff', `${c.gestionnaire ? `${c.prenom}, votre gestionnaire,` : c.prenom} reçoit le message tout de suite.`))
+  );
+  p.signal.addEventListener('abort', () => { ctrl.annuler(); mo.disconnect(); libererUrl(); barre.detacher?.(); clearTimeout(timerTexte); }, { once: true });
 }
 
 // ------------------------------------------------------------------ Sinistre (195 à 197, 219 à 221)
