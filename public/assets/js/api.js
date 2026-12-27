@@ -157,6 +157,7 @@ export async function logout() {
   try {
     return await apiPost('auth.logout', {}, { write: false });
   } finally {
+    viderCachePhotosVehicules();
     await viderDonneesHorsLigne();
   }
 }
@@ -892,4 +893,59 @@ export function lirePhotoVehicule(fichier, { signal = null } = {}) {
   const fd = new FormData();
   fd.append('photo', fichier);
   return postMultipart('vehicules.lire_photo', fd, { signal });
+}
+
+const cachePhotosVehicules = new Map();
+
+/** Révoque toutes les URLs blob: des photos de véhicules et vide le cache mémoire. */
+export function viderCachePhotosVehicules() {
+  for (const entree of cachePhotosVehicules.values()) {
+    if (entree.url) URL.revokeObjectURL(entree.url);
+  }
+  cachePhotosVehicules.clear();
+}
+
+/** URL de l'image d'un véhicule (chargée via fetchBlobApi, jamais directement dans src). */
+export function urlPhotoVehicule(vehiculeId, miniature = false) {
+  return `/api/index.php?action=vehicules.photo&id=${encodeURIComponent(vehiculeId)}${miniature ? '&miniature=1' : ''}`;
+}
+
+/**
+ * Charge la photo d'un véhicule dans une balise img en partageant les requêtes en cours
+ * et en mettant en cache les URLs blob: par (photoId, taille).
+ */
+export async function chargerPhotoVehicule(img, vehiculeId, photoId, miniature = false) {
+  const cle = `${photoId}:${miniature ? 'm' : 'g'}`;
+  img.dataset.demande = cle;
+  let entree = cachePhotosVehicules.get(cle);
+  if (entree?.url) {
+    img.src = entree.url;
+    return;
+  }
+  if (!entree) {
+    const promesse = fetchBlobApi(urlPhotoVehicule(vehiculeId, miniature))
+      .then(({ blob }) => {
+        const url = URL.createObjectURL(blob);
+        const courante = cachePhotosVehicules.get(cle);
+        if (courante) {
+          courante.url = url;
+          courante.promesse = null;
+        }
+        return url;
+      })
+      .catch((err) => {
+        cachePhotosVehicules.delete(cle);
+        throw err;
+      });
+    entree = { url: null, promesse };
+    cachePhotosVehicules.set(cle, entree);
+  }
+  try {
+    const url = await entree.promesse;
+    if (img.dataset.demande !== cle) return;
+    img.src = url;
+  } catch {
+    if (img.dataset.demande !== cle) return;
+    img.dispatchEvent(new Event('image-indisponible'));
+  }
 }

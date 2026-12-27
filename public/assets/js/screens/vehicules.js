@@ -4,7 +4,7 @@ import { isMobileViewport } from '../breakpoints.js';
 import { donnees, signaler, suivre } from '../donnees.js';
 import { delaiEcheance, rangEcheance, titreEcheance } from '../echeances-textes.js';
 import {
-  CHOIX_M, GROS, barresFines, badgeFichier, capsules, carte, cartePage, chevron, colonneListe, dateArchive, flechesListe, garderFocus, heros, kpi, lignePage, ligneListe, montantLong, nomVehicule, poidsFichier, rangee, tetePage, titreSection, vide, vignette, volet, voletVide,
+  CHOIX_M, GROS, barresFines, badgeFichier, capsules, carte, cartePage, chevron, colonneListe, dateArchive, flechesListe, garderFocus, heros, imageVehicule, kpi, lignePage, ligneListe, montantLong, nomVehicule, poidsFichier, rangee, tetePage, titreSection, vide, vignette, volet, voletVide,
 } from '../fiches.js';
 import { boutonRond, titrePage } from '../poche.js';
 import {
@@ -413,7 +413,7 @@ function pageListe(page, ctx) {
     const l = trouver(arch ? archives : trier(actifs).filter((v) => (filtre === 'traiter' ? aTraiter(v) : filtre === 'atelier' ? v.statut === 'en_atelier' : true)), q);
     remplir(corps, l.length ? cartePage('p-2-14', l.map((v) => {
       const e = arch ? ['mut', dateArchive(v.archiveLe)] : etatListe(v);
-      return lignePage({ gauche: h('span w-58 h-42 r-12 bg-EDF1F6 fx ac jc fn', dessinVehicule(v, v.categorie === 'voiture' ? 'w-52' : 'w-48')), titre: nomVehicule(v), sous: [plaque(v, 17), arch ? null : v.conducteur ? nomCourt(v.conducteur) : 'Libre'], droite: e ? h(`b ${e[0]} fw-650 fs-13 nw`, e[1]) : null, onClick: () => ctx.aller('vehicules', { id: v.id }) });
+      return lignePage({ gauche: h('span w-58 h-42 r-12 bg-EDF1F6 ovh fx ac jc fn', imageVehicule(v, { miniature: true, classes: 'w100 h100', classesDessin: v.categorie === 'voiture' ? 'w-52' : 'w-48', alt: '', lazy: true })), titre: nomVehicule(v), sous: [plaque(v, 17), arch ? null : v.conducteur ? nomCourt(v.conducteur) : 'Libre'], droite: e ? h(`b ${e[0]} fw-650 fs-13 nw`, e[1]) : null, onClick: () => ctx.aller('vehicules', { id: v.id }) });
     })) : h('div wd r-26 bg-w95 fn p-28-22-26 tc', h('p c-3B3E45 lh-1_45', q ? 'Aucun résultat' : arch ? 'Aucun véhicule archivé' : 'Aucun véhicule dans cette liste')));
   }
   async function charger() {
@@ -454,7 +454,9 @@ function pageFiche(page, ctx, id, depart, action = null) {
       const autres = f.echeances.filter((x) => x !== urgent);
       const chiffre = (onClick, classes, libelle, valeur, tonV = '') => h(`button wd ${classes} r-22 p-14-16 tl`, { onClick }, h(`span ${classes.includes('ink') ? 'c-C5C8CF' : 'mut'} fs-13`, libelle), h(`span grand ${tonV} fs-26 mt-7`, valeur));
       return [
-        h('div h-352 bg-scene pleine-largeur'), h('div abs x-0 rt-0 y-0 h-352 fx jc', dessinVehicule(v, 'abs bt-92 w-354')),
+        v?.photoId
+          ? h('div h-352 bg-scene pleine-largeur ovh fx jc', imageVehicule(v, { miniature: false, classes: 'photo-plein', classesDessin: 'abs bt-92 w-354', alt: `Photo du ${nomVehicule(v)}` }))
+          : [h('div h-352 bg-scene pleine-largeur'), h('div abs x-0 rt-0 y-0 h-352 fx jc', dessinVehicule(v, 'abs bt-92 w-354'))],
         h('div fx jb rel fn', h('span cap glass h-44 r-22', h('button h-44 w-44 p-0 fx ac jc', { 'aria-label': 'Retour aux véhicules', onClick: ctx.retour }, ico('chevron-gauche', 19, 2.4))), h('span cap glass h-44 r-22', bModifier('h-44 p-0-17'))),
         h('div rel mt-184 fx col gap-12 fn',
           h('div wd r-26 bg-fff p-18', h('div fx jb ac gap-10', h('h1 fs-25 fw-700 ls-n0_03em mw0', nomVehicule(v)), plaque(v, 25)), h('span mut mt-3', [ENERGIES[v.energie], v.annee, c ? nomCourt(c) : 'Sans conducteur'].filter(Boolean).join(' · ')),
