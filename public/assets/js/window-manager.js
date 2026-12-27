@@ -311,7 +311,8 @@ export function createWindowManager(stageEl, { onStateChange, signal, getOriginR
 
   /** Dimensions souhaitées ramenées à l'écran. Une fenêtre déplacée à la main garde sa position, même débordante. */
   function clampBounds(souhait, deplacee) {
-    const { width: largeur, height: hauteur } = stageEl.getBoundingClientRect();
+    const largeur = stageEl.clientWidth;
+    const hauteur = stageEl.clientHeight;
     const bounds = typeof souhait === 'function' ? souhait(largeur, hauteur) : souhait;
     const width = Math.min(bounds.width ?? 960, Math.max(360, largeur - 32));
     const height = Math.min(bounds.height ?? 680, Math.max(200, hauteur - HAUT - 2 * MARGE));
