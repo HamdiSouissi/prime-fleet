@@ -1,0 +1,382 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-27T14:30:00Z"
+ },
+ "title": "Prime Fleet : lecture par photo (compteur, anomalie, documents)",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "306 · Touche « Photo » du clavier",
+   "radius": 34,
+   "is_interactive": true
+  },
+  "CompteurCadrer.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "307 · Cadrer le compteur",
+   "radius": 34,
+   "is_interactive": true
+  },
+  "CompteurLecture.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "308 · Lecture du compteur",
+   "radius": 34,
+   "is_interactive": true
+  },
+  "CompteurLu.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "309 · Compteur lu",
+   "radius": 34,
+   "is_interactive": true
+  },
+  "CompteurIllisible.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "310 · Compteur illisible",
+   "radius": 34,
+   "is_interactive": true
+  },
+  "CompteurOrdinateur.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 1060,
+   "h": 760,
+   "title": "311 · Saisir le kilométrage, compteur lu",
+   "radius": 20
+  },
+  "Anomalie.dc.html": {
+   "x": 0,
+   "y": 1244,
+   "w": 390,
+   "h": 844,
+   "title": "312 · Bande « Décrire avec une photo »",
+   "radius": 34,
+   "is_interactive": true
+  },
+  "AnomaliePhoto.dc.html": {
+   "x": 470,
+   "y": 1244,
+   "w": 390,
+   "h": 844,
+   "title": "313 · Photographier l’anomalie",
+   "radius": 34,
+   "is_interactive": true
+  },
+  "AnomalieLecture.dc.html": {
+   "x": 940,
+   "y": 1244,
+   "w": 390,
+   "h": 844,
+   "title": "314 · Lecture de la photo",
+   "radius": 34,
+   "is_interactive": true
+  },
+  "AnomalieLue.dc.html": {
+   "x": 1410,
+   "y": 1244,
+   "w": 390,
+   "h": 1262,
+   "title": "315 · Conseils et proposition",
+   "radius": 34,
+   "is_interactive": true
+  },
+  "AnomalieRouge.dc.html": {
+   "x": 1880,
+   "y": 1244,
+   "w": 390,
+   "h": 1372,
+   "title": "316 · Voyant rouge, conseils",
+   "radius": 34,
+   "is_interactive": true
+  },
+  "AnomalieTexte.dc.html": {
+   "x": 2350,
+   "y": 1244,
+   "w": 390,
+   "h": 1336,
+   "title": "329 · Sans photo, conseils selon le texte",
+   "radius": 34,
+   "is_interactive": true
+  },
+  "AnomalieEnvoyee.dc.html": {
+   "x": 2820,
+   "y": 1244,
+   "w": 390,
+   "h": 1000,
+   "title": "324 · Anomalie envoyée, conseils gardés",
+   "radius": 34,
+   "is_interactive": true
+  },
+  "AnomalieOrdinateur.dc.html": {
+   "x": 3290,
+   "y": 1244,
+   "w": 1060,
+   "h": 760,
+   "title": "317 · Signaler une anomalie, conseils et proposition",
+   "radius": 20
+  },
+  "DocumentAjouter.dc.html": {
+   "x": 0,
+   "y": 3016,
+   "w": 1060,
+   "h": 760,
+   "title": "325 · Ajouter un document, trois façons",
+   "radius": 20
+  },
+  "DocumentScanOrdinateur.dc.html": {
+   "x": 1140,
+   "y": 3016,
+   "w": 1060,
+   "h": 760,
+   "title": "326 · Scanner avec la caméra",
+   "radius": 20
+  },
+  "Document.dc.html": {
+   "x": 2280,
+   "y": 3016,
+   "w": 1060,
+   "h": 760,
+   "title": "318 · Lecture du document",
+   "radius": 20
+  },
+  "DocumentAssurance.dc.html": {
+   "x": 3420,
+   "y": 3016,
+   "w": 1060,
+   "h": 760,
+   "title": "319 · Assurance lue, échéance à créer",
+   "radius": 20
+  },
+  "DocumentControle.dc.html": {
+   "x": 4560,
+   "y": 3016,
+   "w": 1060,
+   "h": 760,
+   "title": "320 · Contrôle technique lu, échéance à renouveler",
+   "radius": 20
+  },
+  "DocumentPlaque.dc.html": {
+   "x": 5700,
+   "y": 3016,
+   "w": 1060,
+   "h": 760,
+   "title": "321 · Le document porte une autre plaque",
+   "radius": 20
+  },
+  "DocumentAjouterTelephone.dc.html": {
+   "x": 0,
+   "y": 4176,
+   "w": 390,
+   "h": 844,
+   "title": "327 · Ajouter un document, trois façons",
+   "radius": 34,
+   "is_interactive": true
+  },
+  "DocumentScan.dc.html": {
+   "x": 470,
+   "y": 4176,
+   "w": 390,
+   "h": 844,
+   "title": "328 · Scanner le document",
+   "radius": 34,
+   "is_interactive": true
+  },
+  "DocumentTelephone.dc.html": {
+   "x": 940,
+   "y": 4176,
+   "w": 390,
+   "h": 844,
+   "title": "322 · Document lu, échéance proposée",
+   "radius": 34,
+   "is_interactive": true
+  },
+  "DocumentIllisible.dc.html": {
+   "x": 1410,
+   "y": 4176,
+   "w": 390,
+   "h": 844,
+   "title": "323 · Document illisible",
+   "radius": 34
+  },
+  "LimiteCompteur.dc.html": {
+   "x": 0,
+   "y": 5420,
+   "w": 390,
+   "h": 844,
+   "title": "330 · Compteur de photos, saisie du kilométrage",
+   "radius": 34
+  },
+  "LimiteCamera.dc.html": {
+   "x": 470,
+   "y": 5420,
+   "w": 390,
+   "h": 844,
+   "title": "331 · Compteur de photos, appareil photo",
+   "radius": 34
+  },
+  "LimiteAnomalie.dc.html": {
+   "x": 940,
+   "y": 5420,
+   "w": 390,
+   "h": 870,
+   "title": "333 · Compteur de photos, anomalie",
+   "radius": 34
+  },
+  "LimiteDocumentTelephone.dc.html": {
+   "x": 1410,
+   "y": 5420,
+   "w": 390,
+   "h": 844,
+   "title": "335 · Compteur de photos, document",
+   "radius": 34
+  },
+  "LimiteDocument.dc.html": {
+   "x": 1880,
+   "y": 5420,
+   "w": 1060,
+   "h": 760,
+   "title": "336 · Compteur de photos, document",
+   "radius": 20
+  },
+  "LimiteReglages.dc.html": {
+   "x": 3020,
+   "y": 5420,
+   "w": 1440,
+   "h": 900,
+   "title": "338 · Réglages, part de chaque compte",
+   "radius": 20
+  },
+  "LimiteAtteinteCompteur.dc.html": {
+   "x": 0,
+   "y": 6720,
+   "w": 390,
+   "h": 844,
+   "title": "332 · Limite atteinte, kilométrage",
+   "radius": 34
+  },
+  "LimiteAtteinteAnomalie.dc.html": {
+   "x": 470,
+   "y": 6720,
+   "w": 390,
+   "h": 880,
+   "title": "334 · Limite atteinte, anomalie",
+   "radius": 34
+  },
+  "LimiteReglagesTelephone.dc.html": {
+   "x": 940,
+   "y": 6720,
+   "w": 390,
+   "h": 980,
+   "title": "339 · Réglages, un compte à sa limite",
+   "radius": 34
+  },
+  "LimiteAtteinteDocument.dc.html": {
+   "x": 1410,
+   "y": 6720,
+   "w": 1060,
+   "h": 760,
+   "title": "337 · Limite atteinte, document",
+   "radius": 20
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "CompteurCadrer.dc.html",
+  "CompteurLecture.dc.html",
+  "CompteurLu.dc.html",
+  "CompteurIllisible.dc.html",
+  "CompteurOrdinateur.dc.html",
+  "Anomalie.dc.html",
+  "AnomaliePhoto.dc.html",
+  "AnomalieLecture.dc.html",
+  "AnomalieLue.dc.html",
+  "AnomalieRouge.dc.html",
+  "AnomalieTexte.dc.html",
+  "AnomalieEnvoyee.dc.html",
+  "AnomalieOrdinateur.dc.html",
+  "DocumentAjouter.dc.html",
+  "DocumentScanOrdinateur.dc.html",
+  "Document.dc.html",
+  "DocumentAssurance.dc.html",
+  "DocumentControle.dc.html",
+  "DocumentPlaque.dc.html",
+  "DocumentAjouterTelephone.dc.html",
+  "DocumentScan.dc.html",
+  "DocumentTelephone.dc.html",
+  "DocumentIllisible.dc.html",
+  "LimiteCompteur.dc.html",
+  "LimiteCamera.dc.html",
+  "LimiteAnomalie.dc.html",
+  "LimiteDocumentTelephone.dc.html",
+  "LimiteDocument.dc.html",
+  "LimiteReglages.dc.html",
+  "LimiteAtteinteCompteur.dc.html",
+  "LimiteAtteinteAnomalie.dc.html",
+  "LimiteReglagesTelephone.dc.html",
+  "LimiteAtteinteDocument.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": 0,
+   "y": -240,
+   "text": "A. Le compteur en photo",
+   "kind": "title1",
+   "maxW": 3410
+  },
+  "t2": {
+   "x": 0,
+   "y": 1004,
+   "text": "B. L’anomalie décrite avec une photo",
+   "kind": "title1",
+   "maxW": 4350
+  },
+  "t3": {
+   "x": 0,
+   "y": 2776,
+   "text": "C. Les documents lus, l’échéance proposée",
+   "kind": "title1",
+   "maxW": 6760
+  },
+  "t4": {
+   "x": 0,
+   "y": 3936,
+   "text": "C. Les documents, sur téléphone",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "t5": {
+   "x": 0,
+   "y": 5180,
+   "text": "D. Les photos du jour, une part pour chaque compte",
+   "kind": "title1",
+   "maxW": 4460
+  },
+  "t6": {
+   "x": 0,
+   "y": 6480,
+   "text": "D. Quand la limite est atteinte",
+   "kind": "title1",
+   "maxW": 2470
+  }
+ },
+ "designSystems": []
+}
