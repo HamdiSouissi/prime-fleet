@@ -5,13 +5,18 @@ use PrimeFleet\Config;
 use PrimeFleet\Http\Request;
 use PrimeFleet\Http\Response;
 use PrimeFleet\Repositories\DocumentsRepository;
+use PrimeFleet\Repositories\EcheancesRepository;
 use PrimeFleet\Repositories\JournalAuditRepository;
 use PrimeFleet\Repositories\Repository;
 use PrimeFleet\Repositories\UtilisateursRepository;
 use PrimeFleet\Repositories\VehiculesRepository;
 use PrimeFleet\Security\Roles;
 use PrimeFleet\Security\Validator;
+use PrimeFleet\Services\ClotureEcheanceService;
 use PrimeFleet\Services\DocumentStorageService;
+use PrimeFleet\Services\Ia\PreparationDocument;
+use PrimeFleet\Services\LectureDocumentService;
+use PrimeFleet\Services\PhotosDuJourService;
 use PrimeFleet\Support\Database;
 
 /**
@@ -107,6 +112,90 @@ $router->register('documents.list', static function (Request $request) use (
     Response::success(['documents' => $documents]);
 }, ['GET']);
 
+$router->register('documents.lire', static function (Request $request) use (&$sessionCourante): void {
+    $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $acteurId = (string) $sessionCourante['utilisateur']['id'];
+
+    // Seuls les documents d'un véhicule sont lus par l'IA (jamais ceux d'un conducteur).
+    $cibleTypeRaw = $_POST['cible_type'] ?? 'vehicule';
+    if (!is_string($cibleTypeRaw) || strtolower(trim($cibleTypeRaw)) !== 'vehicule') {
+        Response::error('FORBIDDEN', 'Seuls les documents de véhicule peuvent être lus automatiquement.', 403);
+    }
+    $vehiculeId = Validator::uuid($_POST['cible_id'] ?? null, 'L’identifiant du véhicule');
+
+    $pdo = Database::get(Config::all());
+    $vehicule = (new VehiculesRepository($pdo, $entrepriseId))->findById($vehiculeId);
+    if ($vehicule === null) {
+        Response::error('NOT_FOUND', 'Véhicule introuvable.', 404);
+    }
+
+    $fichier = $_FILES['fichier'] ?? null;
+    if (!is_array($fichier) || (int) ($fichier['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+        throw new \InvalidArgumentException('Aucun fichier reçu.');
+    }
+    $tmp = (string) ($fichier['tmp_name'] ?? '');
+    $taille = (int) ($fichier['size'] ?? 0);
+    if ($tmp === '' || !is_uploaded_file($tmp) || $taille <= 0 || $taille > 10_485_760) {
+        throw new \InvalidArgumentException('Le fichier doit peser 10 Mo au plus.');
+    }
+
+    $finfo = new \finfo(FILEINFO_MIME_TYPE);
+    $mime = strtolower((string) $finfo->file($tmp));
+    $mimesAcceptes = ['application/pdf', 'image/jpeg', 'image/png', 'image/heic', 'image/heif'];
+    if (!in_array($mime, $mimesAcceptes, true)) {
+        throw new \InvalidArgumentException('Utilisez un PDF, une photo JPG, PNG ou HEIC.');
+    }
+
+    $configIa = Config::get('ia', []);
+    $configIa = is_array($configIa) ? $configIa : [];
+    $photosService = new PhotosDuJourService($pdo, $entrepriseId, $configIa);
+    $echeances = LectureDocumentService::chargerEcheances($pdo, $entrepriseId, $vehiculeId);
+
+    $motifRefus = null;
+    $reservationId = $photosService->reserverAvecMotif('document', $acteurId, $motifRefus, true);
+    if ($reservationId === null) {
+        $etat = $motifRefus === 'global' ? 'indisponible' : 'limite';
+        @unlink($tmp);
+        Response::success([
+            'etat' => $etat,
+            'type' => null,
+            'nom' => null,
+            'dateExpiration' => null,
+            'faitLe' => null,
+            'resultat' => null,
+            'autrePlaque' => null,
+            'echeances' => $echeances,
+            'photosJour' => $photosService->etat($acteurId),
+        ]);
+    }
+
+    $resultat = [
+        'etat' => 'indisponible',
+        'type' => null,
+        'nom' => null,
+        'dateExpiration' => null,
+        'faitLe' => null,
+        'resultat' => null,
+        'autrePlaque' => null,
+        'echeances' => $echeances,
+    ];
+    try {
+        $coteMax = (int) ($configIa['image_cote_max'] ?? 2000);
+        $prep = PreparationDocument::preparer($tmp, $mime, $coteMax, $configIa);
+        if (($prep['texte'] !== null && trim($prep['texte']) !== '') || ($prep['image'] !== null && $prep['mime'] !== null)) {
+            $service = new LectureDocumentService($pdo, $configIa);
+            $resultat = $service->analyser($prep['texte'], $prep['image'], $prep['mime'], $entrepriseId, $vehicule);
+        }
+    } finally {
+        @unlink($tmp);
+        if ($resultat['etat'] === 'indisponible') {
+            $photosService->rendre($reservationId);
+        }
+    }
+
+    Response::success($resultat + ['photosJour' => $photosService->etat($acteurId)]);
+}, ['POST']);
+
 $router->register('documents.upload', static function (Request $request) use (
     &$sessionCourante,
     $ciblesDocument,
@@ -123,6 +212,37 @@ $router->register('documents.upload', static function (Request $request) use (
     $cibleId = Validator::uuid($_POST['cible_id'] ?? null, 'L’identifiant de la cible');
     $type = Validator::enum($_POST['type'] ?? null, $typesDocument, 'Le type de document');
     $dateExpiration = Validator::optionalDate($_POST['date_expiration'] ?? null, 'La date d’expiration');
+
+    // Action facultative d'échéance (créer ou renouveler dans la même transaction).
+    $rawEchAction = isset($_POST['echeance_action']) && is_string($_POST['echeance_action']) ? trim($_POST['echeance_action']) : '';
+    $echeanceAction = $rawEchAction !== '' ? Validator::enum($rawEchAction, ['creer', 'renouveler'], 'L’action d’échéance') : null;
+    $echeanceId = null;
+    $echeanceFaitLe = null;
+    $echeanceResultat = null;
+    if ($echeanceAction !== null) {
+        if ($role !== Roles::GESTIONNAIRE || $cibleType !== 'vehicule') {
+            Response::error('FORBIDDEN', 'Action d’échéance réservée aux documents de véhicule.', 403);
+        }
+        if (!array_key_exists($type, LectureDocumentService::DOC_VERS_ECHEANCE)) {
+            throw new \InvalidArgumentException('Ce type de document ne peut pas créer ni renouveler d’échéance.');
+        }
+        if ($dateExpiration === null) {
+            throw new \InvalidArgumentException('La date d’expiration est obligatoire pour l’échéance.');
+        }
+        $dateMaxEch = (new \DateTimeImmutable('today'))->modify('+10 years')->format('Y-m-d');
+        if ($dateExpiration < '2000-01-01' || $dateExpiration > $dateMaxEch) {
+            throw new \InvalidArgumentException('Vérifiez la date de l’échéance.');
+        }
+        if ($echeanceAction === 'renouveler') {
+            $echeanceId = Validator::uuid($_POST['echeance_id'] ?? null, 'L’identifiant de l’échéance');
+            $echeanceFaitLe = Validator::optionalDate($_POST['echeance_fait_le'] ?? null, 'La date de réalisation') ?? date('Y-m-d');
+            if ($echeanceFaitLe > date('Y-m-d')) {
+                throw new \InvalidArgumentException('La date de réalisation ne peut pas être dans le futur.');
+            }
+            $rawRes = isset($_POST['echeance_resultat']) && is_string($_POST['echeance_resultat']) ? trim($_POST['echeance_resultat']) : '';
+            $echeanceResultat = $rawRes !== '' ? Validator::enum($rawRes, ClotureEcheanceService::RESULTATS, 'Le résultat') : null;
+        }
+    }
 
     if (!isset($_FILES['fichier']) || !is_array($_FILES['fichier'])) {
         throw new \InvalidArgumentException('Aucun fichier envoyé.');
@@ -146,6 +266,7 @@ $router->register('documents.upload', static function (Request $request) use (
     $storage = $buildStorage();
     $stored = $storage->storeUploadedFile($entrepriseId, $_FILES['fichier']);
 
+    $erreurMetier = null;
     try {
         $created = Repository::enTransaction($pdo, static function () use (
             $pdo,
@@ -157,8 +278,13 @@ $router->register('documents.upload', static function (Request $request) use (
             $nomAffiche,
             $stored,
             $dateExpiration,
-            $request
-        ): array {
+            $echeanceAction,
+            $echeanceId,
+            $echeanceFaitLe,
+            $echeanceResultat,
+            $request,
+            &$erreurMetier
+        ): ?array {
             $repo = new DocumentsRepository($pdo, $entrepriseId);
             $doc = $repo->create([
                 'cible_type' => $cibleType,
@@ -177,14 +303,80 @@ $router->register('documents.upload', static function (Request $request) use (
             $audit = new JournalAuditRepository($pdo, $entrepriseId);
             $audit->enregistrer($acteurId, 'document_ajout', 'document', (string) $doc['id'], $request->ip());
 
+            if ($echeanceAction !== null && $dateExpiration !== null) {
+                $echRepo = new EcheancesRepository($pdo, $entrepriseId);
+                $codeType = LectureDocumentService::DOC_VERS_ECHEANCE[$type];
+                $typeEch = $echRepo->findTypeParCode($codeType);
+                if ($typeEch === null || (int) ($typeEch['actif'] ?? 0) !== 1) {
+                    $erreurMetier = ['INVALID_INPUT', 'Ce type d’échéance est désactivé.', 400];
+                    throw new \RuntimeException('ANNULER_TX');
+                }
+                $typeId = (string) $typeEch['id'];
+
+                if ($echeanceAction === 'creer') {
+                    $stExist = $pdo->prepare(
+                        "SELECT id FROM echeances
+                         WHERE entreprise_id = ? AND vehicule_id = ? AND type_id = ?
+                           AND mode = 'date' AND statut IN ('a_faire', 'rdv_pris')
+                         LIMIT 1 FOR UPDATE"
+                    );
+                    $stExist->execute([$entrepriseId, $cibleId, $typeId]);
+                    if ($stExist->fetch(\PDO::FETCH_ASSOC) !== false) {
+                        $erreurMetier = ['ECHEANCE_EXISTS', 'Une échéance existe déjà pour ce véhicule. Rouvrez le document pour la renouveler.', 409];
+                        throw new \RuntimeException('ANNULER_TX');
+                    }
+                    $nouvId = $echRepo->creer([
+                        'type_id' => $typeId,
+                        'cible_type' => 'vehicule',
+                        'vehicule_id' => $cibleId,
+                        'mode' => 'date',
+                        'date_echeance' => $dateExpiration,
+                        'repetition_mois' => $typeEch['frequence_mois'] ?? null,
+                        'repetition_km' => $typeEch['frequence_km'] ?? null,
+                    ], $acteurId);
+                    $echRepo->evenement($nouvId, 'creation', $acteurId, null, $dateExpiration, null, null, (string) $doc['id']);
+                    $audit->enregistrer($acteurId, 'echeance_creation', 'echeance', $nouvId, $request->ip());
+                } elseif ($echeanceAction === 'renouveler' && $echeanceId !== null && $echeanceFaitLe !== null) {
+                    $row = $echRepo->findPourMiseAJour($echeanceId);
+                    if (
+                        $row === null
+                        || (string) $row['cible_type'] !== 'vehicule'
+                        || (string) ($row['vehicule_id'] ?? '') !== $cibleId
+                        || (string) $row['type_id'] !== $typeId
+                        || (string) $row['mode'] !== 'date'
+                    ) {
+                        $erreurMetier = ['NOT_FOUND', 'Échéance introuvable pour ce véhicule.', 404];
+                        throw new \RuntimeException('ANNULER_TX');
+                    }
+                    $errCloture = ClotureEcheanceService::cloturer($pdo, $entrepriseId, $acteurId, [
+                        'id' => $echeanceId,
+                        'fait_le' => $echeanceFaitLe,
+                        'fait_km' => null,
+                        'lieu' => null,
+                        'resultat' => $echeanceResultat,
+                        'prochaine_date' => $dateExpiration,
+                        'prochain_km' => null,
+                        'document_id' => (string) $doc['id'],
+                        'ip' => $request->ip(),
+                    ]);
+                    if ($errCloture !== null) {
+                        $erreurMetier = $errCloture;
+                        throw new \RuntimeException('ANNULER_TX');
+                    }
+                }
+            }
+
             return $doc;
         });
     } catch (\Throwable $e) {
         $storage->deleteStoredFiles($entrepriseId, $stored['chemin_stockage'], $stored['chemin_miniature']);
+        if ($erreurMetier !== null) {
+            Response::error($erreurMetier[0], $erreurMetier[1], $erreurMetier[2], $erreurMetier[3] ?? []);
+        }
         throw $e;
     }
 
-    Response::success(['document' => $formatDocument($created)], 201);
+    Response::success(['document' => $formatDocument($created), 'echeanceModifiee' => $echeanceAction !== null], 201);
 });
 
 $router->register('documents.download', static function (Request $request) use (
