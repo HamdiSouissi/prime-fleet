@@ -20,6 +20,15 @@ $router->register('ping', static function (): void {
     ]);
 }, ['GET', 'POST']);
 
+$router->register('photos.jour', static function () use (&$sessionCourante): void {
+    $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $acteurId = (string) $sessionCourante['utilisateur']['id'];
+    $pdo = \PrimeFleet\Support\Database::get(Config::all());
+    $configIa = Config::get('ia', []);
+    $service = new \PrimeFleet\Services\PhotosDuJourService($pdo, $entrepriseId, is_array($configIa) ? $configIa : []);
+    Response::success(['photosJour' => $service->etat($acteurId)]);
+}, ['GET']);
+
 // Adresse des liens envoyés par e-mail : configuration, sinon l'origine de la page, et seulement si elle désigne
 // le serveur appelé (une origine locale forgée contre le serveur en ligne ne fabrique aucun lien).
 $adresseApplication = static function (Request $request): string {

@@ -14,6 +14,7 @@ use PrimeFleet\Repositories\UtilisateursRepository;
 use PrimeFleet\Repositories\VehiculesRepository;
 use PrimeFleet\Security\Roles;
 use PrimeFleet\Security\Validator;
+use PrimeFleet\Services\ClotureEcheanceService;
 use PrimeFleet\Services\MailerService;
 use PrimeFleet\Services\RappelsService;
 use PrimeFleet\Support\Database;
@@ -517,60 +518,25 @@ $router->register('echeances.done', static function (Request $request) use (
         : null;
 
     $erreur = Repository::enTransaction($pdo, static function () use (
-        $pdo, $entrepriseId, $acteurId, $payload, $faitLe, $faitKm, $lieu, $resultat, $prochaineDate, $prochainKm,
-        $chargerOuverte, $verifierJustificatif, $request
+        $pdo, $entrepriseId, $acteurId, $payload, $faitLe, $faitKm, $lieu, $resultat, $prochaineDate, $prochainKm, $request
     ): ?array {
-        $repo = new EcheancesRepository($pdo, $entrepriseId);
-        $res = $chargerOuverte($repo, $payload['id'] ?? null);
-        if (isset($res['erreur'])) {
-            return $res['erreur'];
-        }
-        $row = $res['row'];
-        $id = (string) $row['id'];
-        $documentId = $verifierJustificatif(new DocumentsRepository($pdo, $entrepriseId), $payload['document_id'] ?? null, $row);
+        $id = Validator::uuid($payload['id'] ?? null, 'L’identifiant de l’échéance');
+        $rawDocId = $payload['document_id'] ?? null;
+        $docId = ($rawDocId !== null && $rawDocId !== '')
+            ? Validator::uuid($rawDocId, 'L’identifiant du justificatif')
+            : null;
 
-        $qualificationId = $row['qualification_id'] !== null ? (string) $row['qualification_id'] : null;
-        if ($qualificationId !== null && $prochaineDate === null) {
-            return ['NEXT_DATE_REQUIRED', 'Indiquez la nouvelle date d’expiration pour mettre à jour le dossier du conducteur.', 400];
-        }
-        if ($prochaineDate !== null && $prochaineDate <= $faitLe) {
-            return ['INVALID_INPUT', 'La nouvelle date doit suivre la date de réalisation.', 400, ['champ' => 'prochaine_date']];
-        }
-
-        $repo->marquerFait($id, ['fait_le' => $faitLe, 'fait_km' => $faitKm, 'lieu' => $lieu, 'resultat' => $resultat]);
-        $repo->evenement($id, 'fait', $acteurId, (string) $row['date_echeance'] ?: null, $faitLe, null, $resultat, $documentId);
-
-        // Le relevé saisi à la réalisation met à jour le kilométrage du véhicule s'il est plus récent.
-        if ($faitKm !== null && $row['vehicule_id'] !== null) {
-            $pdo->prepare(
-                'UPDATE vehicules SET kilometrage = ?, date_releve_km = ? WHERE entreprise_id = ? AND id = ? AND kilometrage < ?'
-            )->execute([$faitKm, $faitLe, $entrepriseId, (string) $row['vehicule_id'], $faitKm]);
-        }
-
-        if ($qualificationId !== null) {
-            $qualifications = new QualificationsRepository($pdo, $entrepriseId);
-            $q = $qualifications->findById($qualificationId);
-            if ($q !== null) {
-                $qualifications->save((string) $q['conducteur_id'], (string) $q['type'], $faitLe, $prochaineDate);
-                $repo->synchroniserQualification($qualificationId, $acteurId);
-            }
-        } elseif ((string) $row['mode'] === 'date' && $prochaineDate !== null) {
-            $repo->creer([
-                'type_id' => (string) $row['type_id'], 'cible_type' => (string) $row['cible_type'],
-                'vehicule_id' => $row['vehicule_id'], 'conducteur_id' => $row['conducteur_id'], 'titre' => $row['titre'],
-                'mode' => 'date', 'date_echeance' => $prochaineDate, 'repetition_mois' => $row['repetition_mois'],
-                'repetition_km' => $row['repetition_km'], 'precedente_id' => $id,
-            ], $acteurId);
-        } elseif ((string) $row['mode'] === 'km' && $prochainKm !== null) {
-            $repo->creer([
-                'type_id' => (string) $row['type_id'], 'cible_type' => 'vehicule', 'vehicule_id' => $row['vehicule_id'],
-                'titre' => $row['titre'], 'mode' => 'km', 'km_echeance' => $prochainKm,
-                'repetition_mois' => $row['repetition_mois'], 'repetition_km' => $row['repetition_km'], 'precedente_id' => $id,
-            ], $acteurId);
-        }
-        (new JournalAuditRepository($pdo, $entrepriseId))->enregistrer($acteurId, 'echeance_fait', 'echeance', $id, $request->ip());
-
-        return null;
+        return ClotureEcheanceService::cloturer($pdo, $entrepriseId, $acteurId, [
+            'id' => $id,
+            'fait_le' => $faitLe,
+            'fait_km' => $faitKm,
+            'lieu' => $lieu,
+            'resultat' => $resultat,
+            'prochaine_date' => $prochaineDate,
+            'prochain_km' => $prochainKm,
+            'document_id' => $docId,
+            'ip' => $request->ip(),
+        ]);
     });
     if ($erreur !== null) {
         Response::error($erreur[0], $erreur[1], $erreur[2], $erreur[3] ?? []);

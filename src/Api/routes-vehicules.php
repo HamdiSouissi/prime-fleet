@@ -667,21 +667,38 @@ $router->register('vehicules.lire_photo', static function (Request $request) use
         throw new \DomainException('La photo n’est plus disponible. Reprenez-la.');
     }
 
-    $resultat = [
-        'etat' => 'indisponible',
-        'plaque' => null,
-        'marque' => null,
-        'modele' => null,
-        'categorie' => null,
-    ];
+    $configIa = is_array(Config::get('ia')) ? Config::get('ia') : [];
+    $photosService = new \PrimeFleet\Services\PhotosDuJourService($pdo, $entrepriseId, $configIa);
+    $motifRefus = null;
+    $reservationId = $photosService->reserverAvecMotif('vehicule', $acteurId, $motifRefus, true);
 
-    if ($photosRepo->compterLectures24h() <= 30) {
-        $storage = new DocumentStorageService(dirname(__DIR__, 2) . '/storage/uploads');
-        $cheminAbsolu = $storage->resolvePath($entrepriseId, (string) $photo['chemin_stockage']);
-        if ($cheminAbsolu !== null) {
-            $configIa = Config::get('ia', []);
-            $service = new LecturePhotoVehiculeService($pdo, is_array($configIa) ? $configIa : []);
-            $resultat = $service->analyser($cheminAbsolu, $entrepriseId);
+    if ($reservationId === null) {
+        $resultat = [
+            'etat' => $motifRefus === 'global' ? 'indisponible' : 'limite',
+            'plaque' => null,
+            'marque' => null,
+            'modele' => null,
+            'categorie' => null,
+        ];
+    } else {
+        $resultat = [
+            'etat' => 'indisponible',
+            'plaque' => null,
+            'marque' => null,
+            'modele' => null,
+            'categorie' => null,
+        ];
+        try {
+            $storage = new DocumentStorageService(dirname(__DIR__, 2) . '/storage/uploads');
+            $cheminAbsolu = $storage->resolvePath($entrepriseId, (string) $photo['chemin_stockage']);
+            if ($cheminAbsolu !== null) {
+                $service = new LecturePhotoVehiculeService($pdo, $configIa);
+                $resultat = $service->analyser($cheminAbsolu, $entrepriseId);
+            }
+        } finally {
+            if ($resultat['etat'] === 'indisponible') {
+                $photosService->rendre($reservationId);
+            }
         }
     }
 
@@ -698,6 +715,7 @@ $router->register('vehicules.lire_photo', static function (Request $request) use
         'modele' => $resultat['modele'],
         'categorie' => $resultat['categorie'],
         'plaqueExistante' => $plaqueExistante,
+        'photosJour' => $photosService->etat($acteurId),
     ]);
 }, ['POST']);
 

@@ -1,6 +1,7 @@
 // Sinistres et amendes : fenêtre à trois colonnes (128 à 132) et pages du téléphone (140 à 143, 145, 147, 148, 282).
 import { getAmende, getSinistre, urlFichierAmende, urlFichierSinistre } from '../api.js';
 import { donnees, suivre } from '../donnees.js';
+import { barrePhotos } from '../photos-jour.js';
 import { CHOIX_M, GROS, badgeFichier, capsules, carte, cartePage, chevron, colonneListe, flechesListe, garderFocus, kpi, ligneListe, lignePage, nomVehicule, rangee, tetePage, titreSection, volet, voletVide } from '../fiches.js';
 import { boutonRond } from '../poche.js';
 import {
@@ -457,8 +458,10 @@ async function pageAvis(page, ctx, fichier) {
     const absent = h('span amb', 'À compléter');
     const ligne = (nom, v) => ligneInfo(nom, v || absent.cloneNode(true), 'mnh-43', corriger);
     const plein = l.numeroAvis && l.dateInfraction && l.infraction && l.montantForfaitaireCentimes && l.dateAvis;
-    remplir(page, tete(), h('div h-214 r-26 bg-w6 ovh fx jc as pt-20 fn', apercuAvis(r)),
-      blanche('p-4-18', h('div fx ac gap-8 mw0', h(`span ${plein && r.lueAutomatiquement ? 'grn' : 'amb'} fw-650 fs-14 f1 p-10-0-4`, plein && r.lueAutomatiquement ? 'Avis lu automatiquement' : 'À compléter')),
+    const barreLim = r.lectureLimitee ? barrePhotos({ reserverHauteur: false, phrase: 'Remplissez les champs. L’avis est gardé.' }) : null;
+    if (barreLim) ctx.signal?.addEventListener('abort', () => barreLim.detacher?.(), { once: true });
+    remplir(page, tete(), h('div h-214 r-26 bg-w6 ovh fx jc as pt-20 fn', apercuAvis(r)), barreLim,
+      blanche('p-4-18', h('div fx ac gap-8 mw0', h(`span ${plein && r.lueAutomatiquement && !r.lectureLimitee ? 'grn' : 'amb'} fw-650 fs-14 f1 p-10-0-4`, plein && r.lueAutomatiquement && !r.lectureLimitee ? 'Avis lu automatiquement' : 'À compléter')),
         filets([ligne('Infraction', sansSeuil(l.infraction)), ligne('Date', l.dateInfraction ? `${dateCourte(l.dateInfraction)} · ${heure(l.dateInfraction, true)}` : null), ligne('Montant', l.montantForfaitaireCentimes ? `${montant(l.montantForfaitaireCentimes)}${l.montantMinoreCentimes ? `, minoré ${montant(l.montantMinoreCentimes)}` : ''}` : null),
           ligne('Points', String(l.points ?? 0)), ligne('Véhicule', r.vehicule ? plaque(r.vehicule, 22) : null)])),
       c ? cartePage('p-0-16', [lignePage({ gauche: avatar(c, 'w-42 h-42 fs-15'), titre: `${nomCourt(c)} conduisait`, sous: phraseCourte(c) })]) : null, h('div mta', bas('go', plein ? 'Enregistrer' : 'Compléter', plein ? enregistrer : corriger)));

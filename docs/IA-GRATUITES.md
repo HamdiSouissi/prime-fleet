@@ -1,8 +1,26 @@
 # Lecture des factures et documents : IA gratuites avec bascule automatique
 
-Prime Fleet lit les factures, les avis d'amende et les photos de véhicules (plaque, marque, modèle et type lors de l'ajout) avec plusieurs services d'IA **gratuits**. Ils sont essayés dans l'ordre du réglage `ia.ordre` ;
+Prime Fleet lit les factures, les avis d'amende, les photos de véhicules (plaque, marque, modèle et type lors de l'ajout), ainsi que les photos de **compteur kilométrique**, d'**anomalie** (catégorie, description, code de conseil fixe) et de **documents de véhicule** (assurance, contrôle technique, carte grise, constat) avec plusieurs services d'IA **gratuits**. Ils sont essayés dans l'ordre du réglage `ia.ordre` ;
 dès qu'un service est en panne, à court de quota ou refuse la clé, la lecture passe au suivant. En dernier recours :
-Ollama sur notre serveur, puis la saisie à la main (facture « illisible »). Aucun service payant n'est utilisé.
+Ollama sur notre serveur, puis la saisie à la main. Aucun service payant n'est utilisé.
+
+## 0. Photos du jour et capacité
+
+Toutes les lectures IA (compteur, anomalie, document, facture, avis, véhicule) puisent dans un seul compteur quotidien par compte, stocké dans `lectures_ia` (aucune image ni réponse IA stockée) et remis à zéro à minuit heure de Paris.
+
+Réglage dans `ia` :
+
+```php
+// 150 = Groq et Cloudflare réunis ; mettre 70 avec Groq seul.
+'photos' => ['par_entreprise' => 20, 'toutes_entreprises' => 150],
+```
+
+Règle des parts : poids **4** pour un gestionnaire actif, **3** pour un conducteur actif, arrondi inférieur puis distribution aux plus grands restes (gestionnaire d'abord, puis compte le plus ancien, puis identifiant). Chaque compte actif a **au moins 1 photo**. Exemple sur 20 photos avec 1 gestionnaire et 2 conducteurs : 8 (40 %), 6 (30 %) et 6 (30 %). La part est recalculée à chaque lecture ; une panne IA rend la photo réservée.
+
+Capacité estimée (vérifiée le 27/12/2026, voir `docs/PLAN-LECTURE-PHOTO.md` § 12) :
+- Groq `qwen/qwen3.8-27b` : environ 70 lectures/jour pour toutes les entreprises réunies (~2 900 jetons/lecture).
+- Groq + Cloudflare Workers AI : environ 150 lectures/jour (estimation non mesurée ; à confirmer sur de vraies photos).
+- NVIDIA (essai), Mistral gratuit (402), Gemini gratuit (interdit EEE/Suisse/RU) : non utilisés en production.
 
 ## 1. Fournisseurs et confidentialité (vérifié le 19/12/2026)
 

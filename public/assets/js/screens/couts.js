@@ -1,6 +1,7 @@
 // Coûts et factures : fenêtre à trois colonnes (004, 103 à 105, 108 à 110) et pages du téléphone (115 à 124, 127).
 import { getCouts, getFacture, listDepenses } from '../api.js';
 import { donnees, suivre } from '../donnees.js';
+import { barrePhotos } from '../photos-jour.js';
 import { CHOIX_M, GROS, aujourdhuiIso, badgeFichier, barresFines, cartePage, garderFocus, lignePage, nomVehicule, tetePage, titreSection } from '../fiches.js';
 import { boutonRond, titrePage } from '../poche.js';
 import {
@@ -253,7 +254,8 @@ export function renderCoutsDesktop(win, ctx) {
     const scene = mode === 'factures' ? h('div h-262 r-16 bg-E1E8F2 fx jc ac ovh fn', recu(f, 'w-214 tf-v7'))
       : h(`${pile > 1 ? 'button' : 'div'} rel h-252 fn w100 tl`, pile > 1 ? { 'aria-label': 'Voir la facture suivante', onClick: suivante } : {}, pile > 1 ? h('div abs x-60 rt-34 y-10 h-226 r-6 bg-fff tf-v2 sh-v3') : null, pile > 2 ? h('div abs x-48 rt-46 y-6 h-232 r-6 bg-fff tf-v3 sh-v3') : null, feuille);
     if (f.statut === 'en_lecture') {
-      poser([tete, scene, h('div fx ac gap-12 mw0 fn', { role: 'status' }, ico('chargement', 22, null, 'tourne'), h('div', h('b fw-650 db fs-15', 'Lecture de la facture…'), h('div mut', 'En général moins d’une minute.'))), os('h-42 r-13 fn'), os('h-42 r-13 fn'), os('h-42 r-13 fn')], [petit('Refuser', () => refuser(f), true)]);
+      barreLecture = barrePhotos({ reserverHauteur: false });
+      poser([tete, scene, h('div fx ac gap-12 mw0 fn', { role: 'status' }, ico('chargement', 22, null, 'tourne'), h('div', h('b fw-650 db fs-15', 'Lecture de la facture…'), h('div mut', 'En général moins d’une minute.'))), barreLecture, os('h-42 r-13 fn'), os('h-42 r-13 fn'), os('h-42 r-13 fn')], [petit('Refuser', () => refuser(f), true)]);
       return;
     }
     poser([tete, scene, h('div fx ac jb fn', h('span grand fs-30', montant(f.montantCentimes)), complete(f) ? h('span grn fw-650', 'Lue automatiquement') : h('span amb fw-650', 'À compléter')),
@@ -284,7 +286,11 @@ export function renderCoutsDesktop(win, ctx) {
     [f.depenseId ? h('button go h-42 r-21 fs-14', { onClick: () => ouvrirDepense(f.depenseId, { lecture }) }, 'Ouvrir la dépense') : null, f.saisie && !f.factureId ? null : petit(pdf ? 'Télécharger le PDF' : 'Ouvrir la photo', pdf ? telechargerJustificatif({ ...f, id: f.factureId || f.id }) : ouvrirJustificatif(f.factureId || f.id), false, true)]);
   }
 
+  let barreLecture = null;
+  ctx.signal?.addEventListener('abort', () => { barreLecture?.detacher?.(); }, { once: true });
   async function peindreVolet() {
+    barreLecture?.detacher?.();
+    barreLecture = null;
     const moi = tourVolet += 1;
     const l = aVerifier();
     if (mode === 'couts' && !l.some((f) => f.id === id)) id = l[0]?.id ?? null;
@@ -373,7 +379,7 @@ export function renderCoutsMobile(page, ctx) {
 /** Envoie une photo ou un fichier, puis ouvre la page de lecture (119). */
 async function deposerMobile(fichier, ctx) {
   const f = await deposer(fichier);
-  if (f) ctx.pousser((p, c) => pageFacture(p, c, f.id, { nouvelle: true }));
+  if (f) ctx.pousser((p, c) => pageFacture(p, c, f.id, { nouvelle: true, lectureLimitee: Boolean(f.lectureLimitee) }));
 }
 const photographier = (ctx) => choisirFichier((f) => deposerMobile(f, ctx), { photo: true });
 const saisirMain = () => ouvrirNouvelleDepense();
@@ -465,17 +471,21 @@ function pageVerifier(page, ctx) {
 }
 
 /** Une facture : lecture (119), vérification (121), illisible (123), doublon (124) ou déjà traitée. */
-function pageFacture(page, ctx, id, { nouvelle = false, valider = false } = {}) {
+function pageFacture(page, ctx, id, { nouvelle = false, valider = false, lectureLimitee = false } = {}) {
   const suivreLecture = surveiller(ctx.signal);
   let aValider = valider;
   let ferme = false;
+  let barrePage = null;
+  const detacherBarre = () => { barrePage?.detacher?.(); barrePage = null; };
+  ctx.signal?.addEventListener('abort', detacherBarre, { once: true });
   page.classList.add('pf-page-pleine');
-  const fin = () => { ferme = true; ctx.retour(); };
+  const fin = () => { ferme = true; detacherBarre(); ctx.retour(); };
   const ligne = (libelle, valeur) => h('div fx ac gap-10 mnh-46', h('span f1 mw0', libelle), h('b fw-600 nw tr ovh ell mxw-200', valeur));
   const carte = (classes, ...e) => h(`div wd r-26 bg-w95 fn ${classes}`, ...e);
   const filets = (l) => l.filter(Boolean).map((x, i) => [i ? hr() : null, x]);
   const bouton = (classe, texte, onClick, lecture = false) => h(`button ${classe} ${GROS}`, { disabled: lecture, onClick }, texte);
   async function charger() {
+    detacherBarre();
     let f;
     let abo;
     try { [{ facture: f }, abo] = await avecSquelette(Promise.all([getFacture(id), donnees.abonnement().catch(() => null)]), () => { if (!page.firstChild) page.append(tetePage('Facture', null, ctx.retour), carteOs(5)); }); } catch (err) {
@@ -490,8 +500,9 @@ function pageFacture(page, ctx, id, { nouvelle = false, valider = false } = {}) 
     const refuser = () => ouvrirRefus(f, fin);
     const validerF = async (e) => { if (!complete(f)) { corriger(); return; } if (await validerLue(e?.currentTarget ?? null, f)) fin(); };
     if (f.statut === 'en_lecture') {
+      barrePage = barrePhotos({ reserverHauteur: false });
       remplir(page, tetePage('Nouvelle facture', nouvelle ? 'Ajoutée à l’instant' : `${auteur(f)} · ${quand}`, ctx.retour), h('div f1 mnh-300 r-26 bg-w55 fx ac jc ovh', recu(f, 'w-240 tf-v7')),
-        carte('p-16-18', h('div fx ac gap-13 mw0', { role: 'status' }, ico('chargement', 22, null, 'tourne'), h('div f1', h('b fw-650 db fs-16', 'Lecture de la facture…'), h('div mut fs-13_5', 'En général moins d’une minute. Vous pouvez quitter cet écran.')))),
+        carte('p-16-18', h('div fx ac gap-13 mw0', { role: 'status' }, ico('chargement', 22, null, 'tourne'), h('div f1', h('b fw-650 db fs-16', 'Lecture de la facture…'), h('div mut fs-13_5', 'En général moins d’une minute. Vous pouvez quitter cet écran.')))), barrePage,
         bouton('go', 'Revenir aux coûts', ctx.retour), h('p fs-13 tc c-24344C', 'Elle vous attendra dans «\u00a0Factures à vérifier\u00a0».'));
       suivreLecture(true, async () => { await charger(); donnees.vider('factures'); });
       return;
@@ -501,7 +512,7 @@ function pageFacture(page, ctx, id, { nouvelle = false, valider = false } = {}) 
     if (f.statut === 'illisible') {
       remplir(page, tetePage('Facture illisible', `Ajoutée par ${auteur(f)} · ${quand}`, ctx.retour), h('div h-250 r-26 bg-w6 ovh fx jc ac fn', h('div fil-v2 op-0_75', recu(f, 'w-220 tf-v7'))),
         carte('p-18', h('b fw-650 fs-19 db mb-4', 'Nous n’avons pas pu la lire'), h('p c-3B3E45 lh-1_45', 'Photo floue ou coupée. Reprenez-la à plat, bien éclairée.')),
-        h('div mta fx col gap-10', bouton('go', 'Reprendre la photo', () => choisirFichier(async (x) => { const n = await remplacerPhoto(f, x); if (n) { await ctx.retour(); ctx.pousser((p, c) => pageFacture(p, c, n.id, { nouvelle: true })); } }, { photo: true }), lecture),
+        h('div mta fx col gap-10', bouton('go', 'Reprendre la photo', () => choisirFichier(async (x) => { const n = await remplacerPhoto(f, x); if (n) { await ctx.retour(); ctx.pousser((p, c) => pageFacture(p, c, n.id, { nouvelle: true, lectureLimitee: Boolean(n.lectureLimitee) })); } }, { photo: true }), lecture),
           h('div gd gc-m2 gap-10', bouton('cap', 'Saisir à la main', corriger, lecture), bouton('cap c-A80F1C', 'Refuser', refuser, lecture))));
       return;
     }
@@ -514,8 +525,12 @@ function pageFacture(page, ctx, id, { nouvelle = false, valider = false } = {}) 
     }
     const av = f.statut === 'a_verifier';
     const motif = f.statut === 'refusee' ? MOTIFS.find(([m]) => m === f.motifRefus)?.[1] ?? 'Autre motif' : null;
+    if (av && lectureLimitee) {
+      barrePage = barrePhotos({ reserverHauteur: false, phrase: 'Remplissez les champs. La photo est gardée.' });
+    }
     remplir(page, tetePage(av ? titre : nomFacture(f), av ? sous : f.statut === 'refusee' ? 'Facture refusée' : 'Facture validée', ctx.retour), scene('h-210', 'w-220'),
-      carte('p-16-18-4', h('div fx ac gap-8 mw0', h('span grand fs-32 fw-700 f1', montant(f.montantCentimes)), av ? (complete(f) ? h('span grn fw-650 fs-14', 'Lue automatiquement') : h('span amb fw-650 fs-14', 'À compléter')) : pastille(f)), h('div h-6'),
+      barrePage,
+      carte('p-16-18-4', h('div fx ac gap-8 mw0', h('span grand fs-32 fw-700 f1', montant(f.montantCentimes)), av ? (complete(f) && !lectureLimitee ? h('span grn fw-650 fs-14', 'Lue automatiquement') : h('span amb fw-650 fs-14', 'À compléter')) : pastille(f)), h('div h-6'),
         filets([ligne('Fournisseur', enseigne(f.fournisseur) || '—'), ligne('Date', f.date ? dateCourte(f.date, { annee: true }) : '—'), ligne('Catégorie', categorieLongue(f)), ligne('Véhicule', f.vehicule ? plaque(f.vehicule, 22) : '—')])),
       motif ? h('div nb k-a r-22 fs-14_5 fn', h('span f1 mw0', h('b fw-650 db', 'Motif du refus'), [motif, f.precisionRefus].filter(Boolean).join(' · '))) : null,
       av ? h('div mta fx col gap-10', bouton('go', complete(f) ? 'Valider la dépense' : 'Compléter et valider', validerF, lecture), h('div gd gc-m2 gap-10', bouton('cap', 'Corriger', corriger, lecture), bouton('cap c-A80F1C', 'Refuser', refuser, lecture)))

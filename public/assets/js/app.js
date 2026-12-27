@@ -1,6 +1,7 @@
 // Point d'entrée de Prime Fleet : session, puis bureau (ordinateur) et pages (téléphone).
 
 import { createAnomalie, createReleveKm, fetchMe, logout, saveConducteurReglages, setCsrf } from './api.js';
+import { reinitialiserPhotosJour } from './photos-jour.js';
 import { boundsAccueil, boundsLarges, boundsPleines, creerBureau } from './bureau.js';
 import { donnees, suivre } from './donnees.js';
 import { isMobileViewport } from './breakpoints.js';
@@ -53,6 +54,7 @@ function clearShell() {
 async function handleAuthenticated(data) {
   setCsrf(data.csrf);
   donnees.vider();
+  reinitialiserPhotosJour();
   state.user = data.utilisateur;
   state.entreprise = data.entreprise;
   if (state.user?.role === 'conducteur') {
@@ -70,6 +72,7 @@ async function handleAuthenticated(data) {
 function handleLogout() {
   clearShell();
   setCsrf('');
+  reinitialiserPhotosJour();
   state.user = null;
   state.entreprise = null;
   renderAuthScreen(appRoot, { onAuthenticated: handleAuthenticated });

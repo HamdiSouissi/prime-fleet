@@ -117,6 +117,8 @@ return [
         'php_cli' => 'php',
         // false : pas de lancement automatique, la lecture se fait via le cron `scripts/lecture-factures.php`.
         'lancement_auto' => true,
+        // Photos lues par l'IA chaque jour. 150 = Groq et Cloudflare réunis ; mettre 70 avec Groq seul (voir docs/IA-GRATUITES.md).
+        'photos' => ['par_entreprise' => 20, 'toutes_entreprises' => 150],
     ],
     'mail' => [
         // 'log' (écrit un .eml dans storage/mail, développement), 'mail' (fonction PHP) ou 'smtp'.

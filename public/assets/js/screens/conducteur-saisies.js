@@ -2,7 +2,11 @@
 import { annulerFacture, completerFacture, getFacture } from '../api.js';
 import { isMobileViewport } from '../breakpoints.js';
 import { signaler } from '../donnees.js';
-import { CHOIX_M, GROS, annuler, nomVehicule, piedFeuille, teteFeuille } from '../fiches.js';
+import { CHOIX_M, GROS, annuler, nomVehicule, piedFeuille, poidsFichier, teteFeuille } from '../fiches.js';
+import { blocConseils, conseilSelonTexte, CONSEILS } from '../conseils-anomalie.js';
+import { creerControleLecture, leverAVerifier, lire as lirePhoto, marquerAVerifier } from '../lecture-photo.js';
+import { choisirPhotoVehicule, ouvrirCamera } from '../photo-vehicule.js';
+import { barrePhotos, limitePhotosAtteinte } from '../photos-jour.js';
 import { boutonRond } from '../poche.js';
 import {
   afficherErreurServeur, app, champ, champDate, champDateHeure, champNombre, choix, dateCourte, erreurKm, erreurLitres, euros, factureNonPartie, h, hr, ico, km, lireNombre, nombre, occuper, os, ouvrirActions, ouvrirMenuListe, ouvrirVoile, pluriel, plaque, remplir, serveurMuet, toast, toutValide, verifier, enDouceur
@@ -81,6 +85,7 @@ function vignettes({ max, taille, marge }) {
     }), n.fichiers.length < max ? h(`button ${taille} r-16 bg-EDF3FC sh-inset-0-0-0-1_5-B9CBE6 c-0A62E6 fx ac jc fn`, { 'aria-label': 'Ajouter une photo', onClick: choisir }, ico('plus', 22, 2.4)) : null);
   }
   brancherDepot(n, ajouter);
+  n.peindre = peindre;
   peindre();
   return n;
 }
@@ -123,17 +128,146 @@ function feuilleKm(c) {
   const sous = h('span fs-12_5 c-C5C8CF', derniereSaisie(c.base));
   const date = champQuand(maintenant(), 'Date et heure');
   const photo = pieces({ texte: 'Glissez une photo', max: 1, photo: true });
+  const barre = barrePhotos({ reserverHauteur: false });
   const corps = h('div p-18-28-22 fx col gap-16 corps');
   const pied = piedFeuille();
-  const ecran = h('div r-22 bg-noir c-fff p-20-24 fx ac gap-24 ink-saisie', { onPointerdown: (e) => { if (e.target !== nu.input) { e.preventDefault(); nu.input.focus(); } } }, h('div w-168 fn', ico('compteur-grand', null, null, 'w100')),
+  const dessinWrap = h('div w-168 fn', ico('compteur-grand', null, null, 'w100'));
+  const ecran = h('div r-22 bg-noir c-fff p-20-24 fx ac gap-24 ink-saisie', { onPointerdown: (e) => { if (e.target !== nu.input) { e.preventDefault(); nu.input.focus(); } } }, dessinWrap,
     h('div f1', h('span c-C5C8CF', 'Compteur du véhicule'), h('div fx abl gap-8 m-5-0-7', nu, h('span fs-19 c-C5C8CF', 'km')), info, sous));
   const blocDate = h('div fl', 'Date et heure ', date);
+  const ctrl = creerControleLecture();
   let alerte = null;
+  let photoUrl = null;
+  let photoFichier = null;
+  let etatLecture = 'aucune'; // aucune | lecture | lue | illisible | indisponible | limite
+  let champTouche = false;
+  let valeurDeIa = false;
+
+  const libererPhotoUrl = () => { if (photoUrl) { URL.revokeObjectURL(photoUrl); photoUrl = null; } };
+  const majVisuelCompteur = () => {
+    if (photoUrl) {
+      const img = h('img', { src: photoUrl, alt: 'Photo du compteur' });
+      const cadre = h('div km-photo-cadre-ord', img, etatLecture === 'lecture' ? h('span rayon') : null);
+      remplir(dessinWrap, cadre);
+    } else {
+      remplir(dessinWrap, ico('compteur-grand', null, null, 'w100'));
+    }
+  };
   const majInfo = () => {
     const v = lire();
+    if (etatLecture === 'lecture') {
+      info.className = 'pf-km-status-ord pf-c-fff';
+      remplir(info, ico('chargement', 14, null, 'tourne'), 'Lecture du compteur…');
+      sous.className = 'pf-fs-12_5 pf-c-C5C8CF';
+      sous.textContent = 'Vous pouvez taper le chiffre sans attendre.';
+      return;
+    }
     info.className = `pf-fw-650 pf-db pf-${alerte ? 'c-FFC45C' : 'c-6FE093'}`;
     info.textContent = alerte ? alerte.texte : v !== null && c.base.valeur > 0 && v >= c.base.valeur ? progression(v, c.base) : '\u00a0';
+    if (valeurDeIa && !alerte) {
+      sous.className = 'pf-km-lu-txt';
+      sous.textContent = 'Lu sur la photo. Vérifiez le chiffre.';
+    } else if (etatLecture === 'illisible' && !alerte) {
+      sous.className = 'pf-km-lu-txt';
+      sous.textContent = 'Compteur illisible. Tapez le chiffre.';
+    } else if (etatLecture === 'indisponible' && !alerte) {
+      sous.className = 'pf-km-lu-txt';
+      sous.textContent = 'Lecture indisponible. Tapez le chiffre, la photo est gardée.';
+    } else if (etatLecture === 'limite' && !alerte) {
+      sous.className = 'pf-km-lu-txt';
+      sous.textContent = 'Photo jointe, non lue. Tapez le chiffre du compteur.';
+    } else {
+      sous.className = 'pf-fs-12_5 pf-c-C5C8CF';
+      sous.textContent = derniereSaisie(c.base);
+    }
   };
+
+  const lancerLecture = async (fichier) => {
+    ctrl.annuler();
+    libererPhotoUrl();
+    photoFichier = fichier;
+    photoUrl = URL.createObjectURL(fichier);
+    if (valeurDeIa) {
+      nu.input.value = '';
+      nu.ajuster();
+      alerte = null;
+      valeurDeIa = false;
+      champTouche = false;
+    }
+    if (limitePhotosAtteinte()) {
+      etatLecture = 'limite';
+      majVisuelCompteur();
+      peindre(true);
+      return;
+    }
+    etatLecture = 'lecture';
+    majVisuelCompteur();
+    peindre(true);
+    const { id, signal } = ctrl.demarrer();
+    let res;
+    try {
+      res = await lirePhoto('releves.lire_compteur', 'photo', fichier, { signal });
+    } catch (err) {
+      if (!ctrl.estActuelle(id)) return;
+      ctrl.terminer(id);
+      etatLecture = 'indisponible';
+      toast('erreur', err?.message || 'Connectez-vous pour continuer.');
+      majVisuelCompteur();
+      peindre(true);
+      return;
+    }
+    if (!ctrl.estActuelle(id) || res.etat === 'annule') return;
+    ctrl.terminer(id);
+    if (res.etat === 'lue' && typeof res.kilometrage === 'number') {
+      etatLecture = 'lue';
+      if (!champTouche && nu.input.value.trim() === '') {
+        nu.input.value = nombre(res.kilometrage);
+        nu.ajuster();
+        valeurDeIa = true;
+        alerte = ecartSuspect(res.kilometrage, c.base, c.reglages.seuilEcartKm);
+      }
+    } else if (res.etat === 'limite') {
+      etatLecture = 'limite';
+    } else if (res.etat === 'illisible') {
+      etatLecture = 'illisible';
+    } else {
+      etatLecture = 'indisponible';
+    }
+    majVisuelCompteur();
+    peindre(true);
+  };
+
+  // Surveille l'ajout / retrait dans le composant `pieces`.
+  const observerPhoto = () => {
+    const f = photo.fichiers[0] || null;
+    if (f && f !== photoFichier) lancerLecture(f);
+    else if (!f && photoFichier) {
+      ctrl.annuler();
+      libererPhotoUrl();
+      photoFichier = null;
+      etatLecture = 'aucune';
+      if (valeurDeIa) {
+        nu.input.value = '';
+        nu.ajuster();
+        alerte = null;
+        champTouche = false;
+      }
+      valeurDeIa = false;
+      majVisuelCompteur();
+      peindre(true);
+    }
+  };
+  const mo = new MutationObserver(observerPhoto);
+  mo.observe(photo, { childList: true, subtree: true });
+
+  const carteFichier = () => {
+    if (!photoFichier || !photoUrl) return null;
+    return h('div km-fichier-ord',
+      h('span km-fichier-vig', h('img', { src: photoUrl, alt: '' })),
+      h('div f1 mw0', h('b fw-650 db fs-13_5 ell', photoFichier.name), h('span mut fs-12_5', `${poidsFichier(photoFichier.size)} · jointe au relevé`)),
+      h('button soft', { onClick: () => choisirPhotoVehicule((f) => { photo.fichiers.splice(0, photo.fichiers.length, f); lancerLecture(f); }) }, 'Remplacer'));
+  };
+
   nu.input.addEventListener('blur', () => {
     const v = lire();
     if (v !== null) {
@@ -144,6 +278,8 @@ function feuilleKm(c) {
   });
   nu.input.addEventListener('input', () => {
     const n = lire();
+    champTouche = n !== null;
+    valeurDeIa = false;
     const fin = nu.input.value.length - nu.input.selectionStart;
     nu.input.value = n === null ? '' : nombre(n);
     const pos = Math.max(0, nu.input.value.length - fin);
@@ -160,9 +296,14 @@ function feuilleKm(c) {
     const eKm = erreurKm(valeur, { obligatoire: true });
     if (eKm) { ecran.classList.add('pf-e-zone'); remplir(zone, h('p red fw-500', { role: 'alert' }, eKm)); toast('erreur', eKm); nu.input.focus(); return; }
     if (!le || le > maintenant()) { const m = !le ? 'Indiquez une date et une heure valides.' : 'La date ne peut pas être dans le futur.'; remplir(zone, h('p red fw-500', { role: 'alert' }, m)); toast('erreur', m); return; }
+    if (etatLecture === 'lecture') {
+      ctrl.annuler();
+      etatLecture = 'aucune';
+      majVisuelCompteur();
+    }
     if (!forcer) { alerte = ecartSuspect(valeur, c.base, c.reglages.seuilEcartKm); if (alerte) { peindre(); return; } }
     try {
-      const r = await envoyerKm({ valeur, le, photo: photo.fichiers[0] || null, forcer });
+      const r = await envoyerKm({ valeur, le, photo: photoFichier || photo.fichiers[0] || null, forcer });
       o.fermer();
       enregistreKm(r, valeur, c.base);
     } catch (err) {
@@ -178,7 +319,7 @@ function feuilleKm(c) {
   function peindre(garder = false) {
     majInfo();
     remplir(corps, ecran, alerte ? encadre('k-a', 'attention', h('b fw-650 db', alerte.titre), `Vérifiez le chiffre du compteur. Si le compteur a été changé, envoyez quand même : ${c.prenom} vérifiera.`) : null, blocDate,
-      alerte ? null : [h('div fl', 'Photo du compteur (facultatif) ', photo), h('div mut', `${c.prenom} voit le relevé tout de suite.`)], zone);
+      alerte ? null : [h('div fl', 'Photo du compteur (facultatif) ', photoFichier ? carteFichier() : photo, barre), h('div mut', `${c.prenom} voit le relevé tout de suite.`)], zone);
     remplir(pied, h('span f1'), annuler(), alerte ? [h('button b', { onClick: (e) => envoyer(e.currentTarget, true) }, 'Envoyer quand même'), h('button b k', { data: { principal: '1' }, onClick: () => { alerte = null; peindre(); nu.input.focus(); nu.input.select(); } }, 'Corriger')]
       : h('button b k', { data: { principal: '1' }, onClick: (e) => envoyer(e.currentTarget, false) }, 'Enregistrer'));
     o?.noeud.setAttribute('aria-label', alerte ? 'Kilométrage à vérifier' : 'Saisir le kilométrage');
@@ -187,12 +328,26 @@ function feuilleKm(c) {
   }
   let o = null;
   peindre();
-  o = ouvrirVoile(h('section feuille w-640', teteFeuille('Saisir le kilométrage', c.nom, c.plaque()), corps, pied), { label: 'Saisir le kilométrage', modifie: () => lire() !== null || photo.fichiers.length > 0, objet: 'ce relevé' });
+  o = ouvrirVoile(h('section feuille w-640', teteFeuille('Saisir le kilométrage', c.nom, c.plaque()), corps, pied), {
+    label: 'Saisir le kilométrage',
+    modifie: () => lire() !== null || Boolean(photoFichier) || photo.fichiers.length > 0,
+    objet: 'ce relevé',
+    onFermer: () => { ctrl.annuler(); mo.disconnect(); libererPhotoUrl(); barre.detacher?.(); },
+  });
 }
 
 function pageKm(page, p, c) {
   page.classList.add('pf-page-pleine');
   let texte = '';
+  let photoFichier = null;
+  let photoUrl = null;
+  let photoLoupe = null;
+  let etatLecture = 'aucune'; // aucune | lecture | lue | illisible | indisponible | limite
+  let valeurDeIa = false;
+  let champTouche = false;
+  let alerte = null;
+  const ctrl = creerControleLecture();
+
   const valeur = () => (texte === '' ? null : Number(texte));
   const chiffre = h('span grand fs-58 fw-700', { role: 'status', 'aria-label': 'Compteur' });
   const info = h('b');
@@ -202,9 +357,135 @@ function pageKm(page, p, c) {
   const date = champDateHeure(maintenant(), dire, { label: 'Date et heure', max: maintenant(), classes: 'h-52 r-16 fs-16' });
   dire(date.lire());
   const photo = pieces({ bouton: 'Photo du compteur', max: 1, photo: true });
-  let alerte = null;
-  const carteCompteur = h('div wd ink r-32 p-22-22-20 ac', h('div w-268', ico('compteur-grand', null, null, 'w100')), h('div fx abl gap-8 mt-6', chiffre, h('span fs-20 c-C5C8CF', 'km')), info, sous);
+  const barre = barrePhotos({ reserverHauteur: true });
+  const visuel = h('div km-dessin-wrap');
+  const carteCompteur = h('div wd ink r-32 p-22-22-20 ac km-card-m', visuel, h('div fx abl gap-8 mt-6', chiffre, h('span fs-20 c-C5C8CF', 'km')), info, sous);
   const msgKm = h('span red fs-12_5 fw-500 tc', { role: 'alert', hidden: true });
+  const statusAnnonce = h('span', { role: 'status', class: 'pf-lecteur' });
+
+  const libererPhotoUrl = () => { if (photoUrl) { URL.revokeObjectURL(photoUrl); photoUrl = null; } };
+
+  const peindreVisuel = () => {
+    if (!photoUrl) {
+      visuel.className = 'pf-km-dessin-wrap';
+      remplir(visuel, ico('compteur-grand', null, null, 'w100'));
+      return;
+    }
+    const img = h('img', { src: photoUrl, alt: 'Photo du compteur' });
+    const btn = etatLecture === 'lecture'
+      ? h('button km-photo-btn', { onClick: () => { ctrl.annuler(); etatLecture = 'aucune'; peindre(); } }, 'Annuler')
+      : h('button km-photo-btn', { onClick: () => ouvrirAppareil() }, 'Reprendre');
+    const cadre = h('div km-photo-cadre', img, etatLecture === 'lecture' ? h('span rayon') : null, btn);
+    visuel.className = 'pf-km-photo-cadre';
+    remplir(visuel, ...cadre.childNodes);
+    if (photoLoupe) {
+      img.classList.add('pf-km-photo-zoom');
+      queueMicrotask(() => {
+        const lw = visuel.clientWidth || 306;
+        const lh = visuel.clientHeight || 184;
+        const echelle = Math.max(lw / photoLoupe.wPhoto, lh / photoLoupe.hPhoto);
+        img.style.setProperty('width', `${Math.round(photoLoupe.wImg * echelle)}px`);
+        img.style.setProperty('height', `${Math.round(photoLoupe.hImg * echelle)}px`);
+        img.style.setProperty('left', `${Math.round(lw / 2 - (photoLoupe.xPhoto + photoLoupe.wPhoto / 2) * echelle)}px`);
+        img.style.setProperty('top', `${Math.round(lh / 2 - (photoLoupe.yPhoto + photoLoupe.hPhoto / 2) * echelle)}px`);
+      });
+    }
+  };
+
+  const synchroniserChampPhoto = () => {
+    photo.fichiers.splice(0, photo.fichiers.length);
+    if (photoFichier) photo.fichiers.push(photoFichier);
+    const ev = new Event('change');
+    photo.dispatchEvent(ev);
+  };
+
+  const recevoirPhoto = async (fichier, { loupe = null } = {}) => {
+    ctrl.annuler();
+    libererPhotoUrl();
+    photoFichier = fichier;
+    photoLoupe = loupe;
+    photoUrl = URL.createObjectURL(fichier);
+    photo.fichiers.splice(0, photo.fichiers.length, fichier);
+    photo.peindre?.();
+    if (valeurDeIa) {
+      texte = '';
+      alerte = null;
+      valeurDeIa = false;
+      champTouche = false;
+    }
+    if (limitePhotosAtteinte()) {
+      etatLecture = 'limite';
+      peindre();
+      return;
+    }
+    etatLecture = 'lecture';
+    peindre();
+
+    const { id, signal } = ctrl.demarrer();
+    let res;
+    try {
+      res = await lirePhoto('releves.lire_compteur', 'photo', fichier, { signal });
+    } catch (err) {
+      if (!ctrl.estActuelle(id)) return;
+      ctrl.terminer(id);
+      etatLecture = 'indisponible';
+      toast('erreur', err?.message || 'Connectez-vous pour continuer.');
+      statusAnnonce.textContent = 'Lecture indisponible. Tapez le chiffre, la photo est gardée.';
+      peindre();
+      return;
+    }
+    if (!ctrl.estActuelle(id) || res.etat === 'annule') return;
+    ctrl.terminer(id);
+
+    if (res.etat === 'lue' && typeof res.kilometrage === 'number') {
+      etatLecture = 'lue';
+      if (!champTouche && texte === '') {
+        texte = String(res.kilometrage);
+        valeurDeIa = true;
+        alerte = ecartSuspect(res.kilometrage, c.base, c.reglages.seuilEcartKm);
+        statusAnnonce.textContent = `Compteur lu : ${km(res.kilometrage)}. Vérifiez le chiffre.`;
+      }
+    } else if (res.etat === 'limite') {
+      etatLecture = 'limite';
+      statusAnnonce.textContent = 'Limite de photos atteinte. Tapez le chiffre du compteur.';
+    } else if (res.etat === 'illisible') {
+      etatLecture = 'illisible';
+      statusAnnonce.textContent = 'Compteur illisible. Reprenez la photo ou tapez le chiffre.';
+    } else {
+      etatLecture = 'indisponible';
+      statusAnnonce.textContent = 'Lecture indisponible. Tapez le chiffre, la photo est gardée.';
+    }
+    peindre();
+  };
+
+  const ouvrirAppareil = () => ouvrirCamera({
+    titre: 'Compteur',
+    consigne: 'Cadrez le total, pas le trajet',
+    repere: 'Total en km',
+    onPhoto: (f, meta) => recevoirPhoto(f, meta || {}),
+  });
+
+  // Synchronise aussi lorsqu'une photo est ajoutée ou retirée depuis le champ « Photo du compteur (facultatif) ».
+  const mo = new MutationObserver(() => {
+    const f = photo.fichiers[0] || null;
+    if (f && f !== photoFichier) recevoirPhoto(f, { loupe: null });
+    else if (!f && photoFichier) {
+      ctrl.annuler();
+      libererPhotoUrl();
+      photoFichier = null;
+      photoLoupe = null;
+      etatLecture = 'aucune';
+      if (valeurDeIa) {
+        texte = '';
+        alerte = null;
+        champTouche = false;
+      }
+      valeurDeIa = false;
+      peindre();
+    }
+  });
+  mo.observe(photo, { childList: true, subtree: true });
+
   const envoyer = (bouton, forcer) => occuper(bouton, async () => {
     const v = valeur();
     const le = date.lire();
@@ -212,9 +493,13 @@ function pageKm(page, p, c) {
     if (eKm) { carteCompteur.classList.add('pf-e-zone'); msgKm.textContent = eKm; msgKm.hidden = false; toast('erreur', eKm); return; }
     carteCompteur.classList.remove('pf-e-zone'); msgKm.hidden = true;
     if (!le || le > maintenant()) { const m = !le ? 'Indiquez une date et une heure valides.' : 'La date ne peut pas être dans le futur.'; toast('erreur', m); return; }
+    if (etatLecture === 'lecture') {
+      ctrl.annuler();
+      etatLecture = 'aucune';
+    }
     if (!forcer) { alerte = ecartSuspect(v, c.base, c.reglages.seuilEcartKm); if (alerte) { peindre(); return; } }
     try {
-      const r = await envoyerKm({ valeur: v, le, photo: photo.fichiers[0] || null, forcer });
+      const r = await envoyerKm({ valeur: v, le, photo: photoFichier || photo.fichiers[0] || null, forcer });
       p.retour();
       enregistreKm(r, v, c.base);
     } catch (err) {
@@ -230,27 +515,74 @@ function pageKm(page, p, c) {
     return e < 0 ? `${km(-e)} de moins${/qu’hier/.test(court) ? court : ''}` : `+${km(e)}${/qu’hier/.test(court) ? ' depuis hier' : court}`;
   };
   function peindre() {
+    peindreVisuel();
     const v = valeur();
     chiffre.textContent = nombre(v ?? c.base.valeur);
     chiffre.classList.toggle('pf-op-0_45', v === null);
-    info.className = `pf-${alerte ? 'c-FFC45C' : 'c-6FE093'} pf-fw-650 pf-mt-10`;
-    info.textContent = alerte ? comparer() : v !== null && c.base.valeur > 0 && v >= c.base.valeur ? progression(v, c.base) : '\u00a0';
-    sous.textContent = alerte ? `Dernière saisie : ${km(c.base.valeur)}. Vérifiez le compteur.` : derniereSaisie(c.base);
-    remplir(pied, alerte ? h('div gd gc-m2 gap-10', h('button cap h-52 r-26 fw-600 w100 fn jc fs-15 p-0-6', { onClick: (e) => envoyer(e.currentTarget, true) }, 'Envoyer quand même'), h(`button go ${GROS}`, { onClick: () => { alerte = null; texte = ''; peindre(); } }, 'Corriger'))
-      : h('button go fs-16 h-54 r-27 w100 jc', { onClick: (e) => envoyer(e.currentTarget, false) }, 'Enregistrer'));
+
+    if (etatLecture === 'lecture') {
+      info.className = 'pf-km-status pf-c-fff pf-fw-650 pf-mt-10';
+      remplir(info, ico('chargement', 14, null, 'tourne'), 'Lecture du compteur…');
+      sous.className = 'pf-fs-13 pf-c-C5C8CF pf-mt-3';
+      sous.textContent = 'Vous pouvez taper le chiffre sans attendre.';
+    } else if (alerte) {
+      info.className = 'pf-c-FFC45C pf-fw-650 pf-mt-10';
+      info.textContent = comparer();
+      sous.className = 'pf-fs-13 pf-c-C5C8CF pf-mt-3';
+      sous.textContent = `Dernière saisie : ${km(c.base.valeur)}. Vérifiez le compteur.`;
+    } else if (etatLecture === 'illisible' && v === null) {
+      info.className = 'pf-c-FFC45C pf-fw-650 pf-mt-10';
+      info.textContent = 'Compteur illisible';
+      sous.className = 'pf-fs-13 pf-c-C5C8CF pf-mt-3';
+      sous.textContent = 'Reprenez la photo ou tapez le chiffre.';
+    } else if (etatLecture === 'indisponible' && v === null) {
+      info.className = 'pf-c-FFC45C pf-fw-650 pf-mt-10';
+      info.textContent = 'Lecture indisponible';
+      sous.className = 'pf-fs-13 pf-c-C5C8CF pf-mt-3';
+      sous.textContent = 'Tapez le chiffre, la photo est gardée.';
+    } else if (etatLecture === 'limite' && v === null) {
+      info.className = 'pf-c-FFC45C pf-fw-650 pf-mt-10';
+      info.textContent = 'Photo jointe, non lue';
+      sous.className = 'pf-fs-13 pf-c-C5C8CF pf-mt-3';
+      sous.textContent = 'Tapez le chiffre du compteur.';
+    } else {
+      info.className = 'pf-c-6FE093 pf-fw-650 pf-mt-10';
+      info.textContent = v !== null && c.base.valeur > 0 && v >= c.base.valeur ? progression(v, c.base) : '\u00a0';
+      if (valeurDeIa) {
+        sous.className = 'pf-km-lu-txt';
+        sous.textContent = 'Lu sur la photo. Vérifiez le chiffre.';
+      } else {
+        sous.className = 'pf-fs-13 pf-c-C5C8CF pf-mt-3';
+        sous.textContent = derniereSaisie(c.base);
+      }
+    }
+
+    remplir(pied, alerte ? h('div gd gc-m2 gap-10', h('button cap h-52 r-26 fw-600 w100 fn jc fs-15 p-0-6', { onClick: (e) => envoyer(e.currentTarget, true) }, 'Envoyer quand même'), h(`button go ${GROS}`, { onClick: () => { alerte = null; valeurDeIa = false; champTouche = false; texte = ''; peindre(); } }, 'Corriger'))
+      : h('button go fs-16 h-52 r-26 w100 jc', { onClick: (e) => envoyer(e.currentTarget, false) }, 'Enregistrer'));
   }
-  const taper = (x) => { alerte = null; carteCompteur.classList.remove('pf-e-zone'); msgKm.hidden = true; texte = x === null ? texte.slice(0, -1) : `${texte}${x}`.replace(/^0+(?=\d)/, '').slice(0, 7); peindre(); };
-  const touche = (x) => h('button cap h-56 r-28 bg-fff jc fs-25 fw-500', { onClick: () => taper(x) }, x);
-  // La première vue garde la hauteur de l'écran (010) ; la date et la photo (187) viennent dessous, au défilement.
+  const taper = (x) => {
+    valeurDeIa = false;
+    alerte = null;
+    carteCompteur.classList.remove('pf-e-zone');
+    msgKm.hidden = true;
+    texte = x === null ? texte.slice(0, -1) : `${texte}${x}`.replace(/^0+(?=\d)/, '').slice(0, 7);
+    champTouche = texte !== '';
+    peindre();
+  };
+  const touche = (x) => h('button cap h-50 r-25 bg-fff jc fs-25 fw-500', { onClick: () => taper(x) }, x);
+  const touchePhoto = h('button cap h-50 r-25 bg-fff jc km-touche-photo', { 'aria-label': 'Photographier le compteur', onClick: () => ouvrirAppareil() }, h('span blu fx', ico('appareil-photo', 22, 2)), 'Photo');
+  // La première vue garde la hauteur de l'écran (306, 330) ; la date et la photo (187) viennent dessous, au défilement.
   page.append(h('div vue-pleine', teteSaisie('Kilométrage', null, p.retour),
-    carteCompteur, msgKm,
-    h('div gd gc-x3 gap-9 mta', ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(touche), h('span'), touche('0'), h('button cap h-56 r-28 bg-fff jc fs-25 fw-500', { 'aria-label': 'Effacer', onClick: () => taper(null) }, ico('effacer', 24, 2))), pied),
+    carteCompteur, msgKm, statusAnnonce, barre,
+    h('div gd gc-x3 gap-9 mta', ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(touche), touchePhoto, touche('0'), h('button cap h-50 r-25 bg-fff jc fs-25 fw-500', { 'aria-label': 'Effacer', onClick: () => taper(null) }, ico('effacer', 24, 2))), pied),
   h('div wd r-26 bg-w95 fn p-16-18 fx col gap-16', h('div fl', 'Date et heure ', date), h('div fl', 'Photo du compteur (facultatif) ', photo), h('div mut', `${c.prenom} voit le relevé tout de suite.`)));
   document.addEventListener('keydown', (e) => {
     if (!isMobileViewport() || page.hidden || e.ctrlKey || e.metaKey || e.altKey || e.target.matches?.('input')) return;
     if (/^\d$/.test(e.key)) taper(e.key);
     else if (e.key === 'Backspace') taper(null);
   }, { signal: p.signal });
+  p.signal.addEventListener('abort', () => { ctrl.annuler(); mo.disconnect(); libererPhotoUrl(); barre.detacher?.(); }, { once: true });
+  void synchroniserChampPhoto;
   peindre();
 }
 
@@ -380,17 +712,19 @@ export async function saisirFacture(ctx, { fichier = null } = {}) {
   if (!c) return;
   if (!isMobileViewport()) { if (fichier) lireFacture(c, fichier); else feuilleFacture(c); return; }
   const ouvrir = (f) => ctx.pousser((page, p) => pageLecture(page, p, c, f));
-  if (fichier) ouvrir(fichier); else ctx.pousser((page, p) => pagePhoto(page, p, (f) => { p.retour(); ouvrir(f); }));
+  if (fichier) ouvrir(fichier); else ctx.pousser((page, p) => pagePhoto(page, p, (f) => { p.retour(); ouvrir(f); }, { lire: c.reglages?.lectureAuto !== false }));
 }
 const verifie = (f) => { const r = refus(f, isMobileViewport()); if (r) toast('erreur', r[0], r[1]); return !r; };
 const envoyee = (c) => toast('reussite', 'Facture envoyée', `${c.prenom} vérifiera la lecture.`, { compact: true });
 
 function feuilleFacture(c) {
+  const barre = c.reglages?.lectureAuto !== false ? barrePhotos({ reserverHauteur: false }) : null;
   const poser = (f) => { if (!verifie(f)) return; o.fermer(); lireFacture(c, f); };
   const o = ouvrirVoile(h('section feuille w-640', teteFeuille('Envoyer une facture', c.nom, c.plaque()), h('div p-18-28-22 fx col gap-16 corps',
     brancherDepot(h('div depot h-230', h('span w-46 h-46 rond bg-fff fx ac jc c-0A62E6 mb-11 sh-v12', ico('envoyer-fichier', 22, 2)), h('b fw-650 fs-15_5 c-16171A', 'Glissez votre facture'), h('span mt-4 mxw-420', 'JPG, PNG, HEIC ou PDF, 10 Mo au plus.'),
       h('button soft mt-13 h-36 r-18 p-0-16 bg-fff sh-v13', { data: { focus: '1' }, onClick: () => choisirFichier(poser) }, 'Choisir un fichier')), ([f]) => poser(f)),
-    h('div mut', 'Fournisseur, date, montant et litres sont lus tout seuls. Votre gestionnaire vérifie avant de compter la dépense.')), piedFeuille(h('span f1'), annuler())), {});
+    barre,
+    h('div mut', 'Fournisseur, date, montant et litres sont lus tout seuls. Votre gestionnaire vérifie avant de compter la dépense.')), piedFeuille(h('span f1'), annuler())), { onFermer: () => barre?.detacher?.() });
 }
 
 const GENRES = [['carburant', 'Carburant'], ['entretien', 'Entretien'], ['autre', 'Autre']];
@@ -415,7 +749,7 @@ function suivreLecture(fichier, change, refuse) {
   }, 2500); };
   deposerFacture(fichier).then((r) => {
     if (r.attente) { if (actif) refuse(null); return; }
-    f = r.facture;
+    f = r.lectureLimitee ? { ...r.facture, lectureLimitee: true } : r.facture;
     if (!actif) { if (suivi.annulee) annulerFacture(f.id).then(() => signaler('conducteur'), () => {}); return; }
     if (f.statut === 'en_lecture') boucle(); else change(f);
   }, (err) => { if (actif) refuse(err); });
@@ -455,8 +789,11 @@ function lireFacture(c, fichier) {
   const genres = () => h('div fl', 'Type de dépense', choix(GENRES, genre, (v) => { genre = v; touche = true; }, { colonnes: 'repeat(3, auto)', label: 'Type de dépense' }));
   const bAnnuler = () => h('button b', { onClick: (e) => occuper(e.currentTarget, async () => { await suivi.annuler(); o.fermer(); }) }, 'Annuler');
   const fini = () => { o.fermer(); envoyee(c); };
+  let barreLecture = null;
   function enLecture() {
-    remplir(droite, h('div fx ac gap-12 mw0', { role: 'status' }, ico('chargement', 22, null, 'tourne'), h('div', h('b fw-650 db fs-15', 'Lecture de la facture…'), h('div mut', 'De quelques secondes à une minute. Les champs se remplissent tout seuls.'))), genres(),
+    barreLecture?.detacher?.();
+    barreLecture = c.reglages?.lectureAuto !== false ? barrePhotos({ reserverHauteur: false }) : null;
+    remplir(droite, h('div fx ac gap-12 mw0', { role: 'status' }, ico('chargement', 22, null, 'tourne'), h('div', h('b fw-650 db fs-15', 'Lecture de la facture…'), h('div mut', 'De quelques secondes à une minute. Les champs se remplissent tout seuls.'))), barreLecture, genres(),
       vide('Fournisseur'), h('div gd gc-m3 gap-10', vide('Date'), vide('Litres'), vide('Montant TTC')), h('div mut', `${c.prenom} vérifiera la lecture.`));
     remplir(pied, h('span f1'), bAnnuler(), h('button b', { onClick: () => { suivi.arreter(); fini(); } }, 'Envoyer sans attendre'), h('button b c-5F626A bg-E3E7EE', { disabled: true }, 'Envoyer la facture'));
   }
@@ -491,24 +828,31 @@ function lireFacture(c, fichier) {
     }, { lire: () => total.lire() });
     lire = () => (toutValide([cD, cL, cM]) ? { genre, fournisseur: fournisseur.value.trim(), date: date.lire(), litres: Number.isNaN(litres.lire()) ? null : litres.lire(), montant: centimes(total.lire()), km: f.km } : null);
     if (!estPhoto(fichier)) remplir(gauche, recu(f, 'w-200 tf-v7'));
-    remplir(droite, h('span grn fw-650 fs-15', { role: 'status' }, 'Lue automatiquement'), genres(), cF, h('div gd gc-m3 gap-10', cD, cL, cM), h('div mut', 'Votre gestionnaire la vérifie, la photo est conservée.'), zone);
+    let entete = h('span grn fw-650 fs-15', { role: 'status' }, 'Lue automatiquement');
+    if (f.lectureLimitee) {
+      barreLecture?.detacher?.();
+      barreLecture = barrePhotos({ reserverHauteur: false, phrase: 'Remplissez les champs. La photo est gardée.' });
+      entete = barreLecture;
+    }
+    remplir(droite, entete, genres(), cF, h('div gd gc-m3 gap-10', cD, cL, cM), h('div mut', 'Votre gestionnaire la vérifie, la photo est conservée.'), zone);
     remplir(pied, h('span f1'), bAnnuler(), h('button b k', { data: { principal: '1' }, onClick: (e) => { const v = lire(); if (v) occuper(e.currentTarget, async () => { try { await completer(f, v); fini(); } catch (err) { direErreur(zone, err, 'Impossible d’envoyer la facture. Réessayez.', { fournisseur: cF, date: cD, litres: cL, montant_centimes: cM }); } }); } }, 'Envoyer la facture'));
   }
   enLecture();
-  const o = ouvrirVoile(h('section feuille w-860', teteFeuille('Envoyer une facture', c.nom, c.plaque()), h('div p-18-28-22 fx col gap-16 corps', h('div gd gc-290-1fr gap-24', gauche, droite)), pied), { label: 'Envoyer une facture', focus: false, onFermer: () => suivi.arreter() });
+  const o = ouvrirVoile(h('section feuille w-860', teteFeuille('Envoyer une facture', c.nom, c.plaque()), h('div p-18-28-22 fx col gap-16 corps', h('div gd gc-290-1fr gap-24', gauche, droite)), pied), { label: 'Envoyer une facture', focus: false, onFermer: () => { suivi.arreter(); barreLecture?.detacher?.(); } });
   const suivi = suivreLecture(fichier, lue, (err) => { o.fermer(); envoiRefuse(err, () => lireFacture(c, fichier)); });
 }
 
 /** Appareil photo dans la page (213). Sans accès à la caméra, le bouton ouvre l'appareil du téléphone. */
-export function pagePhoto(page, p, suite) {
+export function pagePhoto(page, p, suite, { lire = false } = {}) {
   page.classList.add('pf-page-pleine', 'pf-page-photo');
   const zone = h('div f1 r-30 bg-v18 rel fx ac jc ovh c-16171A mnh-300');
   const coins = [['x-26 y-26', 'border-4-0-0-4 r-14-0-0-0'], ['rt-26 y-26', 'border-4-4-0-0 r-0-14-0-0'], ['x-26 bt-26', 'border-0-0-4-4 r-0-0-0-14'], ['rt-26 bt-26', 'border-0-4-4-0 r-0-0-14-0']].map(([a, b]) => h(`i abs w-38 h-38 ${a} bd-solid-fff ${b}`));
+  const barre = lire ? barrePhotos({ sombre: true, reserverHauteur: true }) : null;
   let flux = null;
   let video = null;
   let allume = false;
   const garder = (f) => { if (verifie(f)) { arreter(); suite(f); } };
-  const arreter = () => { flux?.getTracks().forEach((t) => t.stop()); flux = null; };
+  const arreter = () => { flux?.getTracks().forEach((t) => t.stop()); flux = null; barre?.detacher?.(); };
   p.signal.addEventListener('abort', arreter, { once: true });
   const flash = h('button abs rt-0 w-44 h-44 r-22 bg-w18 c-fff fx ac jc', { 'aria-label': 'Flash', 'aria-pressed': 'false', hidden: true, onClick: async () => {
     try { await flux.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: !allume }] }); allume = !allume; flash.setAttribute('aria-pressed', String(allume)); } catch { flash.hidden = true; }
@@ -523,7 +867,7 @@ export function pagePhoto(page, p, suite) {
   };
   remplir(zone, coins);
   page.append(h('div fx ac jc rel h-44 fn', h('button glass abs x-0 h-44 r-22 p-0-17 fs-13 fw-600 c-fff bg-w18', { onClick: p.retour }, 'Annuler'), h('h1 fs-17 fw-650', 'Facture'), flash), zone,
-    h('p tc fs-15 fw-500', 'Posez la facture à plat, bien éclairée'),
+    h('p tc fs-15 fw-500', 'Posez la facture à plat, bien éclairée'), barre,
     h('div fx ac jc gap-46', h('button w-50 h-50 r-16 bg-w18 c-fff fx ac jc', { 'aria-label': 'Choisir une photo', onClick: () => choisirFichier(garder) }, ico('envoyer-fichier', 22, 2)),
       h('button w-78 h-78 rond bg-fff sh-0-0-0-4-2A2D33-0-0-0-7-fff', { 'aria-label': 'Prendre la photo', onClick: prendre }), h('span w-50')));
   navigator.mediaDevices?.getUserMedia?.({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 2560 }, height: { ideal: 1920 } }, audio: false }).then((s) => {
@@ -543,9 +887,12 @@ function pageLecture(page, p, c, fichier) {
   const quitter = () => { suivi.annuler(); p.retour(); };
   const fini = () => { p.retour(); envoyee(c); };
   const haut = (titre, sous = null) => teteSaisie(titre, sous, quitter);
+  let barreLecture = null;
   function enLecture() {
+    barreLecture?.detacher?.();
+    barreLecture = c.reglages?.lectureAuto !== false ? barrePhotos({ reserverHauteur: false }) : null;
     remplir(page, haut('Facture', 'Photo prise à l’instant'), h('div f1 r-26 bg-w6 fx ac jc ovh mnh-300', papier(fichier, null, 'w-220 tf-v7')),
-      h('div wd r-26 bg-w95 fn p-16-18', { role: 'status' }, h('div fx ac gap-13 mw0', ico('chargement', 22, null, 'tourne'), h('div', h('b fw-650 db fs-16', 'Lecture de la facture…'), h('div mut fs-14', 'De quelques secondes à une minute.')))),
+      h('div wd r-26 bg-w95 fn p-16-18', { role: 'status' }, h('div fx ac gap-13 mw0', ico('chargement', 22, null, 'tourne'), h('div', h('b fw-650 db fs-16', 'Lecture de la facture…'), h('div mut fs-14', 'De quelques secondes à une minute.')))), barreLecture,
       h(`button cap ${GROS}`, { onClick: () => { suivi.arreter(); fini(); } }, 'Envoyer sans attendre'), sousLePied(`${c.prenom} vérifiera la lecture. En attendant, vous pourrez vérifier vous-même.`));
   }
   function lue(f) {
@@ -553,23 +900,46 @@ function pageLecture(page, p, c, fichier) {
     if (f.statut === 'illisible') {
       remplir(page, haut('Facture'), h('div h-300 r-26 bg-w6 ovh fx jc pt-24 fn', h('div fil-v2 op-0_85', papier(fichier, f, 'w-210 tf-v7'))),
         h('div wd r-26 bg-w95 fn p-17-18', h('b fw-650 fs-19 db mb-5', 'Facture illisible'), h('p c-3B3E45 lh-1_45', 'La photo est floue : le montant n’a pas pu être lu.')),
-        h('div mta fx col gap-10', h(`button go ${GROS}`, { onClick: () => { const { pousser } = p; suivi.annuler({ remplacee: true }); p.retour(); pousser((q, x) => pagePhoto(q, x, (n) => { x.retour(); pousser((r, y) => pageLecture(r, y, c, n)); })); } }, 'Reprendre la photo'),
+        h('div mta fx col gap-10', h(`button go ${GROS}`, { onClick: () => { const { pousser } = p; suivi.annuler({ remplacee: true }); p.retour(); pousser((q, x) => pagePhoto(q, x, (n) => { x.retour(); pousser((r, y) => pageLecture(r, y, c, n)); }, { lire: c.reglages?.lectureAuto !== false })); } }, 'Reprendre la photo'),
           h(`button cap ${GROS}`, { onClick: fini }, 'Envoyer quand même'), h('p fs-13 tc c-fff', `${c.prenom} saisira la dépense à partir de la photo.`)));
       return;
     }
     let genre = genreDe(f.categorie);
-    let { litres, km: compteur } = f;
+    let { fournisseur, date, montantCentimes, litres, km: compteur } = f;
+    const estLimitee = Boolean(f.lectureLimitee);
+    const lFournisseur = ligneM('mnh-46', 'Fournisseur', fournisseur ? enseigne(fournisseur) : '—', () => modifierTexte('Fournisseur', fournisseur, 120, (v) => { fournisseur = v || null; lFournisseur.definir(v ? enseigne(v) : '—'); majResume(); }));
+    const lDate = ligneM('mnh-46', 'Date', date ? dateCourte(date) : '—', () => { const i = champDate(date, () => {}, { label: 'Date', max: maintenant().slice(0, 10), classes: 'h-50 r-16 fs-16' }); modifierLigne({ titre: 'Date', controle: i, lire: () => i.lire(), suite: (v) => { date = v || null; lDate.definir(v ? dateCourte(v) : '—'); majResume(); } }); });
+    const lMontant = ligneM('mnh-46', 'Montant TTC', montantCentimes !== null && montantCentimes !== undefined ? montant(montantCentimes) : '—', () => { const i = champDecimal(montantCentimes === null || montantCentimes === undefined ? null : montantCentimes / 100, { suffixe: '\u00a0€', classes: 'h-50 r-16 fs-16' }); modifierLigne({ titre: 'Montant TTC', controle: i, lire: () => i.lire(), regle: (n) => (n === null || Number.isNaN(n) || n <= 0 ? MONTANT : null), suite: (v) => { montantCentimes = centimes(v); lMontant.definir(montant(montantCentimes)); majResume(); } }); });
     const lLitres = ligneM('mnh-46', 'Litres', litres ? litresTexte(litres) : '—', () => { const i = champDecimal(litres, { suffixe: '\u00a0L', classes: 'h-50 r-16 fs-16' }); modifierLigne({ titre: 'Litres', controle: i, lire: () => i.lire(), regle: (n) => (Number.isNaN(n) ? LITRES : null), suite: (v) => { litres = v; lLitres.definir(v ? litresTexte(v) : '—'); } }); });
     const lKm = ligneM('mnh-46', 'Compteur', compteur ? km(compteur) : '—', () => modifierCompteur(compteur ?? c.base.valeur, (v) => { compteur = v; lKm.definir(v === null ? '—' : km(v)); }));
+
+    const grandMontant = h('div grand fs-36 fw-700 m-5-0-3', montantCentimes === null || montantCentimes === undefined ? '—' : montant(montantCentimes));
+    const sousResume = h('div mut fs-14_5', [enseigne(fournisseur), date ? dateCourte(date) : null].filter(Boolean).join(' · ') || '\u00a0');
+    const majResume = () => {
+      grandMontant.textContent = montantCentimes === null || montantCentimes === undefined ? '—' : montant(montantCentimes);
+      sousResume.textContent = [enseigne(fournisseur), date ? dateCourte(date) : null].filter(Boolean).join(' · ') || '\u00a0';
+    };
+
+    let blocHaut = h('div wd r-26 bg-w95 fn p-15-18', { role: 'status' }, h('span grn fw-650 fs-14', 'Lue automatiquement'), grandMontant, sousResume);
+    if (estLimitee) {
+      barreLecture?.detacher?.();
+      barreLecture = barrePhotos({ reserverHauteur: false, phrase: 'Remplissez les champs. La photo est gardée.' });
+      blocHaut = barreLecture;
+    }
+
+    const carteChamps = estLimitee
+      ? carteM(ligneM('mnh-46', 'Véhicule', c.nom), hr(), lFournisseur, hr(), lDate, hr(), lMontant, hr(), lLitres, hr(), lKm)
+      : carteM(ligneM('mnh-46', 'Véhicule', c.nom), hr(), lLitres, hr(), lKm);
+
     remplir(page, haut('Envoyer la facture'), h('div h-176 r-26 bg-w6 ovh fx jc as pt-20 fn', papier(fichier, f, 'w-200 tf-v7')),
-      h('div wd r-26 bg-w95 fn p-15-18', { role: 'status' }, h('span grn fw-650 fs-14', 'Lue automatiquement'), h('div grand fs-36 fw-700 m-5-0-3', f.montantCentimes === null ? '—' : montant(f.montantCentimes)), h('div mut fs-14_5', [enseigne(f.fournisseur), f.date ? dateCourte(f.date) : null].filter(Boolean).join(' · ') || '\u00a0')),
-      h('div fn', choix(GENRES, genre, (v) => { genre = v; }, { ...CHOIX_M(3), label: 'Type de dépense' })), carteM(ligneM('mnh-46', 'Véhicule', c.nom), hr(), lLitres, hr(), lKm),
-      h('div mta fx col gap-10', h(`button go ${GROS}`, { onClick: (e) => occuper(e.currentTarget, async () => { try { await completer(f, { genre, fournisseur: f.fournisseur, date: f.date, montant: f.montantCentimes, litres, km: compteur }); signaler('conducteur'); fini(); } catch (err) { toast('erreur', err?.message || 'Impossible d’envoyer la facture. Réessayez.'); } }) }, 'Envoyer la facture'),
+      blocHaut,
+      h('div fn', choix(GENRES, genre, (v) => { genre = v; }, { ...CHOIX_M(3), label: 'Type de dépense' })), carteChamps,
+      h('div mta fx col gap-10', h(`button go ${GROS}`, { onClick: (e) => occuper(e.currentTarget, async () => { try { await completer(f, { genre, fournisseur, date, montant: montantCentimes, litres, km: compteur }); signaler('conducteur'); fini(); } catch (err) { toast('erreur', err?.message || 'Impossible d’envoyer la facture. Réessayez.'); } }) }, 'Envoyer la facture'),
         h('p fs-13 tc c-fff', 'Votre gestionnaire la vérifie, la photo est conservée.')));
   }
   enLecture();
   const suivi = suivreLecture(fichier, lue, (err) => { const { pousser } = p; p.retour(); envoiRefuse(err, () => pousser((q, x) => pageLecture(q, x, c, fichier))); });
-  p.signal.addEventListener('abort', suivi.arreter, { once: true });
+  p.signal.addEventListener('abort', () => { suivi.arreter(); barreLecture?.detacher?.(); }, { once: true });
 }
 
 // ------------------------------------------------------------------ Anomalie (193, 194, 217, 218)
@@ -588,21 +958,318 @@ const compteurTexte = (n) => (n === null || n === undefined ? '—' : km(n));
 function feuilleAnomalie(c) {
   let categorie = 'voyant';
   let gravite = 'oui';
+  let gravitePhoto = null;
+  let conseilPhoto = null;
+  let conseilTexte = null;
+  let photoLueFichier = null;
+  let photoLueUrl = null;
+  let etatLecture = 'aucune'; // aucune | lecture | lue | non_reconnue | indisponible | limite
+  let catTouchee = false;
+  let descTouchee = false;
+  let gravTouchee = false;
+  let graviteProposee = false;
+  let timerTexte = 0;
+  let champsOranges = new Set();
+  const ctrl = creerControleLecture();
+
+  const conseilActif = () => (photoLueFichier && conseilPhoto ? conseilPhoto : conseilTexte);
+  const libererUrl = () => { if (photoLueUrl) { URL.revokeObjectURL(photoLueUrl); photoLueUrl = null; } };
+
+  const calculerGraviteProposee = () => {
+    if (gravTouchee) return;
+    const code = conseilActif();
+    const gPhoto = photoLueFichier && gravitePhoto && gravitePhoto !== 'oui' ? gravitePhoto : null;
+    const gConseil = code && CONSEILS[code]?.gravite ? CONSEILS[code].gravite : null;
+    const cible = gPhoto || gConseil;
+    if (cible) {
+      gravite = cible;
+      graviteProposee = true;
+      champsOranges.add('gravite');
+    } else {
+      gravite = 'oui';
+      graviteProposee = false;
+      champsOranges.delete('gravite');
+    }
+  };
+
   const texte = h('textarea h-70', { 'aria-label': 'Ce que vous constatez', maxlength: '500', data: { focus: '1' } });
   const cT = verifier(champ('Ce que vous constatez', texte), regleAnomalie);
   const photos = vignettes({ max: 5, taille: 'w-64 h-64', marge: 'gap-8' });
   const compteur = champNombre(c.base.valeur || null);
   const cK = verifier(champ('Compteur (km)', compteur), (v) => erreurKm(v, { obligatoire: false }), { lire: () => compteur.lire() });
-  feuille({
-    titre: 'Signaler une anomalie', sous: c.nom, droite: c.plaque(), largeur: 'w-720', action: 'Envoyer à mon gestionnaire', focus: true, objet: 'ce signalement', modifie: () => texte.value.trim() !== '' || photos.fichiers.length > 0, defaut: 'Impossible d’envoyer le signalement.',
+  const catWrap = h('div');
+  const gravWrap = h('div');
+  const bandeZone = h('div');
+  const barre = barrePhotos({ reserverHauteur: false });
+  const colDroite = h('div', { hidden: true });
+  const zoneLayout = h('div');
+  const annonce = h('span', { role: 'status', class: 'pf-lecteur' });
+
+  const peindreCats = () => {
+    const seg = choix(CATEGORIES_ANOMALIE, categorie, (v) => {
+      categorie = v;
+      catTouchee = true;
+      champsOranges.delete('categorie');
+      leverAVerifier(seg);
+      majBande();
+    }, { label: 'Catégorie' });
+    remplir(catWrap, seg);
+    if (champsOranges.has('categorie')) marquerAVerifier(seg, catWrap);
+  };
+  const segGrav = choix(GRAVITES, gravite, (v) => {
+    gravite = v;
+    gravTouchee = true;
+    graviteProposee = false;
+    champsOranges.delete('gravite');
+    leverAVerifier(segGrav);
+    majBande();
+  }, { colonnes: 'repeat(3, auto)', label: 'Pouvez-vous rouler\u00a0?' });
+  remplir(gravWrap, segGrav);
+  const peindreGrav = () => {
+    segGrav.choisir(gravite);
+    if (champsOranges.has('gravite')) marquerAVerifier(segGrav, gravWrap);
+    else leverAVerifier(segGrav);
+  };
+
+  const majConseil = () => {
+    const code = conseilActif();
+    const bloc = blocConseils(code, {
+      gestionnaire: c.gestionnaire,
+      mobile: false,
+      role: code && CONSEILS[code]?.niveau === 'rouge' ? 'alert' : 'status',
+    });
+    if (bloc) {
+      remplir(colDroite, bloc);
+      colDroite.hidden = false;
+      zoneLayout.className = 'pf-an-grid-2';
+      o?.noeud.classList.remove('pf-w-720');
+      o?.noeud.classList.add('pf-w-980');
+    } else {
+      remplir(colDroite);
+      colDroite.hidden = true;
+      zoneLayout.className = '';
+      o?.noeud.classList.remove('pf-w-980');
+      o?.noeud.classList.add('pf-w-720');
+    }
+  };
+
+  const majBande = () => {
+    if (!photoLueFichier) {
+      remplir(bandeZone, h('button bande', { onClick: () => choisirPhoto() },
+        h('span vig vig-bleu', ico('appareil-photo', 23, 2)),
+        h('span f1 mw0', h('b fw-650 db fs-14_5', 'Décrire avec une photo'), h('span mut db fs-12_5', 'Voyant, pneu ou choc')),
+        h('span mut fx', ico('chevron-droite', 16, 2.2))));
+      return;
+    }
+    const vig = h('span vig', photoLueUrl ? h('img', { src: photoLueUrl, alt: '' }) : ico('appareil-photo', 20, 2), etatLecture === 'lecture' ? h('span rayon') : null);
+    let titre = 'Photo jointe';
+    let sous = 'Elle part avec le signalement.';
+    let action = h('button soft', { onClick: () => choisirPhoto() }, 'Reprendre');
+    if (etatLecture === 'lecture') {
+      titre = 'Lecture de la photo…';
+      sous = 'La saisie reste possible.';
+      action = h('button soft', { onClick: () => { ctrl.annuler(); etatLecture = 'non_reconnue'; majBande(); } }, 'Annuler');
+    } else if (etatLecture === 'lue' && champsOranges.size > 0) {
+      titre = 'Photo lue';
+      sous = 'Vérifiez ce qui est en orange.';
+    } else if (etatLecture === 'non_reconnue' || etatLecture === 'limite') {
+      titre = 'Photo jointe';
+      sous = 'Décrivez ce que vous constatez.';
+    } else if (etatLecture === 'indisponible') {
+      titre = 'Lecture indisponible';
+      sous = 'Décrivez l’anomalie, la photo est gardée.';
+    }
+    remplir(bandeZone, h('div bande', { role: 'status' }, vig, h('span f1 mw0', h('b fw-650 db fs-14_5', titre), h('span mut db fs-12_5', sous)), action));
+  };
+
+  const appliquerDetectionTexte = () => {
+    conseilTexte = conseilSelonTexte(texte.value);
+    calculerGraviteProposee();
+    peindreGrav();
+    majConseil();
+  };
+
+  texte.addEventListener('focus', () => {
+    if (champsOranges.delete('description')) {
+      leverAVerifier(texte);
+      majBande();
+    }
+  });
+  texte.addEventListener('input', () => {
+    descTouchee = true;
+    if (champsOranges.delete('description')) {
+      leverAVerifier(texte);
+      majBande();
+    }
+    clearTimeout(timerTexte);
+    timerTexte = setTimeout(appliquerDetectionTexte, 600);
+  });
+  texte.addEventListener('blur', () => {
+    clearTimeout(timerTexte);
+    appliquerDetectionTexte();
+  });
+
+  const viderChampsOranges = () => {
+    if (champsOranges.has('categorie') && !catTouchee) categorie = 'voyant';
+    if (champsOranges.has('description') && !descTouchee) texte.value = '';
+    champsOranges.delete('categorie');
+    champsOranges.delete('description');
+    leverAVerifier(texte);
+    peindreCats();
+  };
+
+  const traiterPhoto = async (f) => {
+    if (photos.fichiers.length >= 5 && !photoLueFichier) {
+      toast('info', '5 photos au plus.');
+      return;
+    }
+    ctrl.annuler();
+    viderChampsOranges();
+    libererUrl();
+    if (photoLueFichier) {
+      const idx = photos.fichiers.indexOf(photoLueFichier);
+      if (idx >= 0) photos.fichiers[idx] = f;
+      else photos.fichiers.unshift(f);
+    } else {
+      photos.fichiers.unshift(f);
+    }
+    photoLueFichier = f;
+    photoLueUrl = URL.createObjectURL(f);
+    conseilPhoto = null;
+    gravitePhoto = null;
+    conseilTexte = conseilSelonTexte(texte.value);
+    calculerGraviteProposee();
+    peindreGrav();
+    photos.peindre?.();
+    if (limitePhotosAtteinte()) {
+      etatLecture = 'limite';
+      majBande();
+      majConseil();
+      return;
+    }
+    etatLecture = 'lecture';
+    majBande();
+    majConseil();
+    const { id, signal } = ctrl.demarrer();
+    let res;
+    try {
+      res = await lirePhoto('anomalies.lire_photo', 'photo', f, { signal });
+    } catch (err) {
+      if (!ctrl.estActuelle(id)) return;
+      ctrl.terminer(id);
+      etatLecture = 'indisponible';
+      toast('erreur', err?.message || 'Connectez-vous pour continuer.');
+      conseilTexte = conseilSelonTexte(texte.value);
+      calculerGraviteProposee();
+      peindreGrav();
+      majBande();
+      majConseil();
+      return;
+    }
+    if (!ctrl.estActuelle(id) || res.etat === 'annule') return;
+    ctrl.terminer(id);
+    if (res.etat === 'lue') {
+      etatLecture = 'lue';
+      conseilPhoto = res.conseil || null;
+      gravitePhoto = res.gravite && res.gravite !== 'oui' ? res.gravite : null;
+      if (res.categorie && !catTouchee) {
+        categorie = res.categorie;
+        champsOranges.add('categorie');
+      }
+      if (res.description && !descTouchee) {
+        texte.value = res.description;
+        champsOranges.add('description');
+        marquerAVerifier(texte, cT);
+      }
+      annonce.textContent = 'Photo lue. Vérifiez ce qui est en orange.';
+    } else if (res.etat === 'limite') {
+      etatLecture = 'limite';
+      annonce.textContent = 'Limite de photos atteinte.';
+    } else if (res.etat === 'non_reconnue') {
+      etatLecture = 'non_reconnue';
+      annonce.textContent = 'Photo jointe. Décrivez ce que vous constatez.';
+    } else {
+      etatLecture = 'indisponible';
+      annonce.textContent = 'Lecture indisponible. Décrivez l’anomalie.';
+    }
+    conseilTexte = conseilSelonTexte(texte.value);
+    calculerGraviteProposee();
+    peindreCats();
+    peindreGrav();
+    majBande();
+    majConseil();
+  };
+
+  const choisirPhoto = () => choisirPhotoVehicule(traiterPhoto, { mobile: false });
+
+  const mo = new MutationObserver(() => {
+    if (photoLueFichier && !photos.fichiers.includes(photoLueFichier)) {
+      ctrl.annuler();
+      libererUrl();
+      photoLueFichier = null;
+      conseilPhoto = null;
+      gravitePhoto = null;
+      etatLecture = 'aucune';
+      viderChampsOranges();
+      conseilTexte = conseilSelonTexte(texte.value);
+      calculerGraviteProposee();
+      peindreGrav();
+      majBande();
+      majConseil();
+    }
+  });
+  mo.observe(photos, { childList: true, subtree: true });
+
+  peindreCats();
+  peindreGrav();
+  majBande();
+
+  const colGauche = h('div fx col gap-16 mw0',
+    bandeZone,
+    barre,
+    h('div fl', 'Catégorie', catWrap),
+    cT,
+    h('div gd gc-m2 gap-18', h('div', h('div fl mb-7', 'Photos (jusqu’à 5)'), photos), h('div fl', 'Pouvez-vous rouler\u00a0?', gravWrap)),
+    cK,
+    h('div mut', `${c.gestionnaire ? `${c.prenom}, votre gestionnaire,` : c.prenom} reçoit le message tout de suite.`),
+    annonce);
+
+  remplir(zoneLayout, colGauche, colDroite);
+
+  const o = feuille({
+    titre: 'Signaler une anomalie',
+    sous: c.nom,
+    droite: c.plaque(),
+    largeur: 'w-720',
+    action: 'Envoyer à mon gestionnaire',
+    focus: true,
+    objet: 'ce signalement',
+    modifie: () => texte.value.trim() !== '' || photos.fichiers.length > 0,
+    onFermer: () => { ctrl.annuler(); mo.disconnect(); libererUrl(); barre.detacher?.(); clearTimeout(timerTexte); },
+    defaut: 'Impossible d’envoyer le signalement.',
     champs: { description: cT, compteur: cK },
-    corps: [h('div fl', 'Catégorie', choix(CATEGORIES_ANOMALIE, categorie, (v) => { categorie = v; }, { label: 'Catégorie' })), cT,
-      h('div gd gc-m2 gap-18', h('div', h('div fl mb-7', 'Photos (jusqu’à 5)'), photos), h('div fl', 'Pouvez-vous rouler\u00a0?', choix(GRAVITES, gravite, (v) => { gravite = v; }, { colonnes: 'repeat(3, auto)', label: 'Pouvez-vous rouler\u00a0?' }))),
-      cK, h('div mut', `${c.gestionnaire ? `${c.prenom}, votre gestionnaire,` : c.prenom} reçoit le message tout de suite.`)],
+    corps: [zoneLayout],
     enregistrer: {
-      lire: () => (toutValide([cT, cK]) ? { categorie, gravite, description: texte.value.trim(), compteur: compteur.lire() } : null),
-      envoyer: async (p) => { p.reponse = await envoyerAnomalie({ categorie: p.categorie, gravite: p.gravite, description: p.description, compteur: p.compteur }, photos.fichiers); },
-      apres: (p) => { if (p.reponse.attente) toast('info', HORS_LIGNE, 'L’anomalie partira au retour du réseau.'); else anomalieEnvoyee(c, p, photos.fichiers.length); },
+      lire: () => {
+        if (!toutValide([cT, cK])) return null;
+        clearTimeout(timerTexte);
+        conseilTexte = conseilSelonTexte(texte.value);
+        calculerGraviteProposee();
+        peindreGrav();
+        majConseil();
+        if (etatLecture === 'lecture') {
+          ctrl.annuler();
+          etatLecture = 'non_reconnue';
+          majBande();
+        }
+        return { categorie, gravite, description: texte.value.trim(), compteur: compteur.lire(), conseil_code: conseilActif() || null };
+      },
+      envoyer: async (p) => { p.reponse = await envoyerAnomalie({ categorie: p.categorie, gravite: p.gravite, description: p.description, compteur: p.compteur, conseil_code: p.conseil_code }, photos.fichiers); },
+      apres: (p) => {
+        ctrl.annuler(); mo.disconnect(); libererUrl(); barre.detacher?.(); clearTimeout(timerTexte);
+        if (p.reponse.attente) toast('info', HORS_LIGNE, 'L’anomalie partira au retour du réseau.');
+        else anomalieEnvoyee(c, p, photos.fichiers.length);
+      },
     },
   });
 }
@@ -612,9 +1279,11 @@ function alerteEnvoi(c, texte, ...e) {
 const anomalieEnvoyee = (c, p, n) => {
   const fiche = lignesFiche([['Anomalie', resumeAnomalie(p)], ['Véhicule', c.nom], ['Compteur', compteurTexte(p.compteur)]]);
   fiche.classList.add('pf-mt-12');
-  alerteEnvoi(c, `${arrivee(n)} Sa réponse s’affichera dans « Mon historique ».`, p.gravite === 'non' ? encadre('k-r', 'attention', h('b fw-650 db', 'Vous ne pouvez pas rouler'), `Laissez le véhicule à l’arrêt. ${c.prenom} a aussi reçu un e-mail.`) : null, fiche);
+  const bloc = p.conseil_code ? blocConseils(p.conseil_code, { gestionnaire: c.gestionnaire, mobile: false }) : null;
+  const noteConseils = p.conseil_code ? ' Les conseils restent dans « Mon historique ».' : '';
+  alerteEnvoi(c, `${arrivee(n)} Sa réponse s’affichera dans « Mon historique ».${noteConseils}`, bloc || (p.gravite === 'non' ? encadre('k-r', 'attention', h('b fw-650 db', 'Vous ne pouvez pas rouler'), `Laissez le véhicule à l’arrêt. ${c.prenom} a aussi reçu un e-mail.`) : null), fiche);
 };
-/** Page de confirmation du téléphone (218, 221). */
+/** Page de confirmation du téléphone (218, 221, 324). */
 function pageEnvoyee(page, p, c, texte, encart, lignes) {
   page.classList.add('pf-page-pleine');
   page.append(h('div f1 fx col jc gap-14', h('div wd r-26 bg-w95 fn p-14-18', h('div fx col ac tc p-14-4-8', app('a-cou w-72 h-72 r-22', 'ico-valide'), h('h1 fs-25 fw-700 ls-n0_03em m-16-0-7', `${c.prenom} est au courant`), h('p c-3B3E45 lh-1_45', texte))),
@@ -625,40 +1294,361 @@ function pageAnomalie(page, p, c) {
   page.classList.add('pf-page-pleine');
   let categorie = 'voyant';
   let gravite = 'oui';
+  let gravitePhoto = null;
   let compteur = c.base.valeur || null;
+  let photoLueFichier = null;
+  let photoLueUrl = null;
+  let etatLecture = 'aucune';
+  let conseilPhoto = null;
+  let conseilTexte = null;
+  let catTouchee = false;
+  let descTouchee = false;
+  let gravTouchee = false;
+  let graviteProposee = false;
+  let timerTexte = 0;
+  const champsOranges = new Set();
+  const ctrl = creerControleLecture();
+
+  const conseilActif = () => (photoLueFichier && conseilPhoto ? conseilPhoto : conseilTexte);
+  const libererUrl = () => { if (photoLueUrl) { URL.revokeObjectURL(photoLueUrl); photoLueUrl = null; } };
+
+  const calculerGraviteProposee = () => {
+    if (gravTouchee) return;
+    const code = conseilActif();
+    const gPhoto = photoLueFichier && gravitePhoto && gravitePhoto !== 'oui' ? gravitePhoto : null;
+    const gConseil = code && CONSEILS[code]?.gravite ? CONSEILS[code].gravite : null;
+    const cible = gPhoto || gConseil;
+    if (cible) {
+      gravite = cible;
+      graviteProposee = true;
+      champsOranges.add('gravite');
+    } else {
+      gravite = 'oui';
+      graviteProposee = false;
+      champsOranges.delete('gravite');
+    }
+  };
+
+  const bandeZone = h('div fn');
+  const barre = barrePhotos({ reserverHauteur: true });
+  const blocConseilPhoto = h('div fn', { hidden: true });
+  const blocConseilTexte = h('div fn', { hidden: true });
+  const annonce = h('span', { role: 'status', class: 'pf-lecteur' });
+
   const texte = h('textarea h-74 b0 p-12-0 bgn sh-none fs-16 w100 resize-none', { 'aria-label': 'Ce que vous constatez', placeholder: 'Ce que vous constatez', maxlength: '500' });
   const msgDesc = h('span red fs-12_5 fw-500 db pb-8', { role: 'alert', hidden: true });
-  const carteDesc = carteM(texte, msgDesc);
+  const msgDescW = h('span an-w-txt', { hidden: true }, 'À vérifier');
+  const carteDesc = carteM(texte, msgDescW, msgDesc);
   const setDescErr = (m) => { msgDesc.textContent = m || ''; msgDesc.hidden = !m; carteDesc.classList.toggle('pf-e-zone', Boolean(m)); };
-  texte.addEventListener('blur', () => { if (texte.value.trim() !== '') setDescErr(regleAnomalie(texte.value)); });
-  texte.addEventListener('input', () => { if (!msgDesc.hidden) setDescErr(regleAnomalie(texte.value)); });
+
   const photos = vignettes({ max: 5, taille: 'w-76 h-76', marge: 'gap-10' });
   const cats = h('div gd gc-m3 gap-9', { role: 'group', 'aria-label': 'Catégorie' });
-  const peindre = () => cats.replaceChildren(...CATEGORIES_ANOMALIE.map(([v, l]) => h(`button h-44 r-22 fw-600 fs-14_5 ${v === categorie ? 'bg-16171A c-fff' : 'bg-w93'}`, { 'aria-pressed': String(v === categorie), onClick: () => { categorie = v; peindre(); cats.querySelector('[aria-pressed=true]').focus({ preventScroll: true }); } }, l)));
-  peindre();
+  const gravWrap = h('div fn');
+
+  const peindreCats = () => {
+    cats.classList.toggle('pf-an-cats-w', champsOranges.has('categorie'));
+    cats.replaceChildren(...CATEGORIES_ANOMALIE.map(([v, l]) => h(`button h-44 r-22 fw-600 fs-14_5 ${v === categorie ? 'bg-16171A c-fff' : 'bg-w93'}`, {
+      'aria-pressed': String(v === categorie),
+      onClick: () => {
+        categorie = v;
+        catTouchee = true;
+        champsOranges.delete('categorie');
+        peindreCats();
+        majBande();
+        cats.querySelector('[aria-pressed=true]')?.focus({ preventScroll: true });
+      },
+    }, l)));
+  };
+
+  const segGrav = choix(GRAVITES, gravite, (v) => {
+    gravite = v;
+    gravTouchee = true;
+    graviteProposee = false;
+    champsOranges.delete('gravite');
+    segGrav.classList.remove('pf-an-desc-w');
+    majBande();
+  }, { ...CHOIX_M(3), label: 'Pouvez-vous rouler\u00a0?' });
+  remplir(gravWrap, segGrav);
+  const peindreGrav = () => {
+    segGrav.choisir(gravite);
+    segGrav.classList.toggle('pf-an-desc-w', champsOranges.has('gravite'));
+  };
+
+  const majConseils = () => {
+    const codePhoto = photoLueFichier ? conseilPhoto : null;
+    const codeTexte = !codePhoto ? conseilTexte : null;
+
+    if (codePhoto) {
+      remplir(blocConseilPhoto, blocConseils(codePhoto, {
+        gestionnaire: c.gestionnaire,
+        mobile: true,
+        role: CONSEILS[codePhoto]?.niveau === 'rouge' ? 'alert' : 'status',
+      }));
+      blocConseilPhoto.hidden = false;
+      remplir(blocConseilTexte);
+      blocConseilTexte.hidden = true;
+      // Sécurité d'abord : avec un conseil affiché, la barre passe sous le bloc de conseils.
+      blocConseilPhoto.after(barre);
+    } else if (codeTexte) {
+      remplir(blocConseilPhoto);
+      blocConseilPhoto.hidden = true;
+      remplir(blocConseilTexte, blocConseils(codeTexte, {
+        gestionnaire: c.gestionnaire,
+        mobile: true,
+        role: CONSEILS[codeTexte]?.niveau === 'rouge' ? 'alert' : 'status',
+      }));
+      blocConseilTexte.hidden = false;
+      blocConseilTexte.after(barre);
+    } else {
+      remplir(blocConseilPhoto);
+      blocConseilPhoto.hidden = true;
+      remplir(blocConseilTexte);
+      blocConseilTexte.hidden = true;
+      bandeZone.after(barre);
+    }
+  };
+
+  const majBande = () => {
+    if (!photoLueFichier) {
+      remplir(bandeZone, h('button bande', { onClick: () => ouvrirAppareil() },
+        h('span vig vig-bleu', ico('appareil-photo', 23, 2)),
+        h('span f1 mw0', h('b fw-650 db fs-15', 'Décrire avec une photo'), h('span mut db fs-13', 'Voyant, pneu ou choc')),
+        h('span mut fx', ico('chevron-droite', 17, 2.2))));
+      return;
+    }
+    const vig = h('span vig', photoLueUrl ? h('img', { src: photoLueUrl, alt: '' }) : ico('appareil-photo', 20, 2), etatLecture === 'lecture' ? h('span rayon') : null);
+    let titre = 'Photo jointe';
+    let sous = 'Elle part avec le signalement.';
+    let btn = h('button soft h-44 r-22 fs-14 p-0-15', { onClick: () => ouvrirAppareil() }, 'Reprendre');
+    if (etatLecture === 'lecture') {
+      titre = 'Lecture de la photo…';
+      sous = 'La saisie reste possible.';
+      btn = h('button soft h-44 r-22 fs-14 p-0-15', { onClick: () => { ctrl.annuler(); etatLecture = 'non_reconnue'; majBande(); } }, 'Annuler');
+    } else if (etatLecture === 'lue' && champsOranges.size > 0) {
+      titre = 'Photo lue';
+      sous = 'Vérifiez ce qui est en orange.';
+    } else if (etatLecture === 'non_reconnue' || etatLecture === 'limite') {
+      titre = 'Photo jointe';
+      sous = 'Décrivez ce que vous constatez.';
+    } else if (etatLecture === 'indisponible') {
+      titre = 'Lecture indisponible';
+      sous = 'Décrivez l’anomalie, la photo est gardée.';
+    }
+    remplir(bandeZone, h('div bande', { role: 'status' }, vig, h('span f1 mw0', h('b fw-650 db fs-15', titre), h('span mut db fs-13', sous)), btn));
+  };
+
+  const viderChampsOranges = () => {
+    if (champsOranges.has('categorie') && !catTouchee) categorie = 'voyant';
+    if (champsOranges.has('description') && !descTouchee) texte.value = '';
+    champsOranges.delete('categorie');
+    champsOranges.delete('description');
+    carteDesc.classList.remove('pf-an-desc-w');
+    msgDescW.hidden = true;
+    peindreCats();
+  };
+
+  const appliquerDetectionTexte = () => {
+    conseilTexte = conseilSelonTexte(texte.value);
+    calculerGraviteProposee();
+    peindreGrav();
+    majConseils();
+  };
+
+  texte.addEventListener('focus', () => {
+    if (champsOranges.delete('description')) {
+      carteDesc.classList.remove('pf-an-desc-w');
+      msgDescW.hidden = true;
+      majBande();
+    }
+  });
+  texte.addEventListener('blur', () => {
+    if (texte.value.trim() !== '') setDescErr(regleAnomalie(texte.value));
+    clearTimeout(timerTexte);
+    appliquerDetectionTexte();
+  });
+  texte.addEventListener('input', () => {
+    descTouchee = true;
+    if (champsOranges.delete('description')) {
+      carteDesc.classList.remove('pf-an-desc-w');
+      msgDescW.hidden = true;
+      majBande();
+    }
+    if (!msgDesc.hidden) setDescErr(regleAnomalie(texte.value));
+    clearTimeout(timerTexte);
+    timerTexte = setTimeout(appliquerDetectionTexte, 600);
+  });
+
+  const recevoirPhoto = async (fichier) => {
+    if (photos.fichiers.length >= 5 && !photoLueFichier) {
+      toast('info', '5 photos au plus.');
+      return;
+    }
+    ctrl.annuler();
+    viderChampsOranges();
+    libererUrl();
+    if (photoLueFichier) {
+      const idx = photos.fichiers.indexOf(photoLueFichier);
+      if (idx >= 0) photos.fichiers[idx] = fichier;
+      else photos.fichiers.unshift(fichier);
+    } else {
+      photos.fichiers.unshift(fichier);
+    }
+    photoLueFichier = fichier;
+    photoLueUrl = URL.createObjectURL(fichier);
+    conseilPhoto = null;
+    gravitePhoto = null;
+    conseilTexte = conseilSelonTexte(texte.value);
+    calculerGraviteProposee();
+    peindreGrav();
+    // Rafraîchit la vignette de première photo.
+    photos.peindre?.();
+    if (limitePhotosAtteinte()) {
+      etatLecture = 'limite';
+      majBande();
+      majConseils();
+      return;
+    }
+    etatLecture = 'lecture';
+    majBande();
+    majConseils();
+    const { id, signal } = ctrl.demarrer();
+    let res;
+    try {
+      res = await lirePhoto('anomalies.lire_photo', 'photo', fichier, { signal });
+    } catch (err) {
+      if (!ctrl.estActuelle(id)) return;
+      ctrl.terminer(id);
+      etatLecture = 'indisponible';
+      toast('erreur', err?.message || 'Connectez-vous pour continuer.');
+      conseilTexte = conseilSelonTexte(texte.value);
+      calculerGraviteProposee();
+      peindreGrav();
+      majBande();
+      majConseils();
+      return;
+    }
+    if (!ctrl.estActuelle(id) || res.etat === 'annule') return;
+    ctrl.terminer(id);
+    if (res.etat === 'lue') {
+      etatLecture = 'lue';
+      conseilPhoto = res.conseil || null;
+      gravitePhoto = res.gravite && res.gravite !== 'oui' ? res.gravite : null;
+      if (res.categorie && !catTouchee) {
+        categorie = res.categorie;
+        champsOranges.add('categorie');
+      }
+      if (res.description && !descTouchee) {
+        texte.value = res.description;
+        champsOranges.add('description');
+        carteDesc.classList.add('pf-an-desc-w');
+        msgDescW.hidden = false;
+      }
+      annonce.textContent = 'Photo lue. Vérifiez ce qui est en orange.';
+    } else if (res.etat === 'limite') {
+      etatLecture = 'limite';
+      annonce.textContent = 'Limite de photos atteinte.';
+    } else if (res.etat === 'non_reconnue') {
+      etatLecture = 'non_reconnue';
+      annonce.textContent = 'Photo jointe. Décrivez ce que vous constatez.';
+    } else {
+      etatLecture = 'indisponible';
+      annonce.textContent = 'Lecture indisponible. Décrivez l’anomalie.';
+    }
+    conseilTexte = conseilSelonTexte(texte.value);
+    calculerGraviteProposee();
+    peindreCats();
+    peindreGrav();
+    majBande();
+    majConseils();
+  };
+
+  const ouvrirAppareil = () => ouvrirCamera({
+    titre: 'Anomalie',
+    consigne: 'Montrez le voyant, le pneu ou le choc',
+    repere: null,
+    onPhoto: (f) => recevoirPhoto(f),
+  });
+
+  const mo = new MutationObserver(() => {
+    if (photoLueFichier && !photos.fichiers.includes(photoLueFichier)) {
+      ctrl.annuler();
+      libererUrl();
+      photoLueFichier = null;
+      conseilPhoto = null;
+      gravitePhoto = null;
+      etatLecture = 'aucune';
+      viderChampsOranges();
+      conseilTexte = conseilSelonTexte(texte.value);
+      calculerGraviteProposee();
+      peindreGrav();
+      majBande();
+      majConseils();
+    }
+  });
+  mo.observe(photos, { childList: true, subtree: true });
+
+  peindreCats();
+  peindreGrav();
+  majBande();
+
   const lKm = ligneM('mnh-46', 'Compteur', compteurTexte(compteur), () => modifierCompteur(compteur, (v) => { compteur = v; lKm.definir(compteurTexte(v)); }, (v) => erreurKm(v, { obligatoire: false })));
   const envoyer = (e) => occuper(e.currentTarget, async () => {
     const err = regleAnomalie(texte.value);
     setDescErr(err);
     if (err) { toast('erreur', err); texte.focus(); return; }
-    const d = { categorie, gravite, description: texte.value.trim(), compteur };
+    clearTimeout(timerTexte);
+    conseilTexte = conseilSelonTexte(texte.value);
+    calculerGraviteProposee();
+    peindreGrav();
+    majConseils();
+    if (etatLecture === 'lecture') {
+      ctrl.annuler();
+      etatLecture = 'non_reconnue';
+      majBande();
+    }
+    const code = conseilActif() || null;
+    const d = { categorie, gravite, description: texte.value.trim(), compteur, conseil_code: code };
     try {
       const r = await envoyerAnomalie(d, photos.fichiers);
       const { pousser } = p;
       p.retour();
-      if (r.attente) { toast('info', HORS_LIGNE, 'L’anomalie partira au retour du réseau.'); return; }
-      pousser((q, x) => pageEnvoyee(q, x, c, `${arrivee(photos.fichiers.length)} Sa réponse s’affichera dans « Mon historique ».`,
-        gravite === 'non' ? h('div r-24 bg-FCE9EA p-15-18', h('b fw-650 db fs-16 c-A80F1C', 'Vous ne pouvez pas rouler'), `Laissez le véhicule à l’arrêt. ${c.prenom} a aussi reçu un e-mail.`) : null, [['Anomalie', resumeAnomalie(d)], ['Véhicule', c.nom], ['Compteur', compteurTexte(compteur)]]));
+      if (r.attente) {
+        if (code && CONSEILS[code]?.niveau === 'rouge') {
+          pousser((q, x) => pageEnvoyee(q, x, c, 'Votre signalement partira au retour du réseau.',
+            blocConseils(code, { gestionnaire: c.gestionnaire, mobile: true, role: 'alert' }),
+            [['Anomalie', resumeAnomalie(d)], ['Véhicule', c.nom], ['Compteur', compteurTexte(compteur)]]));
+        } else {
+          toast('info', HORS_LIGNE, 'L’anomalie partira au retour du réseau.');
+        }
+        return;
+      }
+      const encart = code
+        ? blocConseils(code, { gestionnaire: c.gestionnaire, mobile: true })
+        : (gravite === 'non' ? h('div r-24 bg-FCE9EA p-15-18', h('b fw-650 db fs-16 c-A80F1C', 'Vous ne pouvez pas rouler'), `Laissez le véhicule à l’arrêt. ${c.prenom} a aussi reçu un e-mail.`) : null);
+      const noteConseils = code ? ' Les conseils restent dans « Mon historique ».' : '';
+      pousser((q, x) => pageEnvoyee(q, x, c, `${arrivee(photos.fichiers.length)} Sa réponse s’affichera dans « Mon historique ».${noteConseils}`,
+        encart, [['Anomalie', resumeAnomalie(d)], ['Véhicule', c.nom], ['Compteur', compteurTexte(compteur)]]));
     } catch (err2) {
       const m = err2?.message || 'Impossible d’envoyer le signalement.';
       if (err2?.details?.champ === 'description') { setDescErr(m); texte.focus(); }
       toast('erreur', m);
     }
   });
-  page.append(teteSaisie('Signaler une anomalie', null, p.retour, { classes: 'je pr-10' }), cats, carteDesc, photos,
-    h('div', h('h2 fs-15 fw-650 p-0-6-8 c-10233F', 'Pouvez-vous rouler\u00a0?'), h('div fn', choix(GRAVITES, gravite, (v) => { gravite = v; }, { ...CHOIX_M(3), label: 'Pouvez-vous rouler\u00a0?' }))),
+  page.append(
+    teteSaisie('Signaler une anomalie', null, p.retour, { classes: 'je pr-10' }),
+    bandeZone,
+    blocConseilPhoto,
+    barre,
+    annonce,
+    cats,
+    carteDesc,
+    blocConseilTexte,
+    photos,
+    h('div', h('h2 fs-15 fw-650 p-0-6-8 c-10233F', 'Pouvez-vous rouler\u00a0?'), gravWrap),
     carteM(ligneM('mnh-46', 'Véhicule', c.nom), hr(), lKm),
-    h('div mta fx col gap-10', h(`button go ${GROS}`, { onClick: envoyer }, 'Envoyer à mon gestionnaire'), h('p fs-13 tc c-fff', `${c.gestionnaire ? `${c.prenom}, votre gestionnaire,` : c.prenom} reçoit le message tout de suite.`)));
+    h('div mta fx col gap-10', h(`button go ${GROS}`, { onClick: envoyer }, 'Envoyer à mon gestionnaire'), h('p fs-13 tc c-fff', `${c.gestionnaire ? `${c.prenom}, votre gestionnaire,` : c.prenom} reçoit le message tout de suite.`))
+  );
+  p.signal.addEventListener('abort', () => { ctrl.annuler(); mo.disconnect(); libererUrl(); barre.detacher?.(); clearTimeout(timerTexte); }, { once: true });
 }
 
 // ------------------------------------------------------------------ Sinistre (195 à 197, 219 à 221)

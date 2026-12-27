@@ -155,6 +155,18 @@ async function verifierFormulaire(page) {
   await echapper(page);
 }
 
+/**
+ * Après un clic sur « fermer » ou « réduire » : la prise en compte, puis la disparition de la fenêtre
+ * à la fin de l'animation, lente sur une machine chargée.
+ */
+async function attendreSortie(page, nom, feu) {
+  await page.waitForFunction(([n, f]) => {
+    const w = document.querySelector(`.pf-win[aria-label="${n}"]`);
+    return !w || (f === 'fermer' ? w.style.pointerEvents === 'none' : w.matches('.is-animating, .is-hidden'));
+  }, [nom, feu], { timeout: 5000 });
+  await fenetreDe(page, nom).waitFor({ state: 'hidden', timeout: 30000 });
+}
+
 /** Plusieurs fenêtres ouvertes : chacune se ferme et se réduit d'un seul clic, même en arrière-plan. */
 async function verifierPlusieursFenetres(page, applications) {
   await page.setViewportSize({ width: 1440, height: 800 });
@@ -186,7 +198,7 @@ async function verifierPlusieursFenetres(page, applications) {
     await page.mouse.down();
     await page.waitForTimeout(80);
     await page.mouse.up();
-    await fenetreDe(page, nom).waitFor({ state: 'hidden', timeout: 5000 });
+    await attendreSortie(page, nom, feu);
   };
   await glisser(page, fenetreDe(page, deuxieme), 200, 100);
   await fenetreDe(page, 'Accueil').click({ position: { x: 300, y: 5 } });
@@ -216,7 +228,7 @@ async function verifierPlusieursFenetres(page, applications) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await fenetreDe(page, deuxieme).locator('[data-feu="reduire"]').click();
   assert.equal(await page.locator('.pf-genie').count(), 0, 'pas de génie en animations réduites');
-  await fenetreDe(page, deuxieme).waitFor({ state: 'hidden', timeout: 5000 });
+  await attendreSortie(page, deuxieme, 'reduire');
 
   assert.deepEqual(revenue, { largeur: revenue.voulue, voulue: revenue.voulue, opacite: '1' }, `${deuxieme} revient du dock`);
 }

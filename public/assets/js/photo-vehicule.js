@@ -1,5 +1,6 @@
-// Appareil photo et sélection de photo pour l'ajout d'un véhicule (294, 295).
+// Appareil photo et sélection de photo (véhicule 294-295, compteur 307, anomalie 313, document 328).
 import { poidsFichier } from './fiches.js';
+import { barrePhotos } from './photos-jour.js';
 import { h, ico, remplir, toast } from './ui.js';
 
 const LIMITE_OCTETS = 10 * 1024 * 1024;
@@ -33,6 +34,192 @@ export function choisirPhotoVehicule(onPhoto, { capture = false, mobile = false 
     onPhoto(f, { origine: 'galerie' });
   });
   input.click();
+}
+
+/**
+ * Appareil photo commun plein écran sans étape de vérification (compteur 307, anomalie 313, document 328).
+ * Se pose au-dessus de l'écran d'origine sans perdre la saisie. Retour immédiat après déclenchement ou galerie.
+ */
+export function ouvrirCamera({
+  titre = 'Photo',
+  consigne = '',
+  repere = null,
+  onPhoto,
+  onFermer = null,
+  afficherBarre = true,
+  nomFichier = null,
+} = {}) {
+  let flux = null;
+  let video = null;
+  let allume = false;
+  let ferme = false;
+  let demande = false;
+  let barre = null;
+
+  const zone = h('div cam-zone');
+  const coins = ['c1', 'c2', 'c3', 'c4'].map((c) => h(`i coin ${c}`));
+  const repereEl = repere ? h('span repere repere-bas') : null;
+  const nomRepEl = repere ? h('span nomrep nomrep-bas apparait', repere) : null;
+
+  const flash = h('button cam-flash', {
+    'aria-label': 'Flash',
+    'aria-pressed': 'false',
+    hidden: true,
+    onClick: async () => {
+      try {
+        await flux.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: !allume }] });
+        allume = !allume;
+        flash.setAttribute('aria-pressed', String(allume));
+      } catch {
+        flash.hidden = true;
+      }
+    },
+  }, ico('flash', 20, 2));
+
+  const elConsigne = consigne ? h('p cam-consigne', consigne) : null;
+  const decl = h('button decl', { 'aria-label': 'Prendre la photo' });
+
+  const livrerPhoto = (fichier, meta = { origine: 'galerie', loupe: null }) => {
+    if (ferme) return;
+    nettoyer(false);
+    onPhoto?.(fichier, meta);
+  };
+
+  const pied = h('div cam-pied',
+    h('button cam-galerie', {
+      'aria-label': 'Choisir une photo',
+      onClick: () => choisirPhotoVehicule((f) => livrerPhoto(f, { origine: 'galerie', loupe: null }), { mobile: true }),
+    }, ico('envoyer-fichier', 22, 2)),
+    decl,
+    h('span cam-espace'));
+
+  if (afficherBarre) {
+    barre = barrePhotos({ sombre: true, reserverHauteur: true });
+  }
+
+  const annuler = h('button cam-annuler glass', { onClick: () => fermer() }, 'Annuler');
+  const tete = h('div cam-tete', annuler, h('h2', titre), flash);
+  const enfantsEcran = [tete, zone, elConsigne, barre, pied].filter(Boolean);
+  const ecran = h('div cam ouvre', {
+    role: 'dialog',
+    'aria-modal': 'true',
+    'aria-label': titre,
+    tabindex: '-1',
+  }, ...enfantsEcran);
+
+  function arreterFlux() {
+    flux?.getTracks().forEach((t) => t.stop());
+    flux = null;
+    video?.remove();
+    video = null;
+  }
+
+  function nettoyer(appelerCallback = true) {
+    if (ferme) return;
+    ferme = true;
+    arreterFlux();
+    barre?.detacher?.();
+    document.removeEventListener('keydown', surTouche, true);
+    document.removeEventListener('visibilitychange', surVisibilite);
+    ecran.remove();
+    if (appelerCallback) onFermer?.();
+  }
+
+  function fermer() {
+    nettoyer(true);
+  }
+
+  function surTouche(ev) {
+    if (ev.key === 'Escape') {
+      ev.preventDefault();
+      ev.stopPropagation();
+      fermer();
+    }
+  }
+
+  function surVisibilite() {
+    if (document.hidden) arreterFlux();
+    else demarrerCamera();
+  }
+
+  function prendre() {
+    decl.classList.add('pf-appui');
+    setTimeout(() => decl.classList.remove('pf-appui'), 110);
+
+    if (!video?.videoWidth || !video?.videoHeight) {
+      choisirPhotoVehicule((f) => livrerPhoto(f, { origine: 'camera', loupe: null }), { capture: true, mobile: true });
+      return;
+    }
+
+    const wVid = video.videoWidth;
+    const hVid = video.videoHeight;
+    let loupe = null;
+    if (repereEl) {
+      const zRect = zone.getBoundingClientRect();
+      const rRect = repereEl.getBoundingClientRect();
+      const s = Math.max(zRect.width / wVid, zRect.height / hVid);
+      const offX = (zRect.width - wVid * s) / 2;
+      const offY = (zRect.height - hVid * s) / 2;
+      const rx = rRect.left - zRect.left;
+      const ry = rRect.top - zRect.top;
+      loupe = {
+        xPhoto: (rx - offX) / s,
+        yPhoto: (ry - offY) / s,
+        wPhoto: rRect.width / s,
+        hPhoto: rRect.height / s,
+        wImg: wVid,
+        hImg: hVid,
+      };
+    }
+
+    const canvas = document.createElement('canvas');
+    canvas.width = wVid;
+    canvas.height = hVid;
+    canvas.getContext('2d').drawImage(video, 0, 0);
+    canvas.toBlob((blob) => {
+      if (!blob || ferme) return;
+      const nom = typeof nomFichier === 'function' ? nomFichier() : (nomFichier || `photo-${Date.now()}.jpg`);
+      const fichier = new File([blob], nom, { type: 'image/jpeg' });
+      livrerPhoto(fichier, { origine: 'camera', loupe });
+    }, 'image/jpeg', 0.9);
+  }
+
+  function demarrerCamera() {
+    if (flux || demande || !navigator.mediaDevices?.getUserMedia) return;
+    demande = true;
+    navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 2560 }, height: { ideal: 1920 } },
+      audio: false,
+    }).then((stream) => {
+      demande = false;
+      if (ferme || document.hidden) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
+      flux = stream;
+      video = h('video cam-vue', { playsinline: true, 'aria-hidden': 'true' });
+      video.muted = true;
+      video.srcObject = stream;
+      zone.prepend(video);
+      video.play().catch(() => {});
+      allume = false;
+      flash.setAttribute('aria-pressed', 'false');
+      flash.hidden = !stream.getVideoTracks()[0]?.getCapabilities?.().torch;
+    }).catch(() => {
+      demande = false;
+    });
+  }
+
+  decl.addEventListener('click', prendre);
+  document.addEventListener('keydown', surTouche, true);
+  document.addEventListener('visibilitychange', surVisibilite);
+
+  remplir(zone, [...coins, repereEl, nomRepEl].filter(Boolean));
+  document.body.append(ecran);
+  ecran.focus({ preventScroll: true });
+  demarrerCamera();
+
+  return { fermer };
 }
 
 /**
@@ -77,9 +264,10 @@ export function ouvrirCameraVehicule({ onPhoto, onFermer = null, cibleBande = nu
     h('button cam-btn-p', { onClick: () => utiliser() }, 'Utiliser la photo'));
 
   const annuler = h('button cam-annuler glass', { onClick: () => fermer() }, 'Annuler');
+  const barreCam = barrePhotos({ sombre: true, reserverHauteur: true });
   const tete = h('div cam-tete', annuler, h('h2', 'Véhicule'), flash);
   const ecran = h('div cam ouvre', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Prendre une photo du véhicule', tabindex: '-1' },
-    tete, zone, consigne, piedVise);
+    tete, zone, consigne, barreCam, piedVise);
 
   function arreterFlux() {
     flux?.getTracks().forEach((t) => t.stop());
@@ -97,6 +285,7 @@ export function ouvrirCameraVehicule({ onPhoto, onFermer = null, cibleBande = nu
     if (ferme) return;
     ferme = true;
     arreterFlux();
+    barreCam?.detacher?.();
     document.removeEventListener('keydown', surTouche, true);
     document.removeEventListener('visibilitychange', surVisibilite);
     ecran.remove();

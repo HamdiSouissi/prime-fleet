@@ -7,7 +7,7 @@ declare(strict_types=1);
  * PF_TEST_DB_HOST, PF_TEST_DB_PORT, PF_TEST_DB_USER, PF_TEST_DB_PASSWORD.
  */
 $allowedOrigins = [];
-for ($port = 8101; $port <= 8115; $port++) {
+for ($port = 8101; $port <= 8116; $port++) {
     $allowedOrigins[] = 'http://127.0.0.1:' . $port;
     $allowedOrigins[] = 'http://localhost:' . $port;
 }

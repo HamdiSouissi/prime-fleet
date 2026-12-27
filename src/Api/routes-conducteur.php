@@ -16,8 +16,13 @@ use PrimeFleet\Repositories\VehiculesRepository;
 use PrimeFleet\Security\Roles;
 use PrimeFleet\Security\Validator;
 use PrimeFleet\Services\DocumentStorageService;
+use PrimeFleet\Services\Ia\PreparationDocument;
+use PrimeFleet\Services\LectureAnomalieService;
+use PrimeFleet\Services\LectureCompteurService;
 use PrimeFleet\Services\MailerService;
 use PrimeFleet\Services\NotificationsConducteurService;
+use PrimeFleet\Services\PhotosDuJourService;
+use PrimeFleet\Support\ConseilsAnomalie;
 use PrimeFleet\Support\Database;
 
 /**
@@ -171,6 +176,7 @@ $formatAnomalie = static function (array $a, ?array $photos = null, ?array $mess
         'categorie' => (string) $a['categorie'],
         'description' => (string) $a['description'],
         'gravite' => (string) $a['gravite'],
+        'conseilCode' => isset($a['conseil_code']) && $a['conseil_code'] !== null ? (string) $a['conseil_code'] : null,
         'compteur' => $a['compteur'] !== null ? (int) $a['compteur'] : null,
         'statut' => (string) $a['statut'],
         'nbPhotos' => isset($a['nb_photos']) ? (int) $a['nb_photos'] : ($photos !== null ? count($photos) : 0),
@@ -248,6 +254,77 @@ $extraireFichiersPhotos = static function (): array {
 
     return $fichiers;
 };
+
+// ------------------------------------------------------ releves.lire_compteur
+
+$router->register('releves.lire_compteur', static function (Request $request) use (
+    &$sessionCourante,
+    $vehiculeActuelConducteur
+): void {
+    $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $conducteurId = (string) $sessionCourante['utilisateur']['id'];
+    $pdo = Database::get(Config::all());
+
+    $reglages = (new ApplicationConducteurRepository($pdo, $entrepriseId))->getReglages();
+    if (!$reglages['autoriserKm']) {
+        Response::error('FEATURE_DISABLED', 'La saisie du kilométrage n’est pas activée pour les conducteurs.', 403);
+    }
+
+    // Même contrôle que releves.create : le conducteur doit avoir un véhicule actif.
+    $vehiculeActuelConducteur($pdo, $entrepriseId, $conducteurId);
+
+    $fichier = $_FILES['photo'] ?? null;
+    if (!is_array($fichier) || (int) ($fichier['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+        throw new InvalidArgumentException('Aucune photo reçue.');
+    }
+    $tmp = (string) ($fichier['tmp_name'] ?? '');
+    $taille = (int) ($fichier['size'] ?? 0);
+    if ($tmp === '' || !is_uploaded_file($tmp) || $taille <= 0 || $taille > 10_485_760) {
+        throw new InvalidArgumentException('La photo doit peser 10 Mo au plus.');
+    }
+
+    $finfo = new \finfo(FILEINFO_MIME_TYPE);
+    $mime = strtolower((string) $finfo->file($tmp));
+    if (!in_array($mime, ['image/jpeg', 'image/png'], true)) {
+        throw new InvalidArgumentException('Utilisez une photo JPG ou PNG.');
+    }
+
+    $configIa = Config::get('ia', []);
+    $configIa = is_array($configIa) ? $configIa : [];
+    $photosService = new PhotosDuJourService($pdo, $entrepriseId, $configIa);
+
+    $motifRefus = null;
+    $reservationId = $photosService->reserverAvecMotif('compteur', $conducteurId, $motifRefus, true);
+    if ($reservationId === null) {
+        $etat = $motifRefus === 'global' ? 'indisponible' : 'limite';
+        Response::success([
+            'etat' => $etat,
+            'kilometrage' => null,
+            'photosJour' => $photosService->etat($conducteurId),
+        ]);
+    }
+
+    $resultat = ['etat' => 'indisponible', 'kilometrage' => null];
+    try {
+        $coteMax = (int) ($configIa['image_cote_max'] ?? 2000);
+        $prep = PreparationDocument::preparer($tmp, $mime, $coteMax, $configIa);
+        if ($prep['image'] !== null && $prep['mime'] !== null) {
+            $service = new LectureCompteurService($pdo, $configIa);
+            $resultat = $service->analyser($prep['image'], $prep['mime'], $entrepriseId);
+        }
+    } finally {
+        @unlink($tmp);
+        if ($resultat['etat'] === 'indisponible') {
+            $photosService->rendre($reservationId);
+        }
+    }
+
+    Response::success([
+        'etat' => $resultat['etat'],
+        'kilometrage' => $resultat['kilometrage'],
+        'photosJour' => $photosService->etat($conducteurId),
+    ]);
+}, ['POST']);
 
 // ------------------------------------------------------ releves.create
 
@@ -579,6 +656,83 @@ $router->register('pleins.create', static function (Request $request) use (
     Response::success(['plein' => $formatPlein($plein)], 201);
 });
 
+// ---------------------------------------------------- anomalies.lire_photo
+
+$router->register('anomalies.lire_photo', static function (Request $request) use (
+    &$sessionCourante,
+    $vehiculeActuelConducteur
+): void {
+    $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $conducteurId = (string) $sessionCourante['utilisateur']['id'];
+    $pdo = Database::get(Config::all());
+
+    $reglages = (new ApplicationConducteurRepository($pdo, $entrepriseId))->getReglages();
+    if (!$reglages['autoriserAnomalie']) {
+        Response::error('FEATURE_DISABLED', 'Le signalement d’anomalies n’est pas activé pour les conducteurs.', 403);
+    }
+
+    // Même contrôle que anomalies.create : le conducteur doit avoir un véhicule actif.
+    $vehiculeActuelConducteur($pdo, $entrepriseId, $conducteurId);
+
+    $fichier = $_FILES['photo'] ?? null;
+    if (!is_array($fichier) || (int) ($fichier['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+        throw new InvalidArgumentException('Aucune photo reçue.');
+    }
+    $tmp = (string) ($fichier['tmp_name'] ?? '');
+    $taille = (int) ($fichier['size'] ?? 0);
+    if ($tmp === '' || !is_uploaded_file($tmp) || $taille <= 0 || $taille > 10_485_760) {
+        throw new InvalidArgumentException('La photo doit peser 10 Mo au plus.');
+    }
+
+    $finfo = new \finfo(FILEINFO_MIME_TYPE);
+    $mime = strtolower((string) $finfo->file($tmp));
+    if (!in_array($mime, ['image/jpeg', 'image/png'], true)) {
+        throw new InvalidArgumentException('Utilisez une photo JPG ou PNG.');
+    }
+
+    $configIa = Config::get('ia', []);
+    $configIa = is_array($configIa) ? $configIa : [];
+    $photosService = new PhotosDuJourService($pdo, $entrepriseId, $configIa);
+
+    $motifRefus = null;
+    $reservationId = $photosService->reserverAvecMotif('anomalie', $conducteurId, $motifRefus, true);
+    if ($reservationId === null) {
+        $etat = $motifRefus === 'global' ? 'indisponible' : 'limite';
+        Response::success([
+            'etat' => $etat,
+            'categorie' => null,
+            'description' => null,
+            'gravite' => null,
+            'conseil' => null,
+            'photosJour' => $photosService->etat($conducteurId),
+        ]);
+    }
+
+    $resultat = ['etat' => 'indisponible', 'categorie' => null, 'description' => null, 'gravite' => null, 'conseil' => null];
+    try {
+        $coteMax = (int) ($configIa['image_cote_max'] ?? 2000);
+        $prep = PreparationDocument::preparer($tmp, $mime, $coteMax, $configIa);
+        if ($prep['image'] !== null && $prep['mime'] !== null) {
+            $service = new LectureAnomalieService($pdo, $configIa);
+            $resultat = $service->analyser($prep['image'], $prep['mime'], $entrepriseId);
+        }
+    } finally {
+        @unlink($tmp);
+        if ($resultat['etat'] === 'indisponible') {
+            $photosService->rendre($reservationId);
+        }
+    }
+
+    Response::success([
+        'etat' => $resultat['etat'],
+        'categorie' => $resultat['categorie'],
+        'description' => $resultat['description'],
+        'gravite' => $resultat['gravite'],
+        'conseil' => $resultat['conseil'],
+        'photosJour' => $photosService->etat($conducteurId),
+    ]);
+}, ['POST']);
+
 // ---------------------------------------------------- anomalies.create
 
 $router->register('anomalies.create', static function (Request $request) use (
@@ -629,6 +783,8 @@ $router->register('anomalies.create', static function (Request $request) use (
         Validator::fail('Décrivez en 3 à 500 caractères.', 'description');
     }
     $gravite = Validator::enum($p['gravite'] ?? 'oui', AnomaliesRepository::GRAVITES, 'La gravité', 'gravite');
+    // Code de conseil facultatif : un code inconnu ou vide est stocké NULL sans refuser le signalement.
+    $conseilCode = ConseilsAnomalie::valider($p['conseil_code'] ?? null);
     $compteur = isset($p['compteur']) && $p['compteur'] !== ''
         ? Validator::kilometrage($p['compteur'], false, 'compteur')
         : (int) $vehicule['kilometrage'];
@@ -655,6 +811,7 @@ $router->register('anomalies.create', static function (Request $request) use (
             $categorie,
             $description,
             $gravite,
+            $conseilCode,
             $compteur,
             $clientId,
             $stockees,
@@ -667,6 +824,7 @@ $router->register('anomalies.create', static function (Request $request) use (
                 'categorie' => $categorie,
                 'description' => $description,
                 'gravite' => $gravite,
+                'conseil_code' => $conseilCode,
                 'compteur' => $compteur,
                 'client_id' => $clientId,
             ]);
@@ -959,7 +1117,9 @@ $router->register('historique.mine', static function (Request $request) use (
         ] : null,
         'anomaliesOuvertes' => array_map($formatAnomalie, $anomaliesRepo->list('ouvertes', null, $conducteurId, 10)),
         'gestionnaire' => $gestionnairePrincipal($pdo, $entrepriseId),
-        'reglages' => $appRepo->getReglages(),
+        'reglages' => $appRepo->getReglages() + [
+            'lectureAuto' => (new DepensesRepository($pdo, $entrepriseId))->reglagesLecture()['lectureAuto'],
+        ],
     ]);
 }, ['GET']);
 

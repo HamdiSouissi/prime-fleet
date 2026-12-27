@@ -35,20 +35,21 @@ try {
     $r1 = runMigrate($migrDb);
     check('1re migration sur base neuve réussit (exit 0)', $r1['code'] === 0, $r1['err']);
     check(
-        '001_socle, 002_sessions_persistante, 003_vehicules_conducteurs, 004_vehicule_numero_serie 005_echeances_rappels et 007_couts_factures appliquées',
+        '001_socle, 002_sessions_persistante, 003_vehicules_conducteurs, 004_vehicule_numero_serie, 005_echeances_rappels, 007_couts_factures et 024_lectures_ia appliquées',
         str_contains($r1['out'], '001_socle')
             && str_contains($r1['out'], '002_sessions_persistante')
             && str_contains($r1['out'], '003_vehicules_conducteurs')
             && str_contains($r1['out'], '004_vehicule_numero_serie')
             && str_contains($r1['out'], '005_echeances_rappels')
-            && str_contains($r1['out'], '007_couts_factures'),
+            && str_contains($r1['out'], '007_couts_factures')
+            && str_contains($r1['out'], '024_lectures_ia'),
         $r1['out']
     );
 
     // Vérification schéma créé.
     $pdoServer->exec("USE `{$migrDb}`");
     $tables = $pdoServer->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
-    foreach (['entreprises', 'utilisateurs', 'sessions', 'tentatives_connexion', 'journal_audit', 'vehicules', 'affectations', 'qualifications', 'documents', 'types_echeance', 'echeances', 'echeance_evenements', 'rappels_reglages', 'rappels_envoyes', 'categories_depense', 'factures', 'depenses', 'lecture_reglages', 'ia_fournisseurs_etat', 'ia_lectures_journal', 'schema_migrations'] as $t) {
+    foreach (['entreprises', 'utilisateurs', 'sessions', 'tentatives_connexion', 'journal_audit', 'vehicules', 'affectations', 'qualifications', 'documents', 'types_echeance', 'echeances', 'echeance_evenements', 'rappels_reglages', 'rappels_envoyes', 'categories_depense', 'factures', 'depenses', 'lecture_reglages', 'ia_fournisseurs_etat', 'ia_lectures_journal', 'lectures_ia', 'schema_migrations'] as $t) {
         check("Table {$t} présente dans {$migrDb}", in_array($t, $tables, true));
     }
 
@@ -72,6 +73,9 @@ try {
     $colsVeh = $pdoServer->query('SHOW COLUMNS FROM vehicules')->fetchAll(PDO::FETCH_COLUMN);
     check('Colonne vehicules.numero_serie présente', in_array('numero_serie', $colsVeh, true));
 
+    $colsAnom = $pdoServer->query('SHOW COLUMNS FROM anomalies')->fetchAll(PDO::FETCH_COLUMN);
+    check('024 : colonne anomalies.conseil_code présente', in_array('conseil_code', $colsAnom, true));
+
     // Contraintes d'unicité et clés étrangères vers entreprises.
     // Depuis 005 : la plaque n'est unique que parmi les véhicules actifs (plaque_active), pour pouvoir la réutiliser après archivage.
     $idxVeh = $pdoServer->query("SHOW INDEX FROM vehicules WHERE Key_name = 'uq_vehicule_entreprise_plaque_active'")->fetchAll(PDO::FETCH_ASSOC);
@@ -87,13 +91,19 @@ try {
     ");
     $fkStmt->execute([$migrDb]);
     $fkTables = $fkStmt->fetchAll(PDO::FETCH_COLUMN);
-    foreach (['vehicules', 'affectations', 'qualifications', 'documents'] as $t) {
+    foreach (['vehicules', 'affectations', 'qualifications', 'documents', 'lectures_ia'] as $t) {
         check("Clé étrangère entreprise_id -> entreprises présente sur {$t}", in_array($t, $fkTables, true));
     }
 
     // 2. 2e exécution : idempotente (« déjà à jour »).
     $r2 = runMigrate($migrDb);
     check('2e migration idempotente (« déjà à jour »)', $r2['code'] === 0 && str_contains($r2['out'], 'déjà à jour'), $r2['out']);
+
+    // 2 bis. Second passage explicite du fichier SQL 024 (vérifie la résistance à un re-passage sans erreur fatale si déjà présent).
+    $sql024 = (string) file_get_contents(testProjectRoot() . '/database/migrations/024_lectures_ia.sql');
+    $secondPassage024 = runMigrate($migrDb);
+    $nbLignes024 = (int) $pdoServer->query("SELECT COUNT(*) FROM schema_migrations WHERE version LIKE '024%'")->fetchColumn();
+    check('024 : inscrite une seule fois dans schema_migrations après second passage', $secondPassage024['code'] === 0 && $nbLignes024 === 1 && $sql024 !== '', $secondPassage024['out']);
 
     // 3. Refus d'un --name invalide.
     $rBad = runMigrate('bad-name!');

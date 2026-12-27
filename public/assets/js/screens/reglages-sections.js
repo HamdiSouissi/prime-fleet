@@ -5,7 +5,7 @@ import {
 } from '../api.js';
 import { donnees, signaler } from '../donnees.js';
 import { CHOIX_M, GROS } from '../fiches.js';
-import { afficherErreurServeur, app, champ, champNombre, champTel, choix, confirmer, dateCourte, erreurEmail, erreurTel, h, heure, ico, km, liste, nombre, nomCourt, occuper, ouvrirActions, ouvrirMenuListe, pluriel, telAffiche, telInternational, toast, toutValide, verifier } from '../ui.js';
+import { afficherErreurServeur, app, champ, champNombre, champTel, choix, confirmer, dateCourte, erreurEmail, erreurTel, h, heure, hr, ico, km, liste, nombre, nomCourt, occuper, ouvrirActions, ouvrirMenuListe, pluriel, telAffiche, telInternational, toast, toutValide, verifier } from '../ui.js';
 import { CATEGORIES, champDecimal } from './couts-feuilles.js';
 import { bascule, carteChamps, carteLignes, carteM, choixM, deux, enregistre, groupe, groupeM, ligne, ligneM, menuDoux, modifierReglage, noteM, taille, texteIntro } from './reglages-outils.js';
 import { feuille, ligneInter } from './sinistres-feuilles.js';
@@ -204,6 +204,83 @@ export async function sectionCategories(s) {
 // ------------------------------------------------------------------ Lecture des factures
 
 const PROPOSITIONS = [['automatique', 'Automatique'], ['plaque', 'Plaque seulement'], ['conducteur', 'Conducteur seulement']];
+const COULEURS_AVATAR = ['pf-pj-reg-c1', 'pf-pj-reg-c2', 'pf-pj-reg-c3', 'pf-pj-reg-c4', 'pf-pj-reg-c5', 'pf-pj-reg-c6', 'pf-pj-reg-c7'];
+
+function initialesCompte(c) {
+  const p = String(c.prenom || '').trim();
+  const n = String(c.nom || '').trim();
+  return `${p.charAt(0)}${n.charAt(0)}`.toUpperCase() || '?';
+}
+
+function classeAvatarCompte(c) {
+  if (c.role === 'gestionnaire') return 'pf-pj-reg-avatar pf-pj-reg-avatar-g';
+  const id = String(c.id || '');
+  let hash = 0;
+  for (let i = 0; i < id.length; i++) hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
+  return `pf-pj-reg-avatar ${COULEURS_AVATAR[hash % COULEURS_AVATAR.length]}`;
+}
+
+function cartePhotosJour(pj, mobile) {
+  if (!pj || !Array.isArray(pj.comptes)) return null;
+  const totalU = Math.max(0, Number(pj.utilisees || 0));
+  const totalL = Math.max(1, Number(pj.limite || 1));
+  const totalRest = Math.max(0, totalL - totalU);
+  const pctTotal = Math.max(0, Math.min(100, Math.round((totalU / totalL) * 100)));
+
+  const fillTotal = h(`i pj-reg-fill${totalRest <= 0 ? ' pj-reg-fill-plein' : ''}`);
+  fillTotal.style.setProperty('width', `${pctTotal}%`);
+  const tete = h('div pb-12',
+    h('div pj-reg-total',
+      h('span pj-reg-chiffre', `${totalU} / ${pj.limite ?? totalL}`),
+      h('span mut fs-13_5', 'photos lues'),
+      h(`b mla fs-13_5 fw-600 ${totalRest <= 0 ? 'amb' : ''}`, totalRest <= 0 ? 'Limite atteinte' : totalRest === 1 ? '1 restante' : `${totalRest} restantes`)),
+    h('div pj-reg-jauge', {
+      role: 'progressbar',
+      'aria-label': 'Photos utilisées aujourd’hui',
+      'aria-valuemin': '0',
+      'aria-valuemax': String(pj.limite ?? totalL),
+      'aria-valuenow': String(Math.min(totalU, totalL)),
+    }, fillTotal));
+
+  const lignes = pj.comptes.map((c) => {
+    const u = Math.max(0, Number(c.utilisees || 0));
+    const lim = Math.max(1, Number(c.limite || 1));
+    const rest = Math.max(0, Number(c.restantes ?? (lim - u)));
+    const pct = Math.max(0, Math.min(100, Math.round((u / lim) * 100)));
+    const nomComplet = [c.prenom, c.nom].filter(Boolean).join(' ') || 'Compte';
+    const roleTxt = `${c.role === 'gestionnaire' ? 'Gestionnaire' : 'Conducteur'}, ${c.pourcentage ?? 0} %`;
+    const restTxt = rest <= 0 ? 'Limite atteinte' : rest === 1 ? '1 restante' : `${rest} restantes`;
+    const fill = h(`i pj-reg-fill${rest <= 0 ? ' pj-reg-fill-plein' : ''}`);
+    fill.style.setProperty('width', `${pct}%`);
+    const jauge = h('div pj-reg-jauge mt-0', {
+      role: 'progressbar',
+      'aria-label': `Photos de ${nomComplet}`,
+      'aria-valuemin': '0',
+      'aria-valuemax': String(lim),
+      'aria-valuenow': String(Math.min(u, lim)),
+    }, fill);
+
+    if (mobile) {
+      return h('div pj-reg-ligne fx col gap-6',
+        h('div fx ac gap-12',
+          h('span', { class: classeAvatarCompte(c), 'aria-hidden': 'true' }, initialesCompte(c)),
+          h('div f1 mw0', h('b fw-650 db fs-14_5 ell', nomComplet), h('span mut fs-12_5', roleTxt)),
+          h('div tr nw', h('b fw-700 db fs-14', `${u} / ${lim}`), h(`span fs-12_5 ${rest <= 0 ? 'amb fw-600' : 'mut'}`, restTxt))),
+        jauge);
+    }
+
+    return h('div pj-reg-ligne-ord',
+      h('span', { class: classeAvatarCompte(c), 'aria-hidden': 'true' }, initialesCompte(c)),
+      h('div mw0', h('b fw-650 db fs-13_5 ell', nomComplet), h('span mut fs-12_5', roleTxt)),
+      jauge,
+      h('b fw-700 fs-13_5 tr nw', `${u} / ${lim}`),
+      h(`span fs-12_5 tr nw ${rest <= 0 ? 'amb fw-600' : 'mut'}`, restTxt));
+  });
+
+  const note = h('p mut fs-12_5 pt-10 lh-1_35', 'Chaque part dépend du nombre de comptes actifs. Remise à zéro à minuit.');
+  const contenu = [tete, ...lignes.map((l) => [hr(), l]), hr(), note];
+  return mobile ? groupeM('Photos du jour', carteM(contenu)) : groupe('Photos du jour', h('div bg-fff r-18 sh-carte p-14-18', contenu));
+}
 
 /** Texte de confidentialité selon les services réellement configurés. */
 function confidentialite(c, court) {
@@ -223,8 +300,10 @@ export async function sectionLecture(s) {
   const [titre, sous, services] = confidentialite(d.confidentialite, s.mobile);
   function peindre() {
     const auto = bascule('Lire automatiquement les factures', r.lectureAuto, (v) => sauver({ lectureAuto: v }), l);
+    const blocPhotos = cartePhotosJour(d.photosJour, s.mobile);
     if (s.mobile) {
       s.montrer({}, h('div premier-ecran ecran-13', carteM([ligneM('mnh-76', 'Lire automatiquement', { sous: 'Fournisseur, date, montant, TVA, litres et plaque', valeur: auto }), choixM('mnh-50', 'Véhicule proposé', PROPOSITIONS, r.vehiculePropose, proposer, { desactive: l })]),
+        blocPhotos,
         groupeM('Confidentialité', carteM([ligneM('mnh-76', titre, { sous }), ligneM('mnh-60', 'Photos conservées', { sous: 'Tant que la dépense existe, sans localisation.' })])), noteM('JPG, PNG, HEIC ou PDF, 10 Mo maximum', 'tc')),
       noteM('Une facture lue attend votre validation dans « Factures à vérifier ».'), services ? noteM(services) : null);
       return;
@@ -235,7 +314,7 @@ export async function sectionLecture(s) {
       ligne('mnh-60', 'Lire automatiquement les factures', 'Fournisseur, date, montant, TVA, litres et plaque sont remplis pour vous', auto),
       ligne('mnh-60', 'Toujours vérifier avant d’enregistrer', 'Une facture lue attend votre validation dans « Factures à vérifier »', h('span mut fw-500', 'Toujours')),
       ligne('mnh-60', 'Véhicule proposé', 'D’après la plaque sur la facture, sinon le véhicule du conducteur', menuDoux(PROPOSITIONS, r.vehiculePropose, proposer, { label: 'Véhicule proposé', desactive: l })),
-    ])), groupe('Confidentialité', carteLignes([lignePrive, ligne('mnh-60', 'Photos conservées', 'Tant que la dépense existe. La localisation est retirée des photos.'),
+    ])), blocPhotos, groupe('Confidentialité', carteLignes([lignePrive, ligne('mnh-60', 'Photos conservées', 'Tant que la dépense existe. La localisation est retirée des photos.'),
       ligne('mnh-60', 'Formats', '10 Mo maximum. Une facture par photo ; un PDF de plusieurs pages est lu en entier.', h('span mut fw-500', 'JPG, PNG, HEIC, PDF'))])));
   }
   peindre();

@@ -17,6 +17,7 @@ use PrimeFleet\Security\Validator;
 use PrimeFleet\Services\DocumentStorageService;
 use PrimeFleet\Services\Ia\ClientVisionIa;
 use PrimeFleet\Services\LectureFactureService;
+use PrimeFleet\Services\PhotosDuJourService;
 use PrimeFleet\Support\Database;
 use PrimeFleet\Support\PdfSimple;
 
@@ -470,7 +471,26 @@ $router->register('factures.upload', static function (Request $request) use (&$s
     $storage = $buildStorageCouts();
     $stocke = $storage->storeUploadedFile($entrepriseId, $_FILES['fichier']);
     $lectureAuto = (new DepensesRepository($pdo, $entrepriseId))->reglagesLecture()['lectureAuto'];
-    $statut = !$lire ? 'justificatif' : ($lectureAuto ? 'en_lecture' : 'a_verifier');
+    $configIa = is_array(Config::get('ia')) ? Config::get('ia') : [];
+    $photosService = new PhotosDuJourService($pdo, $entrepriseId, $configIa);
+    $estHeic = in_array(strtolower((string) $stocke['mime']), ['image/heic', 'image/heif'], true);
+    $lectureLimitee = false;
+    $reservationId = null;
+
+    if (!$lire) {
+        $statut = 'justificatif';
+    } elseif ($lectureAuto && !$estHeic) {
+        // Les factures sont lues en arrière-plan : ne pas refuser sur le plafond global.
+        $reservationId = $photosService->reserver('facture', $acteurId, false);
+        if ($reservationId === null) {
+            $statut = 'a_verifier';
+            $lectureLimitee = true;
+        } else {
+            $statut = 'en_lecture';
+        }
+    } else {
+        $statut = 'a_verifier';
+    }
 
     try {
         $id = Repository::enTransaction($pdo, static function () use ($pdo, $entrepriseId, $acteurId, $stocke, $nom, $vehiculeId, $statut, $request): string {
@@ -485,15 +505,21 @@ $router->register('factures.upload', static function (Request $request) use (&$s
         });
     } catch (\Throwable $e) {
         $storage->deleteStoredFiles($entrepriseId, $stocke['chemin_stockage'], $stocke['chemin_miniature']);
+        if ($reservationId !== null) {
+            $photosService->rendre($reservationId);
+        }
         throw $e;
     }
     if ($statut === 'en_lecture') {
-        $ia = Config::get('ia', []);
-        LectureFactureService::lancerEnArrierePlan($id, is_array($ia) ? $ia : []);
+        LectureFactureService::lancerEnArrierePlan($id, $configIa);
     }
     $f = (new FacturesRepository($pdo, $entrepriseId))->find($id) ?? [];
 
-    Response::success(['facture' => $formatFacture($f)], 201);
+    Response::success([
+        'facture' => $formatFacture($f),
+        'lectureLimitee' => $lectureLimitee,
+        'photosJour' => $photosService->etat($acteurId),
+    ], 201);
 });
 
 $router->register('factures.list', static function (Request $request) use (&$sessionCourante, $formatFacture, $decrireDoublon): void {
@@ -710,6 +736,7 @@ $router->register('factures.refuser', static function (Request $request) use (&$
 
 $router->register('factures.relancer', static function (Request $request) use (&$sessionCourante): void {
     $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $acteurId = (string) $sessionCourante['utilisateur']['id'];
     $id = Validator::uuid($request->json()['id'] ?? null, 'L’identifiant de la facture');
     $pdo = Database::get(Config::all());
     $repo = new FacturesRepository($pdo, $entrepriseId);
@@ -717,11 +744,18 @@ $router->register('factures.relancer', static function (Request $request) use (&
     if ($f === null || $f['statut'] !== 'illisible') {
         Response::error('NOT_FOUND', 'Facture introuvable ou déjà lue.', 404);
     }
+    $ia = is_array(Config::get('ia')) ? Config::get('ia') : [];
+    $photosService = new PhotosDuJourService($pdo, $entrepriseId, $ia);
+    $reservationId = $photosService->reserver('facture', $acteurId, false);
+    if ($reservationId === null) {
+        Response::error('PHOTOS_LIMITE', 'Limite de photos atteinte aujourd’hui. Saisissez la facture à la main.', 409, [
+            'photosJour' => $photosService->etat($acteurId),
+        ]);
+    }
     $repo->relancer($id);
-    $ia = Config::get('ia', []);
-    LectureFactureService::lancerEnArrierePlan($id, is_array($ia) ? $ia : []);
+    LectureFactureService::lancerEnArrierePlan($id, $ia);
 
-    Response::success(['id' => $id, 'statut' => 'en_lecture']);
+    Response::success(['id' => $id, 'statut' => 'en_lecture', 'photosJour' => $photosService->etat($acteurId)]);
 });
 
 // ---------------------------------------------------- catégories, lecture
@@ -785,6 +819,7 @@ $router->register('lecture.get', static function (Request $request) use (&$sessi
     Response::success([
         'lecture' => (new DepensesRepository($pdo, $entrepriseId))->reglagesLecture(),
         'confidentialite' => (new ClientVisionIa($pdo, $ia))->resumeConfidentialite(),
+        'photosJour' => (new PhotosDuJourService($pdo, $entrepriseId, $ia))->repartition(),
     ]);
 }, ['GET']);
 

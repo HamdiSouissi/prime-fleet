@@ -20,6 +20,8 @@ En cas d'écart : **1) la capture, 2) le HTML (source ou planche), 3) `design-ma
 
 Écrans 261 à 293 (« Compléments ») : dessinés le même jour, après la validation des 260 premiers, pour les gestes qui n'avaient pas d'écran. Même niveau d'autorité, sauf remarque de Hamdi.
 
+Écrans 306 à 339 (lecture par photo et photos du jour, validés le 27 décembre 2026) : voir `docs/design-macos/ecrans/306-329-lecture-photo.md` et `docs/design-macos/ecrans/330-339-photos-du-jour.md`.
+
 Les données affichées (Transports Martin, Karim B., 4 236 €…) sont des exemples. Elles viennent toujours de la base. Un nombre n'est jamais inventé : sans donnée, on affiche l'état vide prévu.
 
 ## 2. L'esprit

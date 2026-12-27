@@ -330,6 +330,12 @@
 :root:root .pf-p-20-28-24 { padding: 20px 28px 24px; }
 :root:root .pf-p-20-28-8 { padding: 20px 28px 8px; }
 :root:root .pf-p-22-20 { padding: 22px 20px; }
+:root:root .pf-p-22 { padding: 22px; }
+:root:root .pf-mb-14 { margin-bottom: 14px; }
+:root:root .pf-mt-0 { margin-top: 0; }
+:root:root .pf-mxw-220 { max-width: 220px; }
+:root:root .pf-pb-12 { padding-bottom: 12px; }
+:root:root .pf-pt-10 { padding-top: 10px; }
 :root:root .pf-p-22-22-20 { padding: 22px 22px 20px; }
 :root:root .pf-p-22-28-24 { padding: 22px 28px 24px; }
 :root:root .pf-p-24-20-20 { padding: 24px 20px 20px; }
