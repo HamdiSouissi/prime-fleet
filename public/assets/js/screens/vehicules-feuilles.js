@@ -1,8 +1,9 @@
 // Feuilles et alertes des véhicules : ajout (012, 055, 058, 069), modification (041, 059), conducteur (015, 047), archivage (013), restauration (053, 054, 068).
-import { archiveVehicule, assignAffectation, createVehicule, endAffectation, restoreVehicule, updateVehicule } from '../api.js';
+import { archiveVehicule, assignAffectation, createVehicule, endAffectation, lirePhotoVehicule, restoreVehicule, updateVehicule } from '../api.js';
 import { isMobileViewport } from '../breakpoints.js';
 import { donnees, signaler } from '../donnees.js';
 import { CHOIX_M, FEUILLE_M, GROS, annuler, aujourdhuiIso, carte, jourPlus, nomVehicule, piedFeuille, rangee, teteFeuille, teteFeuilleM, vide } from '../fiches.js';
+import { choisirPhotoVehicule, ouvrirCameraVehicule } from '../photo-vehicule.js';
 import { afficherErreurServeur, avatar, brancherPlaque, champ, champDate, champNombre, choix, confirmer, dateCourte, dateLongue, dessinVehicule, erreurAnnee, erreurKm, erreurVin, fermerCouche, h, ico, joursEntre, km, dateDe, liste, nomCourt, occuper, ouvrirVoile, plaque, poserCouche, remplir, simplifier, toast, toutValide, verifier, enDouceur } from '../ui.js';
 import { ouvrirFeuilleForfaitDepasse } from './reglages-abonnement.js';
 
@@ -73,19 +74,365 @@ export async function ouvrirNouveauVehicule({ apres = null } = {}) {
   const mobile = isMobileViewport();
   const [conducteurs, archives] = await Promise.all([conducteursActifs(), donnees.archives().catch(() => [])]);
   const c = champsVehicule(null, conducteurs, mobile);
+  const calme = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   let ancien = null;
   let o = null;
+  let camera = null;
+  let remplissageAuto = false;
+  let numMsg = 0;
+
+  // État de la photo et de la lecture IA.
+  const photo = {
+    phase: 'repos', // repos | lecture | lu | illisible | indisponible
+    photoId: null,
+    url: null,
+    plaqueExistante: false,
+    abort: null,
+    timers: [],
+    envoiPromesse: null,
+    gen: 0,
+  };
+  const touches = new Set(); // champs modifiés manuellement par le gestionnaire
+  const aVerifier = new Set(); // champs pré-remplis par l'IA non encore vérifiés
+  const msgsVerif = new Map(); // cle -> element span
+
   const zoneErreur = h('div vide-cache');
+  const zoneAnnonce = h('span lecteur', { role: 'status', 'aria-live': 'polite' });
+  const zonePhoto = h('div');
+  const zoneIndispo = h('div vide-cache');
   const canon = (s) => String(s).toUpperCase().replace(/[^A-Z0-9]/g, '');
   const creer = h(mobile ? `button go ${GROS}` : 'button b k', { data: { principal: '1' }, onClick: () => enregistrer() }, 'Ajouter le véhicule');
   const nomArchive = () => [nomVehicule(ancien), ancien.version].filter(Boolean).join(' ');
+
+  function stopTimers() {
+    photo.timers.forEach(clearTimeout);
+    photo.timers = [];
+  }
+
+  function libererUrl() {
+    if (photo.url) {
+      URL.revokeObjectURL(photo.url);
+      photo.url = null;
+    }
+  }
+
+  function arreterLecture() {
+    photo.gen += 1;
+    stopTimers();
+    photo.abort?.abort();
+    photo.abort = null;
+    photo.envoiPromesse = null;
+  }
+
+  function marquerVerif(cle, actif) {
+    const cible = cle === 'categorie' ? c.categorie : c[cle]?.cible;
+    const conteneur = cle === 'categorie' ? c.categorie.parentNode : c[cle];
+    if (!cible || !conteneur) return;
+
+    const existant = msgsVerif.get(cle);
+    if (!actif) {
+      aVerifier.delete(cle);
+      cible.classList.remove('pf-w');
+      if (existant) {
+        if (cible.getAttribute('aria-describedby') === existant.id) cible.removeAttribute('aria-describedby');
+        existant.remove();
+        msgsVerif.delete(cle);
+      }
+      return;
+    }
+
+    aVerifier.add(cle);
+    cible.classList.add('pf-w');
+    if (!existant) {
+      numMsg += 1;
+      const lib = cle === 'categorie' && mobile ? 'Type à vérifier' : 'À vérifier';
+      const el = h(`span msg amb${cle === 'categorie' ? ' msg-type' : ''}`, { id: `pf-av-${numMsg}` }, lib);
+      conteneur.appendChild(el);
+      msgsVerif.set(cle, el);
+      if (!cible.getAttribute('aria-describedby')) cible.setAttribute('aria-describedby', el.id);
+    }
+  }
+
+  function effacerTousAVerifier() {
+    ['plaque', 'marque', 'modele', 'categorie'].forEach((cle) => marquerVerif(cle, false));
+  }
+
+  function viderChampsAVerifier() {
+    for (const cle of [...aVerifier]) {
+      if (cle === 'categorie') {
+        c.categorie.choisir('utilitaire');
+      } else if (c[cle]?.cible) {
+        remplissageAuto = true;
+        c[cle].cible.value = '';
+        if (cle === 'plaque') c.plaque.cible.dispatchEvent(new Event('input', { bubbles: true }));
+        remplissageAuto = false;
+      }
+      marquerVerif(cle, false);
+    }
+  }
+
+  function attacherSuiviChamp(cle) {
+    if (cle === 'categorie') {
+      c.categorie.addEventListener('click', (ev) => {
+        if (remplissageAuto || !ev.isTrusted) return;
+        touches.add('categorie');
+        if (aVerifier.has('categorie')) {
+          marquerVerif('categorie', false);
+          majZonePhoto();
+        }
+      });
+      return;
+    }
+    const input = c[cle].cible;
+    input.addEventListener('focus', () => {
+      if (aVerifier.has(cle)) {
+        marquerVerif(cle, false);
+        majZonePhoto();
+      }
+    });
+    input.addEventListener('input', () => {
+      if (remplissageAuto) return;
+      touches.add(cle);
+      if (aVerifier.has(cle)) {
+        marquerVerif(cle, false);
+        majZonePhoto();
+      }
+    });
+    input.addEventListener('change', () => {
+      if (remplissageAuto) return;
+      touches.add(cle);
+      if (aVerifier.has(cle)) {
+        marquerVerif(cle, false);
+        majZonePhoto();
+      }
+    });
+  }
+  ['plaque', 'marque', 'modele', 'categorie'].forEach(attacherSuiviChamp);
+
+  function taperChamp(cle, texte, debut, fin) {
+    const input = c[cle].cible;
+    const ecrire = (val) => {
+      remplissageAuto = true;
+      input.value = val;
+      if (cle === 'plaque') input.dispatchEvent(new Event('input', { bubbles: true }));
+      remplissageAuto = false;
+      if (!mobile) apercu();
+    };
+    if (calme()) {
+      ecrire(texte);
+      fin?.();
+      return;
+    }
+    const chars = Array.from(texte);
+    chars.forEach((_, i) => {
+      photo.timers.push(setTimeout(() => ecrire(chars.slice(0, i + 1).join('')), debut + i * 45));
+    });
+    photo.timers.push(setTimeout(() => fin?.(), debut + chars.length * 45));
+  }
+
+  function annoncer(texte) {
+    zoneAnnonce.textContent = '';
+    queueMicrotask(() => { zoneAnnonce.textContent = texte; });
+  }
+
+  function annulerPhoto() {
+    arreterLecture();
+    libererUrl();
+    photo.phase = 'repos';
+    photo.photoId = null;
+    photo.plaqueExistante = false;
+    remplir(zoneIndispo);
+    majZonePhoto();
+    if (!mobile) apercu();
+  }
+
+  function ouvrirChoixPhoto({ reprendre = false } = {}) {
+    if (reprendre) {
+      viderChampsAVerifier();
+      photo.plaqueExistante = false;
+      c.plaque.erreur(null);
+    }
+    if (mobile) {
+      camera = ouvrirCameraVehicule({
+        cibleBande: () => zonePhoto.querySelector('.pf-vig'),
+        onPhoto: (fichier, url) => {
+          camera = null;
+          demarrerLecture(fichier, url);
+        },
+        onFermer: () => { camera = null; },
+      });
+    } else {
+      choisirPhotoVehicule((fichier) => {
+        const url = URL.createObjectURL(fichier);
+        demarrerLecture(fichier, url);
+      }, { mobile: false });
+    }
+  }
+
+  function demarrerLecture(fichier, url) {
+    arreterLecture();
+    libererUrl();
+    const maGen = photo.gen;
+    photo.url = url;
+    photo.photoId = null;
+    photo.plaqueExistante = false;
+    photo.phase = 'lecture';
+    photo.abort = new AbortController();
+    remplir(zoneIndispo);
+    majZonePhoto();
+    if (!mobile) apercu();
+
+    const p = lirePhotoVehicule(fichier, { signal: photo.abort.signal })
+      .then((res) => {
+        if (maGen !== photo.gen) return null;
+        photo.photoId = res?.photoId || null;
+        appliquerResultat(res);
+        return res;
+      })
+      .catch((err) => {
+        if (maGen !== photo.gen || err?.name === 'AbortError') return null;
+        photo.phase = 'indisponible';
+        majZonePhoto();
+        annoncer('Lecture indisponible. Remplissez les champs, la photo est gardée.');
+        return null;
+      })
+      .finally(() => {
+        if (maGen === photo.gen) photo.abort = null;
+      });
+    photo.envoiPromesse = p;
+  }
+
+  function appliquerResultat(res) {
+    const etat = res?.etat || 'indisponible';
+    if (etat === 'indisponible') {
+      photo.phase = 'indisponible';
+      majZonePhoto();
+      annoncer('Lecture indisponible. Remplissez les champs, la photo est gardée.');
+      return;
+    }
+
+    photo.plaqueExistante = Boolean(res.plaqueExistante);
+    const aPlaque = Boolean(res.plaque) && !touches.has('plaque') && !c.plaque.cible.value.trim();
+    const aMarque = Boolean(res.marque) && !touches.has('marque') && !c.marque.cible.value.trim();
+    const aModele = Boolean(res.modele) && !touches.has('modele') && !c.modele.cible.value.trim();
+    const aType = Boolean(res.categorie) && !touches.has('categorie');
+
+    let delai = 0;
+    if (aPlaque) {
+      taperChamp('plaque', res.plaque, delai, () => {
+        if (photo.plaqueExistante) {
+          c.plaque.erreur('Un véhicule avec cette plaque existe déjà dans votre flotte.');
+        } else {
+          marquerVerif('plaque', true);
+        }
+        majZonePhoto();
+      });
+      delai += calme() ? 0 : Array.from(res.plaque).length * 45 + 80;
+    } else if (res.plaque && photo.plaqueExistante && c.plaque.cible.value.trim() && canon(c.plaque.cible.value) === canon(res.plaque)) {
+      c.plaque.erreur('Un véhicule avec cette plaque existe déjà dans votre flotte.');
+    }
+
+    if (aMarque) {
+      taperChamp('marque', res.marque, delai, () => { marquerVerif('marque', true); majZonePhoto(); });
+      delai += calme() ? 0 : Array.from(res.marque).length * 45 + 80;
+    }
+
+    if (aModele) {
+      taperChamp('modele', res.modele, delai, () => { marquerVerif('modele', true); majZonePhoto(); });
+      delai += calme() ? 0 : Array.from(res.modele).length * 45 + 80;
+    }
+
+    const finir = () => {
+      if (aType) {
+        remplissageAuto = true;
+        c.categorie.choisir(res.categorie);
+        remplissageAuto = false;
+        marquerVerif('categorie', true);
+      }
+      photo.phase = etat === 'plaque_illisible' ? 'illisible' : 'lu';
+      majZonePhoto();
+      if (!mobile) apercu();
+      annoncer(photo.phase === 'illisible'
+        ? 'Plaque illisible. Reprenez la photo ou saisissez la plaque.'
+        : aVerifier.size ? 'Photo lue. Vérifiez les champs.' : 'Photo du véhicule ajoutée.');
+    };
+
+    if (calme()) finir();
+    else photo.timers.push(setTimeout(finir, delai));
+  }
+
+  function majZonePhoto() {
+    const reste = aVerifier.size;
+    if (mobile) {
+      remplir(zoneIndispo);
+      if (photo.phase === 'repos') {
+        remplir(zonePhoto, h('button bande', { type: 'button', onClick: () => ouvrirChoixPhoto() },
+          h('span vig vig-bleu', ico('appareil-photo', 23, 2)),
+          h('span bande-texte', h('b bande-titre', 'Remplir avec une photo'), h('span mut bande-sous', 'Plaque, marque, modèle et type')),
+          h('span mut fx', ico('chevron-droite', 17, 2.2))));
+      } else if (photo.phase === 'lecture') {
+        remplir(zonePhoto, h('div bande apparait', { role: 'status' },
+          h('span vig', photo.url ? h('img', { src: photo.url, alt: 'Photo du véhicule' }) : null, h('i rayon')),
+          h('div bande-texte', h('b bande-titre', 'Lecture de la photo…'), h('span mut bande-sous', 'La saisie reste possible.')),
+          h('button soft bande-btn', { type: 'button', onClick: annulerPhoto }, 'Annuler')));
+      } else if (photo.phase === 'illisible') {
+        remplir(zonePhoto, h('div bande apparait', { role: 'status' },
+          h('span vig vig-ambre', ico('attention', 23, 2)),
+          h('div bande-texte', h('b bande-titre', 'Plaque illisible'), h('span mut bande-sous', 'Reprenez la photo ou saisissez la plaque.')),
+          h('button soft bande-btn', { type: 'button', onClick: () => ouvrirChoixPhoto({ reprendre: true }) }, 'Reprendre')));
+      } else {
+        const titre = photo.phase === 'lu' && reste ? 'Photo lue' : 'Photo du véhicule';
+        const sous = photo.phase === 'lu' && reste ? 'Vérifiez les champs.' : 'Elle illustre le véhicule.';
+        remplir(zonePhoto, h('div bande apparait', { role: 'status' },
+          h('span vig', photo.url ? h('img', { src: photo.url, alt: 'Photo du véhicule' }) : null),
+          h('div bande-texte', h('b bande-titre', titre), h('span mut bande-sous', sous)),
+          h('button soft bande-btn', { type: 'button', onClick: () => ouvrirChoixPhoto({ reprendre: true }) }, 'Reprendre')));
+        if (photo.phase === 'indisponible') {
+          remplir(zoneIndispo, h('div nb k-a', { role: 'status' },
+            h('span c-8F5200 fx fn', ico('info', 20, 2)),
+            h('span f1 mw0', h('b fw-650 db', 'Lecture indisponible'), 'Remplissez les champs, la photo est gardée.')));
+        }
+      }
+      return;
+    }
+
+    // Ordinateur : zone à droite du titre (302 à 304).
+    remplir(zoneIndispo);
+    if (photo.phase === 'repos') {
+      remplir(zonePhoto, h('button cap p-0-15 gap-8 fs-13_5 fw-600', { type: 'button', onClick: () => ouvrirChoixPhoto() },
+        h('span blu fx', ico('appareil-photo', 18, 2)), 'Remplir avec une photo'));
+    } else if (photo.phase === 'lecture') {
+      remplir(zonePhoto, h('span photo-statut apparait', { role: 'status' },
+        ico('chargement', 18, null, 'tourne'), 'Lecture de la photo…',
+        h('button soft', { type: 'button', onClick: annulerPhoto }, 'Annuler')));
+    } else if (photo.phase === 'illisible') {
+      remplir(zonePhoto, h('span photo-statut apparait', { role: 'status' },
+        h('span mut photo-statut-txt', h('b c-16171A fw-650', 'Plaque illisible. '), 'Reprenez la photo ou saisissez la plaque.'),
+        h('button soft', { type: 'button', onClick: () => ouvrirChoixPhoto({ reprendre: true }) }, 'Reprendre')));
+    } else {
+      const titre = photo.phase === 'lu' && reste ? 'Photo lue.' : 'Photo du véhicule.';
+      const sous = photo.phase === 'lu' && reste ? 'Vérifiez les champs.' : 'Elle illustre le véhicule.';
+      remplir(zonePhoto, h('span photo-statut apparait', { role: 'status' },
+        h('span mut photo-statut-txt', h('b c-16171A fw-650', titre), ` ${sous}`),
+        h('button soft', { type: 'button', onClick: () => ouvrirChoixPhoto({ reprendre: true }) }, 'Reprendre')));
+      if (photo.phase === 'indisponible') {
+        remplir(zoneIndispo, h('div nb k-a', { role: 'status' },
+          h('span c-8F5200 fx fn', ico('info', 20, 2)),
+          h('span f1 mw0', h('b fw-650 db', 'Lecture indisponible'), 'Remplissez les champs, la photo est gardée.')));
+      }
+    }
+  }
 
   async function enregistrer() {
     if (!c.valider()) return;
     remplir(zoneErreur);
     await occuper(creer, async () => {
       try {
+        if (photo.phase === 'lecture' && photo.envoiPromesse) {
+          await photo.envoiPromesse;
+        }
         const corps = c.lire();
+        if (photo.photoId) corps.photo_id = photo.photoId;
         if (ancien) corps.plaque_archivee_acceptee = true;
         if (c.conducteur.controle.lire()) corps.conducteur_id = c.conducteur.controle.lire();
         const r = await createVehicule(corps);
@@ -101,7 +448,7 @@ export async function ouvrirNouveauVehicule({ apres = null } = {}) {
   }
   const restaurer = () => { const a = ancien; restaurerVehicule(a, { apres: (id) => { o.fermer(); apres?.(id); } }); };
 
-  // Aperçu de gauche (012)
+  // Aperçu de gauche (012, 302 à 304)
   const apTitre = h('h2 fs-26 lh-1_1 fw-700 ls-n0_03em m-8-0-12');
   const apPlaque = h('div');
   const apImage = h('div');
@@ -110,7 +457,13 @@ export async function ouvrirNouveauVehicule({ apres = null } = {}) {
     const v = c.lire();
     apTitre.textContent = `${v.marque} ${v.modele}`.trim() || 'Nouveau véhicule';
     remplir(apPlaque, v.plaque ? plaque(v, 36) : null);
-    remplir(apImage, dessinVehicule(v, 'abs x-20 y-250 w-248'));
+    if (photo.phase !== 'repos' && photo.url) {
+      remplir(apImage, h('div photo-apercu glisse',
+        h('img', { src: photo.url, alt: 'Photo choisie' }),
+        photo.phase === 'lecture' ? h('i rayon') : null));
+    } else {
+      remplir(apImage, dessinVehicule(v, 'abs x-20 y-250 w-248'));
+    }
     remplir(apTexte, v.kilometrage ? [h('b fw-650', km(v.kilometrage)), h('br')] : null, [NOM_CATEGORIE[v.categorie], ENERGIES[v.energie], v.annee].filter(Boolean).join(' · '));
   }
 
@@ -118,10 +471,12 @@ export async function ouvrirNouveauVehicule({ apres = null } = {}) {
   function dessiner() {
     const actif = document.activeElement;
     c.energie.children[2].textContent = mobile || ancien ? 'Élec.' : 'Électrique';
+    majZonePhoto();
     if (mobile) {
       n.className = '';
       n.classList.add(...`feuille haute-792 ${FEUILLE_M}`.split(' ').map((x) => `pf-${x}`));
       remplir(n, teteFeuilleM('Nouveau véhicule'), h('div f1 mh0 fx col gap-13 corps m-0-n6 p-0-6',
+        zonePhoto, zoneIndispo, zoneAnnonce,
         h('div gd gc-1_5fr-1fr gap-10', c.plaque, c.departement),
         ancien ? h('div r-18 bg-FFF1D8 p-15-16 fx col gap-11', { role: 'status' }, h('span', h('b fw-650 db', `Plaque de la ${nomArchive()}, archivée le ${dateLongue(ancien.archiveLe, { jour: false, annee: joursEntre(dateDe(ancien.archiveLe), new Date()) > 300 })}.`), 'Même véhicule ? Restaurez-le pour retrouver son historique. Sinon, continuez.'),
           h('button go h-44 r-22', { onClick: restaurer }, `Restaurer la ${ancien.modele}`)) : null,
@@ -129,6 +484,7 @@ export async function ouvrirNouveauVehicule({ apres = null } = {}) {
     } else if (ancien) {
       n.className = 'pf-feuille pf-w-780';
       remplir(n, teteFeuille('Nouveau véhicule'), h('div p-18-28-22 fx col gap-16 corps',
+        zoneAnnonce,
         h('div gd gc-m3 gap-12', c.plaque, c.marque, c.modele),
         h('div nb k-a', { role: 'status' }, h('span c-8F5200 fx fn', ico('info', 20, 2)), h('span f1 mw0', h('b fw-650 db', `Cette plaque est celle de la ${nomArchive()}, archivée le ${dateLongue(ancien.archiveLe, { jour: false })}.`), 'S’il s’agit du même véhicule, restaurez-le : vous retrouvez son historique et ses documents. Sinon, continuez.'),
           h('button go', { onClick: restaurer }, `Restaurer la ${ancien.modele}`)),
@@ -139,7 +495,9 @@ export async function ouvrirNouveauVehicule({ apres = null } = {}) {
       n.className = 'pf-feuille pf-w-900 pf-mb-44';
       remplir(n, h('div gd gc-288-1fr corps mh0',
         h('div rel bg-v5 p-26-24 mnh-600', h('span mut fw-600', 'Aperçu'), apTitre, apPlaque, apImage, apTexte),
-        h('div p-26-28-22 fx col gap-17', h('h1 fs-23 fw-700 ls-n0_028em', 'Nouveau véhicule'),
+        h('div p-26-28-22 fx col gap-17',
+          h('div photo-tete', h('h1 fs-23 fw-700 ls-n0_028em', 'Nouveau véhicule'), zonePhoto),
+          zoneIndispo, zoneAnnonce,
           h('div gd gc-m3 gap-16-12', c.plaque, c.departement, c.km, c.marque, c.modele, c.annee), bloc('Type', c.categorie), bloc('Carburant', c.energie),
           h('div gd gc-m3 gap-12', c.version, c.vin, c.conducteur), h('p mut', 'Vous pourrez changer le conducteur plus tard : l’historique des affectations est conservé.'), zoneErreur,
           h('div mta fx jb', annuler(), creer))));
@@ -155,8 +513,18 @@ export async function ouvrirNouveauVehicule({ apres = null } = {}) {
   if (!mobile) n.addEventListener('click', () => queueMicrotask(apercu));
   dessiner();
   apercu();
-  const depart = c.empreinte();
-  o = ouvrirVoile(n, { label: 'Nouveau véhicule', modifie: () => c.empreinte() !== depart, objet: 'ce véhicule' });
+  const depart = JSON.stringify([c.empreinte(), false, null]);
+  o = ouvrirVoile(n, {
+    label: 'Nouveau véhicule',
+    modifie: () => JSON.stringify([c.empreinte(), photo.phase !== 'repos', photo.photoId]) !== depart,
+    objet: 'ce véhicule',
+    onFermer: () => {
+      camera?.fermer();
+      arreterLecture();
+      libererUrl();
+      effacerTousAVerifier();
+    },
+  });
   if (!mobile) { const suivi = new MutationObserver(apercu); suivi.observe(c.departement, { subtree: true, childList: true, characterData: true }); }
 }
 

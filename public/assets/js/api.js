@@ -522,7 +522,7 @@ export async function ouvrirApi(url) {
 
 // -------------------------------------------- Phase 5 : espace conducteur & activité
 
-async function postMultipart(action, formData) {
+async function postMultipart(action, formData, { signal = null } = {}) {
   const headers = { 'X-Requested-With': 'PrimeFleet' };
   if (csrfToken !== '') {
     headers['X-CSRF-Token'] = csrfToken;
@@ -532,6 +532,7 @@ async function postMultipart(action, formData) {
     credentials: 'same-origin',
     headers,
     body: formData,
+    signal,
   });
   let payload = null;
   try {
@@ -882,4 +883,13 @@ export function listNotifications() {
 /** Marque des notifications comme lues, ou toutes. */
 export function lireNotifications(ids = null) {
   return apiPost('notifications.lire', ids ? { ids } : { toutes: true }, { write: true });
+}
+
+// ------------------------------------------------------------------ Photo de véhicule
+
+/** Envoie une photo JPG/PNG de véhicule et retourne { photoId, etat, plaque, marque, modele, categorie, plaqueExistante }. */
+export function lirePhotoVehicule(fichier, { signal = null } = {}) {
+  const fd = new FormData();
+  fd.append('photo', fichier);
+  return postMultipart('vehicules.lire_photo', fd, { signal });
 }

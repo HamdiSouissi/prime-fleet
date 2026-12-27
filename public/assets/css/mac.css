@@ -230,3 +230,78 @@
 @media (min-width: 1000px) and (max-width: 1180px) { .pf-papier-coin { display: none; } }
 /* Le verre coûte cher : coupé seulement pendant le mouvement. */
 .pf-en-mouvement .pf-glass, .pf-en-mouvement .pf-wd, .pf-en-mouvement .pf-cap { -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* ------------------------------------------------- Photo du véhicule (294 à 305) */
+.pf-fl input.pf-w { box-shadow: 0 0 0 1.5px #D98200, 0 0 0 5px rgba(217,130,0,.16); }
+.pf-fl input.pf-e { box-shadow: 0 0 0 1.5px #C31522, 0 0 0 5px rgba(195,21,34,.14); }
+.pf-fl input { transition: box-shadow .2s; }
+.pf-choix.pf-w { box-shadow: 0 0 0 1.5px #D98200, 0 0 0 5px rgba(217,130,0,.16); transition: box-shadow .2s; }
+.pf-msg { font-size: 12.5px; font-weight: 500; animation: pf-ph-desc .26s cubic-bezier(.2,.8,.2,1); }
+.pf-msg-type { margin-top: 6px; display: block; }
+.pf-tourne { animation: pf-ph-tour .9s linear infinite; }
+.pf-apparait { animation: pf-ph-fondu .3s ease-out; }
+.pf-glisse { animation: pf-ph-desc .32s cubic-bezier(.2,.8,.2,1); }
+.pf-bande { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; border-radius: 18px; background: #fff; padding: 10px 12px 10px 10px; text-align: left; box-shadow: 0 0 0 1px rgba(12,20,40,.14); flex: none; }
+.pf-bande-texte { flex: 1; min-width: 0; }
+.pf-bande-titre { display: block; font-size: 15px; font-weight: 650; white-space: nowrap; }
+.pf-bande-sous { display: block; font-size: 13px; line-height: 1.3; }
+.pf-bande-btn { height: 44px; border-radius: 22px; font-size: 14px; padding: 0 14px; flex: none; }
+.pf-vig { position: relative; width: 44px; height: 44px; border-radius: 12px; overflow: hidden; flex: none; display: flex; align-items: center; justify-content: center; background: #EDF1F6; }
+.pf-vig-bleu { background: #E6F0FE; color: #0058D6; }
+.pf-vig-ambre { background: #FFF1D8; color: #8F5200; }
+.pf-vig > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pf-rayon { position: absolute; left: 0; right: 0; top: 0; height: 100%; border-bottom: 2px solid #fff; background: linear-gradient(180deg,rgba(10,108,255,0) 55%,rgba(10,108,255,.5)); animation: pf-ph-rayon 1.5s cubic-bezier(.45,0,.55,1) infinite alternate; pointer-events: none; }
+.pf-photo-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 38px; flex: none; }
+.pf-photo-statut { display: flex; align-items: center; gap: 9px; font-size: 13.5px; font-weight: 600; min-width: 0; }
+.pf-photo-statut-txt { font-size: 13px; line-height: 1.25; }
+.pf-photo-apercu { position: absolute; left: 24px; top: 166px; width: 240px; height: 300px; border-radius: 22px; overflow: hidden; box-shadow: 0 0 0 3px #fff, 0 16px 34px rgba(14,28,56,.24); background: #EDF1F6; }
+.pf-photo-apercu > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pf-photo-cadre-fiche { position: absolute; right: 28px; top: 64px; width: 312px; height: 188px; border-radius: 22px; overflow: hidden; box-shadow: 0 0 0 3px #fff, 0 16px 34px rgba(14,28,56,.24); background: #EDF1F6; }
+.pf-photo-cadre-fiche > img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pf-photo-plein { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.pf-cam { position: fixed; inset: 0; z-index: 1500; background: linear-gradient(170deg,#3A3E46,#15171B); color: #fff; padding: max(52px, calc(env(safe-area-inset-top) + 12px)) 16px max(34px, calc(env(safe-area-inset-bottom) + 16px)); display: flex; flex-direction: column; gap: 18px; }
+.pf-cam.pf-ouvre { animation: pf-ph-ouvre .42s cubic-bezier(.2,.8,.2,1); }
+.pf-cam.pf-part { opacity: 0; animation: pf-ph-part .3s linear; }
+.pf-cam-tete { display: flex; align-items: center; justify-content: center; position: relative; height: 44px; flex: none; }
+.pf-cam-tete > h2 { font-size: 17px; font-weight: 650; }
+.pf-cam-annuler { position: absolute; left: 0; height: 44px; border-radius: 22px; padding: 0 17px; font-size: 13px; font-weight: 600; color: #fff; background: rgba(255,255,255,.18); }
+.pf-cam-flash { position: absolute; right: 0; width: 44px; height: 44px; border-radius: 22px; background: rgba(255,255,255,.18); color: #fff; display: flex; align-items: center; justify-content: center; }
+.pf-cam-zone { flex: 1; border-radius: 30px; position: relative; overflow: hidden; background: #5D6570; min-height: 260px; }
+.pf-cam-vue { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pf-cam-vue-galerie { object-fit: contain; background: #15171B; }
+.pf-coin { position: absolute; width: 38px; height: 38px; border: 0 solid #fff; pointer-events: none; animation: pf-ph-coin .5s .3s cubic-bezier(.2,.8,.2,1) backwards; }
+.pf-c1 { left: 26px; top: 26px; border-width: 4px 0 0 4px; border-radius: 14px 0 0 0; --x: -22px; --y: -22px; }
+.pf-c2 { right: 26px; top: 26px; border-width: 4px 4px 0 0; border-radius: 0 14px 0 0; --x: 22px; --y: -22px; }
+.pf-c3 { left: 26px; bottom: 26px; border-width: 0 0 4px 4px; border-radius: 0 0 0 14px; --x: -22px; --y: 22px; }
+.pf-c4 { right: 26px; bottom: 26px; border-width: 0 4px 4px 0; border-radius: 0 0 14px 0; --x: 22px; --y: 22px; }
+.pf-repere { position: absolute; left: 50%; top: 62%; width: 150px; height: 54px; margin-left: -75px; margin-top: -27px; border-radius: 13px; box-shadow: 0 0 0 2.5px #fff, 0 0 0 6px rgba(255,255,255,.22); pointer-events: none; animation: pf-ph-repere .5s .55s cubic-bezier(.2,.8,.2,1) backwards; }
+.pf-repere::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 6px rgba(255,255,255,.5); opacity: 0; animation: pf-ph-pouls 1.8s 1.1s ease-out infinite; }
+.pf-nomrep { position: absolute; left: 50%; top: calc(62% + 37px); transform: translateX(-50%); height: 26px; padding: 0 11px; border-radius: 13px; background: rgba(14,16,20,.78); font-size: 13px; font-weight: 600; display: flex; align-items: center; pointer-events: none; }
+.pf-cam-consigne { text-align: center; font-size: 15px; font-weight: 500; line-height: 20px; flex: none; margin: 0; }
+.pf-cam-pied { display: flex; align-items: center; justify-content: center; gap: 46px; height: 78px; flex: none; }
+.pf-cam-galerie { width: 50px; height: 50px; border-radius: 16px; background: rgba(255,255,255,.18); color: #fff; display: flex; align-items: center; justify-content: center; }
+.pf-cam-espace { width: 50px; }
+.pf-cam-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: center; height: 78px; flex: none; }
+.pf-cam-btn-s { height: 52px; border-radius: 26px; font-size: 16px; font-weight: 600; background: rgba(255,255,255,.18); color: #fff; }
+.pf-cam-btn-p { height: 52px; border-radius: 26px; font-size: 16px; font-weight: 600; background: #fff; color: #16171A; }
+.pf-decl { width: 78px; height: 78px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px #2A2D33, 0 0 0 7px #fff; transition: transform .09s; }
+.pf-decl:active, .pf-decl.pf-appui { transform: scale(.88); }
+.pf-eclair { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; animation: pf-ph-eclair .34s ease-out; }
+.pf-loupe { position: absolute; left: 26px; right: 26px; top: 22px; height: 94px; border-radius: 20px; overflow: hidden; box-shadow: 0 0 0 3px #fff, 0 14px 34px rgba(8,16,36,.45); background: #15171B; animation: pf-ph-loupe .42s .12s cubic-bezier(.2,.8,.2,1) backwards; pointer-events: none; }
+.pf-loupe > img { position: absolute; max-width: none; transform-origin: 0 0; }
+.pf-vol { position: fixed; z-index: 1600; overflow: hidden; border-radius: 30px; pointer-events: none; transform-origin: 0 0; transition: transform .48s cubic-bezier(.3,.7,.2,1), border-radius .48s cubic-bezier(.3,.7,.2,1), opacity .48s linear; }
+.pf-vol > img { width: 100%; height: 100%; object-fit: cover; display: block; }
+@keyframes pf-ph-tour { to { transform: rotate(360deg); } }
+@keyframes pf-ph-fondu { from { opacity: 0; } }
+@keyframes pf-ph-desc { from { opacity: 0; transform: translateY(-8px); } }
+@keyframes pf-ph-rayon { from { transform: translateY(-100%); } to { transform: none; } }
+@keyframes pf-ph-ouvre { from { clip-path: inset(120px 18px 560px round 18px); opacity: .2; } to { clip-path: inset(0 round 0); opacity: 1; } }
+@keyframes pf-ph-part { from { opacity: 1; } }
+@keyframes pf-ph-coin { from { opacity: 0; transform: translate(var(--x), var(--y)); } }
+@keyframes pf-ph-repere { from { opacity: 0; transform: scale(1.35); } }
+@keyframes pf-ph-pouls { 0% { opacity: .8; transform: none; } 100% { opacity: 0; transform: scale(1.14, 1.32); } }
+@keyframes pf-ph-eclair { from { opacity: .95; } }
+@keyframes pf-ph-loupe { from { opacity: 0; transform: translateY(290px) scale(.45); } }
+@media (prefers-reduced-motion: reduce) {
+  .pf-cam, .pf-cam *, .pf-bande, .pf-rayon, .pf-msg, .pf-apparait, .pf-glisse, .pf-tourne, .pf-vol { animation: none !important; transition: none !important; }
+}
