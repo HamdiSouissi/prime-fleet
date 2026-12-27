@@ -10,8 +10,11 @@ use PrimeFleet\Repositories\EcheancesRepository;
 use PrimeFleet\Repositories\JournalAuditRepository;
 use PrimeFleet\Repositories\QualificationsRepository;
 use PrimeFleet\Repositories\Repository;
+use PrimeFleet\Repositories\VehiculesPhotosRepository;
 use PrimeFleet\Repositories\VehiculesRepository;
 use PrimeFleet\Security\Validator;
+use PrimeFleet\Services\DocumentStorageService;
+use PrimeFleet\Services\LecturePhotoVehiculeService;
 use PrimeFleet\Support\Database;
 
 /**
@@ -37,6 +40,7 @@ $formatVehicule = static function (array $row): array {
         'dateReleveKm' => $row['date_releve_km'] !== null ? (string) $row['date_releve_km'] : null,
         'statut' => (string) $row['statut'],
         'archiveLe' => $row['archive_le'] !== null ? (string) $row['archive_le'] : null,
+        'photoId' => ($row['photo_id'] ?? null) !== null ? (string) $row['photo_id'] : null,
         'creeLe' => isset($row['cree_le']) ? (string) $row['cree_le'] : null,
         'misAJourLe' => isset($row['mis_a_jour_le']) ? (string) $row['mis_a_jour_le'] : null,
     ];
@@ -278,6 +282,11 @@ $router->register('vehicules.create', static function (Request $request) use (
         ? Validator::uuid($rawConducteurId, 'L’identifiant du conducteur')
         : null;
 
+    $rawPhotoId = $payload['photo_id'] ?? null;
+    $photoId = ($rawPhotoId !== null && $rawPhotoId !== '')
+        ? Validator::uuid($rawPhotoId, 'L’identifiant de la photo')
+        : null;
+
     $pdo = Database::get(Config::all());
     $depassement = (new \PrimeFleet\Services\AbonnementService($pdo))->verifierCapaciteVehicule($entrepriseId);
     if ($depassement !== null) {
@@ -296,6 +305,7 @@ $router->register('vehicules.create', static function (Request $request) use (
             $acteurId,
             $data,
             $conducteurId,
+            $photoId,
             $request
         ): array {
             $repo = new VehiculesRepository($pdo, $entrepriseId);
@@ -303,6 +313,15 @@ $router->register('vehicules.create', static function (Request $request) use (
 
             $audit = new JournalAuditRepository($pdo, $entrepriseId);
             $audit->enregistrer($acteurId, 'vehicule_creation', 'vehicule', (string) $vehicule['id'], $request->ip());
+
+            if ($photoId !== null) {
+                $photosRepo = new VehiculesPhotosRepository($pdo, $entrepriseId);
+                if (!$photosRepo->rattacher($photoId, (string) $vehicule['id'], $acteurId)) {
+                    throw new \DomainException('La photo n’est plus disponible. Reprenez-la.');
+                }
+                $audit->enregistrer($acteurId, 'vehicule_photo_ajout', 'vehicule', (string) $vehicule['id'], $request->ip());
+                $vehicule['photo_id'] = $photoId;
+            }
 
             if ($conducteurId !== null) {
                 $affectations = new AffectationsRepository($pdo, $entrepriseId);
@@ -596,4 +615,108 @@ $router->register('vehicules.mine', static function () use (&$sessionCourante, $
         'mesDocuments' => $mesDocuments,
         'qualifications' => $qualifications,
     ]);
+}, ['GET']);
+
+$router->register('vehicules.lire_photo', static function (Request $request) use (&$sessionCourante): void {
+    $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $acteurId = (string) $sessionCourante['utilisateur']['id'];
+
+    if (!isset($_FILES['photo']) || !is_array($_FILES['photo'])) {
+        throw new \InvalidArgumentException('Utilisez une photo JPG ou PNG.');
+    }
+
+    $uploadsDir = dirname(__DIR__, 2) . '/storage/uploads';
+    $maxBytes = (int) Config::get('uploads.max_bytes', 10485760);
+    $storage = new DocumentStorageService($uploadsDir, max(1024, $maxBytes));
+
+    $stocke = $storage->storeUploadedFile(
+        $entrepriseId,
+        $_FILES['photo'],
+        ['image/jpeg', 'image/png'],
+        'Utilisez une photo JPG ou PNG.'
+    );
+
+    $pdo = Database::get(Config::all());
+    $photosRepo = new VehiculesPhotosRepository($pdo, $entrepriseId);
+
+    try {
+        $photo = $photosRepo->creer(
+            $stocke['chemin_stockage'],
+            $stocke['chemin_miniature'],
+            $stocke['mime'],
+            $acteurId
+        );
+    } catch (\Throwable $error) {
+        $storage->deleteStoredFiles($entrepriseId, $stocke['chemin_stockage'], $stocke['chemin_miniature']);
+        throw $error;
+    }
+
+    $resultat = [
+        'etat' => 'indisponible',
+        'plaque' => null,
+        'marque' => null,
+        'modele' => null,
+        'categorie' => null,
+    ];
+
+    if ($photosRepo->compterDernieres24h() <= 30) {
+        $cheminAbsolu = $storage->resolvePath($entrepriseId, $stocke['chemin_stockage']);
+        if ($cheminAbsolu !== null) {
+            $configIa = Config::get('ia', []);
+            $service = new LecturePhotoVehiculeService($pdo, is_array($configIa) ? $configIa : []);
+            $resultat = $service->analyser($cheminAbsolu, $entrepriseId);
+        }
+    }
+
+    $plaqueExistante = false;
+    if ($resultat['plaque'] !== null) {
+        $plaqueExistante = (new VehiculesRepository($pdo, $entrepriseId))->findActifParPlaque($resultat['plaque']) !== null;
+    }
+
+    Response::success([
+        'photoId' => (string) $photo['id'],
+        'etat' => $resultat['etat'],
+        'plaque' => $resultat['plaque'],
+        'marque' => $resultat['marque'],
+        'modele' => $resultat['modele'],
+        'categorie' => $resultat['categorie'],
+        'plaqueExistante' => $plaqueExistante,
+    ]);
+}, ['POST']);
+
+$router->register('vehicules.photo', static function (Request $request) use (&$sessionCourante): void {
+    $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $id = Validator::uuid($request->query('id'), 'L’identifiant du véhicule');
+    $miniature = $request->query('miniature') === '1';
+
+    $pdo = Database::get(Config::all());
+    $photo = (new VehiculesPhotosRepository($pdo, $entrepriseId))->findByVehicule($id);
+    if ($photo === null) {
+        Response::error('NOT_FOUND', 'Photo introuvable.', 404);
+    }
+
+    $uploadsDir = dirname(__DIR__, 2) . '/storage/uploads';
+    $storage = new DocumentStorageService($uploadsDir);
+    $relative = $miniature && $photo['chemin_miniature'] !== null
+        ? (string) $photo['chemin_miniature']
+        : (string) $photo['chemin_stockage'];
+    $filePath = $storage->resolvePath($entrepriseId, $relative);
+    if ($filePath === null) {
+        Response::error('NOT_FOUND', 'Fichier introuvable.', 404);
+    }
+
+    $mime = $miniature && $photo['chemin_miniature'] !== null ? 'image/jpeg' : (string) $photo['mime'];
+    $size = filesize($filePath);
+    if ($size === false) {
+        Response::error('NOT_FOUND', 'Fichier introuvable.', 404);
+    }
+
+    http_response_code(200);
+    header('Content-Type: ' . $mime);
+    header('Content-Disposition: inline');
+    header('X-Content-Type-Options: nosniff');
+    header('Cache-Control: private, no-store');
+    header('Content-Length: ' . (string) $size);
+    readfile($filePath);
+    exit;
 }, ['GET']);

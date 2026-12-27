@@ -41,9 +41,10 @@ final class DocumentStorageService
      * Valide et enregistre un fichier envoyé via $_FILES.
      *
      * @param array<string, mixed> $file
+     * @param list<string>|null $mimesAutorises restreint les types MIME autorisés (défaut : tous)
      * @return array{chemin_stockage: string, chemin_miniature: string|null, mime: string, taille: int, sha256: string}
      */
-    public function storeUploadedFile(string $entrepriseId, array $file): array
+    public function storeUploadedFile(string $entrepriseId, array $file, ?array $mimesAutorises = null, ?string $messageFormatRefuse = null): array
     {
         $error = (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE);
         if ($error !== UPLOAD_ERR_OK) {
@@ -66,7 +67,10 @@ final class DocumentStorageService
 
         $mime = $this->detectRealMime($tmpPath);
         if (!isset(self::MIME_VERS_EXT[$mime])) {
-            throw new InvalidArgumentException('Format de fichier refusé. Formats acceptés : PDF, JPEG, PNG, HEIC.');
+            throw new InvalidArgumentException($messageFormatRefuse ?? 'Format de fichier refusé. Formats acceptés : PDF, JPEG, PNG, HEIC.');
+        }
+        if ($mimesAutorises !== null && !in_array($mime, $mimesAutorises, true)) {
+            throw new InvalidArgumentException($messageFormatRefuse ?? 'Format de fichier refusé.');
         }
 
         $entrepriseDir = $this->ensureEntrepriseDir($entrepriseId);

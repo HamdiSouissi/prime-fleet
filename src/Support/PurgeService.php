@@ -72,6 +72,12 @@ final class PurgeService
         return $deleted;
     }
 
+    /** Supprime les photos de véhicules en attente depuis plus de $heures heures (lignes et fichiers). */
+    public static function purgerPhotosEnAttente(string $uploadsDir, \PDO $pdo, int $heures = 24): int
+    {
+        return \PrimeFleet\Repositories\VehiculesPhotosRepository::purgerEnAttente($pdo, $uploadsDir, $heures);
+    }
+
     /**
      * Signale les fichiers présents dans storage/uploads/ qui ne sont plus référencés
      * dans la table documents (aucune suppression automatique).
@@ -89,7 +95,8 @@ final class PurgeService
                 static fn (string $p): string => strtolower(str_replace('\\', '/', $p)),
                 array_merge(
                     \PrimeFleet\Repositories\DocumentsRepository::listAllChemins($pdo),
-                    \PrimeFleet\Repositories\FacturesRepository::listAllChemins($pdo)
+                    \PrimeFleet\Repositories\FacturesRepository::listAllChemins($pdo),
+                    \PrimeFleet\Repositories\VehiculesPhotosRepository::listAllChemins($pdo)
                 )
             ),
             true

@@ -20,9 +20,13 @@ final class VehiculesRepository extends Repository
         $sql = 'SELECT v.id, v.marque, v.modele, v.version, v.numero_serie, v.plaque, v.pays_plaque, v.departement,
                        v.categorie, v.energie, v.annee, v.puissance_ch, v.kilometrage,
                        v.date_releve_km, v.statut, v.archive_le, v.cree_le, v.mis_a_jour_le,
+                       vp.id AS photo_id,
                        a.id AS affectation_id, a.debut AS affectation_debut,
                        u.id AS conducteur_id, u.prenom AS conducteur_prenom, u.nom AS conducteur_nom
                 FROM vehicules v
+                LEFT JOIN vehicules_photos vp
+                  ON vp.entreprise_id = v.entreprise_id
+                 AND vp.vehicule_id = v.id
                 LEFT JOIN affectations a
                   ON a.entreprise_id = v.entreprise_id
                  AND a.vehicule_id = v.id
@@ -157,11 +161,15 @@ final class VehiculesRepository extends Repository
     public function findById(string $id): ?array
     {
         return $this->fetchOne(
-            'SELECT id, entreprise_id, marque, modele, version, numero_serie, plaque, pays_plaque, departement,
-                    categorie, energie, annee, puissance_ch, kilometrage,
-                    date_releve_km, statut, archive_le, cree_le, mis_a_jour_le
-             FROM vehicules
-             WHERE entreprise_id = ? AND id = ?',
+            'SELECT v.id, v.entreprise_id, v.marque, v.modele, v.version, v.numero_serie, v.plaque, v.pays_plaque, v.departement,
+                    v.categorie, v.energie, v.annee, v.puissance_ch, v.kilometrage,
+                    v.date_releve_km, v.statut, v.archive_le, v.cree_le, v.mis_a_jour_le,
+                    vp.id AS photo_id
+             FROM vehicules v
+             LEFT JOIN vehicules_photos vp
+               ON vp.entreprise_id = v.entreprise_id
+              AND vp.vehicule_id = v.id
+             WHERE v.entreprise_id = ? AND v.id = ?',
             [$this->entreprise(), $id]
         );
     }
