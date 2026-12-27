@@ -56,6 +56,7 @@ final class Roles
         'vehicules.update' => self::GESTION,
         'vehicules.archive' => self::GESTION,
         'vehicules.restore' => self::GESTION,
+        'vehicules.envoyer_photo' => self::GESTION,
         'vehicules.lire_photo' => self::GESTION,
         'vehicules.photo' => self::GESTION,
         'vehicules.mine' => [self::CONDUCTEUR],
@@ -181,6 +182,7 @@ final class Roles
         'vehicules.update',
         'vehicules.archive',
         'vehicules.restore',
+        'vehicules.envoyer_photo',
         'vehicules.lire_photo',
         'qualifications.save',
         'qualifications.delete',
@@ -250,7 +252,7 @@ final class Roles
         'factures.upload',
         'anomalies.create',
         'amendes.upload',
-        'vehicules.lire_photo',
+        'vehicules.envoyer_photo',
     ];
 
     /** @var list<string> Actions POST acceptant JSON ou multipart/form-data. */

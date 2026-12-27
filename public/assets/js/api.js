@@ -62,7 +62,7 @@ let ecritures = 0;
 /** Nombre d'écritures envoyées : un écran gardé en mémoire sait s'il est encore à jour. */
 export const nbEcritures = () => ecritures;
 
-async function envoyer(action, body = null, { write = false, method = 'POST', query = null } = {}) {
+async function envoyer(action, body = null, { write = false, method = 'POST', query = null, signal = undefined } = {}) {
   if (write) ecritures += 1;
   const headers = {
     'X-Requested-With': 'PrimeFleet',
@@ -89,6 +89,7 @@ async function envoyer(action, body = null, { write = false, method = 'POST', qu
     credentials: 'same-origin',
     headers,
     body: method === 'GET' ? undefined : JSON.stringify(body ?? {}),
+    signal,
   });
 
   let payload = null;
@@ -112,8 +113,8 @@ export function apiGet(action, query = null) {
   return request(action, null, { method: 'GET', query });
 }
 
-export function apiPost(action, body = {}, { write = false } = {}) {
-  return request(action, body, { method: 'POST', write });
+export function apiPost(action, body = {}, { write = false, signal = undefined } = {}) {
+  return request(action, body, { method: 'POST', write, signal });
 }
 
 export function fetchMe() {
@@ -888,11 +889,16 @@ export function lireNotifications(ids = null) {
 
 // ------------------------------------------------------------------ Photo de véhicule
 
-/** Envoie une photo JPG/PNG de véhicule et retourne { photoId, etat, plaque, marque, modele, categorie, plaqueExistante }. */
-export function lirePhotoVehicule(fichier, { signal = null } = {}) {
+/** Envoie une photo JPG/PNG de véhicule et retourne { photoId }. */
+export function envoyerPhotoVehicule(fichier, { signal = null } = {}) {
   const fd = new FormData();
   fd.append('photo', fichier);
-  return postMultipart('vehicules.lire_photo', fd, { signal });
+  return postMultipart('vehicules.envoyer_photo', fd, { signal });
+}
+
+/** Fait lire une photo déjà envoyée : { etat, plaque, marque, modele, categorie, plaqueExistante }. */
+export function lirePhotoVehicule(photoId, { signal } = {}) {
+  return apiPost('vehicules.lire_photo', { photo_id: photoId }, { write: true, signal });
 }
 
 const cachePhotosVehicules = new Map();

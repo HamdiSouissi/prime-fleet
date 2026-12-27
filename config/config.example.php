@@ -45,6 +45,7 @@ return [
             'upload' => 20,
         ],
         'vehicules' => [
+            'envoyer_photo' => 10,
             'lire_photo' => 10,
         ],
         'amendes' => [

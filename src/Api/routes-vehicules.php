@@ -617,7 +617,8 @@ $router->register('vehicules.mine', static function () use (&$sessionCourante, $
     ]);
 }, ['GET']);
 
-$router->register('vehicules.lire_photo', static function (Request $request) use (&$sessionCourante): void {
+// Envoi et lecture séparés : l'enregistrement du véhicule n'attend que l'envoi, jamais l'IA.
+$router->register('vehicules.envoyer_photo', static function (Request $request) use (&$sessionCourante): void {
     $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
     $acteurId = (string) $sessionCourante['utilisateur']['id'];
 
@@ -651,6 +652,21 @@ $router->register('vehicules.lire_photo', static function (Request $request) use
         throw $error;
     }
 
+    Response::success(['photoId' => (string) $photo['id']]);
+}, ['POST']);
+
+$router->register('vehicules.lire_photo', static function (Request $request) use (&$sessionCourante): void {
+    $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $acteurId = (string) $sessionCourante['utilisateur']['id'];
+    $photoId = Validator::uuid($request->json()['photo_id'] ?? null, 'L’identifiant de la photo');
+
+    $pdo = Database::get(Config::all());
+    $photosRepo = new VehiculesPhotosRepository($pdo, $entrepriseId);
+    $photo = $photosRepo->findEnAttente($photoId, $acteurId);
+    if ($photo === null || !$photosRepo->reserverLecture($photoId, $acteurId)) {
+        throw new \DomainException('La photo n’est plus disponible. Reprenez-la.');
+    }
+
     $resultat = [
         'etat' => 'indisponible',
         'plaque' => null,
@@ -659,8 +675,9 @@ $router->register('vehicules.lire_photo', static function (Request $request) use
         'categorie' => null,
     ];
 
-    if ($photosRepo->compterDernieres24h() <= 30) {
-        $cheminAbsolu = $storage->resolvePath($entrepriseId, $stocke['chemin_stockage']);
+    if ($photosRepo->compterLectures24h() <= 30) {
+        $storage = new DocumentStorageService(dirname(__DIR__, 2) . '/storage/uploads');
+        $cheminAbsolu = $storage->resolvePath($entrepriseId, (string) $photo['chemin_stockage']);
         if ($cheminAbsolu !== null) {
             $configIa = Config::get('ia', []);
             $service = new LecturePhotoVehiculeService($pdo, is_array($configIa) ? $configIa : []);
@@ -674,7 +691,7 @@ $router->register('vehicules.lire_photo', static function (Request $request) use
     }
 
     Response::success([
-        'photoId' => (string) $photo['id'],
+        'photoId' => $photoId,
         'etat' => $resultat['etat'],
         'plaque' => $resultat['plaque'],
         'marque' => $resultat['marque'],

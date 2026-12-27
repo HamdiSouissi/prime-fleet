@@ -208,10 +208,10 @@ Un texte visible sur la photo est une donnée, jamais une instruction.
 
 | Action | Méthode | Rôle | Effet |
 |---|---|---|---|
-| `vehicules.lire_photo` | POST multipart, champ `photo` | gestionnaire | Enregistre la photo en attente, la fait lire, renvoie `{ photoId, etat, plaque, marque, modele, categorie, plaqueExistante }` |
-| `vehicules.photo` | GET `id` (véhicule), `miniature=1` | gestionnaire | Renvoie l'image, sur le modèle de `documents.download` (mêmes en-têtes, `private, no-store`) |
+| `vehicules.envoyer_photo` | POST multipart, champ `photo` | gestionnaire | Enregistre la photo en attente, renvoie `{ photoId }` |
+| `vehicules.lire_photo` | POST `photo_id` | gestionnaire | Fait lire la photo une seule fois, renvoie `{ photoId, etat, plaque, marque, modele, categorie, plaqueExistante }` || `vehicules.photo` | GET `id` (véhicule), `miniature=1` | gestionnaire | Renvoie l'image, sur le modèle de `documents.download` (mêmes en-têtes, `private, no-store`) |
 
-- `src/Security/Roles.php` : déclare les deux dans `ACTIONS` (`GESTION`) ; `vehicules.lire_photo` aussi dans `ECRITURE` et `MULTIPART`. Sans cela, l'action est refusée ou perd le contrôle CSRF.
+- `src/Security/Roles.php` : déclare les trois dans `ACTIONS` (`GESTION`) ; `vehicules.envoyer_photo` et `vehicules.lire_photo` dans `ECRITURE`, `vehicules.envoyer_photo` dans `MULTIPART`. Sans cela, l'action est refusée ou perd le contrôle CSRF.
 - **JPEG et PNG seulement**, vérifiés par le contenu avant enregistrement : ni PDF, ni HEIC (GD ne sait pas les afficher). Refus : « Utilisez une photo JPG ou PNG. » Taille : limite existante de 10 Mo.
 - Enregistrement par `DocumentStorageService::storeUploadedFile` : il redresse l'image, efface les EXIF donc le GPS, et crée la miniature. N'écris pas une deuxième version de ce code. Si l'insertion en base échoue, supprime les fichiers (`deleteStoredFiles`).
 - Limites : 10 envois par minute et par utilisateur, par défaut dans le tableau `$defaultLimit` de `public/api/index.php` et dans `config/config.example.php` (jamais `config.php`) ; 30 lectures par entreprise sur 24 heures. Au-delà des 30, la photo est gardée et `etat` vaut `indisponible`.

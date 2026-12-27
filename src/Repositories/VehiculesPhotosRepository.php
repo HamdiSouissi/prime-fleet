@@ -72,12 +72,25 @@ final class VehiculesPhotosRepository extends Repository
         );
     }
 
-    public function compterDernieres24h(): int
+    /** Réserve l'unique lecture par l'IA d'une photo en attente ; faux si elle est déjà lue ou indisponible. */
+    public function reserverLecture(string $id, string $utilisateurId): bool
+    {
+        $statement = $this->run(
+            'UPDATE vehicules_photos
+             SET lue_le = NOW()
+             WHERE entreprise_id = ? AND id = ? AND cree_par = ? AND vehicule_id IS NULL AND lue_le IS NULL',
+            [$this->entreprise(), $id, $utilisateurId]
+        );
+
+        return $statement->rowCount() === 1;
+    }
+
+    public function compterLectures24h(): int
     {
         $row = $this->fetchOne(
             'SELECT COUNT(*) AS n
              FROM vehicules_photos
-             WHERE entreprise_id = ? AND cree_le >= DATE_SUB(NOW(), INTERVAL 24 HOUR)',
+             WHERE entreprise_id = ? AND lue_le >= DATE_SUB(NOW(), INTERVAL 24 HOUR)',
             [$this->entreprise()]
         );
 

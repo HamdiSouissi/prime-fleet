@@ -1,5 +1,5 @@
 // Feuilles et alertes des véhicules : ajout (012, 055, 058, 069), modification (041, 059), conducteur (015, 047), archivage (013), restauration (053, 054, 068).
-import { archiveVehicule, assignAffectation, createVehicule, endAffectation, lirePhotoVehicule, restoreVehicule, updateVehicule } from '../api.js';
+import { archiveVehicule, assignAffectation, createVehicule, endAffectation, envoyerPhotoVehicule, lirePhotoVehicule, restoreVehicule, updateVehicule } from '../api.js';
 import { isMobileViewport } from '../breakpoints.js';
 import { donnees, signaler } from '../donnees.js';
 import { CHOIX_M, FEUILLE_M, GROS, annuler, aujourdhuiIso, carte, jourPlus, nomVehicule, piedFeuille, rangee, teteFeuille, teteFeuilleM, vide } from '../fiches.js';
@@ -89,7 +89,8 @@ export async function ouvrirNouveauVehicule({ apres = null } = {}) {
     plaqueExistante: false,
     abort: null,
     timers: [],
-    envoiPromesse: null,
+    envoi: null, // promesse de l'envoi : vrai si la photo est enregistrée
+    finirRemplissage: null, // termine d'un coup le remplissage lettre par lettre
     gen: 0,
   };
   const touches = new Set(); // champs modifiés manuellement par le gestionnaire
@@ -121,7 +122,8 @@ export async function ouvrirNouveauVehicule({ apres = null } = {}) {
     stopTimers();
     photo.abort?.abort();
     photo.abort = null;
-    photo.envoiPromesse = null;
+    photo.envoi = null;
+    photo.finirRemplissage = null;
   }
 
   function marquerVerif(cle, actif) {
@@ -209,25 +211,47 @@ export async function ouvrirNouveauVehicule({ apres = null } = {}) {
   }
   ['plaque', 'marque', 'modele', 'categorie'].forEach(attacherSuiviChamp);
 
-  function taperChamp(cle, texte, debut, fin) {
-    const input = c[cle].cible;
-    const ecrire = (val) => {
+  /** Remplit les champs l'un après l'autre, lettre par lettre ; photo.finirRemplissage termine tout d'un coup. */
+  function remplirChamps(etapes, fin) {
+    const ecrire = (cle, val) => {
+      if (touches.has(cle)) return;
       remplissageAuto = true;
-      input.value = val;
-      if (cle === 'plaque') input.dispatchEvent(new Event('input', { bubbles: true }));
+      c[cle].cible.value = val;
+      if (cle === 'plaque') c.plaque.cible.dispatchEvent(new Event('input', { bubbles: true }));
       remplissageAuto = false;
       if (!mobile) apercu();
     };
+    const restantes = [...etapes];
+    const terminerEtape = () => {
+      const { cle, texte, apres } = restantes.shift();
+      if (touches.has(cle)) return;
+      ecrire(cle, texte);
+      c[cle].erreur(null);
+      apres();
+      majZonePhoto();
+    };
+    const conclure = () => {
+      stopTimers();
+      photo.finirRemplissage = null;
+      while (restantes.length) terminerEtape();
+      fin();
+    };
     if (calme()) {
-      ecrire(texte);
-      fin?.();
+      conclure();
       return;
     }
-    const chars = Array.from(texte);
-    chars.forEach((_, i) => {
-      photo.timers.push(setTimeout(() => ecrire(chars.slice(0, i + 1).join('')), debut + i * 45));
-    });
-    photo.timers.push(setTimeout(() => fin?.(), debut + chars.length * 45));
+    photo.finirRemplissage = conclure;
+    let delai = 0;
+    for (const { cle, texte } of etapes) {
+      const lettres = Array.from(texte);
+      const debut = delai;
+      lettres.forEach((_, i) => {
+        photo.timers.push(setTimeout(() => ecrire(cle, lettres.slice(0, i + 1).join('')), debut + i * 45));
+      });
+      photo.timers.push(setTimeout(terminerEtape, debut + lettres.length * 45));
+      delai += lettres.length * 45 + 80;
+    }
+    photo.timers.push(setTimeout(conclure, delai));
   }
 
   function annoncer(texte) {
@@ -247,24 +271,26 @@ export async function ouvrirNouveauVehicule({ apres = null } = {}) {
   }
 
   function ouvrirChoixPhoto({ reprendre = false } = {}) {
-    if (reprendre) {
-      viderChampsAVerifier();
-      photo.plaqueExistante = false;
-      c.plaque.erreur(null);
-    }
+    // Rien n'est vidé tant que la nouvelle photo n'est pas choisie.
+    const lancer = (fichier, url) => {
+      if (reprendre) {
+        viderChampsAVerifier();
+        c.plaque.erreur(null);
+      }
+      demarrerLecture(fichier, url);
+    };
     if (mobile) {
       camera = ouvrirCameraVehicule({
         cibleBande: () => zonePhoto.querySelector('.pf-vig'),
         onPhoto: (fichier, url) => {
           camera = null;
-          demarrerLecture(fichier, url);
+          lancer(fichier, url);
         },
         onFermer: () => { camera = null; },
       });
     } else {
       choisirPhotoVehicule((fichier) => {
-        const url = URL.createObjectURL(fichier);
-        demarrerLecture(fichier, url);
+        lancer(fichier, URL.createObjectURL(fichier));
       }, { mobile: false });
     }
   }
@@ -282,24 +308,25 @@ export async function ouvrirNouveauVehicule({ apres = null } = {}) {
     majZonePhoto();
     if (!mobile) apercu();
 
-    const p = lirePhotoVehicule(fichier, { signal: photo.abort.signal })
+    const { signal } = photo.abort;
+    photo.envoi = envoyerPhotoVehicule(fichier, { signal })
       .then((res) => {
-        if (maGen !== photo.gen) return null;
-        photo.photoId = res?.photoId || null;
-        appliquerResultat(res);
-        return res;
+        if (maGen !== photo.gen) return false;
+        photo.photoId = res.photoId;
+        return true;
       })
       .catch((err) => {
-        if (maGen !== photo.gen || err?.name === 'AbortError') return null;
-        photo.phase = 'indisponible';
-        majZonePhoto();
-        annoncer('Lecture indisponible. Remplissez les champs, la photo est gardée.');
-        return null;
-      })
-      .finally(() => {
-        if (maGen === photo.gen) photo.abort = null;
+        if (maGen !== photo.gen || err?.name === 'AbortError') return false;
+        // La photo n'est pas sur le serveur : retour à l'état sans photo.
+        annulerPhoto();
+        toast('erreur', 'Photo non jointe', err?.code ? err.message : 'Vérifiez la connexion, puis reprenez la photo.');
+        return false;
       });
-    photo.envoiPromesse = p;
+    photo.envoi.then(async (envoyee) => {
+      if (!envoyee) return;
+      const res = await lirePhotoVehicule(photo.photoId, { signal }).catch(() => null);
+      if (maGen === photo.gen) appliquerResultat(res);
+    });
   }
 
   function appliquerResultat(res) {
@@ -317,33 +344,24 @@ export async function ouvrirNouveauVehicule({ apres = null } = {}) {
     const aModele = Boolean(res.modele) && !touches.has('modele') && !c.modele.cible.value.trim();
     const aType = Boolean(res.categorie) && !touches.has('categorie');
 
-    let delai = 0;
+    const etapes = [];
     if (aPlaque) {
-      taperChamp('plaque', res.plaque, delai, () => {
-        if (photo.plaqueExistante) {
-          c.plaque.erreur('Un véhicule avec cette plaque existe déjà dans votre flotte.');
-        } else {
-          marquerVerif('plaque', true);
-        }
-        majZonePhoto();
+      etapes.push({
+        cle: 'plaque',
+        texte: res.plaque,
+        apres: () => {
+          if (photo.plaqueExistante) c.plaque.erreur('Un véhicule avec cette plaque existe déjà dans votre flotte.');
+          else marquerVerif('plaque', true);
+        },
       });
-      delai += calme() ? 0 : Array.from(res.plaque).length * 45 + 80;
-    } else if (res.plaque && photo.plaqueExistante && c.plaque.cible.value.trim() && canon(c.plaque.cible.value) === canon(res.plaque)) {
+    } else if (res.plaque && photo.plaqueExistante && canon(c.plaque.cible.value) === canon(res.plaque)) {
       c.plaque.erreur('Un véhicule avec cette plaque existe déjà dans votre flotte.');
     }
-
-    if (aMarque) {
-      taperChamp('marque', res.marque, delai, () => { marquerVerif('marque', true); majZonePhoto(); });
-      delai += calme() ? 0 : Array.from(res.marque).length * 45 + 80;
-    }
-
-    if (aModele) {
-      taperChamp('modele', res.modele, delai, () => { marquerVerif('modele', true); majZonePhoto(); });
-      delai += calme() ? 0 : Array.from(res.modele).length * 45 + 80;
-    }
+    if (aMarque) etapes.push({ cle: 'marque', texte: res.marque, apres: () => marquerVerif('marque', true) });
+    if (aModele) etapes.push({ cle: 'modele', texte: res.modele, apres: () => marquerVerif('modele', true) });
 
     const finir = () => {
-      if (aType) {
+      if (aType && !touches.has('categorie')) {
         remplissageAuto = true;
         c.categorie.choisir(res.categorie);
         remplissageAuto = false;
@@ -357,8 +375,7 @@ export async function ouvrirNouveauVehicule({ apres = null } = {}) {
         : aVerifier.size ? 'Photo lue. Vérifiez les champs.' : 'Photo du véhicule ajoutée.');
     };
 
-    if (calme()) finir();
-    else photo.timers.push(setTimeout(finir, delai));
+    remplirChamps(etapes, finir);
   }
 
   function majZonePhoto() {
@@ -424,13 +441,13 @@ export async function ouvrirNouveauVehicule({ apres = null } = {}) {
   }
 
   async function enregistrer() {
+    photo.finirRemplissage?.();
     if (!c.valider()) return;
     remplir(zoneErreur);
     await occuper(creer, async () => {
       try {
-        if (photo.phase === 'lecture' && photo.envoiPromesse) {
-          await photo.envoiPromesse;
-        }
+        // On attend l'envoi de la photo, jamais l'IA. Envoi raté : l'écran l'a dit, rien n'est créé.
+        if (photo.envoi && !(await photo.envoi)) return;
         const corps = c.lire();
         if (photo.photoId) corps.photo_id = photo.photoId;
         if (ancien) corps.plaque_archivee_acceptee = true;
@@ -452,16 +469,22 @@ export async function ouvrirNouveauVehicule({ apres = null } = {}) {
   const apTitre = h('h2 fs-26 lh-1_1 fw-700 ls-n0_03em m-8-0-12');
   const apPlaque = h('div');
   const apImage = h('div');
+  let apPhoto = null; // { url, cadre } : gardé d'une frappe à l'autre, sinon son entrée se rejoue
   const apTexte = h('div abs x-24 rt-24 bt-26 lh-1_6');
   function apercu() {
     const v = c.lire();
     apTitre.textContent = `${v.marque} ${v.modele}`.trim() || 'Nouveau véhicule';
     remplir(apPlaque, v.plaque ? plaque(v, 36) : null);
     if (photo.phase !== 'repos' && photo.url) {
-      remplir(apImage, h('div photo-apercu glisse',
-        h('img', { src: photo.url, alt: 'Photo choisie' }),
-        photo.phase === 'lecture' ? h('i rayon') : null));
+      if (apPhoto?.url !== photo.url) {
+        apPhoto = { url: photo.url, cadre: h('div photo-apercu glisse', h('img', { src: photo.url, alt: 'Photo choisie' })) };
+        remplir(apImage, apPhoto.cadre);
+      }
+      const rayon = apPhoto.cadre.querySelector('.pf-rayon');
+      if (photo.phase !== 'lecture') rayon?.remove();
+      else if (!rayon) apPhoto.cadre.append(h('i rayon'));
     } else {
+      apPhoto = null;
       remplir(apImage, dessinVehicule(v, 'abs x-20 y-250 w-248'));
     }
     remplir(apTexte, v.kilometrage ? [h('b fw-650', km(v.kilometrage)), h('br')] : null, [NOM_CATEGORIE[v.categorie], ENERGIES[v.energie], v.annee].filter(Boolean).join(' · '));
