@@ -521,8 +521,9 @@ $router->register('echeances.done', static function (Request $request) use (
         $pdo, $entrepriseId, $acteurId, $payload, $faitLe, $faitKm, $lieu, $resultat, $prochaineDate, $prochainKm, $request
     ): ?array {
         $id = Validator::uuid($payload['id'] ?? null, 'L’identifiant de l’échéance');
-        $docId = isset($payload['document_id']) && is_string($payload['document_id']) && $payload['document_id'] !== ''
-            ? Validator::uuid($payload['document_id'], 'L’identifiant du justificatif')
+        $rawDocId = $payload['document_id'] ?? null;
+        $docId = ($rawDocId !== null && $rawDocId !== '')
+            ? Validator::uuid($rawDocId, 'L’identifiant du justificatif')
             : null;
 
         return ClotureEcheanceService::cloturer($pdo, $entrepriseId, $acteurId, [

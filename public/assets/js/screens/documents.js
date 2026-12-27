@@ -39,7 +39,7 @@ function envoyer(donnees, onProgres, onXhr) {
       let r = null;
       try { r = JSON.parse(xhr.responseText); } catch { /* réponse illisible : message général */ }
       if (xhr.status >= 200 && xhr.status < 300 && r?.ok === true) resoudre(r.data);
-      else rejeter(new ApiError(r?.error?.code ?? 'REQUEST_FAILED', r?.error?.message ?? 'Impossible d’envoyer le document.', xhr.status));
+      else rejeter(new ApiError(r?.error?.code ?? 'REQUEST_FAILED', r?.error?.message ?? 'Impossible d’envoyer le document.', xhr.status, r?.error?.details ?? null));
     });
     xhr.addEventListener('abort', () => rejeter(new ApiError('ABORTED', 'Envoi annulé.', 0)));
     xhr.addEventListener('error', () => rejeter(new ApiError('NETWORK_ERROR', 'La connexion a été coupée pendant l’envoi.', 0)));
@@ -170,6 +170,7 @@ export function ouvrirAjoutDocument(cible, { fichier = null, apres = null } = {}
   let echeanceCourante = null; // { action: 'creer'|'renouveler'|'deja', id?, nom, date, ouverteDate?, faitLe?, resultat? }
   let erreurEcheance = null;
   const champsOranges = new Set();
+  const valeursAvantIa = { type: null, date: null, nom: '' };
   const ctrl = creerControleLecture();
 
   const zone = h('div fn');
@@ -221,6 +222,19 @@ export function ouvrirAjoutDocument(cible, { fichier = null, apres = null } = {}
   const bEnvoi = h(mobile ? `button go ${GROS}` : 'button b k', { data: { principal: '1' }, onClick: () => valider() });
 
   const viderOranges = () => {
+    if (champsOranges.has('type') && !typeTouche && valeursAvantIa.type !== null) {
+      type.definir(valeursAvantIa.type);
+      const selNatif = type.querySelector('select');
+      if (selNatif) selNatif.value = valeursAvantIa.type;
+    }
+    if (champsOranges.has('date') && !dateTouchee) {
+      expire.definir(valeursAvantIa.date);
+      const inpDate = expire.querySelector('input[type="date"]');
+      if (inpDate) inpDate.value = valeursAvantIa.date || '';
+    }
+    if (champsOranges.has('nom') && !nomTouche) {
+      nom.value = valeursAvantIa.nom || '';
+    }
     champsOranges.clear();
     leverAVerifier(type);
     leverAVerifier(expire);
@@ -390,16 +404,29 @@ export function ouvrirAjoutDocument(cible, { fichier = null, apres = null } = {}
     etatLecture = 'lecture';
     peindre();
     const { id, signal } = ctrl.demarrer();
-    const res = await lirePhoto('documents.lire', 'fichier', nouveau, {
-      champs: { cible_type: 'vehicule', cible_id: cible.id },
-      signal,
-    });
+    let res;
+    try {
+      res = await lirePhoto('documents.lire', 'fichier', nouveau, {
+        champs: { cible_type: 'vehicule', cible_id: cible.id },
+        signal,
+      });
+    } catch (err) {
+      if (!ctrl.estActuelle(id)) return;
+      ctrl.terminer(id);
+      etatLecture = 'indisponible';
+      toast('erreur', err?.message || 'Connectez-vous pour continuer.');
+      peindre();
+      return;
+    }
     if (!ctrl.estActuelle(id) || res.etat === 'annule') return;
     ctrl.terminer(id);
     lectureData = res;
 
     if (res.etat === 'lu') {
       etatLecture = 'lu';
+      valeursAvantIa.type = type.lire();
+      valeursAvantIa.date = expire.lire();
+      valeursAvantIa.nom = nom.value;
       if (res.type && !typeTouche && TYPES.vehicule.includes(res.type)) {
         type.definir(res.type);
         const selNatif = type.querySelector('select');
@@ -445,13 +472,14 @@ export function ouvrirAjoutDocument(cible, { fichier = null, apres = null } = {}
     echeanceCourante = null;
     switchTouche = false;
     switchActif = false;
-    typeTouche = false;
-    dateTouchee = false;
 
     erreur = refus(nouveau, mobile);
     f = erreur ? null : nouveau;
     etatLecture = 'aucune';
-    if (f && !nomTouche) nom.value = sansExtension(f.name);
+    if (f && !nomTouche) {
+      nom.value = sansExtension(f.name);
+      valeursAvantIa.nom = nom.value;
+    }
     peindrePlaque();
     recalculerEcheance();
     peindre();
@@ -607,17 +635,25 @@ export function ouvrirAjoutDocument(cible, { fichier = null, apres = null } = {}
       xhr = null;
       progres = null;
       if (e.code !== 'ABORTED') {
-        if (e.code === 'ECHEANCE_EXISTS' || e.code === 'ALREADY_DONE' || e.code === 'NEXT_DATE_REQUIRED') {
-          // Erreur d'échéance : garde le fichier et les champs, éteint la carte d'échéance.
-          erreurEcheance = e.message || 'Impossible de mettre à jour l’échéance.';
-          switchActif = false;
-          switchTouche = true;
-          remplir(zoneErreurEch, h('div nb k-r', h('span c-C31522 fx fn', ico('attention', 18, 2.2)), h('span f1 mw0', erreurEcheance)));
-          zoneErreurEch.hidden = false;
-          recalculerEcheance();
-        } else {
+        const estErreurEcheance = e.details?.champ === 'echeance'
+          || e.code === 'ECHEANCE_EXISTS'
+          || e.code === 'ECHEANCE_CLOSED'
+          || e.code === 'NEXT_DATE_REQUIRED';
+        const estRefusFichier = e.code === 'INVALID_FILE' || e.details?.champ === 'fichier';
+
+        if (estRefusFichier) {
           f = null;
           erreur = ['Envoi refusé', e.message || 'Impossible d’enregistrer ce document.'];
+        } else {
+          // Coupure réseau, erreur serveur ou erreur d'échéance : le fichier et les champs restent.
+          erreurEcheance = e.message || 'Impossible d’enregistrer ce document.';
+          if (estErreurEcheance) {
+            switchActif = false;
+            switchTouche = true;
+            recalculerEcheance();
+          }
+          remplir(zoneErreurEch, h('div nb k-r', { role: 'alert' }, h('span c-C31522 fx fn', ico('attention', 18, 2.2)), h('span f1 mw0', erreurEcheance)));
+          zoneErreurEch.hidden = false;
         }
       }
       peindre();
@@ -706,7 +742,7 @@ export function pageDocuments(page, ctx, cible, charger, { lecture = false } = {
       : h('div wd r-26 bg-w95 fn p-28-22-26 tc', h('p c-3B3E45 lh-1_45', cible.type === 'vehicule' ? 'Aucun document joint à ce véhicule.' : 'Aucun document joint à ce conducteur.')),
     h('p fs-13 tc c-24344C', 'PDF, JPG ou PNG, 10 Mo maximum.'));
   };
-  page.append(tetePage('Documents', cible.nom, ctx.retour, lecture ? null : boutonRond('plus', 'Ajouter un document', () => choisirFichier((f) => ouvrirAjoutDocument(cible, { fichier: f, apres: peindre })), { taille: 20, trait: 2.5, noir: true })), corps);
+  page.append(tetePage('Documents', cible.nom, ctx.retour, lecture ? null : boutonRond('plus', 'Ajouter un document', () => (cible.type === 'vehicule' ? ouvrirAjoutDocument(cible, { apres: peindre }) : choisirFichier((f) => ouvrirAjoutDocument(cible, { fichier: f, apres: peindre }))), { taille: 20, trait: 2.5, noir: true })), corps);
   peindre();
   ctx.signal && window.addEventListener(cible.type === 'vehicule' ? 'pf:vehicules-changed' : 'pf:conducteurs-changed', peindre, { signal: ctx.signal });
 }

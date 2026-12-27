@@ -221,23 +221,23 @@ $router->register('documents.upload', static function (Request $request) use (
     $echeanceResultat = null;
     if ($echeanceAction !== null) {
         if ($role !== Roles::GESTIONNAIRE || $cibleType !== 'vehicule') {
-            Response::error('FORBIDDEN', 'Action d’échéance réservée aux documents de véhicule.', 403);
+            Response::error('FORBIDDEN', 'Action d’échéance réservée aux documents de véhicule.', 403, ['champ' => 'echeance']);
         }
         if (!array_key_exists($type, LectureDocumentService::DOC_VERS_ECHEANCE)) {
-            throw new \InvalidArgumentException('Ce type de document ne peut pas créer ni renouveler d’échéance.');
+            Response::error('INVALID_INPUT', 'Ce type de document ne peut pas créer ni renouveler d’échéance.', 400, ['champ' => 'echeance']);
         }
         if ($dateExpiration === null) {
-            throw new \InvalidArgumentException('La date d’expiration est obligatoire pour l’échéance.');
+            Response::error('INVALID_INPUT', 'La date d’expiration est obligatoire pour l’échéance.', 400, ['champ' => 'echeance']);
         }
         $dateMaxEch = (new \DateTimeImmutable('today'))->modify('+10 years')->format('Y-m-d');
         if ($dateExpiration < '2000-01-01' || $dateExpiration > $dateMaxEch) {
-            throw new \InvalidArgumentException('Vérifiez la date de l’échéance.');
+            Response::error('INVALID_INPUT', 'Vérifiez la date de l’échéance.', 400, ['champ' => 'echeance']);
         }
         if ($echeanceAction === 'renouveler') {
             $echeanceId = Validator::uuid($_POST['echeance_id'] ?? null, 'L’identifiant de l’échéance');
             $echeanceFaitLe = Validator::optionalDate($_POST['echeance_fait_le'] ?? null, 'La date de réalisation') ?? date('Y-m-d');
             if ($echeanceFaitLe > date('Y-m-d')) {
-                throw new \InvalidArgumentException('La date de réalisation ne peut pas être dans le futur.');
+                Response::error('INVALID_INPUT', 'La date de réalisation ne peut pas être dans le futur.', 400, ['champ' => 'echeance']);
             }
             $rawRes = isset($_POST['echeance_resultat']) && is_string($_POST['echeance_resultat']) ? trim($_POST['echeance_resultat']) : '';
             $echeanceResultat = $rawRes !== '' ? Validator::enum($rawRes, ClotureEcheanceService::RESULTATS, 'Le résultat') : null;
@@ -263,8 +263,19 @@ $router->register('documents.upload', static function (Request $request) use (
         Response::error('NOT_FOUND', 'Cible introuvable.', 404);
     }
 
+    if ($echeanceAction === 'creer') {
+        $vehiculeCible = (new VehiculesRepository($pdo, $entrepriseId))->findById($cibleId);
+        if ($vehiculeCible === null || $vehiculeCible['archive_le'] !== null) {
+            Response::error('NOT_FOUND', 'Véhicule introuvable ou archivé.', 404, ['champ' => 'echeance']);
+        }
+    }
+
     $storage = $buildStorage();
-    $stored = $storage->storeUploadedFile($entrepriseId, $_FILES['fichier']);
+    try {
+        $stored = $storage->storeUploadedFile($entrepriseId, $_FILES['fichier']);
+    } catch (\InvalidArgumentException $e) {
+        Response::error('INVALID_FILE', $e->getMessage(), 400, ['champ' => 'fichier']);
+    }
 
     $erreurMetier = null;
     try {
@@ -308,7 +319,7 @@ $router->register('documents.upload', static function (Request $request) use (
                 $codeType = LectureDocumentService::DOC_VERS_ECHEANCE[$type];
                 $typeEch = $echRepo->findTypeParCode($codeType);
                 if ($typeEch === null || (int) ($typeEch['actif'] ?? 0) !== 1) {
-                    $erreurMetier = ['INVALID_INPUT', 'Ce type d’échéance est désactivé.', 400];
+                    $erreurMetier = ['INVALID_INPUT', 'Ce type d’échéance est désactivé.', 400, ['champ' => 'echeance']];
                     throw new \RuntimeException('ANNULER_TX');
                 }
                 $typeId = (string) $typeEch['id'];
@@ -322,7 +333,7 @@ $router->register('documents.upload', static function (Request $request) use (
                     );
                     $stExist->execute([$entrepriseId, $cibleId, $typeId]);
                     if ($stExist->fetch(\PDO::FETCH_ASSOC) !== false) {
-                        $erreurMetier = ['ECHEANCE_EXISTS', 'Une échéance existe déjà pour ce véhicule. Rouvrez le document pour la renouveler.', 409];
+                        $erreurMetier = ['ECHEANCE_EXISTS', 'Une échéance existe déjà pour ce véhicule. Rouvrez le document pour la renouveler.', 409, ['champ' => 'echeance']];
                         throw new \RuntimeException('ANNULER_TX');
                     }
                     $nouvId = $echRepo->creer([
@@ -333,8 +344,7 @@ $router->register('documents.upload', static function (Request $request) use (
                         'date_echeance' => $dateExpiration,
                         'repetition_mois' => $typeEch['frequence_mois'] ?? null,
                         'repetition_km' => $typeEch['frequence_km'] ?? null,
-                    ], $acteurId);
-                    $echRepo->evenement($nouvId, 'creation', $acteurId, null, $dateExpiration, null, null, (string) $doc['id']);
+                    ], $acteurId, (string) $doc['id']);
                     $audit->enregistrer($acteurId, 'echeance_creation', 'echeance', $nouvId, $request->ip());
                 } elseif ($echeanceAction === 'renouveler' && $echeanceId !== null && $echeanceFaitLe !== null) {
                     $row = $echRepo->findPourMiseAJour($echeanceId);
@@ -345,7 +355,7 @@ $router->register('documents.upload', static function (Request $request) use (
                         || (string) $row['type_id'] !== $typeId
                         || (string) $row['mode'] !== 'date'
                     ) {
-                        $erreurMetier = ['NOT_FOUND', 'Échéance introuvable pour ce véhicule.', 404];
+                        $erreurMetier = ['NOT_FOUND', 'Échéance introuvable pour ce véhicule.', 404, ['champ' => 'echeance']];
                         throw new \RuntimeException('ANNULER_TX');
                     }
                     $errCloture = ClotureEcheanceService::cloturer($pdo, $entrepriseId, $acteurId, [
@@ -360,7 +370,9 @@ $router->register('documents.upload', static function (Request $request) use (
                         'ip' => $request->ip(),
                     ]);
                     if ($errCloture !== null) {
-                        $erreurMetier = $errCloture;
+                        $detailsErr = $errCloture[3] ?? [];
+                        $detailsErr['champ'] = 'echeance';
+                        $erreurMetier = [$errCloture[0], $errCloture[1], $errCloture[2], $detailsErr];
                         throw new \RuntimeException('ANNULER_TX');
                     }
                 }

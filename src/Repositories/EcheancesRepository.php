@@ -210,7 +210,7 @@ final class EcheancesRepository extends Repository
     }
 
     /** @param array<string, mixed> $data */
-    public function creer(array $data, ?string $acteurId): string
+    public function creer(array $data, ?string $acteurId, ?string $documentId = null): string
     {
         $id = Repository::uuid();
         $this->run(
@@ -226,7 +226,7 @@ final class EcheancesRepository extends Repository
                 $data['precedente_id'] ?? null, $acteurId,
             ]
         );
-        $this->evenement($id, 'creation', $acteurId, null, $data['date_echeance'] ?? null);
+        $this->evenement($id, 'creation', $acteurId, null, $data['date_echeance'] ?? null, null, null, $documentId);
 
         return $id;
     }

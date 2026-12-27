@@ -45,7 +45,7 @@ final class ClotureEcheanceService
             return ['NOT_FOUND', 'Échéance introuvable.', 404];
         }
         if (!in_array((string) $row['statut'], ['a_faire', 'rdv_pris'], true)) {
-            return ['ALREADY_DONE', 'Cette échéance a déjà été traitée.', 409];
+            return ['ECHEANCE_CLOSED', 'Cette échéance est déjà traitée.', 409];
         }
 
         $id = (string) $row['id'];
@@ -59,13 +59,10 @@ final class ClotureEcheanceService
 
         if ($documentId !== null) {
             $doc = (new DocumentsRepository($pdo, $entrepriseId))->findById($documentId);
-            if ($doc === null) {
-                return ['INVALID_INPUT', 'Justificatif introuvable.', 400];
-            }
             $cibleType = (string) $row['cible_type'];
-            $cibleId = $cibleType === 'vehicule' ? (string) $row['vehicule_id'] : (string) $row['conducteur_id'];
-            if ((string) $doc['cible_type'] !== $cibleType || (string) $doc['cible_id'] !== $cibleId) {
-                return ['INVALID_INPUT', 'Ce justificatif n’appartient pas au même véhicule ou conducteur.', 400];
+            $cibleId = (string) ($cibleType === 'vehicule' ? $row['vehicule_id'] : $row['conducteur_id']);
+            if ($doc === null || (string) $doc['cible_type'] !== $cibleType || (string) $doc['cible_id'] !== $cibleId) {
+                throw new \InvalidArgumentException('Le justificatif doit être un document du même véhicule ou conducteur.');
             }
         }
 
