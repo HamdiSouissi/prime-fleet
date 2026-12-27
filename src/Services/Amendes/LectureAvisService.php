@@ -12,6 +12,38 @@ use PrimeFleet\Services\LectureFactureService;
  */
 final class LectureAvisService
 {
+    private const SCHEMA = [
+        'type' => 'object',
+        'properties' => [
+            'numero_avis' => ['type' => ['string', 'null']],
+            'date_infraction' => ['type' => ['string', 'null']],
+            'date_avis' => ['type' => ['string', 'null']],
+            'lieu' => ['type' => ['string', 'null']],
+            'infraction' => ['type' => ['string', 'null']],
+            'vitesse' => ['type' => ['string', 'null']],
+            'montant_forfaitaire_euros' => ['type' => ['number', 'null']],
+            'montant_minore_euros' => ['type' => ['number', 'null']],
+            'montant_majore_euros' => ['type' => ['number', 'null']],
+            'date_limite_minore' => ['type' => ['string', 'null']],
+            'points' => ['type' => ['integer', 'null']],
+            'plaque' => ['type' => ['string', 'null']],
+        ],
+        'required' => [
+            'numero_avis',
+            'date_infraction',
+            'date_avis',
+            'lieu',
+            'infraction',
+            'vitesse',
+            'montant_forfaitaire_euros',
+            'montant_minore_euros',
+            'montant_majore_euros',
+            'date_limite_minore',
+            'points',
+            'plaque',
+        ],
+    ];
+
     private const CONSIGNE = <<<'TXT'
 Tu lis un avis de contravention routière français.
 Réponds UNIQUEMENT par un objet JSON valide sans texte autour, avec exactement ces clés (null si absent ou illisible) :
@@ -92,16 +124,16 @@ TXT;
         };
 
         try {
-            $brut = $client->lire(self::CONSIGNE, $texte, $image, $mimeImage, $accepter, null, $entrepriseId);
+            $brut = $client->lire(self::CONSIGNE, $texte, $image, $mimeImage, $accepter, null, $entrepriseId, self::SCHEMA, '');
         } catch (\Throwable) {
             return null;
         }
 
-        if ($brut === null) {
+        if ($brut === null || empty($brut['exploitable'])) {
             return null;
         }
 
-        return self::normaliser($brut);
+        return self::normaliser($brut['donnees']);
     }
 
     /**
