@@ -85,18 +85,6 @@ final class VehiculesPhotosRepository extends Repository
         return $statement->rowCount() === 1;
     }
 
-    public function compterLectures24h(): int
-    {
-        $row = $this->fetchOne(
-            'SELECT COUNT(*) AS n
-             FROM vehicules_photos
-             WHERE entreprise_id = ? AND lue_le >= DATE_SUB(NOW(), INTERVAL 24 HOUR)',
-            [$this->entreprise()]
-        );
-
-        return (int) ($row['n'] ?? 0);
-    }
-
     /**
      * Liste tous les chemins de stockage référencés (contrôle des orphelins).
      *

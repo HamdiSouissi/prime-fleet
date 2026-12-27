@@ -264,9 +264,10 @@ export function ouvrirCameraVehicule({ onPhoto, onFermer = null, cibleBande = nu
     h('button cam-btn-p', { onClick: () => utiliser() }, 'Utiliser la photo'));
 
   const annuler = h('button cam-annuler glass', { onClick: () => fermer() }, 'Annuler');
+  const barreCam = barrePhotos({ sombre: true, reserverHauteur: true });
   const tete = h('div cam-tete', annuler, h('h2', 'Véhicule'), flash);
   const ecran = h('div cam ouvre', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Prendre une photo du véhicule', tabindex: '-1' },
-    tete, zone, consigne, piedVise);
+    tete, zone, consigne, barreCam, piedVise);
 
   function arreterFlux() {
     flux?.getTracks().forEach((t) => t.stop());
@@ -284,6 +285,7 @@ export function ouvrirCameraVehicule({ onPhoto, onFermer = null, cibleBande = nu
     if (ferme) return;
     ferme = true;
     arreterFlux();
+    barreCam?.detacher?.();
     document.removeEventListener('keydown', surTouche, true);
     document.removeEventListener('visibilitychange', surVisibilite);
     ecran.remove();

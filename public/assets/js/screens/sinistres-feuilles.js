@@ -5,6 +5,7 @@ import {
 } from '../api.js';
 import { isMobileViewport } from '../breakpoints.js';
 import { donnees, signaler } from '../donnees.js';
+import { barrePhotos, majPhotos } from '../photos-jour.js';
 import { CHOIX_M, FEUILLE_M, GROS, annuler, aujourdhuiIso, badgeFichier, jourPlus, nomVehicule, piedFeuille, poidsFichier, teteFeuille, teteFeuilleM } from '../fiches.js';
 import {
   avatar, champ, champDate, champDateHeure, champNombre, choix, dateCourte, dateLongue, euros, h, hr, ico, interrupteur, isoJour, heure, liste, nomCourt, occuper, ouvrirListe, ouvrirVoile, plaque, remplir, toast, enDouceur
@@ -124,12 +125,17 @@ export async function lireAvis(fichier) {
   if (!verifie(fichier, isMobileViewport(), /pdf|jpe?g|png/i)) return null;
   const d = new FormData();
   d.append('fichier', fichier);
-  try { const r = await uploadAmende(d); return { ...r, lecture: r.lecture || {}, local: fichier }; } catch (err) { toast('erreur', err?.message || 'Impossible de lire ce fichier.'); return null; }
+  try {
+    const r = await uploadAmende(d);
+    if (r?.photosJour) majPhotos(r.photosJour);
+    return { ...r, lecture: r.lecture || {}, local: fichier };
+  } catch (err) { toast('erreur', err?.message || 'Impossible de lire ce fichier.'); return null; }
 }
 
 /** Feuille « Ajouter » de l'ordinateur. suites : { amende(a), sinistre(s) } après l'enregistrement. */
 export function ouvrirAjouter(suites = {}) {
   const zone = h('div');
+  const barre = barrePhotos({ reserverHauteur: false });
   let actif = true;
   const lire = async (f) => {
     enDouceur(zone, () => remplir(zone, h('div depot h-210', { role: 'status' }, h('span mb-11 fx', ico('chargement', 26, null, 'tourne')), h('b fw-650 fs-15_5 c-16171A', 'Lecture de l’avis en cours…'), h('span mt-4 mxw-420 ovh ell', f.name))));
@@ -146,9 +152,9 @@ export function ouvrirAjouter(suites = {}) {
   }
   peindre();
   const o = ouvrirVoile(h('section feuille w-640', teteFeuille('Ajouter'), h('div p-18-28-22 fx col gap-16 corps',
-    h('div', choix([['amende', 'Une amende'], ['sinistre', 'Un sinistre']], 'amende', (v) => { if (v === 'sinistre') { o.fermer(); ouvrirSinistre(suites.sinistre); } }, { colonnes: 'repeat(2, auto)', label: 'Type de dossier' })), zone,
+    h('div', choix([['amende', 'Une amende'], ['sinistre', 'Un sinistre']], 'amende', (v) => { if (v === 'sinistre') { o.fermer(); ouvrirSinistre(suites.sinistre); } }, { colonnes: 'repeat(2, auto)', label: 'Type de dossier' })), zone, barre,
     h('div mut', 'Date, lieu, infraction, montant et plaque sont lus tout seuls. Vous vérifiez avant d’enregistrer.')),
-  piedFeuille(h('span f1'), annuler(), h('button b', { onClick: () => { o.fermer(); ouvrirNouvelleAmende(null, suites.amende); } }, 'Saisir à la main'))), { focus: false, onFermer: () => { actif = false; } });
+  piedFeuille(h('span f1'), annuler(), h('button b', { onClick: () => { o.fermer(); ouvrirNouvelleAmende(null, suites.amende); } }, 'Saisir à la main'))), { focus: false, onFermer: () => { actif = false; barre.detacher?.(); } });
 }
 
 // ------------------------------------------------------------------ Nouvelle amende (134, 143)
@@ -354,9 +360,11 @@ export async function ouvrirNouvelleAmende(r = null, apres = null) {
   const f = formulaireAmende(refs, r);
   let faite = null;
   const lue = r?.lueAutomatiquement;
+  const barreLim = r?.lectureLimitee ? barrePhotos({ reserverHauteur: false, phrase: 'Remplissez les champs. L’avis est gardé.' }) : null;
+  const contenu = barreLim ? h('div fx col gap-12', barreLim, f.node) : f.node;
   const o = feuille({
     titre: 'Nouvelle amende', sous: lue ? h('span grn fw-650', 'Avis lu automatiquement, vérifiez avant d’enregistrer') : h('span', 'Saisie manuelle'), largeur: r ? 'w-900' : 'w-640', haute: 'haute-792',
-    corps: mobile ? f.node : r ? h('div gd gc-270-1fr gap-24', h('div r-18 bg-E6EBF3 fx col ac jc gap-22 ovh', apercuAvis(r), h('button soft bg-fff', { onClick: () => choisirFichier(async (x) => { const n = await lireAvis(x); if (n) { o.fermer(); ouvrirNouvelleAmende(n, apres); } }) }, 'Changer de fichier')), f.node) : f.node,
+    corps: mobile ? contenu : r ? h('div gd gc-270-1fr gap-24', h('div r-18 bg-E6EBF3 fx col ac jc gap-22 ovh', apercuAvis(r), h('button soft bg-fff', { onClick: () => choisirFichier(async (x) => { const n = await lireAvis(x); if (n) { o.fermer(); ouvrirNouvelleAmende(n, apres); } }) }, 'Changer de fichier')), contenu) : contenu,
     action: mobile ? 'Enregistrer' : 'Enregistrer l’amende', modifie: () => Boolean(r) || f.modifie(), objet: 'cette amende', defaut: 'Impossible d’enregistrer l’amende.',
     champs: f.map,
     enregistrer: { lire: f.lire, envoyer: async (p) => { faite = await enregistrerAmende(p); }, apres: () => apres?.(faite) },

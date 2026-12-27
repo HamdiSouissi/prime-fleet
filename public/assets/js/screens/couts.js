@@ -1,6 +1,7 @@
 // Coûts et factures : fenêtre à trois colonnes (004, 103 à 105, 108 à 110) et pages du téléphone (115 à 124, 127).
 import { getCouts, getFacture, listDepenses } from '../api.js';
 import { donnees, suivre } from '../donnees.js';
+import { barrePhotos } from '../photos-jour.js';
 import { CHOIX_M, GROS, aujourdhuiIso, badgeFichier, barresFines, cartePage, garderFocus, lignePage, nomVehicule, tetePage, titreSection } from '../fiches.js';
 import { boutonRond, titrePage } from '../poche.js';
 import {
@@ -253,7 +254,8 @@ export function renderCoutsDesktop(win, ctx) {
     const scene = mode === 'factures' ? h('div h-262 r-16 bg-E1E8F2 fx jc ac ovh fn', recu(f, 'w-214 tf-v7'))
       : h(`${pile > 1 ? 'button' : 'div'} rel h-252 fn w100 tl`, pile > 1 ? { 'aria-label': 'Voir la facture suivante', onClick: suivante } : {}, pile > 1 ? h('div abs x-60 rt-34 y-10 h-226 r-6 bg-fff tf-v2 sh-v3') : null, pile > 2 ? h('div abs x-48 rt-46 y-6 h-232 r-6 bg-fff tf-v3 sh-v3') : null, feuille);
     if (f.statut === 'en_lecture') {
-      poser([tete, scene, h('div fx ac gap-12 mw0 fn', { role: 'status' }, ico('chargement', 22, null, 'tourne'), h('div', h('b fw-650 db fs-15', 'Lecture de la facture…'), h('div mut', 'En général moins d’une minute.'))), os('h-42 r-13 fn'), os('h-42 r-13 fn'), os('h-42 r-13 fn')], [petit('Refuser', () => refuser(f), true)]);
+      const barre = barrePhotos({ reserverHauteur: false });
+      poser([tete, scene, h('div fx ac gap-12 mw0 fn', { role: 'status' }, ico('chargement', 22, null, 'tourne'), h('div', h('b fw-650 db fs-15', 'Lecture de la facture…'), h('div mut', 'En général moins d’une minute.'))), barre, os('h-42 r-13 fn'), os('h-42 r-13 fn'), os('h-42 r-13 fn')], [petit('Refuser', () => refuser(f), true)]);
       return;
     }
     poser([tete, scene, h('div fx ac jb fn', h('span grand fs-30', montant(f.montantCentimes)), complete(f) ? h('span grn fw-650', 'Lue automatiquement') : h('span amb fw-650', 'À compléter')),
@@ -490,8 +492,9 @@ function pageFacture(page, ctx, id, { nouvelle = false, valider = false } = {}) 
     const refuser = () => ouvrirRefus(f, fin);
     const validerF = async (e) => { if (!complete(f)) { corriger(); return; } if (await validerLue(e?.currentTarget ?? null, f)) fin(); };
     if (f.statut === 'en_lecture') {
+      const barre = barrePhotos({ reserverHauteur: false });
       remplir(page, tetePage('Nouvelle facture', nouvelle ? 'Ajoutée à l’instant' : `${auteur(f)} · ${quand}`, ctx.retour), h('div f1 mnh-300 r-26 bg-w55 fx ac jc ovh', recu(f, 'w-240 tf-v7')),
-        carte('p-16-18', h('div fx ac gap-13 mw0', { role: 'status' }, ico('chargement', 22, null, 'tourne'), h('div f1', h('b fw-650 db fs-16', 'Lecture de la facture…'), h('div mut fs-13_5', 'En général moins d’une minute. Vous pouvez quitter cet écran.')))),
+        carte('p-16-18', h('div fx ac gap-13 mw0', { role: 'status' }, ico('chargement', 22, null, 'tourne'), h('div f1', h('b fw-650 db fs-16', 'Lecture de la facture…'), h('div mut fs-13_5', 'En général moins d’une minute. Vous pouvez quitter cet écran.')))), barre,
         bouton('go', 'Revenir aux coûts', ctx.retour), h('p fs-13 tc c-24344C', 'Elle vous attendra dans «\u00a0Factures à vérifier\u00a0».'));
       suivreLecture(true, async () => { await charger(); donnees.vider('factures'); });
       return;

@@ -4,6 +4,7 @@ import {
 } from '../api.js';
 import { isMobileViewport } from '../breakpoints.js';
 import { donnees, signaler } from '../donnees.js';
+import { barrePhotos, majPhotos } from '../photos-jour.js';
 import { FEUILLE_M, GROS, annuler, aujourdhuiIso, nomVehicule, piedFeuille, poidsFichier, teteFeuille, teteFeuilleM } from '../fiches.js';
 import {
   afficherErreurServeur, champ, champDate, champNombre, choix, confirmer, erreurKm, erreurLitres, factureNonPartie, serveurMuet, dateCourte, dateDe, dateLongue, euros, h, hr, ico, interrupteur, km, liste, lireNombre, majuscule, nomCourt, occuper, os, ouvrirVoile, remplir, toast, virgule, enDouceur,
@@ -69,9 +70,10 @@ export async function envoyerFacture(fichier, { lire = true, vehiculeId = null }
   d.append('fichier', fichier);
   d.append('lire', lire ? '1' : '0');
   if (vehiculeId) d.append('vehicule_id', vehiculeId);
-  const { facture } = await uploadFacture(d);
+  const r = await uploadFacture(d);
+  if (r?.photosJour) majPhotos(r.photosJour);
   if (lire) signaler('couts');
-  return facture;
+  return r?.lectureLimitee ? { ...r.facture, lectureLimitee: true } : r.facture;
 }
 /** Vérifie puis envoie un fichier à lire ; le refus est affiché en message court. */
 export async function deposer(fichier, options) {
@@ -376,7 +378,8 @@ export function ouvrirLecture(facture, fichier) {
   }
   function montrerSaisie(main) {
     form = formulaire(refs, main ? { vehicule: f.vehicule } : f, 'volet', { signalerManques: !main });
-    remplir(droite, form.node, zone);
+    const barreLim = f.lectureLimitee ? barrePhotos({ reserverHauteur: false, phrase: 'Remplissez les champs. La photo est gardée.' }) : null;
+    remplir(droite, barreLim, form.node, zone);
     remplir(pied, bAnnuler('Annuler l’envoi'), h('span f1'), fermer(), h('button b k', { data: { principal: '1' }, onClick: (e) => {
       const p = form.lire();
       if (p) occuper(e.currentTarget, async () => { try { await validerCorrigee(f, p, refs.vehicules); o.fermer(); } catch (err) { direErreur(zone, err, 'Impossible de valider la dépense.'); } });
@@ -386,7 +389,8 @@ export function ouvrirLecture(facture, fichier) {
   async function peindre() {
     remplir(gauche, f.statut === 'illisible' ? h('div fil-v2 op-0_75', recu(f, 'w-226 tf-v7')) : recu(f, 'w-226 tf-v7'));
     if (f.statut === 'en_lecture') {
-      remplir(droite, h('div fx ac gap-12 mw0', { role: 'status' }, ico('chargement', 22, null, 'tourne'), h('div', h('b fw-650 db fs-15', 'Lecture de la facture…'), h('div mut', 'En général moins d’une minute.'))),
+      const barre = barrePhotos({ reserverHauteur: false });
+      remplir(droite, h('div fx ac gap-12 mw0', { role: 'status' }, ico('chargement', 22, null, 'tourne'), h('div', h('b fw-650 db fs-15', 'Lecture de la facture…'), h('div mut', 'En général moins d’une minute.'))), barre,
         attente('Fournisseur'), h('div gd gc-m2 gap-12', attente('Date'), attente('Montant TTC')), attente('Véhicule'), h('p c-3B3E45 lh-1_45', 'Vous pouvez fermer\u00a0: elle vous attendra dans «\u00a0Factures à vérifier\u00a0».'), zone);
       remplir(pied, bAnnuler('Annuler l’envoi'), h('span f1'), fermer(true));
       return;

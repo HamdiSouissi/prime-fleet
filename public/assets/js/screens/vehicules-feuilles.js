@@ -4,6 +4,7 @@ import { isMobileViewport } from '../breakpoints.js';
 import { donnees, signaler } from '../donnees.js';
 import { CHOIX_M, FEUILLE_M, GROS, annuler, aujourdhuiIso, carte, jourPlus, nomVehicule, piedFeuille, rangee, teteFeuille, teteFeuilleM, vide } from '../fiches.js';
 import { choisirPhotoVehicule, ouvrirCameraVehicule } from '../photo-vehicule.js';
+import { barrePhotos, majPhotos } from '../photos-jour.js';
 import { afficherErreurServeur, avatar, brancherPlaque, champ, champDate, champNombre, choix, confirmer, dateCourte, dateLongue, dessinVehicule, erreurAnnee, erreurKm, erreurVin, fermerCouche, h, ico, joursEntre, km, dateDe, liste, nomCourt, occuper, ouvrirVoile, plaque, poserCouche, remplir, simplifier, toast, toutValide, verifier, enDouceur } from '../ui.js';
 import { ouvrirFeuilleForfaitDepasse } from './reglages-abonnement.js';
 
@@ -100,6 +101,7 @@ export async function ouvrirNouveauVehicule({ apres = null } = {}) {
   const zoneErreur = h('div vide-cache');
   const zoneAnnonce = h('span lecteur', { role: 'status', 'aria-live': 'polite' });
   const zonePhoto = h('div');
+  const barrePhoto = barrePhotos({ reserverHauteur: false });
   const zoneIndispo = h('div vide-cache');
   const canon = (s) => String(s).toUpperCase().replace(/[^A-Z0-9]/g, '');
   const creer = h(mobile ? `button go ${GROS}` : 'button b k', { data: { principal: '1' }, onClick: () => enregistrer() }, 'Ajouter le véhicule');
@@ -330,7 +332,14 @@ export async function ouvrirNouveauVehicule({ apres = null } = {}) {
   }
 
   function appliquerResultat(res) {
+    if (res?.photosJour) majPhotos(res.photosJour);
     const etat = res?.etat || 'indisponible';
+    if (etat === 'limite') {
+      photo.phase = 'limite';
+      majZonePhoto();
+      annoncer('Limite de photos atteinte. Remplissez les champs, la photo est gardée.');
+      return;
+    }
     if (etat === 'indisponible') {
       photo.phase = 'indisponible';
       majZonePhoto();
@@ -408,6 +417,11 @@ export async function ouvrirNouveauVehicule({ apres = null } = {}) {
           remplir(zoneIndispo, h('div nb k-a', { role: 'status' },
             h('span c-8F5200 fx fn', ico('info', 20, 2)),
             h('span f1 mw0', h('b fw-650 db', 'Lecture indisponible'), 'Remplissez les champs, la photo est gardée.')));
+        } else if (photo.phase === 'limite') {
+          remplir(zoneIndispo, barrePhotos({
+            reserverHauteur: false,
+            phrase: 'Remplissez les champs. La photo est gardée.',
+          }));
         }
       }
       return;
@@ -417,7 +431,7 @@ export async function ouvrirNouveauVehicule({ apres = null } = {}) {
     remplir(zoneIndispo);
     if (photo.phase === 'repos') {
       remplir(zonePhoto, h('button cap p-0-15 gap-8 fs-13_5 fw-600', { type: 'button', onClick: () => ouvrirChoixPhoto() },
-        h('span blu fx', ico('appareil-photo', 18, 2)), 'Remplir avec une photo'));
+        h('span blu fx', ico('appareil-photo', 18, 2)), 'Remplir avec une photo'), barrePhoto);
     } else if (photo.phase === 'lecture') {
       remplir(zonePhoto, h('span photo-statut apparait', { role: 'status' },
         ico('chargement', 18, null, 'tourne'), 'Lecture de la photo…',
@@ -436,6 +450,11 @@ export async function ouvrirNouveauVehicule({ apres = null } = {}) {
         remplir(zoneIndispo, h('div nb k-a', { role: 'status' },
           h('span c-8F5200 fx fn', ico('info', 20, 2)),
           h('span f1 mw0', h('b fw-650 db', 'Lecture indisponible'), 'Remplissez les champs, la photo est gardée.')));
+      } else if (photo.phase === 'limite') {
+        remplir(zoneIndispo, barrePhotos({
+          reserverHauteur: false,
+          phrase: 'Remplissez les champs. La photo est gardée.',
+        }));
       }
     }
   }
@@ -542,6 +561,7 @@ export async function ouvrirNouveauVehicule({ apres = null } = {}) {
     modifie: () => JSON.stringify([c.empreinte(), photo.phase !== 'repos', photo.photoId]) !== depart,
     objet: 'ce véhicule',
     onFermer: () => {
+      barrePhoto.detacher?.();
       camera?.fermer();
       arreterLecture();
       libererUrl();

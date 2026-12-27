@@ -663,17 +663,19 @@ export async function saisirFacture(ctx, { fichier = null } = {}) {
   if (!c) return;
   if (!isMobileViewport()) { if (fichier) lireFacture(c, fichier); else feuilleFacture(c); return; }
   const ouvrir = (f) => ctx.pousser((page, p) => pageLecture(page, p, c, f));
-  if (fichier) ouvrir(fichier); else ctx.pousser((page, p) => pagePhoto(page, p, (f) => { p.retour(); ouvrir(f); }));
+  if (fichier) ouvrir(fichier); else ctx.pousser((page, p) => pagePhoto(page, p, (f) => { p.retour(); ouvrir(f); }, { lire: true }));
 }
 const verifie = (f) => { const r = refus(f, isMobileViewport()); if (r) toast('erreur', r[0], r[1]); return !r; };
 const envoyee = (c) => toast('reussite', 'Facture envoyée', `${c.prenom} vérifiera la lecture.`, { compact: true });
 
 function feuilleFacture(c) {
+  const barre = barrePhotos({ reserverHauteur: false });
   const poser = (f) => { if (!verifie(f)) return; o.fermer(); lireFacture(c, f); };
   const o = ouvrirVoile(h('section feuille w-640', teteFeuille('Envoyer une facture', c.nom, c.plaque()), h('div p-18-28-22 fx col gap-16 corps',
     brancherDepot(h('div depot h-230', h('span w-46 h-46 rond bg-fff fx ac jc c-0A62E6 mb-11 sh-v12', ico('envoyer-fichier', 22, 2)), h('b fw-650 fs-15_5 c-16171A', 'Glissez votre facture'), h('span mt-4 mxw-420', 'JPG, PNG, HEIC ou PDF, 10 Mo au plus.'),
       h('button soft mt-13 h-36 r-18 p-0-16 bg-fff sh-v13', { data: { focus: '1' }, onClick: () => choisirFichier(poser) }, 'Choisir un fichier')), ([f]) => poser(f)),
-    h('div mut', 'Fournisseur, date, montant et litres sont lus tout seuls. Votre gestionnaire vérifie avant de compter la dépense.')), piedFeuille(h('span f1'), annuler())), {});
+    barre,
+    h('div mut', 'Fournisseur, date, montant et litres sont lus tout seuls. Votre gestionnaire vérifie avant de compter la dépense.')), piedFeuille(h('span f1'), annuler())), { onFermer: () => barre.detacher?.() });
 }
 
 const GENRES = [['carburant', 'Carburant'], ['entretien', 'Entretien'], ['autre', 'Autre']];
@@ -739,7 +741,8 @@ function lireFacture(c, fichier) {
   const bAnnuler = () => h('button b', { onClick: (e) => occuper(e.currentTarget, async () => { await suivi.annuler(); o.fermer(); }) }, 'Annuler');
   const fini = () => { o.fermer(); envoyee(c); };
   function enLecture() {
-    remplir(droite, h('div fx ac gap-12 mw0', { role: 'status' }, ico('chargement', 22, null, 'tourne'), h('div', h('b fw-650 db fs-15', 'Lecture de la facture…'), h('div mut', 'De quelques secondes à une minute. Les champs se remplissent tout seuls.'))), genres(),
+    const barre = barrePhotos({ reserverHauteur: false });
+    remplir(droite, h('div fx ac gap-12 mw0', { role: 'status' }, ico('chargement', 22, null, 'tourne'), h('div', h('b fw-650 db fs-15', 'Lecture de la facture…'), h('div mut', 'De quelques secondes à une minute. Les champs se remplissent tout seuls.'))), barre, genres(),
       vide('Fournisseur'), h('div gd gc-m3 gap-10', vide('Date'), vide('Litres'), vide('Montant TTC')), h('div mut', `${c.prenom} vérifiera la lecture.`));
     remplir(pied, h('span f1'), bAnnuler(), h('button b', { onClick: () => { suivi.arreter(); fini(); } }, 'Envoyer sans attendre'), h('button b c-5F626A bg-E3E7EE', { disabled: true }, 'Envoyer la facture'));
   }
@@ -783,15 +786,16 @@ function lireFacture(c, fichier) {
 }
 
 /** Appareil photo dans la page (213). Sans accès à la caméra, le bouton ouvre l'appareil du téléphone. */
-export function pagePhoto(page, p, suite) {
+export function pagePhoto(page, p, suite, { lire = false } = {}) {
   page.classList.add('pf-page-pleine', 'pf-page-photo');
   const zone = h('div f1 r-30 bg-v18 rel fx ac jc ovh c-16171A mnh-300');
   const coins = [['x-26 y-26', 'border-4-0-0-4 r-14-0-0-0'], ['rt-26 y-26', 'border-4-4-0-0 r-0-14-0-0'], ['x-26 bt-26', 'border-0-0-4-4 r-0-0-0-14'], ['rt-26 bt-26', 'border-0-4-4-0 r-0-0-14-0']].map(([a, b]) => h(`i abs w-38 h-38 ${a} bd-solid-fff ${b}`));
+  const barre = lire ? barrePhotos({ sombre: true, reserverHauteur: true }) : null;
   let flux = null;
   let video = null;
   let allume = false;
   const garder = (f) => { if (verifie(f)) { arreter(); suite(f); } };
-  const arreter = () => { flux?.getTracks().forEach((t) => t.stop()); flux = null; };
+  const arreter = () => { flux?.getTracks().forEach((t) => t.stop()); flux = null; barre?.detacher?.(); };
   p.signal.addEventListener('abort', arreter, { once: true });
   const flash = h('button abs rt-0 w-44 h-44 r-22 bg-w18 c-fff fx ac jc', { 'aria-label': 'Flash', 'aria-pressed': 'false', hidden: true, onClick: async () => {
     try { await flux.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: !allume }] }); allume = !allume; flash.setAttribute('aria-pressed', String(allume)); } catch { flash.hidden = true; }
@@ -806,7 +810,7 @@ export function pagePhoto(page, p, suite) {
   };
   remplir(zone, coins);
   page.append(h('div fx ac jc rel h-44 fn', h('button glass abs x-0 h-44 r-22 p-0-17 fs-13 fw-600 c-fff bg-w18', { onClick: p.retour }, 'Annuler'), h('h1 fs-17 fw-650', 'Facture'), flash), zone,
-    h('p tc fs-15 fw-500', 'Posez la facture à plat, bien éclairée'),
+    h('p tc fs-15 fw-500', 'Posez la facture à plat, bien éclairée'), barre,
     h('div fx ac jc gap-46', h('button w-50 h-50 r-16 bg-w18 c-fff fx ac jc', { 'aria-label': 'Choisir une photo', onClick: () => choisirFichier(garder) }, ico('envoyer-fichier', 22, 2)),
       h('button w-78 h-78 rond bg-fff sh-0-0-0-4-2A2D33-0-0-0-7-fff', { 'aria-label': 'Prendre la photo', onClick: prendre }), h('span w-50')));
   navigator.mediaDevices?.getUserMedia?.({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 2560 }, height: { ideal: 1920 } }, audio: false }).then((s) => {
@@ -827,8 +831,9 @@ function pageLecture(page, p, c, fichier) {
   const fini = () => { p.retour(); envoyee(c); };
   const haut = (titre, sous = null) => teteSaisie(titre, sous, quitter);
   function enLecture() {
+    const barre = barrePhotos({ reserverHauteur: false });
     remplir(page, haut('Facture', 'Photo prise à l’instant'), h('div f1 r-26 bg-w6 fx ac jc ovh mnh-300', papier(fichier, null, 'w-220 tf-v7')),
-      h('div wd r-26 bg-w95 fn p-16-18', { role: 'status' }, h('div fx ac gap-13 mw0', ico('chargement', 22, null, 'tourne'), h('div', h('b fw-650 db fs-16', 'Lecture de la facture…'), h('div mut fs-14', 'De quelques secondes à une minute.')))),
+      h('div wd r-26 bg-w95 fn p-16-18', { role: 'status' }, h('div fx ac gap-13 mw0', ico('chargement', 22, null, 'tourne'), h('div', h('b fw-650 db fs-16', 'Lecture de la facture…'), h('div mut fs-14', 'De quelques secondes à une minute.')))), barre,
       h(`button cap ${GROS}`, { onClick: () => { suivi.arreter(); fini(); } }, 'Envoyer sans attendre'), sousLePied(`${c.prenom} vérifiera la lecture. En attendant, vous pourrez vérifier vous-même.`));
   }
   function lue(f) {

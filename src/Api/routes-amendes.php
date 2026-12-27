@@ -158,13 +158,20 @@ $router->register('amendes.upload', static function (Request $request) use (&$se
     $reglages = $reglagesRepo->get();
     $regles = new ReglesFrance();
 
+    $iaConfig = is_array(Config::get('ia')) ? Config::get('ia') : [];
+    $photosService = new \PrimeFleet\Services\PhotosDuJourService($pdo, $entrepriseId, $iaConfig);
     $lecture = null;
+    $lectureLimitee = false;
     if ($reglages['lectureAutoAvis']) {
-        $cheminAbsolu = $storage->resolvePath($entrepriseId, $stored['chemin_stockage']);
-        if ($cheminAbsolu !== null) {
-            $iaConfig = Config::get('ia', []);
-            $lecteur = new LectureAvisService($pdo, is_array($iaConfig) ? $iaConfig : []);
-            $lecture = $lecteur->analyser($cheminAbsolu, $stored['mime'], $entrepriseId);
+        $reservationId = $photosService->reserver('avis', $acteurId, true);
+        if ($reservationId === null) {
+            $lectureLimitee = true;
+        } else {
+            $cheminAbsolu = $storage->resolvePath($entrepriseId, $stored['chemin_stockage']);
+            if ($cheminAbsolu !== null) {
+                $lecteur = new LectureAvisService($pdo, $iaConfig);
+                $lecture = $lecteur->analyser($cheminAbsolu, $stored['mime'], $entrepriseId);
+            }
         }
     }
 
@@ -210,7 +217,9 @@ $router->register('amendes.upload', static function (Request $request) use (&$se
             'sha256' => $stored['sha256'],
         ],
         'lueAutomatiquement' => $lecture !== null,
+        'lectureLimitee' => $lectureLimitee,
         'lecture' => $lecture,
+        'photosJour' => $photosService->etat($acteurId),
         'vehicule' => $vehicule,
         'rapprochement' => $rapprochement,
         'dateLimiteDesignation' => $dateLimiteDesignation,
