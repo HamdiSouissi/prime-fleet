@@ -190,6 +190,7 @@ function feuilleKm(c) {
     if (valeurDeIa) {
       nu.input.value = '';
       nu.ajuster();
+      alerte = null;
       valeurDeIa = false;
       champTouche = false;
     }
@@ -245,6 +246,12 @@ function feuilleKm(c) {
       libererPhotoUrl();
       photoFichier = null;
       etatLecture = 'aucune';
+      if (valeurDeIa) {
+        nu.input.value = '';
+        nu.ajuster();
+        alerte = null;
+        champTouche = false;
+      }
       valeurDeIa = false;
       majVisuelCompteur();
       peindre(true);
@@ -313,7 +320,7 @@ function feuilleKm(c) {
     majInfo();
     remplir(corps, ecran, alerte ? encadre('k-a', 'attention', h('b fw-650 db', alerte.titre), `Vérifiez le chiffre du compteur. Si le compteur a été changé, envoyez quand même : ${c.prenom} vérifiera.`) : null, blocDate,
       alerte ? null : [h('div fl', 'Photo du compteur (facultatif) ', photoFichier ? carteFichier() : photo, barre), h('div mut', `${c.prenom} voit le relevé tout de suite.`)], zone);
-    remplir(pied, h('span f1'), annuler(), alerte ? [h('button b', { onClick: (e) => envoyer(e.currentTarget, true) }, 'Envoyer quand même'), h('button b k', { data: { principal: '1' }, onClick: () => { alerte = null; valeurDeIa = false; peindre(); nu.input.focus(); nu.input.select(); } }, 'Corriger')]
+    remplir(pied, h('span f1'), annuler(), alerte ? [h('button b', { onClick: (e) => envoyer(e.currentTarget, true) }, 'Envoyer quand même'), h('button b k', { data: { principal: '1' }, onClick: () => { alerte = null; peindre(); nu.input.focus(); nu.input.select(); } }, 'Corriger')]
       : h('button b k', { data: { principal: '1' }, onClick: (e) => envoyer(e.currentTarget, false) }, 'Enregistrer'));
     o?.noeud.setAttribute('aria-label', alerte ? 'Kilométrage à vérifier' : 'Saisir le kilométrage');
     if (alerte && !garder) pied.lastChild.focus({ preventScroll: true });
@@ -402,6 +409,7 @@ function pageKm(page, p, c) {
     photo.peindre?.();
     if (valeurDeIa) {
       texte = '';
+      alerte = null;
       valeurDeIa = false;
       champTouche = false;
     }
@@ -467,6 +475,11 @@ function pageKm(page, p, c) {
       photoFichier = null;
       photoLoupe = null;
       etatLecture = 'aucune';
+      if (valeurDeIa) {
+        texte = '';
+        alerte = null;
+        champTouche = false;
+      }
       valeurDeIa = false;
       peindre();
     }
@@ -544,7 +557,7 @@ function pageKm(page, p, c) {
       }
     }
 
-    remplir(pied, alerte ? h('div gd gc-m2 gap-10', h('button cap h-52 r-26 fw-600 w100 fn jc fs-15 p-0-6', { onClick: (e) => envoyer(e.currentTarget, true) }, 'Envoyer quand même'), h(`button go ${GROS}`, { onClick: () => { alerte = null; valeurDeIa = false; texte = ''; peindre(); } }, 'Corriger'))
+    remplir(pied, alerte ? h('div gd gc-m2 gap-10', h('button cap h-52 r-26 fw-600 w100 fn jc fs-15 p-0-6', { onClick: (e) => envoyer(e.currentTarget, true) }, 'Envoyer quand même'), h(`button go ${GROS}`, { onClick: () => { alerte = null; valeurDeIa = false; champTouche = false; texte = ''; peindre(); } }, 'Corriger'))
       : h('button go fs-16 h-52 r-26 w100 jc', { onClick: (e) => envoyer(e.currentTarget, false) }, 'Enregistrer'));
   }
   const taper = (x) => {
