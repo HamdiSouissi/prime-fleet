@@ -176,11 +176,15 @@ export const bouton = (zone, texte) => zone.locator(`button:text-is("${texte}")`
 export const feuille = (page) => page.locator('.pf-voile').last();
 export const champDe = (zone, libelle) => zone.locator(`.pf-fl:has-text("${libelle}") input`).first();
 
-/** Échap ferme la feuille du dessus, et elle seule. */
+/**
+ * Échap ferme la feuille du dessus, et elle seule. Deux attentes distinctes : la prise en compte
+ * (la feuille passe en .is-sortie), puis son retrait à la fin de l'animation, lent sur une machine chargée.
+ */
 export async function echapper(page) {
-  const avant = await page.locator('.pf-voile').count();
+  const avant = await page.locator('.pf-voile:not(.is-sortie)').count();
   await page.keyboard.press('Escape');
-  await page.waitForFunction((n) => document.querySelectorAll('.pf-voile').length === n - 1, avant, { timeout: 5000 });
+  await page.waitForFunction((n) => document.querySelectorAll('.pf-voile:not(.is-sortie)').length === n - 1, avant, { timeout: 5000 });
+  await page.waitForFunction(() => !document.querySelector('.pf-voile.is-sortie'), null, { timeout: 30000 });
 }
 
 export async function deposer(page, declencheur, fichier) {
