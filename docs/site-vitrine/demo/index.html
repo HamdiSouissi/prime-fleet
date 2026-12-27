@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prime Fleet, la gestion de flotte simple pour les entreprises</title>
+<meta name="description" content="Échéances, coûts, conducteurs et amendes de vos véhicules dans une seule application. 14 jours d'essai, sans carte bancaire.">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="preload" href="fonts/inter-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+<script src="site.js" defer></script>
+</head>
+<body class="pf st" id="haut">
+<a class="evite" href="#contenu">Aller au contenu</a>
+
+<header class="nav6" data-ouvert="0">
+  <div class="w6">
+    <a class="lg6" href="#haut" aria-label="Prime Fleet, accueil"><img src="img/logo.svg" alt="Prime Fleet" width="115" height="44"></a>
+    <nav aria-label="Navigation principale">
+        <a href="#journee">L'application</a>
+        <a href="#rappels">Rappels</a>
+        <a href="#mobile">Conducteurs</a>
+        <a href="#amendes">Amendes</a>
+        <a href="#tarifs">Tarifs</a>
+        <a href="#questions">Questions</a>
+    </nav>
+    <a class="b6 g" href="#connexion">Se connecter</a>
+    <a class="b6 n" href="#inscription">Essayer gratuitement</a>
+    <button type="button" class="mn" aria-expanded="false" aria-controls="menu" aria-label="Menu"><i></i><i></i></button>
+  </div>
+  <div class="pn" id="menu">
+        <a href="#journee">L'application</a>
+        <a href="#rappels">Rappels</a>
+        <a href="#mobile">Conducteurs</a>
+        <a href="#amendes">Amendes</a>
+        <a href="#tarifs">Tarifs</a>
+        <a href="#questions">Questions</a>
+        <a href="#connexion">Se connecter</a>
+  </div>
+</header>
+
+<main id="contenu">
+
+<!-- 6A. Hero -->
+<section class="bleu hero h6">
+  <div class="w">
+    <h1>Votre flotte,<br>au doigt et à l'œil.</h1>
+    <p class="lead">Échéances, coûts, conducteurs, amendes&nbsp;: tout ce que vos véhicules vous demandent tient dans une seule application.</p>
+    <div class="actions"><a class="go" href="#inscription">Essayer gratuitement</a><a class="capb" href="#journee">Voir l'application</a></div>
+  </div>
+  <div class="scene" role="img" aria-label="Prime Fleet sur ordinateur et sur téléphone&nbsp;: le conducteur envoie une facture, le bureau la reçoit">
+    <div class="inc6">
+      <div class="mac">
+        <div class="lid">
+          <div class="dalle">
+            <div class="ecran6" data-ordinateur>
+              <i class="e6 e-avant p-home"></i><i class="e6 fo p-home" data-t="n0"></i><i class="e6 ou p-home" data-t="n0"></i>
+              <div class="ban6" data-on="0"><span class="app sm a-fac"><img src="img/icone-fact.svg" alt=""></span><span><b>Nouvelle facture</b><br><span data-detail>Station Valmy, 68,40&nbsp;€</span></span></div>
+              <i class="noir6"></i>
+            </div>
+            <i class="enc"></i><i class="ver"></i>
+          </div>
+        </div>
+        <i class="char"></i><i class="socle"><i></i></i>
+      </div>
+      <div class="iph">
+        <i class="bo b1"></i><i class="bo b2"></i><i class="bo b3"></i><i class="bo b4"></i>
+        <div class="tita">
+          <div class="ecran6" data-telephone><i class="e6 e-avant p-t-acc"></i><i class="e6 gl p-t-acc" data-t="n0"></i></div>
+          <i class="ile"></i><i class="ver"></i>
+        </div>
+      </div>
+    </div>
+    <i class="omb"></i>
+  </div>
+</section>
+
+<!-- 6B. Le bureau -->
+<section id="journee" class="clair s-journee">
+  <div class="w">
+    <h2 class="r">Le café est encore chaud, vous savez déjà tout.</h2>
+    <div class="bento">
+      <div class="tu c5 r">
+        <h3>Le mois entier</h3><p>Contrôles, assurances, vidanges et visites médicales, sur un seul calendrier.</p>
+        <div class="cal" aria-hidden="true"><span>30</span><span class="f">1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span class="f">9</span><span>10</span><span class="f">11</span><span>12</span><span>13</span><span>14</span><span class="f">15</span><span>16</span><span class="o">17</span><span>18</span><span class="j">19</span><span>20</span><span>21</span><span class="p">22</span><span class="a">23</span><span>24</span><span>25</span><span>26</span><span>27</span><span class="e">28</span><span>29</span><span class="e">30</span><span>31</span><span>1</span><span>2</span><span>3</span></div>
+      </div>
+      <div class="tu c4 d1 r">
+        <h3>Le coût réel</h3><p>Carburant, entretien, assurance et réparations, réunis chaque mois.</p>
+        <div class="cout-mois"><span class="big">4&nbsp;236&nbsp;€</span> <b class="grn">−4&nbsp;%</b></div>
+        <div class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+      <div class="tu ink c3 d2 r">
+        <h3>Les kilomètres</h3><p>Relevés par vos conducteurs.</p>
+        <svg class="cadran" viewBox="0 0 140 92" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-width="9"><path d="M18 82A52 52 0 1 1 122 82" stroke="#fff" stroke-opacity=".16"></path><path data-arc pathLength="100" d="M18 82A52 52 0 1 1 122 82" stroke="#fff" stroke-dasharray="68 200"></path></g><g class="aiguille" data-aiguille><path d="M70 82V43" stroke="#FF3B45" stroke-width="5" stroke-linecap="round"></path></g><circle cx="70" cy="82" r="6.500" fill="#FF3B45"></circle></svg>
+        <div class="km-bas"><span class="big" data-total>18&nbsp;240</span><b>+6&nbsp;%</b></div>
+      </div>
+      <div class="tu c4 r">
+        <h3>Les papiers</h3><p>Carte grise, assurance, contrôle&nbsp;: rangés avec leur véhicule.</p>
+        <div class="papiers" aria-hidden="true"><span><i class="pil k-r">PDF</i>Carte grise</span><span><i class="pil k-r">PDF</i>Attestation d'assurance</span><span><i class="pil k-b">JPG</i>Contrôle 2024</span></div>
+      </div>
+      <div class="tu c8 d1 r">
+        <h3>Vos conducteurs, en direct</h3><p>Un plein, une facture, un voyant allumé&nbsp;: la nouvelle arrive au bureau dès qu'elle est saisie.</p>
+        <div class="feed" aria-hidden="true">
+            <div><span class="av av-jp">JP</span><span class="feed-txt"><b>Julien signale une anomalie</b><span class="mut">Jumpy, voyant pression des pneus</span></span><span class="app m a-sin"><img src="img/icone-ano.svg" alt=""></span></div>
+            <div><span class="av av-pb">PB</span><span class="feed-txt"><b>Pierre a envoyé une facture</b><span class="mut">Station Valmy, 68,40&nbsp;€</span></span><span class="app m a-fac"><img src="img/icone-fact.svg" alt=""></span></div>
+            <div><span class="av av-sm">SM</span><span class="feed-txt"><b>Sara a saisi son kilométrage</b><span class="mut">Transit, 65&nbsp;012&nbsp;km</span></span><span class="app m a-veh"><img src="img/icone-km.svg" alt=""></span></div>
+            <div><span class="av av-id">ID</span><span class="feed-txt"><b>Inès a ajouté un plein</b><span class="mut">Partner, 41&nbsp;L pour 74,60&nbsp;€</span></span><span class="app m a-log"><img src="img/icone-plein.svg" alt=""></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6C. Les rappels -->
+<section id="rappels" class="bleu s-rappels">
+  <div class="w verrou">
+    <div>
+      <h2 class="r">Elle insiste, pour que vous n'ayez pas à y penser.</h2>
+      <p class="lead r">Un rappel part à 30, 15 et 3 jours. Si la date passe, elle relance chaque lundi, jusqu'à la prise de rendez-vous. Vous réglez ces délais comme vous voulez.</p>
+      <div class="seg2 glass" role="group" aria-label="Moment du rappel">
+            <button type="button" data-moment="0" data-date="Mardi 17 novembre" aria-pressed="false">30 jours</button>
+            <button type="button" data-moment="1" data-date="Mercredi 2 décembre" aria-pressed="false">15 jours</button>
+            <button type="button" data-moment="2" data-date="Lundi 14 décembre" aria-pressed="true">3 jours</button>
+            <button type="button" data-moment="3" data-date="Vendredi 18 décembre" aria-pressed="false">Dépassé</button>
+      </div>
+    </div>
+    <div class="verrou-ecran">
+      <div class="verrou-date" data-date-affichee>Lundi 14 décembre</div>
+      <div class="heure">9:00</div>
+      <div class="pile" aria-live="polite">
+            <div class="nt" data-note="0"><span class="app sm a-ech"><img src="img/icone-ech.svg" alt=""></span><span class="nt-txt"><span class="nt-haut"><b>Contrôle technique dans 30 jours</b><span class="mut" data-quand="30 jours">30 jours</span></span>Renault Master, GE-482-KL. Prenez rendez-vous avant le 17 décembre.</span></div>
+            <div class="nt" data-note="1"><span class="app sm a-ech"><img src="img/icone-ech.svg" alt=""></span><span class="nt-txt"><span class="nt-haut"><b>Plus que 15 jours</b><span class="mut" data-quand="15 jours">15 jours</span></span>Le contrôle technique du Master n'a pas encore de rendez-vous.</span></div>
+            <div class="nt" data-note="2"><span class="app sm a-ech"><img src="img/icone-ech.svg" alt=""></span><span class="nt-txt"><span class="nt-haut"><b>Plus que 3 jours</b><span class="mut" data-quand="3 jours">3 jours</span></span>Contrôle technique du Master, jeudi 17 décembre.</span></div>
+            <div class="nt" data-note="3"><span class="app sm a-ech"><img src="img/icone-ech.svg" alt=""></span><span class="nt-txt"><span class="nt-haut"><b>Contrôle technique dépassé</b><span class="mut" data-quand="Dépassé">Dépassé</span></span>Le Master ne doit plus circuler. Prochaine relance lundi.</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6D. L'application du conducteur -->
+<section id="mobile" class="clair mob6">
+  <div class="w centre"><h2 class="r">Le conducteur a la sienne.</h2><p class="lead r">Une application à part, sur son téléphone. Il y fait six choses, et rien d'autre ne l'encombre.</p></div>
+  <div class="flow">
+        <button type="button" class="cf" data-cf="0" data-texte="Son véhicule, ses rendez-vous et ce qu'il lui reste à faire." aria-label="Voir sa journée"><img src="img/conducteur-1.webp" alt="" width="640" height="1385" loading="lazy"></button>
+        <button type="button" class="cf" data-cf="1" data-texte="Il tape le chiffre. Une erreur de frappe est signalée tout de suite." aria-label="Relever le compteur"><img src="img/conducteur-2.webp" alt="" width="640" height="1385" loading="lazy"></button>
+        <button type="button" class="cf" data-cf="2" data-texte="Litres et montant. La consommation se calcule toute seule." aria-label="Ajouter un plein"><img src="img/conducteur-3.webp" alt="" width="640" height="1385" loading="lazy"></button>
+        <button type="button" class="cf" data-cf="3" data-texte="Une photo suffit, le reste est lu et rempli." aria-label="Envoyer une facture"><img src="img/conducteur-4.webp" alt="" width="640" height="1385" loading="lazy"></button>
+        <button type="button" class="cf" data-cf="4" data-texte="Des photos, une phrase, et une question&nbsp;: pouvez-vous rouler&nbsp;?" aria-label="Signaler une anomalie"><img src="img/conducteur-5.webp" alt="" width="640" height="1385" loading="lazy"></button>
+        <button type="button" class="cf" data-cf="5" data-texte="Il voit que c'est pris en charge, et lit votre message." aria-label="Suivre la réponse"><img src="img/conducteur-6.webp" alt="" width="640" height="1385" loading="lazy"></button>
+  </div>
+  <div class="cl"><b data-cf-nom>Ajouter un plein</b><span data-cf-texte>Litres et montant. La consommation se calcule toute seule.</span></div>
+  <div class="pts">
+    <button type="button" data-cf-pas="-1" aria-label="Écran précédent"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4l-6 6 6 6"></path></svg></button>
+    <button type="button" data-cf-pas="1" aria-label="Écran suivant"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 4l6 6-6 6"></path></svg></button>
+  </div>
+</section>
+
+<!-- 6E. Les quatre boutons -->
+<section id="conducteurs" class="bleu s-conducteurs">
+  <div class="w">
+    <div class="centre"><h2 class="r">Côté conducteur, quatre boutons.</h2><p class="lead r">Pas de formation, pas de papier à rapporter. Touchez un bouton, le téléphone répond.</p></div>
+    <div class="quatre">
+      <div class="col">
+          <button type="button" class="wd touche r" data-ecran="km" aria-pressed="false"><span class="app  a-veh"><img src="img/icone-km.svg" alt=""></span><b>Kilométrage</b><span class="long">Le chiffre du compteur, et c'est tout. Une erreur de frappe est signalée.</span></button>
+          <button type="button" class="wd touche r" data-ecran="facture" aria-pressed="false"><span class="app  a-fac"><img src="img/icone-fact.svg" alt=""></span><b>Facture</b><span class="long">Une photo. Le montant est lu, vous validez au bureau.</span></button>
+      </div>
+      <div class="tel2 r"><div class="ecr" aria-live="polite">
+            <img src="img/saisie-bonjour.webp" alt="Accueil du conducteur" loading="lazy">
+            <img class="ecran-saisie" data-ecran="km" src="img/saisie-km.webp" alt="Écran Kilométrage" loading="lazy" hidden>
+            <img class="ecran-saisie" data-ecran="plein" src="img/saisie-plein.webp" alt="Écran Plein" loading="lazy" hidden>
+            <img class="ecran-saisie" data-ecran="facture" src="img/saisie-facture.webp" alt="Écran Facture" loading="lazy" hidden>
+            <img class="ecran-saisie" data-ecran="anomalie" src="img/saisie-anomalie.webp" alt="Écran Anomalie" loading="lazy" hidden>
+      </div></div>
+      <div class="col">
+          <button type="button" class="wd touche r" data-ecran="plein" aria-pressed="false"><span class="app  a-log"><img src="img/icone-plein.svg" alt=""></span><b>Plein</b><span class="long">Litres et montant. La consommation se calcule seule.</span></button>
+          <button type="button" class="wd touche r" data-ecran="anomalie" aria-pressed="false"><span class="app  a-sin"><img src="img/icone-ano.svg" alt=""></span><b>Anomalie</b><span class="long">Deux photos et une question&nbsp;: peut-on encore rouler&nbsp;? Vous êtes prévenu aussitôt.</span></button>
+      </div>
+    </div>
+    <p class="lead centre sous-tel">Sans réseau, la saisie attend sur le téléphone et part toute seule au retour de la connexion.</p>
+  </div>
+</section>
+
+<!-- 6F. Les amendes -->
+<section id="amendes" class="clair s-amendes">
+  <div class="w">
+    <h2 class="r">L'avis arrive sans nom. Il repart avec le bon.</h2>
+    <div class="avis" data-avis>
+      <div class="feuille2 mono"><span class="laser" data-go="0"></span><b class="avis-titre">AVIS DE CONTRAVENTION</b><br>N° 2026 1234 5678<br><br>Le <mark data-lu="1" data-etape="1">12/12/2026 à 08:47</mark><br>A86, Nanterre<br>Véhicule <mark data-lu="1" data-etape="2">GE-482-KL</mark><br>87 km/h, limite 70<br><br>Amende forfaitaire<br><mark class="avis-prix" data-lu="1" data-etape="3">135 €</mark></div>
+      <div>
+        <div class="fait" data-lu="1" data-etape="1"><span class="app  a-ech"><img src="img/icone-ech.svg" alt=""></span><span><b>Samedi 12 décembre, 8&nbsp;h&nbsp;47</b><span class="mut">La date et l'heure sont lues sur la photo de l'avis.</span></span></div>
+        <div class="fait" data-lu="1" data-etape="2"><span class="app  a-veh"><img src="img/icone-veh.svg" alt=""></span><span><b>Le Renault Master</b><span class="mut">La plaque mène au véhicule et à ses affectations du jour.</span></span></div>
+        <div class="fait" data-lu="1" data-etape="3"><span class="av av-pb grand">PB</span><span><b>Pierre Blanc conduisait</b><span class="mut">Affecté de 7&nbsp;h à 17&nbsp;h, compteur relevé le matin même.</span></span></div>
+        <div class="fait fait-actions" data-lu="1" data-etape="3"><button type="button" class="go" data-designer aria-pressed="false">Désigner Pierre</button><button type="button" class="capb" data-relire>Relire l'avis</button><span class="mut">Vous avez 45 jours pour désigner le conducteur. Rien n'est fait sans vous.</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6G. Les prix -->
+<section id="tarifs" class="clair prix6">
+  <div class="w">
+    <div class="pl-two haut-prix r">
+      <h2>Un prix par taille de flotte. Tout est inclus.</h2>
+      <div class="pl-reglages">
+        <div class="pl-curseur"><label for="pl-n">Vos véhicules<output for="pl-n">12</output></label><input id="pl-n" class="pl-range" type="range" min="1" max="30" step="1" value="12"></div>
+        <div class="pl-seg" role="group" aria-label="Période de paiement"><button type="button" data-periode="mois" aria-pressed="true">Mensuel</button><button type="button" data-periode="an" aria-pressed="false">Annuel, 2 mois offerts</button></div>
+      </div>
+    </div>
+    <div class="pl-plans r">
+        <article class="pl-plan" data-max="5" data-mois="29" data-an="290" data-on="0">
+          <span class="pl-choix">Pour vos 12 véhicules</span>
+          <h3>Jusqu'à 5 véhicules</h3>
+          <div class="pl-big"><span data-prix>29</span>&nbsp;€</div>
+          <p class="pl-par">HT par mois</p>
+          <p class="pl-note">Trop petit pour 12 véhicules</p>
+          <a class="pl-btn" href="#inscription">Essayer gratuitement</a>
+        </article>
+        <article class="pl-plan" data-max="15" data-mois="59" data-an="590" data-on="1">
+          <span class="pl-choix">Pour vos 12 véhicules</span>
+          <h3>Jusqu'à 15 véhicules</h3>
+          <div class="pl-big"><span data-prix>59</span>&nbsp;€</div>
+          <p class="pl-par">HT par mois</p>
+          <p class="pl-note">Soit 4,92&nbsp;€ HT par véhicule et par mois</p>
+          <a class="pl-btn" href="#inscription">Essayer gratuitement</a>
+        </article>
+        <article class="pl-plan" data-max="30" data-mois="99" data-an="990" data-on="0">
+          <span class="pl-choix">Pour vos 12 véhicules</span>
+          <h3>Jusqu'à 30 véhicules</h3>
+          <div class="pl-big"><span data-prix>99</span>&nbsp;€</div>
+          <p class="pl-par">HT par mois</p>
+          <p class="pl-note">De la place pour grandir</p>
+          <a class="pl-btn" href="#inscription">Essayer gratuitement</a>
+        </article>
+    </div>
+    <div class="pl-two bas-prix">
+      <div><h3>14 jours d'essai, sans carte bancaire</h3><p>Toutes les fonctions sont ouvertes, jusqu'à 30 véhicules. À la fin, rien ne se paie tout seul&nbsp;: vous choisissez un forfait, ou vous exportez vos données. Plus de 30 véhicules&nbsp;? Le prix se fait sur devis.</p></div>
+      <ul class="inclus">
+          <li><svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true"><path d="m3 9.500 4 4L15 5"></path></svg>Échéances et rappels par e-mail</li>
+          <li><svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true"><path d="m3 9.500 4 4L15 5"></path></svg>Application conducteur, même hors ligne</li>
+          <li><svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true"><path d="m3 9.500 4 4L15 5"></path></svg>Lecture des factures par photo</li>
+          <li><svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true"><path d="m3 9.500 4 4L15 5"></path></svg>Coût au kilomètre par véhicule</li>
+          <li><svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true"><path d="m3 9.500 4 4L15 5"></path></svg>Amendes et sinistres</li>
+          <li><svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true"><path d="m3 9.500 4 4L15 5"></path></svg>Documents et exports</li>
+          <li><svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true"><path d="m3 9.500 4 4L15 5"></path></svg>Conducteurs sans supplément</li>
+          <li><svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true"><path d="m3 9.500 4 4L15 5"></path></svg>Gestionnaires sans supplément</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 6H. Les questions -->
+<section id="questions" class="clair s-questions">
+  <div class="w centre">
+    <h2 class="r">Demandez-lui.</h2>
+    <div class="spot r">
+      <label><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M11.500 3a8.500 8.500 0 1 1 0 17 8.500 8.500 0 0 1 0-17ZM18 18l5 5" fill="none" stroke="#4B505A" stroke-width="2.600" stroke-linecap="round"></path></svg><input type="text" data-recherche placeholder="Essai, prix, conducteur, hors ligne…" aria-label="Chercher une réponse" autocomplete="off"></label>
+      <div class="res" aria-live="polite">
+          <div class="qr" data-mots="essai fin carte bancaire gratuit données"><button type="button" aria-expanded="true" aria-controls="rep-0"><span class="app sm a-ech"><img src="img/icone-ech.svg" alt=""></span>Que se passe-t-il après les 14 jours d'essai&nbsp;?</button><p id="rep-0">Rien ne se paie tout seul. L'espace passe en lecture seule, vous pouvez tout exporter, et vos données restent 90 jours.</p></div>
+          <div class="qr" data-mots="prix conducteur utilisateur tarif supplément"><button type="button" aria-expanded="true" aria-controls="rep-1"><span class="app sm a-con"><img src="img/icone-con.svg" alt=""></span>Je paie pour mes conducteurs&nbsp;?</button><p id="rep-1">Non. Seuls les véhicules comptent. Conducteurs et gestionnaires sont compris.</p></div>
+          <div class="qr" data-mots="installer app store google play iphone android"><button type="button" aria-expanded="true" aria-controls="rep-2"><span class="app sm a-pf"><img src="img/icone-pf.svg" alt=""></span>Faut-il passer par un magasin d'applications&nbsp;?</button><p id="rep-2">Non. Prime Fleet s'ouvre dans le navigateur et s'ajoute à l'écran d'accueil.</p></div>
+          <div class="qr" data-mots="facture lecture erreur photo ticket"><button type="button" aria-expanded="true" aria-controls="rep-3"><span class="app sm a-fac"><img src="img/icone-fact.svg" alt=""></span>Et si la facture est mal lue&nbsp;?</button><p id="rep-3">La photo reste à côté des informations lues. Vous corrigez, puis vous validez&nbsp;: rien n'est compté sans vous.</p></div>
+          <div class="qr" data-mots="coût confidentialité conducteur droits"><button type="button" aria-expanded="true" aria-controls="rep-4"><span class="app sm a-cou"><img src="img/icone-cou.svg" alt=""></span>Mes conducteurs voient-ils les coûts&nbsp;?</button><p id="rep-4">Non. Chacun voit son véhicule, ses saisies, ses factures et les amendes à son nom.</p></div>
+          <div class="qr" data-mots="hors ligne réseau connexion parking"><button type="button" aria-expanded="true" aria-controls="rep-5"><span class="app sm a-veh"><img src="img/icone-veh.svg" alt=""></span>Ça marche sans réseau&nbsp;?</button><p id="rep-5">Oui. Kilométrage, plein et anomalie attendent sur le téléphone, puis partent au retour de la connexion.</p></div>
+          <p class="rien" hidden>Pas de réponse toute prête. Écrivez-nous, une personne vous répondra.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- 6I. Appel final et pied de page -->
+<div class="bleu s-fin">
+  <div class="w centre">
+    <div class="grandock glass" aria-hidden="true"><span class="app x a-veh"><img src="img/icone-veh.svg" alt=""></span><span class="app  a-ech"><img src="img/icone-ech.svg" alt=""></span><span class="app a-pf saut r"><img src="img/icone-pf.svg" alt=""></span><span class="app  a-cou"><img src="img/icone-cou.svg" alt=""></span><span class="app x a-con"><img src="img/icone-con.svg" alt=""></span></div>
+    <h2 class="r">Faites-lui une place<br>dans votre Dock.</h2>
+    <p class="lead r">Prime Fleet s'ouvre dans le navigateur et s'installe sur ordinateur, iPhone et Android. L'essai dure 14 jours, sans carte bancaire.</p>
+    <div class="actions"><a class="go" href="#inscription">Essayer gratuitement</a><a class="capb" href="mailto:contact@primevisionsolutions.fr?subject=Démonstration%20Prime%20Fleet">Demander une démonstration</a></div>
+  </div>
+  <footer class="pied w"><img src="img/logo.svg" alt="Prime Fleet" width="112" height="43"><a href="mailto:contact@primevisionsolutions.fr">Nous écrire</a><a href="#mentions-legales">Mentions légales</a><a href="#conditions-de-vente">Conditions de vente</a><a href="#donnees-personnelles">Données personnelles</a><a href="https://primevisionsolutions.fr">© 2026 Prime Vision Solutions</a></footer>
+</div>
+
+</body>
+</html>
