@@ -699,19 +699,19 @@ export async function saisirFacture(ctx, { fichier = null } = {}) {
   if (!c) return;
   if (!isMobileViewport()) { if (fichier) lireFacture(c, fichier); else feuilleFacture(c); return; }
   const ouvrir = (f) => ctx.pousser((page, p) => pageLecture(page, p, c, f));
-  if (fichier) ouvrir(fichier); else ctx.pousser((page, p) => pagePhoto(page, p, (f) => { p.retour(); ouvrir(f); }, { lire: true }));
+  if (fichier) ouvrir(fichier); else ctx.pousser((page, p) => pagePhoto(page, p, (f) => { p.retour(); ouvrir(f); }, { lire: c.reglages?.lectureAuto !== false }));
 }
 const verifie = (f) => { const r = refus(f, isMobileViewport()); if (r) toast('erreur', r[0], r[1]); return !r; };
 const envoyee = (c) => toast('reussite', 'Facture envoyée', `${c.prenom} vérifiera la lecture.`, { compact: true });
 
 function feuilleFacture(c) {
-  const barre = barrePhotos({ reserverHauteur: false });
+  const barre = c.reglages?.lectureAuto !== false ? barrePhotos({ reserverHauteur: false }) : null;
   const poser = (f) => { if (!verifie(f)) return; o.fermer(); lireFacture(c, f); };
   const o = ouvrirVoile(h('section feuille w-640', teteFeuille('Envoyer une facture', c.nom, c.plaque()), h('div p-18-28-22 fx col gap-16 corps',
     brancherDepot(h('div depot h-230', h('span w-46 h-46 rond bg-fff fx ac jc c-0A62E6 mb-11 sh-v12', ico('envoyer-fichier', 22, 2)), h('b fw-650 fs-15_5 c-16171A', 'Glissez votre facture'), h('span mt-4 mxw-420', 'JPG, PNG, HEIC ou PDF, 10 Mo au plus.'),
       h('button soft mt-13 h-36 r-18 p-0-16 bg-fff sh-v13', { data: { focus: '1' }, onClick: () => choisirFichier(poser) }, 'Choisir un fichier')), ([f]) => poser(f)),
     barre,
-    h('div mut', 'Fournisseur, date, montant et litres sont lus tout seuls. Votre gestionnaire vérifie avant de compter la dépense.')), piedFeuille(h('span f1'), annuler())), { onFermer: () => barre.detacher?.() });
+    h('div mut', 'Fournisseur, date, montant et litres sont lus tout seuls. Votre gestionnaire vérifie avant de compter la dépense.')), piedFeuille(h('span f1'), annuler())), { onFermer: () => barre?.detacher?.() });
 }
 
 const GENRES = [['carburant', 'Carburant'], ['entretien', 'Entretien'], ['autre', 'Autre']];
@@ -779,7 +779,7 @@ function lireFacture(c, fichier) {
   let barreLecture = null;
   function enLecture() {
     barreLecture?.detacher?.();
-    barreLecture = barrePhotos({ reserverHauteur: false });
+    barreLecture = c.reglages?.lectureAuto !== false ? barrePhotos({ reserverHauteur: false }) : null;
     remplir(droite, h('div fx ac gap-12 mw0', { role: 'status' }, ico('chargement', 22, null, 'tourne'), h('div', h('b fw-650 db fs-15', 'Lecture de la facture…'), h('div mut', 'De quelques secondes à une minute. Les champs se remplissent tout seuls.'))), barreLecture, genres(),
       vide('Fournisseur'), h('div gd gc-m3 gap-10', vide('Date'), vide('Litres'), vide('Montant TTC')), h('div mut', `${c.prenom} vérifiera la lecture.`));
     remplir(pied, h('span f1'), bAnnuler(), h('button b', { onClick: () => { suivi.arreter(); fini(); } }, 'Envoyer sans attendre'), h('button b c-5F626A bg-E3E7EE', { disabled: true }, 'Envoyer la facture'));
@@ -815,11 +815,17 @@ function lireFacture(c, fichier) {
     }, { lire: () => total.lire() });
     lire = () => (toutValide([cD, cL, cM]) ? { genre, fournisseur: fournisseur.value.trim(), date: date.lire(), litres: Number.isNaN(litres.lire()) ? null : litres.lire(), montant: centimes(total.lire()), km: f.km } : null);
     if (!estPhoto(fichier)) remplir(gauche, recu(f, 'w-200 tf-v7'));
-    remplir(droite, h('span grn fw-650 fs-15', { role: 'status' }, 'Lue automatiquement'), genres(), cF, h('div gd gc-m3 gap-10', cD, cL, cM), h('div mut', 'Votre gestionnaire la vérifie, la photo est conservée.'), zone);
+    let entete = h('span grn fw-650 fs-15', { role: 'status' }, 'Lue automatiquement');
+    if (f.lectureLimitee) {
+      barreLecture?.detacher?.();
+      barreLecture = barrePhotos({ reserverHauteur: false, phrase: 'Remplissez les champs. La photo est gardée.' });
+      entete = barreLecture;
+    }
+    remplir(droite, entete, genres(), cF, h('div gd gc-m3 gap-10', cD, cL, cM), h('div mut', 'Votre gestionnaire la vérifie, la photo est conservée.'), zone);
     remplir(pied, h('span f1'), bAnnuler(), h('button b k', { data: { principal: '1' }, onClick: (e) => { const v = lire(); if (v) occuper(e.currentTarget, async () => { try { await completer(f, v); fini(); } catch (err) { direErreur(zone, err, 'Impossible d’envoyer la facture. Réessayez.', { fournisseur: cF, date: cD, litres: cL, montant_centimes: cM }); } }); } }, 'Envoyer la facture'));
   }
   enLecture();
-  const o = ouvrirVoile(h('section feuille w-860', teteFeuille('Envoyer une facture', c.nom, c.plaque()), h('div p-18-28-22 fx col gap-16 corps', h('div gd gc-290-1fr gap-24', gauche, droite)), pied), { label: 'Envoyer une facture', focus: false, onFermer: () => suivi.arreter() });
+  const o = ouvrirVoile(h('section feuille w-860', teteFeuille('Envoyer une facture', c.nom, c.plaque()), h('div p-18-28-22 fx col gap-16 corps', h('div gd gc-290-1fr gap-24', gauche, droite)), pied), { label: 'Envoyer une facture', focus: false, onFermer: () => { suivi.arreter(); barreLecture?.detacher?.(); } });
   const suivi = suivreLecture(fichier, lue, (err) => { o.fermer(); envoiRefuse(err, () => lireFacture(c, fichier)); });
 }
 
@@ -871,7 +877,7 @@ function pageLecture(page, p, c, fichier) {
   let barreLecture = null;
   function enLecture() {
     barreLecture?.detacher?.();
-    barreLecture = barrePhotos({ reserverHauteur: false });
+    barreLecture = c.reglages?.lectureAuto !== false ? barrePhotos({ reserverHauteur: false }) : null;
     remplir(page, haut('Facture', 'Photo prise à l’instant'), h('div f1 r-26 bg-w6 fx ac jc ovh mnh-300', papier(fichier, null, 'w-220 tf-v7')),
       h('div wd r-26 bg-w95 fn p-16-18', { role: 'status' }, h('div fx ac gap-13 mw0', ico('chargement', 22, null, 'tourne'), h('div', h('b fw-650 db fs-16', 'Lecture de la facture…'), h('div mut fs-14', 'De quelques secondes à une minute.')))), barreLecture,
       h(`button cap ${GROS}`, { onClick: () => { suivi.arreter(); fini(); } }, 'Envoyer sans attendre'), sousLePied(`${c.prenom} vérifiera la lecture. En attendant, vous pourrez vérifier vous-même.`));
@@ -881,18 +887,41 @@ function pageLecture(page, p, c, fichier) {
     if (f.statut === 'illisible') {
       remplir(page, haut('Facture'), h('div h-300 r-26 bg-w6 ovh fx jc pt-24 fn', h('div fil-v2 op-0_85', papier(fichier, f, 'w-210 tf-v7'))),
         h('div wd r-26 bg-w95 fn p-17-18', h('b fw-650 fs-19 db mb-5', 'Facture illisible'), h('p c-3B3E45 lh-1_45', 'La photo est floue : le montant n’a pas pu être lu.')),
-        h('div mta fx col gap-10', h(`button go ${GROS}`, { onClick: () => { const { pousser } = p; suivi.annuler({ remplacee: true }); p.retour(); pousser((q, x) => pagePhoto(q, x, (n) => { x.retour(); pousser((r, y) => pageLecture(r, y, c, n)); })); } }, 'Reprendre la photo'),
+        h('div mta fx col gap-10', h(`button go ${GROS}`, { onClick: () => { const { pousser } = p; suivi.annuler({ remplacee: true }); p.retour(); pousser((q, x) => pagePhoto(q, x, (n) => { x.retour(); pousser((r, y) => pageLecture(r, y, c, n)); }, { lire: c.reglages?.lectureAuto !== false })); } }, 'Reprendre la photo'),
           h(`button cap ${GROS}`, { onClick: fini }, 'Envoyer quand même'), h('p fs-13 tc c-fff', `${c.prenom} saisira la dépense à partir de la photo.`)));
       return;
     }
     let genre = genreDe(f.categorie);
-    let { litres, km: compteur } = f;
+    let { fournisseur, date, montantCentimes, litres, km: compteur } = f;
+    const estLimitee = Boolean(f.lectureLimitee);
+    const lFournisseur = ligneM('mnh-46', 'Fournisseur', fournisseur ? enseigne(fournisseur) : '—', () => modifierTexte('Fournisseur', fournisseur, 120, (v) => { fournisseur = v || null; lFournisseur.definir(v ? enseigne(v) : '—'); majResume(); }));
+    const lDate = ligneM('mnh-46', 'Date', date ? dateCourte(date) : '—', () => { const i = champDate(date, () => {}, { label: 'Date', max: maintenant().slice(0, 10), classes: 'h-50 r-16 fs-16' }); modifierLigne({ titre: 'Date', controle: i, lire: () => i.lire(), suite: (v) => { date = v || null; lDate.definir(v ? dateCourte(v) : '—'); majResume(); } }); });
+    const lMontant = ligneM('mnh-46', 'Montant TTC', montantCentimes !== null && montantCentimes !== undefined ? montant(montantCentimes) : '—', () => { const i = champDecimal(montantCentimes === null || montantCentimes === undefined ? null : montantCentimes / 100, { suffixe: '\u00a0€', classes: 'h-50 r-16 fs-16' }); modifierLigne({ titre: 'Montant TTC', controle: i, lire: () => i.lire(), regle: (n) => (n === null || Number.isNaN(n) || n <= 0 ? MONTANT : null), suite: (v) => { montantCentimes = centimes(v); lMontant.definir(montant(montantCentimes)); majResume(); } }); });
     const lLitres = ligneM('mnh-46', 'Litres', litres ? litresTexte(litres) : '—', () => { const i = champDecimal(litres, { suffixe: '\u00a0L', classes: 'h-50 r-16 fs-16' }); modifierLigne({ titre: 'Litres', controle: i, lire: () => i.lire(), regle: (n) => (Number.isNaN(n) ? LITRES : null), suite: (v) => { litres = v; lLitres.definir(v ? litresTexte(v) : '—'); } }); });
     const lKm = ligneM('mnh-46', 'Compteur', compteur ? km(compteur) : '—', () => modifierCompteur(compteur ?? c.base.valeur, (v) => { compteur = v; lKm.definir(v === null ? '—' : km(v)); }));
+
+    const grandMontant = h('div grand fs-36 fw-700 m-5-0-3', montantCentimes === null || montantCentimes === undefined ? '—' : montant(montantCentimes));
+    const sousResume = h('div mut fs-14_5', [enseigne(fournisseur), date ? dateCourte(date) : null].filter(Boolean).join(' · ') || '\u00a0');
+    const majResume = () => {
+      grandMontant.textContent = montantCentimes === null || montantCentimes === undefined ? '—' : montant(montantCentimes);
+      sousResume.textContent = [enseigne(fournisseur), date ? dateCourte(date) : null].filter(Boolean).join(' · ') || '\u00a0';
+    };
+
+    let blocHaut = h('div wd r-26 bg-w95 fn p-15-18', { role: 'status' }, h('span grn fw-650 fs-14', 'Lue automatiquement'), grandMontant, sousResume);
+    if (estLimitee) {
+      barreLecture?.detacher?.();
+      barreLecture = barrePhotos({ reserverHauteur: false, phrase: 'Remplissez les champs. La photo est gardée.' });
+      blocHaut = barreLecture;
+    }
+
+    const carteChamps = estLimitee
+      ? carteM(ligneM('mnh-46', 'Véhicule', c.nom), hr(), lFournisseur, hr(), lDate, hr(), lMontant, hr(), lLitres, hr(), lKm)
+      : carteM(ligneM('mnh-46', 'Véhicule', c.nom), hr(), lLitres, hr(), lKm);
+
     remplir(page, haut('Envoyer la facture'), h('div h-176 r-26 bg-w6 ovh fx jc as pt-20 fn', papier(fichier, f, 'w-200 tf-v7')),
-      h('div wd r-26 bg-w95 fn p-15-18', { role: 'status' }, h('span grn fw-650 fs-14', 'Lue automatiquement'), h('div grand fs-36 fw-700 m-5-0-3', f.montantCentimes === null ? '—' : montant(f.montantCentimes)), h('div mut fs-14_5', [enseigne(f.fournisseur), f.date ? dateCourte(f.date) : null].filter(Boolean).join(' · ') || '\u00a0')),
-      h('div fn', choix(GENRES, genre, (v) => { genre = v; }, { ...CHOIX_M(3), label: 'Type de dépense' })), carteM(ligneM('mnh-46', 'Véhicule', c.nom), hr(), lLitres, hr(), lKm),
-      h('div mta fx col gap-10', h(`button go ${GROS}`, { onClick: (e) => occuper(e.currentTarget, async () => { try { await completer(f, { genre, fournisseur: f.fournisseur, date: f.date, montant: f.montantCentimes, litres, km: compteur }); signaler('conducteur'); fini(); } catch (err) { toast('erreur', err?.message || 'Impossible d’envoyer la facture. Réessayez.'); } }) }, 'Envoyer la facture'),
+      blocHaut,
+      h('div fn', choix(GENRES, genre, (v) => { genre = v; }, { ...CHOIX_M(3), label: 'Type de dépense' })), carteChamps,
+      h('div mta fx col gap-10', h(`button go ${GROS}`, { onClick: (e) => occuper(e.currentTarget, async () => { try { await completer(f, { genre, fournisseur, date, montant: montantCentimes, litres, km: compteur }); signaler('conducteur'); fini(); } catch (err) { toast('erreur', err?.message || 'Impossible d’envoyer la facture. Réessayez.'); } }) }, 'Envoyer la facture'),
         h('p fs-13 tc c-fff', 'Votre gestionnaire la vérifie, la photo est conservée.')));
   }
   enLecture();

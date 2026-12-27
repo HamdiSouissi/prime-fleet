@@ -160,12 +160,15 @@ $router->register('amendes.upload', static function (Request $request) use (&$se
 
     $iaConfig = is_array(Config::get('ia')) ? Config::get('ia') : [];
     $photosService = new \PrimeFleet\Services\PhotosDuJourService($pdo, $entrepriseId, $iaConfig);
+    $mimeAvis = strtolower((string) $stored['mime']);
+    $formatLisible = in_array($mimeAvis, ['application/pdf', 'image/jpeg', 'image/png'], true);
     $lecture = null;
     $lectureLimitee = false;
-    if ($reglages['lectureAutoAvis']) {
-        $reservationId = $photosService->reserver('avis', $acteurId, true);
+    if ($reglages['lectureAutoAvis'] && $formatLisible) {
+        $motifRefus = null;
+        $reservationId = $photosService->reserverAvecMotif('avis', $acteurId, $motifRefus, true);
         if ($reservationId === null) {
-            $lectureLimitee = true;
+            $lectureLimitee = $motifRefus === 'limite';
         } else {
             $cheminAbsolu = $storage->resolvePath($entrepriseId, $stored['chemin_stockage']);
             if ($cheminAbsolu !== null) {

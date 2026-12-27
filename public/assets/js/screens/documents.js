@@ -343,7 +343,7 @@ export function ouvrirAjoutDocument(cible, { fichier = null, apres = null } = {}
     }
     if (switchActif) {
       lignes.push(h('div doc-ech-ligne',
-        h('span mut fx', ico('envoyer-fichier', 14, 2)),
+        h('span mut fx', ico('importer-pdf', 14, 2)),
         h('span f1 mut', 'Justificatif'),
         h('b fw-600 nw ovh ell mxw-220', f.name)));
     }
@@ -545,8 +545,8 @@ export function ouvrirAjoutDocument(cible, { fichier = null, apres = null } = {}
           h('span mut fx', ico('chevron-droite', 17, 2.2)));
         remplir(zone, h('div fx col gap-12',
           entree('appareil-photo', 'Scanner avec la caméra', 'Carte grise, assurance, contrôle…', lancerScan),
-          entree('envoyer-fichier', 'Importer une photo', 'JPG ou PNG, depuis le téléphone', choisirPhoto),
-          entree('envoyer-fichier', 'Importer un PDF', '10 Mo au plus', choisirPdf),
+          entree('importer-photo', 'Importer une photo', 'JPG ou PNG, depuis le téléphone', choisirPhoto),
+          entree('importer-pdf', 'Importer un PDF', '10 Mo au plus', choisirPdf),
           barreAvant,
           h('p fs-13_5 lh-1_4 c-3B3E45 p-0-4', 'Le fichier est lu pour remplir les champs, puis gardé comme justificatif.')));
       } else {
@@ -558,9 +558,9 @@ export function ouvrirAjoutDocument(cible, { fichier = null, apres = null } = {}
           h('b fw-650 fs-15_5 c-16171A', 'Glissez un fichier ici, ou choisissez'),
           h('div doc-3-ord',
             entree('appareil-photo', 'Scanner', 'Avec la caméra', lancerScan),
-            entree('envoyer-fichier', 'Importer une photo', 'JPG ou PNG', choisirPhoto),
-            entree('envoyer-fichier', 'Importer un PDF', '10 Mo au plus', choisirPdf)),
-          h('span fs-13 mb-14', 'Le fichier est lu pour remplir les champs, puis gardé comme justificatif.'),
+            entree('importer-photo', 'Importer une photo', 'JPG ou PNG', choisirPhoto),
+            entree('importer-pdf', 'Importer un PDF', '10 Mo au plus', choisirPdf)),
+          h('span db fs-13 mb-14', 'Le fichier est lu pour remplir les champs, puis gardé comme justificatif.'),
           barreAvant);
         depot.addEventListener('dragover', (e) => { e.preventDefault(); depot.classList.add('pf-survol'); });
         depot.addEventListener('dragleave', () => depot.classList.remove('pf-survol'));

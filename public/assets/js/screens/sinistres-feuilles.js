@@ -1,6 +1,6 @@
 // Feuilles des amendes (133 à 137, 143, 144, 146, 287) et des sinistres (138, 139, 266, 267, 284 à 286).
 import {
-  addEtapeSinistre, chargerImageApi, choisirConducteurAmende, cloreSinistre, completerSinistre, contesterAmende, createAmende, createSinistre, declarerSinistreAssureur, designerAmende, ouvrirApi, payerAmende, preparerDesignation,
+  addEtapeSinistre, chargerImageApi, choisirConducteurAmende, cloreSinistre, completerSinistre, contesterAmende, createAmende, createSinistre, declarerSinistreAssureur, designerAmende, getReglagesSinistresAmendes, ouvrirApi, payerAmende, preparerDesignation,
   proposerConducteurSinistre, uploadAmende,
 } from '../api.js';
 import { isMobileViewport } from '../breakpoints.js';
@@ -135,8 +135,14 @@ export async function lireAvis(fichier) {
 /** Feuille « Ajouter » de l'ordinateur. suites : { amende(a), sinistre(s) } après l'enregistrement. */
 export function ouvrirAjouter(suites = {}) {
   const zone = h('div');
-  const barre = barrePhotos({ reserverHauteur: false });
+  const zoneBarre = h('div');
+  let barre = null;
   let actif = true;
+  getReglagesSinistresAmendes().then((d) => {
+    if (!actif || d?.reglages?.lectureAutoAvis === false) return;
+    barre = barrePhotos({ reserverHauteur: false });
+    remplir(zoneBarre, barre);
+  }).catch(() => {});
   const lire = async (f) => {
     enDouceur(zone, () => remplir(zone, h('div depot h-210', { role: 'status' }, h('span mb-11 fx', ico('chargement', 26, null, 'tourne')), h('b fw-650 fs-15_5 c-16171A', 'Lecture de l’avis en cours…'), h('span mt-4 mxw-420 ovh ell', f.name))));
     const r = await lireAvis(f);
@@ -152,9 +158,9 @@ export function ouvrirAjouter(suites = {}) {
   }
   peindre();
   const o = ouvrirVoile(h('section feuille w-640', teteFeuille('Ajouter'), h('div p-18-28-22 fx col gap-16 corps',
-    h('div', choix([['amende', 'Une amende'], ['sinistre', 'Un sinistre']], 'amende', (v) => { if (v === 'sinistre') { o.fermer(); ouvrirSinistre(suites.sinistre); } }, { colonnes: 'repeat(2, auto)', label: 'Type de dossier' })), zone, barre,
+    h('div', choix([['amende', 'Une amende'], ['sinistre', 'Un sinistre']], 'amende', (v) => { if (v === 'sinistre') { o.fermer(); ouvrirSinistre(suites.sinistre); } }, { colonnes: 'repeat(2, auto)', label: 'Type de dossier' })), zone, zoneBarre,
     h('div mut', 'Date, lieu, infraction, montant et plaque sont lus tout seuls. Vous vérifiez avant d’enregistrer.')),
-  piedFeuille(h('span f1'), annuler(), h('button b', { onClick: () => { o.fermer(); ouvrirNouvelleAmende(null, suites.amende); } }, 'Saisir à la main'))), { focus: false, onFermer: () => { actif = false; barre.detacher?.(); } });
+  piedFeuille(h('span f1'), annuler(), h('button b', { onClick: () => { o.fermer(); ouvrirNouvelleAmende(null, suites.amende); } }, 'Saisir à la main'))), { focus: false, onFermer: () => { actif = false; barre?.detacher?.(); } });
 }
 
 // ------------------------------------------------------------------ Nouvelle amende (134, 143)

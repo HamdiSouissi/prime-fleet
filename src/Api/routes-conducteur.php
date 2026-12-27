@@ -1117,7 +1117,9 @@ $router->register('historique.mine', static function (Request $request) use (
         ] : null,
         'anomaliesOuvertes' => array_map($formatAnomalie, $anomaliesRepo->list('ouvertes', null, $conducteurId, 10)),
         'gestionnaire' => $gestionnairePrincipal($pdo, $entrepriseId),
-        'reglages' => $appRepo->getReglages(),
+        'reglages' => $appRepo->getReglages() + [
+            'lectureAuto' => (new DepensesRepository($pdo, $entrepriseId))->reglagesLecture()['lectureAuto'],
+        ],
     ]);
 }, ['GET']);
 
