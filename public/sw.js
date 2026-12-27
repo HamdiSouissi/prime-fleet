@@ -30,6 +30,8 @@ const SHELL_ASSETS = [
   `/assets/js/donnees.js`,
   `/assets/js/plaque.js`,
   `/assets/js/photo-vehicule.js`,
+  `/assets/js/lecture-photo.js`,
+  `/assets/js/photos-jour.js`,
   `/assets/js/poche.js`,
   `/assets/js/recherche.js`,
   `/assets/js/ui.js`,

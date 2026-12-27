@@ -14,6 +14,7 @@ if (PHP_SAPI !== 'cli') {
 $config = require __DIR__ . '/../src/bootstrap.php';
 
 use PrimeFleet\Repositories\IaFournisseursRepository;
+use PrimeFleet\Repositories\LecturesIaRepository;
 use PrimeFleet\Support\Database;
 use PrimeFleet\Support\PurgeService;
 
@@ -33,6 +34,7 @@ echo sprintf(
 );
 
 echo sprintf("Journal des lectures IA : %d ligne(s) de plus de 90 jours supprimée(s).\n", IaFournisseursRepository::purgerJournal($pdo, 90));
+echo sprintf("Compteur des photos du jour : %d ligne(s) de plus de 90 jours supprimée(s).\n", LecturesIaRepository::purger($pdo, 90));
 
 if (count($orphelins) > 0) {
     echo sprintf("Fichiers orphelins signalés dans storage/uploads (%d) :\n", count($orphelins));

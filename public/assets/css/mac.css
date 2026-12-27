@@ -303,5 +303,33 @@
 @keyframes pf-ph-eclair { from { opacity: .95; } }
 @keyframes pf-ph-loupe { from { opacity: 0; transform: translateY(290px) scale(.45); } }
 @media (prefers-reduced-motion: reduce) {
-  .pf-cam, .pf-cam *, .pf-bande, .pf-rayon, .pf-msg, .pf-apparait, .pf-glisse, .pf-tourne, .pf-vol { animation: none !important; transition: none !important; }
+  .pf-cam, .pf-cam *, .pf-bande, .pf-rayon, .pf-msg, .pf-apparait, .pf-glisse, .pf-tourne, .pf-vol, .pf-pj-fill { animation: none !important; transition: none !important; }
 }
+
+/* Barre « Mes photos du jour » (330 à 339) */
+.pf-pj-wrap { align-self: stretch; width: 100%; box-sizing: border-box; flex: none; }
+.pf-pj { align-self: stretch; box-sizing: border-box; flex: none; text-align: left; border-radius: 18px; padding: 9px 14px 11px; font-size: 13.5px; line-height: 18px; font-variant-numeric: tabular-nums; background: rgba(255,255,255,.95); color: #16171A; box-shadow: 0 0 0 .5px rgba(8,16,36,.12), 0 3px 12px rgba(14,28,56,.11); }
+.pf-pj-sombre { background: rgba(255,255,255,.13); color: #fff; box-shadow: none; }
+.pf-pj-ligne { display: flex; align-items: center; gap: 7px; }
+.pf-pj-ico { display: flex; flex: none; color: #0058D6; }
+.pf-pj-compte { font-weight: 700; font-size: 15px; }
+.pf-pj-droite { margin-left: auto; font-weight: 600; color: #16171A; }
+.pf-pj-sombre .pf-pj-ico, .pf-pj-sombre .pf-pj-droite { color: #fff; }
+.pf-pj-jauge { margin-top: 7px; height: 8px; border-radius: 4px; overflow: hidden; background: #DDE3EC; }
+.pf-pj-sombre .pf-pj-jauge { background: rgba(255,255,255,.22); }
+.pf-pj-fill { display: block; height: 100%; border-radius: 4px; width: 0%; background: #0A62E6; transition: width .2s ease; }
+.pf-pj-sombre .pf-pj-fill { background: #fff; }
+.pf-pj-un .pf-pj-ico, .pf-pj-un .pf-pj-droite,
+.pf-pj-plein .pf-pj-ico, .pf-pj-plein .pf-pj-droite { color: #8F5200; }
+.pf-pj-un .pf-pj-fill, .pf-pj-plein .pf-pj-fill { background: #D98200; }
+.pf-pj-sombre.pf-pj-un .pf-pj-ico, .pf-pj-sombre.pf-pj-un .pf-pj-droite,
+.pf-pj-sombre.pf-pj-plein .pf-pj-ico, .pf-pj-sombre.pf-pj-plein .pf-pj-droite { color: #FFB020; }
+.pf-pj-sombre.pf-pj-un .pf-pj-fill, .pf-pj-sombre.pf-pj-plein .pf-pj-fill { background: #FFB020; }
+.pf-pj-phrase { margin: 8px 0 0; font-size: 12.5px; line-height: 1.35; color: #5A5C63; }
+.pf-pj-sombre .pf-pj-phrase { color: rgba(255,255,255,.82); }
+.pf-pj-reserve { height: 53px; border-radius: 18px; visibility: hidden; }
+.pf-pj-reserve-off { display: none; }
+.pf-pj-wrap [hidden], .pf-pj[hidden], .pf-pj-reserve[hidden] { display: none !important; }
+.pf-repere-bas { left: 50%; top: 58%; width: 174px; height: 58px; margin-left: -87px; margin-top: -29px; }
+.pf-nomrep-bas { top: calc(58% + 39px); }
+.pf-pj-doc { background: #fff; box-shadow: 0 0 0 1px rgba(12,20,40,.1); }
