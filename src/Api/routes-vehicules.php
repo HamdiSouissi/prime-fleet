@@ -262,6 +262,7 @@ $router->register('vehicules.create', static function (Request $request) use (
         'numero_serie' => Validator::numeroSerie($payload['numero_serie'] ?? null, 'numero_serie'),
         'plaque' => Validator::plaque($payload['plaque'] ?? null, 'plaque'),
         'pays_plaque' => $paysPlaque,
+        'departement' => Validator::departement($payload['departement'] ?? null),
         'categorie' => Validator::enum($payload['categorie'] ?? 'utilitaire', $categoriesVehicule, 'La catégorie', 'categorie'),
         'energie' => Validator::enum($payload['energie'] ?? 'diesel', $energiesVehicule, 'L’énergie', 'energie'),
         'annee' => Validator::optionalYear($payload['annee'] ?? null, 'L’année', 'annee'),
@@ -394,6 +395,9 @@ $router->register('vehicules.update', static function (Request $request) use (
             ? Validator::plaque($payload['plaque'], 'plaque')
             : (string) $existing['plaque'],
         'pays_plaque' => $paysPlaqueMaj,
+        'departement' => array_key_exists('departement', $payload)
+            ? Validator::departement($payload['departement'])
+            : ($existing['departement'] !== null ? (string) $existing['departement'] : null),
         'categorie' => array_key_exists('categorie', $payload)
             ? Validator::enum($payload['categorie'], $categoriesVehicule, 'La catégorie', 'categorie')
             : (string) $existing['categorie'],
