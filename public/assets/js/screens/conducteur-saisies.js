@@ -2,7 +2,10 @@
 import { annulerFacture, completerFacture, getFacture } from '../api.js';
 import { isMobileViewport } from '../breakpoints.js';
 import { signaler } from '../donnees.js';
-import { CHOIX_M, GROS, annuler, nomVehicule, piedFeuille, teteFeuille } from '../fiches.js';
+import { CHOIX_M, GROS, annuler, nomVehicule, piedFeuille, poidsFichier, teteFeuille } from '../fiches.js';
+import { creerControleLecture, lire as lirePhoto } from '../lecture-photo.js';
+import { choisirPhotoVehicule, ouvrirCamera } from '../photo-vehicule.js';
+import { barrePhotos, limitePhotosAtteinte } from '../photos-jour.js';
 import { boutonRond } from '../poche.js';
 import {
   afficherErreurServeur, app, champ, champDate, champDateHeure, champNombre, choix, dateCourte, erreurKm, erreurLitres, euros, factureNonPartie, h, hr, ico, km, lireNombre, nombre, occuper, os, ouvrirActions, ouvrirMenuListe, ouvrirVoile, pluriel, plaque, remplir, serveurMuet, toast, toutValide, verifier, enDouceur
@@ -123,17 +126,124 @@ function feuilleKm(c) {
   const sous = h('span fs-12_5 c-C5C8CF', derniereSaisie(c.base));
   const date = champQuand(maintenant(), 'Date et heure');
   const photo = pieces({ texte: 'Glissez une photo', max: 1, photo: true });
+  const barre = barrePhotos({ reserverHauteur: false });
   const corps = h('div p-18-28-22 fx col gap-16 corps');
   const pied = piedFeuille();
-  const ecran = h('div r-22 bg-noir c-fff p-20-24 fx ac gap-24 ink-saisie', { onPointerdown: (e) => { if (e.target !== nu.input) { e.preventDefault(); nu.input.focus(); } } }, h('div w-168 fn', ico('compteur-grand', null, null, 'w100')),
+  const dessinWrap = h('div w-168 fn', ico('compteur-grand', null, null, 'w100'));
+  const ecran = h('div r-22 bg-noir c-fff p-20-24 fx ac gap-24 ink-saisie', { onPointerdown: (e) => { if (e.target !== nu.input) { e.preventDefault(); nu.input.focus(); } } }, dessinWrap,
     h('div f1', h('span c-C5C8CF', 'Compteur du véhicule'), h('div fx abl gap-8 m-5-0-7', nu, h('span fs-19 c-C5C8CF', 'km')), info, sous));
   const blocDate = h('div fl', 'Date et heure ', date);
+  const ctrl = creerControleLecture();
   let alerte = null;
+  let photoUrl = null;
+  let photoFichier = null;
+  let etatLecture = 'aucune'; // aucune | lecture | lue | illisible | indisponible | limite
+  let champTouche = false;
+  let valeurDeIa = false;
+
+  const libererPhotoUrl = () => { if (photoUrl) { URL.revokeObjectURL(photoUrl); photoUrl = null; } };
+  const majVisuelCompteur = () => {
+    if (photoUrl) {
+      const img = h('img', { src: photoUrl, alt: 'Photo du compteur' });
+      const cadre = h('div km-photo-cadre-ord', img, etatLecture === 'lecture' ? h('span rayon') : null);
+      remplir(dessinWrap, cadre);
+    } else {
+      remplir(dessinWrap, ico('compteur-grand', null, null, 'w100'));
+    }
+  };
   const majInfo = () => {
     const v = lire();
+    if (etatLecture === 'lecture') {
+      info.className = 'pf-km-status-ord pf-c-fff';
+      remplir(info, ico('chargement', 14, null, 'tourne'), 'Lecture du compteur…');
+      sous.className = 'pf-fs-12_5 pf-c-C5C8CF';
+      sous.textContent = 'Vous pouvez taper le chiffre sans attendre.';
+      return;
+    }
     info.className = `pf-fw-650 pf-db pf-${alerte ? 'c-FFC45C' : 'c-6FE093'}`;
     info.textContent = alerte ? alerte.texte : v !== null && c.base.valeur > 0 && v >= c.base.valeur ? progression(v, c.base) : '\u00a0';
+    if (valeurDeIa && !alerte) {
+      sous.className = 'pf-km-lu-txt';
+      sous.textContent = 'Lu sur la photo. Vérifiez le chiffre.';
+    } else if (etatLecture === 'illisible' && !alerte) {
+      sous.className = 'pf-km-lu-txt';
+      sous.textContent = 'Compteur illisible. Tapez le chiffre.';
+    } else if (etatLecture === 'indisponible' && !alerte) {
+      sous.className = 'pf-km-lu-txt';
+      sous.textContent = 'Lecture indisponible. Tapez le chiffre, la photo est gardée.';
+    } else if (etatLecture === 'limite' && !alerte) {
+      sous.className = 'pf-km-lu-txt';
+      sous.textContent = 'Photo jointe, non lue. Tapez le chiffre du compteur.';
+    } else {
+      sous.className = 'pf-fs-12_5 pf-c-C5C8CF';
+      sous.textContent = derniereSaisie(c.base);
+    }
   };
+
+  const lancerLecture = async (fichier) => {
+    ctrl.annuler();
+    libererPhotoUrl();
+    photoFichier = fichier;
+    photoUrl = URL.createObjectURL(fichier);
+    valeurDeIa = false;
+    champTouche = false;
+    if (limitePhotosAtteinte()) {
+      etatLecture = 'limite';
+      majVisuelCompteur();
+      peindre(true);
+      return;
+    }
+    etatLecture = 'lecture';
+    majVisuelCompteur();
+    peindre(true);
+    const { id, signal } = ctrl.demarrer();
+    const res = await lirePhoto('releves.lire_compteur', 'photo', fichier, { signal });
+    if (!ctrl.estActuelle(id) || res.etat === 'annule') return;
+    ctrl.terminer(id);
+    if (res.etat === 'lue' && typeof res.kilometrage === 'number') {
+      etatLecture = 'lue';
+      if (!champTouche) {
+        nu.input.value = nombre(res.kilometrage);
+        nu.ajuster();
+        valeurDeIa = true;
+        alerte = ecartSuspect(res.kilometrage, c.base, c.reglages.seuilEcartKm);
+      }
+    } else if (res.etat === 'limite') {
+      etatLecture = 'limite';
+    } else if (res.etat === 'illisible') {
+      etatLecture = 'illisible';
+    } else {
+      etatLecture = 'indisponible';
+    }
+    majVisuelCompteur();
+    peindre(true);
+  };
+
+  // Surveille l'ajout / retrait dans le composant `pieces`.
+  const observerPhoto = () => {
+    const f = photo.fichiers[0] || null;
+    if (f && f !== photoFichier) lancerLecture(f);
+    else if (!f && photoFichier) {
+      ctrl.annuler();
+      libererPhotoUrl();
+      photoFichier = null;
+      etatLecture = 'aucune';
+      valeurDeIa = false;
+      majVisuelCompteur();
+      peindre(true);
+    }
+  };
+  const mo = new MutationObserver(observerPhoto);
+  mo.observe(photo, { childList: true, subtree: true });
+
+  const carteFichier = () => {
+    if (!photoFichier || !photoUrl) return null;
+    return h('div km-fichier-ord',
+      h('span km-fichier-vig', h('img', { src: photoUrl, alt: '' })),
+      h('div f1 mw0', h('b fw-650 db fs-13_5 ell', photoFichier.name), h('span mut fs-12_5', `${poidsFichier(photoFichier.size)} · jointe au relevé`)),
+      h('button soft', { onClick: () => choisirPhotoVehicule((f) => { photo.fichiers.splice(0, photo.fichiers.length, f); lancerLecture(f); }) }, 'Remplacer'));
+  };
+
   nu.input.addEventListener('blur', () => {
     const v = lire();
     if (v !== null) {
@@ -143,6 +253,8 @@ function feuilleKm(c) {
     }
   });
   nu.input.addEventListener('input', () => {
+    champTouche = true;
+    valeurDeIa = false;
     const n = lire();
     const fin = nu.input.value.length - nu.input.selectionStart;
     nu.input.value = n === null ? '' : nombre(n);
@@ -155,6 +267,7 @@ function feuilleKm(c) {
     majInfo();
   });
   const envoyer = (bouton, forcer) => occuper(bouton, async () => {
+    ctrl.annuler();
     const valeur = lire();
     const le = date.lire();
     const eKm = erreurKm(valeur, { obligatoire: true });
@@ -162,7 +275,7 @@ function feuilleKm(c) {
     if (!le || le > maintenant()) { const m = !le ? 'Indiquez une date et une heure valides.' : 'La date ne peut pas être dans le futur.'; remplir(zone, h('p red fw-500', { role: 'alert' }, m)); toast('erreur', m); return; }
     if (!forcer) { alerte = ecartSuspect(valeur, c.base, c.reglages.seuilEcartKm); if (alerte) { peindre(); return; } }
     try {
-      const r = await envoyerKm({ valeur, le, photo: photo.fichiers[0] || null, forcer });
+      const r = await envoyerKm({ valeur, le, photo: photoFichier || photo.fichiers[0] || null, forcer });
       o.fermer();
       enregistreKm(r, valeur, c.base);
     } catch (err) {
@@ -178,8 +291,8 @@ function feuilleKm(c) {
   function peindre(garder = false) {
     majInfo();
     remplir(corps, ecran, alerte ? encadre('k-a', 'attention', h('b fw-650 db', alerte.titre), `Vérifiez le chiffre du compteur. Si le compteur a été changé, envoyez quand même : ${c.prenom} vérifiera.`) : null, blocDate,
-      alerte ? null : [h('div fl', 'Photo du compteur (facultatif) ', photo), h('div mut', `${c.prenom} voit le relevé tout de suite.`)], zone);
-    remplir(pied, h('span f1'), annuler(), alerte ? [h('button b', { onClick: (e) => envoyer(e.currentTarget, true) }, 'Envoyer quand même'), h('button b k', { data: { principal: '1' }, onClick: () => { alerte = null; peindre(); nu.input.focus(); nu.input.select(); } }, 'Corriger')]
+      alerte ? null : [h('div fl', 'Photo du compteur (facultatif) ', photoFichier ? carteFichier() : photo, barre), h('div mut', `${c.prenom} voit le relevé tout de suite.`)], zone);
+    remplir(pied, h('span f1'), annuler(), alerte ? [h('button b', { onClick: (e) => envoyer(e.currentTarget, true) }, 'Envoyer quand même'), h('button b k', { data: { principal: '1' }, onClick: () => { alerte = null; valeurDeIa = false; peindre(); nu.input.focus(); nu.input.select(); } }, 'Corriger')]
       : h('button b k', { data: { principal: '1' }, onClick: (e) => envoyer(e.currentTarget, false) }, 'Enregistrer'));
     o?.noeud.setAttribute('aria-label', alerte ? 'Kilométrage à vérifier' : 'Saisir le kilométrage');
     if (alerte && !garder) pied.lastChild.focus({ preventScroll: true });
@@ -187,12 +300,26 @@ function feuilleKm(c) {
   }
   let o = null;
   peindre();
-  o = ouvrirVoile(h('section feuille w-640', teteFeuille('Saisir le kilométrage', c.nom, c.plaque()), corps, pied), { label: 'Saisir le kilométrage', modifie: () => lire() !== null || photo.fichiers.length > 0, objet: 'ce relevé' });
+  o = ouvrirVoile(h('section feuille w-640', teteFeuille('Saisir le kilométrage', c.nom, c.plaque()), corps, pied), {
+    label: 'Saisir le kilométrage',
+    modifie: () => lire() !== null || Boolean(photoFichier) || photo.fichiers.length > 0,
+    objet: 'ce relevé',
+    onFermer: () => { ctrl.annuler(); mo.disconnect(); libererPhotoUrl(); barre.detacher?.(); },
+  });
 }
 
 function pageKm(page, p, c) {
   page.classList.add('pf-page-pleine');
   let texte = '';
+  let photoFichier = null;
+  let photoUrl = null;
+  let photoLoupe = null;
+  let etatLecture = 'aucune'; // aucune | lecture | lue | illisible | indisponible | limite
+  let valeurDeIa = false;
+  let champTouche = false;
+  let alerte = null;
+  const ctrl = creerControleLecture();
+
   const valeur = () => (texte === '' ? null : Number(texte));
   const chiffre = h('span grand fs-58 fw-700', { role: 'status', 'aria-label': 'Compteur' });
   const info = h('b');
@@ -202,10 +329,116 @@ function pageKm(page, p, c) {
   const date = champDateHeure(maintenant(), dire, { label: 'Date et heure', max: maintenant(), classes: 'h-52 r-16 fs-16' });
   dire(date.lire());
   const photo = pieces({ bouton: 'Photo du compteur', max: 1, photo: true });
-  let alerte = null;
-  const carteCompteur = h('div wd ink r-32 p-22-22-20 ac', h('div w-268', ico('compteur-grand', null, null, 'w100')), h('div fx abl gap-8 mt-6', chiffre, h('span fs-20 c-C5C8CF', 'km')), info, sous);
+  const barre = barrePhotos({ reserverHauteur: true });
+  const visuel = h('div km-dessin-wrap');
+  const carteCompteur = h('div wd ink r-32 p-22-22-20 ac km-card-m', visuel, h('div fx abl gap-8 mt-6', chiffre, h('span fs-20 c-C5C8CF', 'km')), info, sous);
   const msgKm = h('span red fs-12_5 fw-500 tc', { role: 'alert', hidden: true });
+  const statusAnnonce = h('span', { role: 'status', class: 'pf-sr-only' });
+
+  const libererPhotoUrl = () => { if (photoUrl) { URL.revokeObjectURL(photoUrl); photoUrl = null; } };
+
+  const peindreVisuel = () => {
+    if (!photoUrl) {
+      visuel.className = 'pf-km-dessin-wrap';
+      remplir(visuel, ico('compteur-grand', null, null, 'w100'));
+      return;
+    }
+    const img = h('img', { src: photoUrl, alt: 'Photo du compteur' });
+    const btn = etatLecture === 'lecture'
+      ? h('button km-photo-btn', { onClick: () => { ctrl.annuler(); etatLecture = 'aucune'; peindre(); } }, 'Annuler')
+      : h('button km-photo-btn', { onClick: () => ouvrirAppareil() }, 'Reprendre');
+    const cadre = h('div km-photo-cadre', img, etatLecture === 'lecture' ? h('span rayon') : null, btn);
+    visuel.className = 'pf-km-photo-cadre';
+    remplir(visuel, ...cadre.childNodes);
+    if (photoLoupe) {
+      img.classList.add('pf-km-photo-zoom');
+      queueMicrotask(() => {
+        const lw = visuel.clientWidth || 306;
+        const lh = visuel.clientHeight || 184;
+        const echelle = Math.max(lw / photoLoupe.wPhoto, lh / photoLoupe.hPhoto);
+        img.style.setProperty('width', `${Math.round(photoLoupe.wImg * echelle)}px`);
+        img.style.setProperty('height', `${Math.round(photoLoupe.hImg * echelle)}px`);
+        img.style.setProperty('left', `${Math.round(lw / 2 - (photoLoupe.xPhoto + photoLoupe.wPhoto / 2) * echelle)}px`);
+        img.style.setProperty('top', `${Math.round(lh / 2 - (photoLoupe.yPhoto + photoLoupe.hPhoto / 2) * echelle)}px`);
+      });
+    }
+  };
+
+  const synchroniserChampPhoto = () => {
+    photo.fichiers.splice(0, photo.fichiers.length);
+    if (photoFichier) photo.fichiers.push(photoFichier);
+    const ev = new Event('change');
+    photo.dispatchEvent(ev);
+  };
+
+  const recevoirPhoto = async (fichier, { loupe = null } = {}) => {
+    ctrl.annuler();
+    libererPhotoUrl();
+    photoFichier = fichier;
+    photoLoupe = loupe;
+    photoUrl = URL.createObjectURL(fichier);
+    photo.fichiers.splice(0, photo.fichiers.length, fichier);
+    valeurDeIa = false;
+    champTouche = false;
+    if (limitePhotosAtteinte()) {
+      etatLecture = 'limite';
+      peindre();
+      return;
+    }
+    etatLecture = 'lecture';
+    peindre();
+
+    const { id, signal } = ctrl.demarrer();
+    const res = await lirePhoto('releves.lire_compteur', 'photo', fichier, { signal });
+    if (!ctrl.estActuelle(id) || res.etat === 'annule') return;
+    ctrl.terminer(id);
+
+    if (res.etat === 'lue' && typeof res.kilometrage === 'number') {
+      etatLecture = 'lue';
+      if (!champTouche) {
+        texte = String(res.kilometrage);
+        valeurDeIa = true;
+        alerte = ecartSuspect(res.kilometrage, c.base, c.reglages.seuilEcartKm);
+        statusAnnonce.textContent = `Compteur lu : ${km(res.kilometrage)}. Vérifiez le chiffre.`;
+      }
+    } else if (res.etat === 'limite') {
+      etatLecture = 'limite';
+      statusAnnonce.textContent = 'Limite de photos atteinte. Tapez le chiffre du compteur.';
+    } else if (res.etat === 'illisible') {
+      etatLecture = 'illisible';
+      statusAnnonce.textContent = 'Compteur illisible. Reprenez la photo ou tapez le chiffre.';
+    } else {
+      etatLecture = 'indisponible';
+      statusAnnonce.textContent = 'Lecture indisponible. Tapez le chiffre, la photo est gardée.';
+    }
+    peindre();
+  };
+
+  const ouvrirAppareil = () => ouvrirCamera({
+    titre: 'Compteur',
+    consigne: 'Cadrez le total, pas le trajet',
+    repere: 'Total en km',
+    onPhoto: (f, meta) => recevoirPhoto(f, meta || {}),
+  });
+
+  // Synchronise aussi lorsqu'une photo est ajoutée ou retirée depuis le champ « Photo du compteur (facultatif) ».
+  const mo = new MutationObserver(() => {
+    const f = photo.fichiers[0] || null;
+    if (f && f !== photoFichier) recevoirPhoto(f, { loupe: null });
+    else if (!f && photoFichier) {
+      ctrl.annuler();
+      libererPhotoUrl();
+      photoFichier = null;
+      photoLoupe = null;
+      etatLecture = 'aucune';
+      valeurDeIa = false;
+      peindre();
+    }
+  });
+  mo.observe(photo, { childList: true, subtree: true });
+
   const envoyer = (bouton, forcer) => occuper(bouton, async () => {
+    ctrl.annuler();
     const v = valeur();
     const le = date.lire();
     const eKm = erreurKm(v, { obligatoire: true });
@@ -214,7 +447,7 @@ function pageKm(page, p, c) {
     if (!le || le > maintenant()) { const m = !le ? 'Indiquez une date et une heure valides.' : 'La date ne peut pas être dans le futur.'; toast('erreur', m); return; }
     if (!forcer) { alerte = ecartSuspect(v, c.base, c.reglages.seuilEcartKm); if (alerte) { peindre(); return; } }
     try {
-      const r = await envoyerKm({ valeur: v, le, photo: photo.fichiers[0] || null, forcer });
+      const r = await envoyerKm({ valeur: v, le, photo: photoFichier || photo.fichiers[0] || null, forcer });
       p.retour();
       enregistreKm(r, v, c.base);
     } catch (err) {
@@ -230,27 +463,74 @@ function pageKm(page, p, c) {
     return e < 0 ? `${km(-e)} de moins${/qu’hier/.test(court) ? court : ''}` : `+${km(e)}${/qu’hier/.test(court) ? ' depuis hier' : court}`;
   };
   function peindre() {
+    peindreVisuel();
     const v = valeur();
     chiffre.textContent = nombre(v ?? c.base.valeur);
     chiffre.classList.toggle('pf-op-0_45', v === null);
-    info.className = `pf-${alerte ? 'c-FFC45C' : 'c-6FE093'} pf-fw-650 pf-mt-10`;
-    info.textContent = alerte ? comparer() : v !== null && c.base.valeur > 0 && v >= c.base.valeur ? progression(v, c.base) : '\u00a0';
-    sous.textContent = alerte ? `Dernière saisie : ${km(c.base.valeur)}. Vérifiez le compteur.` : derniereSaisie(c.base);
-    remplir(pied, alerte ? h('div gd gc-m2 gap-10', h('button cap h-52 r-26 fw-600 w100 fn jc fs-15 p-0-6', { onClick: (e) => envoyer(e.currentTarget, true) }, 'Envoyer quand même'), h(`button go ${GROS}`, { onClick: () => { alerte = null; texte = ''; peindre(); } }, 'Corriger'))
-      : h('button go fs-16 h-54 r-27 w100 jc', { onClick: (e) => envoyer(e.currentTarget, false) }, 'Enregistrer'));
+
+    if (etatLecture === 'lecture') {
+      info.className = 'pf-km-status pf-c-fff pf-fw-650 pf-mt-10';
+      remplir(info, ico('chargement', 14, null, 'tourne'), 'Lecture du compteur…');
+      sous.className = 'pf-fs-13 pf-c-C5C8CF pf-mt-3';
+      sous.textContent = 'Vous pouvez taper le chiffre sans attendre.';
+    } else if (alerte) {
+      info.className = 'pf-c-FFC45C pf-fw-650 pf-mt-10';
+      info.textContent = comparer();
+      sous.className = 'pf-fs-13 pf-c-C5C8CF pf-mt-3';
+      sous.textContent = `Dernière saisie : ${km(c.base.valeur)}. Vérifiez le compteur.`;
+    } else if (etatLecture === 'illisible' && v === null) {
+      info.className = 'pf-c-FFC45C pf-fw-650 pf-mt-10';
+      info.textContent = 'Compteur illisible';
+      sous.className = 'pf-fs-13 pf-c-C5C8CF pf-mt-3';
+      sous.textContent = 'Reprenez la photo ou tapez le chiffre.';
+    } else if (etatLecture === 'indisponible' && v === null) {
+      info.className = 'pf-c-FFC45C pf-fw-650 pf-mt-10';
+      info.textContent = 'Lecture indisponible';
+      sous.className = 'pf-fs-13 pf-c-C5C8CF pf-mt-3';
+      sous.textContent = 'Tapez le chiffre, la photo est gardée.';
+    } else if (etatLecture === 'limite' && v === null) {
+      info.className = 'pf-c-FFC45C pf-fw-650 pf-mt-10';
+      info.textContent = 'Photo jointe, non lue';
+      sous.className = 'pf-fs-13 pf-c-C5C8CF pf-mt-3';
+      sous.textContent = 'Tapez le chiffre du compteur.';
+    } else {
+      info.className = 'pf-c-6FE093 pf-fw-650 pf-mt-10';
+      info.textContent = v !== null && c.base.valeur > 0 && v >= c.base.valeur ? progression(v, c.base) : '\u00a0';
+      if (valeurDeIa) {
+        sous.className = 'pf-km-lu-txt';
+        sous.textContent = 'Lu sur la photo. Vérifiez le chiffre.';
+      } else {
+        sous.className = 'pf-fs-13 pf-c-C5C8CF pf-mt-3';
+        sous.textContent = derniereSaisie(c.base);
+      }
+    }
+
+    remplir(pied, alerte ? h('div gd gc-m2 gap-10', h('button cap h-52 r-26 fw-600 w100 fn jc fs-15 p-0-6', { onClick: (e) => envoyer(e.currentTarget, true) }, 'Envoyer quand même'), h(`button go ${GROS}`, { onClick: () => { alerte = null; valeurDeIa = false; texte = ''; peindre(); } }, 'Corriger'))
+      : h('button go fs-16 h-52 r-26 w100 jc', { onClick: (e) => envoyer(e.currentTarget, false) }, 'Enregistrer'));
   }
-  const taper = (x) => { alerte = null; carteCompteur.classList.remove('pf-e-zone'); msgKm.hidden = true; texte = x === null ? texte.slice(0, -1) : `${texte}${x}`.replace(/^0+(?=\d)/, '').slice(0, 7); peindre(); };
-  const touche = (x) => h('button cap h-56 r-28 bg-fff jc fs-25 fw-500', { onClick: () => taper(x) }, x);
-  // La première vue garde la hauteur de l'écran (010) ; la date et la photo (187) viennent dessous, au défilement.
+  const taper = (x) => {
+    champTouche = true;
+    valeurDeIa = false;
+    alerte = null;
+    carteCompteur.classList.remove('pf-e-zone');
+    msgKm.hidden = true;
+    texte = x === null ? texte.slice(0, -1) : `${texte}${x}`.replace(/^0+(?=\d)/, '').slice(0, 7);
+    peindre();
+  };
+  const touche = (x) => h('button cap h-50 r-25 bg-fff jc fs-25 fw-500', { onClick: () => taper(x) }, x);
+  const touchePhoto = h('button cap h-50 r-25 bg-fff jc km-touche-photo', { 'aria-label': 'Photographier le compteur', onClick: () => ouvrirAppareil() }, h('span blu fx', ico('camera', 22, 2)), 'Photo');
+  // La première vue garde la hauteur de l'écran (306, 330) ; la date et la photo (187) viennent dessous, au défilement.
   page.append(h('div vue-pleine', teteSaisie('Kilométrage', null, p.retour),
-    carteCompteur, msgKm,
-    h('div gd gc-x3 gap-9 mta', ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(touche), h('span'), touche('0'), h('button cap h-56 r-28 bg-fff jc fs-25 fw-500', { 'aria-label': 'Effacer', onClick: () => taper(null) }, ico('effacer', 24, 2))), pied),
+    carteCompteur, msgKm, statusAnnonce, barre,
+    h('div gd gc-x3 gap-9 mta', ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(touche), touchePhoto, touche('0'), h('button cap h-50 r-25 bg-fff jc fs-25 fw-500', { 'aria-label': 'Effacer', onClick: () => taper(null) }, ico('effacer', 24, 2))), pied),
   h('div wd r-26 bg-w95 fn p-16-18 fx col gap-16', h('div fl', 'Date et heure ', date), h('div fl', 'Photo du compteur (facultatif) ', photo), h('div mut', `${c.prenom} voit le relevé tout de suite.`)));
   document.addEventListener('keydown', (e) => {
     if (!isMobileViewport() || page.hidden || e.ctrlKey || e.metaKey || e.altKey || e.target.matches?.('input')) return;
     if (/^\d$/.test(e.key)) taper(e.key);
     else if (e.key === 'Backspace') taper(null);
   }, { signal: p.signal });
+  p.signal.addEventListener('abort', () => { ctrl.annuler(); mo.disconnect(); libererPhotoUrl(); barre.detacher?.(); }, { once: true });
+  void synchroniserChampPhoto;
   peindre();
 }
 

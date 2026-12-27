@@ -16,8 +16,11 @@ use PrimeFleet\Repositories\VehiculesRepository;
 use PrimeFleet\Security\Roles;
 use PrimeFleet\Security\Validator;
 use PrimeFleet\Services\DocumentStorageService;
+use PrimeFleet\Services\Ia\PreparationDocument;
+use PrimeFleet\Services\LectureCompteurService;
 use PrimeFleet\Services\MailerService;
 use PrimeFleet\Services\NotificationsConducteurService;
+use PrimeFleet\Services\PhotosDuJourService;
 use PrimeFleet\Support\Database;
 
 /**
@@ -248,6 +251,77 @@ $extraireFichiersPhotos = static function (): array {
 
     return $fichiers;
 };
+
+// ------------------------------------------------------ releves.lire_compteur
+
+$router->register('releves.lire_compteur', static function (Request $request) use (
+    &$sessionCourante,
+    $vehiculeActuelConducteur
+): void {
+    $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $conducteurId = (string) $sessionCourante['utilisateur']['id'];
+    $pdo = Database::get(Config::all());
+
+    $reglages = (new ApplicationConducteurRepository($pdo, $entrepriseId))->getReglages();
+    if (!$reglages['autoriserKm']) {
+        Response::error('FEATURE_DISABLED', 'La saisie du kilométrage n’est pas activée pour les conducteurs.', 403);
+    }
+
+    // Même contrôle que releves.create : le conducteur doit avoir un véhicule actif.
+    $vehiculeActuelConducteur($pdo, $entrepriseId, $conducteurId);
+
+    $fichier = $_FILES['photo'] ?? null;
+    if (!is_array($fichier) || (int) ($fichier['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+        throw new InvalidArgumentException('Aucune photo reçue.');
+    }
+    $tmp = (string) ($fichier['tmp_name'] ?? '');
+    $taille = (int) ($fichier['size'] ?? 0);
+    if ($tmp === '' || !is_uploaded_file($tmp) || $taille <= 0 || $taille > 10_485_760) {
+        throw new InvalidArgumentException('La photo doit peser 10 Mo au plus.');
+    }
+
+    $finfo = new \finfo(FILEINFO_MIME_TYPE);
+    $mime = strtolower((string) $finfo->file($tmp));
+    if (!in_array($mime, ['image/jpeg', 'image/png'], true)) {
+        throw new InvalidArgumentException('Utilisez une photo JPG ou PNG.');
+    }
+
+    $configIa = Config::get('ia', []);
+    $configIa = is_array($configIa) ? $configIa : [];
+    $photosService = new PhotosDuJourService($pdo, $entrepriseId, $configIa);
+
+    $motifRefus = null;
+    $reservationId = $photosService->reserverAvecMotif('compteur', $conducteurId, $motifRefus, true);
+    if ($reservationId === null) {
+        $etat = $motifRefus === 'global' ? 'indisponible' : 'limite';
+        Response::success([
+            'etat' => $etat,
+            'kilometrage' => null,
+            'photosJour' => $photosService->etat($conducteurId),
+        ]);
+    }
+
+    $resultat = ['etat' => 'indisponible', 'kilometrage' => null];
+    try {
+        $coteMax = (int) ($configIa['image_cote_max'] ?? 2000);
+        $prep = PreparationDocument::preparer($tmp, $mime, $coteMax, $configIa);
+        if ($prep['image'] !== null && $prep['mime'] !== null) {
+            $service = new LectureCompteurService($pdo, $configIa);
+            $resultat = $service->analyser($prep['image'], $prep['mime'], $entrepriseId);
+        }
+    } finally {
+        @unlink($tmp);
+        if ($resultat['etat'] === 'indisponible') {
+            $photosService->rendre($reservationId);
+        }
+    }
+
+    Response::success([
+        'etat' => $resultat['etat'],
+        'kilometrage' => $resultat['kilometrage'],
+        'photosJour' => $photosService->etat($conducteurId),
+    ]);
+}, ['POST']);
 
 // ------------------------------------------------------ releves.create
 

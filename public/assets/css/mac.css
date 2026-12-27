@@ -333,3 +333,21 @@
 .pf-repere-bas { left: 50%; top: 58%; width: 174px; height: 58px; margin-left: -87px; margin-top: -29px; }
 .pf-nomrep-bas { top: calc(58% + 39px); }
 .pf-pj-doc { background: #fff; box-shadow: 0 0 0 1px rgba(12,20,40,.1); }
+
+/* Compteur lu en photo (306 à 311, 330 à 332) */
+.pf-km-photo-cadre { position: relative; width: 100%; height: 184px; border-radius: 20px; overflow: hidden; flex: none; background: #15181D; }
+.pf-km-photo-cadre > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.pf-km-photo-cadre > img.pf-km-photo-zoom { inset: auto; max-width: none; }
+.pf-km-photo-cadre-ord { position: relative; width: 168px; height: 118px; border-radius: 16px; overflow: hidden; flex: none; background: #15181D; }
+.pf-km-photo-cadre-ord > img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pf-km-photo-btn { position: absolute; right: 10px; bottom: 10px; height: 44px; padding: 0 17px; border-radius: 22px; display: flex; align-items: center; font-size: 14px; font-weight: 600; color: #fff; background: rgba(14,16,20,.82); box-shadow: inset 0 0 0 1px rgba(255,255,255,.28); }
+.pf-km-touche-photo { gap: 8px; font-size: 16px; font-weight: 600; }
+.pf-km-status { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 20px; }
+.pf-km-status-ord { display: flex; align-items: center; gap: 7px; font-weight: 650; }
+.pf-km-lu-txt { color: #FFC45C; font-size: 13px; margin-top: 3px; font-weight: 500; }
+.pf-km-dessin-wrap { width: 268px; height: 184px; display: flex; align-items: center; justify-content: center; flex: none; }
+.pf-km-dessin-wrap > svg, .pf-km-dessin-wrap > img { width: 100%; height: 100%; display: block; }
+.pf-km-card-m { display: flex; flex-direction: column; align-items: center; }
+.pf-km-fichier-ord { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px rgba(12,20,40,.1); }
+.pf-km-fichier-vig { width: 44px; height: 44px; border-radius: 11px; overflow: hidden; flex: none; background: #15181D; }
+.pf-km-fichier-vig > img { width: 100%; height: 100%; object-fit: cover; display: block; }
