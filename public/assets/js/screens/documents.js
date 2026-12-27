@@ -601,7 +601,10 @@ export function ouvrirAjoutDocument(cible, { fichier = null, apres = null } = {}
 
     // « Ajouter le document » pendant la lecture annule la lecture et enregistre sans échéance.
     const enLecture = etatLecture === 'lecture';
-    if (enLecture) ctrl.annuler();
+    if (enLecture) {
+      ctrl.annuler();
+      etatLecture = 'aucune';
+    }
 
     progres = 0;
     erreurEcheance = null;
