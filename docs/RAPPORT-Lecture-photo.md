@@ -121,3 +121,21 @@ Tous les points ci-dessous ont été contrôlés avec `php -l` / `node --check` 
 - `documents.js` / `routes-documents.php` / `routes-echeances.php` : conservation des champs saisis, conservation du fichier sur erreur réseau/serveur/échéance, `champ: 'echeance'`, extinction de l'interrupteur, ouverture directe de la feuille 3 entrées sur téléphone véhicule, 409 `ECHEANCE_CLOSED` et message justificatif d'origine, refus véhicule archivé (`creer`), un seul événement `creation` relié au document.
 - `factures.upload` / `amendes.upload` / écrans D1–D3 : `lectureLimitee` propagé côté conducteur (`lireFacture`, `pageLecture`), gestionnaire mobile (`pageFacture`) et `pageAvis` ; `lectureAuto: false` masque la barre côté conducteur ; `amendes.upload` ne réserve pas un format non lisible et ne marque pas `lectureLimitee` sur plafond global.
 
+### 4 dernières corrections (au-dessus de `6998812`)
+
+`$assetVersion` (`public/index.php`) et `ASSET_VERSION` (`public/sw.js`) passés ensemble de `58` à `59`.
+
+- `a1976dc` — `fix(documents): afficher l'erreur d'envoi pour un conducteur` (relu dans le code) : `zoneErreurEch` ajoutée sous « Nom affiché » pour un conducteur (ordinateur et téléphone) dans `ouvrirAjoutDocument` (`documents.js`), et vidée aussi dans `retirerFichier()`.
+- `1aa02fa` — `fix(documents): quitter l'état de lecture à l'envoi du document` (relu dans le code) : dans `valider()` (`documents.js`), `etatLecture` repasse à `'aucune'` dès l'annulation de la lecture après validation des champs ; `enLecture` reste vrai pour enregistrer sans échéance.
+- `a678c81` — `fix(compteur): réinitialiser le chiffre IA au retrait de photo et après Corriger` (relu dans le code) : dans `feuilleKm` et `pageKm` (`conducteur-saisies.js`), `alerte` est effacée avec un chiffre IA au remplacement ; au retrait de la photo, un chiffre venu de l'IA est vidé avec son alerte et `champTouche = false` (un chiffre tapé est conservé) ; « Corriger » dans `pageKm` remet `champTouche = false` ; « Corriger » dans `feuilleKm` conserve `valeurDeIa`.
+- `d89e247` — `fix(anomalies): reconnaître le féminin molle dans la règle freins` (relu dans le code) : ajout de `'molle'` à côté de `'mou'` dans `conseilSelonTexte()` (`conseils-anomalie.js`), sans toucher aucune autre règle ni aucun texte des 12 conseils.
+
+#### 6 parcours relus dans le code
+
+1. Document de conducteur, coupure réseau : `zoneErreurEch` est montée sous `cNom`, affiche le message d'erreur, le fichier et les champs restent ; le message est effacé au nouvel essai ou au changement/retrait du fichier (relu dans le code).
+2. Document de véhicule envoyé pendant la lecture, coupure réseau : `etatLecture` vaut déjà `'aucune'` après `ctrl.annuler()`, le message s'affiche, « Lecture… » disparaît et la croix de retrait revient ; l'envoi reste sans échéance (`!enLecture` est faux) (relu dans le code).
+3. Chiffre lu, photo retirée, nouvelle photo : l'observateur vide le champ, `alerte` et `champTouche` lorsque `valeurDeIa` est vrai, puis la nouvelle photo remplit le champ avec « Lu sur la photo. Vérifiez le chiffre. » (relu dans le code).
+4. Chiffre tapé, photo retirée, nouvelle photo : `valeurDeIa` est faux et `champTouche` reste vrai, le chiffre tapé est conservé (relu dans le code).
+5. Téléphone (`pageKm`), chiffre tapé, alerte d'écart, « Corriger », puis photo : « Corriger » vide `texte` et remet `champTouche = false`, la photo suivante peut donc remplir le champ (relu dans le code).
+6. « Pédale de frein molle » : `aUn(t, ['frein'])` et `aUn(t, ['voyant', 'mou', 'molle', 'ne freine plus'])` correspondent, conseil `'freins'` (gravité `'non'`). « Pas de frein mou » : la négation `pas de` bloque l'expression, aucun conseil (relu dans le code).
+
