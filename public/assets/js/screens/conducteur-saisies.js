@@ -736,7 +736,7 @@ function suivreLecture(fichier, change, refuse) {
   }, 2500); };
   deposerFacture(fichier).then((r) => {
     if (r.attente) { if (actif) refuse(null); return; }
-    f = r.facture;
+    f = r.lectureLimitee ? { ...r.facture, lectureLimitee: true } : r.facture;
     if (!actif) { if (suivi.annulee) annulerFacture(f.id).then(() => signaler('conducteur'), () => {}); return; }
     if (f.statut === 'en_lecture') boucle(); else change(f);
   }, (err) => { if (actif) refuse(err); });
