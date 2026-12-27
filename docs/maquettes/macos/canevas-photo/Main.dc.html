@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Ajouter un véhicule par photo, prototype</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/eba36c1c075025872885923f0f4c3551">
+<link rel="stylesheet" href="/_blob/269a977da46787d2cd46a59a43f6ff1b">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="pf m" style="width: 390px; height: 844px; font-size: 15px">
+<img class="wall" src="/_blob/9af70092077d65a08dc4570a9c0ab7b0" alt="" style="object-fit: cover">
+<div class="dim"></div>
+<section role="dialog" aria-label="Nouveau véhicule" style="position: absolute; left: 0; right: 0; top: 52px; bottom: 0; border-radius: 34px 34px 0 0; background: #F3F5F9; padding: 12px 18px 26px; display: flex; flex-direction: column; gap: 14px">
+<i style="width: 40px; height: 5px; border-radius: 3px; background: #BFC6D2; align-self: center; flex: none"></i>
+<div style="display: flex; align-items: center; gap: 12px; padding: 0 2px; flex: none"><h1 style="flex: 1; font-size: 25px; font-weight: 700; letter-spacing: -.03em; line-height: 1.15">Nouveau véhicule</h1><button type="button" aria-label="Fermer" onClick="{{ recommencer }}" style="width: 44px; height: 44px; border-radius: 22px; background: #E3E7EE; display: flex; align-items: center; justify-content: center; flex: none"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+<div style="flex: 1; min-height: 0; overflow-y: auto; margin: 0 -6px -6px; padding: 1px 6px 6px; display: flex; flex-direction: column; gap: 13px; scrollbar-width: none">
+<span style="display: {{ d_repos }}"><button type="button" class="bande" onClick="{{ ouvrir }}"><span class="vig" style="background: #E6F0FE; color: #0058D6"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.500a2 2 0 0 1 2-2h2l1.500-2.500h5L16 6.500h2a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"></path><circle cx="12" cy="12.500" r="3.600"></circle></svg></span><span style="flex: 1; min-width: 0"><b style="display: block; font-size: 15px; font-weight: 650">Remplir avec une photo</b><span class="mut" style="display: block; font-size: 13px">Plaque, marque, modèle et type</span></span><span class="mut" style="display: flex"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></span></button></span>
+<span style="display: {{ d_lecture }}"><div class="bande apparait" role="status"><span class="vig"><img src="/_blob/023138dd7363853f9ce4304ae1e80c01" alt="Photo du véhicule"><i class="rayon"></i></span><div style="flex: 1; min-width: 0"><b style="display: block; font-size: 15px; font-weight: 650; white-space: nowrap">Lecture de la photo…</b><span class="mut" style="display: block; font-size: 13px; line-height: 1.3">La saisie reste possible.</span></div><button type="button" class="soft" style="height: 44px; border-radius: 22px; font-size: 14px" onClick="{{ annulerLecture }}">Annuler</button></div></span>
+<span style="display: {{ d_estLu }}"><div class="bande apparait" role="status"><span class="vig"><img src="/_blob/023138dd7363853f9ce4304ae1e80c01" alt="Photo du véhicule"></span><div style="flex: 1; min-width: 0"><b style="display: block; font-size: 15px; font-weight: 650; white-space: nowrap">{{ titreLu }}</b><span class="mut" style="display: block; font-size: 13px; line-height: 1.3">{{ sousLu }}</span></div><button type="button" class="soft" style="height: 44px; border-radius: 22px; font-size: 14px" onClick="{{ ouvrir }}">Reprendre</button></div></span>
+<span style="display: {{ d_illisible }}"><div class="bande apparait" role="status"><span class="vig" style="background: #FFF1D8; color: #8F5200"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 15.500H3zM12 10v4M12 16.800h.01"></path></svg></span><div style="flex: 1; min-width: 0"><b style="display: block; font-size: 15px; font-weight: 650; white-space: nowrap">Plaque illisible</b><span class="mut" style="display: block; font-size: 13px; line-height: 1.3">Reprenez la photo ou saisissez la plaque.</span></div><button type="button" class="soft" style="height: 44px; border-radius: 22px; font-size: 14px" onClick="{{ ouvrir }}">Reprendre</button></div></span>
+<div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 10px; align-items: start; flex: none"><label class="fl">Plaque d’immatriculation<input class="{{ c_plaque }}" value="{{ plaque }}" onChange="{{ s_plaque }}" onFocus="{{ f_plaque }}" placeholder=""><span style="display: {{ d_m_plaque }}"><span class="msg {{ t_plaque }}">{{ x_plaque }}</span></span></label><div class="fl">Département<button type="button" class="sl ph"><span>Aucun</span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.500l6 6 6-6"></path></svg></button></div></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: start; flex: none"><label class="fl">Marque<input class="{{ c_marque }}" value="{{ marque }}" onChange="{{ s_marque }}" onFocus="{{ f_marque }}" placeholder=""><span style="display: {{ d_m_marque }}"><span class="msg {{ t_marque }}">{{ x_marque }}</span></span></label><label class="fl">Modèle<input class="{{ c_modele }}" value="{{ modele }}" onChange="{{ s_modele }}" onFocus="{{ f_modele }}" placeholder=""><span style="display: {{ d_m_modele }}"><span class="msg {{ t_modele }}">{{ x_modele }}</span></span></label></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: start; flex: none"><label class="fl">Année<input class="{{ c_annee }}" value="{{ annee }}" onChange="{{ s_annee }}" onFocus="{{ f_annee }}" placeholder="" inputmode="numeric"><span style="display: {{ d_m_annee }}"><span class="msg {{ t_annee }}">{{ x_annee }}</span></span></label><label class="fl">Kilométrage<input class="{{ c_km }}" value="{{ km }}" onChange="{{ s_km }}" onFocus="{{ f_km }}" placeholder="0 km" inputmode="numeric"><span style="display: {{ d_m_km }}"><span class="msg {{ t_km }}">{{ x_km }}</span></span></label></div>
+<label class="fl">Version (facultatif)<input class="{{ c_version }}" value="{{ version }}" onChange="{{ s_version }}" onFocus="{{ f_version }}" placeholder=""><span style="display: {{ d_m_version }}"><span class="msg {{ t_version }}">{{ x_version }}</span></span></label>
+<div style="flex: none"><div class="sgm {{ c_type }}" role="group" aria-label="Type" style="grid-template-columns: repeat(3, minmax(0, 1fr))"><button type="button" aria-pressed="{{ p_utilitaire }}" onClick="{{ k_utilitaire }}">Utilitaire</button><button type="button" aria-pressed="{{ p_voiture }}" onClick="{{ k_voiture }}">Voiture</button><button type="button" aria-pressed="{{ p_lourd }}" onClick="{{ k_lourd }}">Poids lourd</button></div><span style="display: {{ d_m_type }}"><span class="fl"><span class="msg amb" style="margin-top: 6px">Type à vérifier</span></span></span></div>
+<div style="flex: none"><div class="sgm " role="group" aria-label="Carburant" style="grid-template-columns: repeat(4, minmax(0, 1fr))"><button type="button" aria-pressed="{{ p_diesel }}" onClick="{{ k_diesel }}">Diesel</button><button type="button" aria-pressed="{{ p_essence }}" onClick="{{ k_essence }}">Essence</button><button type="button" aria-pressed="{{ p_elec }}" onClick="{{ k_elec }}">Élec.</button><button type="button" aria-pressed="{{ p_hybride }}" onClick="{{ k_hybride }}">Hybride</button></div></div>
+<div class="fl" style="flex: none">Conducteur (facultatif)<button type="button" class="sl ph"><span>Aucun pour l’instant</span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.500l6 6 6-6"></path></svg></button></div>
+</div>
+<button type="button" class="go" onClick="{{ ajouter }}" style="height: 52px; border-radius: 26px; font-size: 16px; width: 100%; flex: none">Ajouter le véhicule</button>
+</section>
+<span style="display: {{ d_camera }}"><div class="cam {{ clsCam }}"><div style="display: flex; align-items: center; justify-content: center; position: relative; height: 44px; flex: none"><button type="button" class="glass" onClick="{{ fermerCam }}" style="position: absolute; left: 0; height: 44px; border-radius: 22px; padding: 0 17px; font-size: 13px; font-weight: 600; color: #fff; background: rgba(255,255,255,.18)">Annuler</button><h2 style="font-size: 17px; font-weight: 650">Véhicule</h2><span style="display: {{ d_vise }}"><button type="button" aria-label="Flash" style="position: absolute; right: 0; width: 44px; height: 44px; border-radius: 22px; background: rgba(255,255,255,.18); color: #fff; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3L5 13.500h6L10 21l8-10.500h-6z"></path></svg></button></span></div>
+<div class="zone"><img class="vue {{ clsVue }}" src="/_blob/023138dd7363853f9ce4304ae1e80c01" alt="Avant d’un fourgon blanc, plaque GC-221-LV">
+<span style="display: {{ d_vise }}"><i class="coin c1"></i><i class="coin c2"></i><i class="coin c3"></i><i class="coin c4"></i><span class="repere"></span><span class="nomrep apparait">Plaque</span></span>
+<span style="display: {{ d_gele }}"><div class="loupe"><img src="/_blob/023138dd7363853f9ce4304ae1e80c01" alt="Plaque agrandie : GC-221-LV"></div><i class="eclair"></i></span></div>
+<span style="display: {{ d_vise }}"><p style="text-align: center; font-size: 15px; font-weight: 500; line-height: 20px; flex: none">Cadrez l’avant, la plaque dans le repère</p><div style="display: flex; align-items: center; justify-content: center; gap: 46px; height: 78px; flex: none"><button type="button" aria-label="Choisir une photo" onClick="{{ choisir }}" style="width: 50px; height: 50px; border-radius: 16px; background: rgba(255,255,255,.18); color: #fff; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15.500V4M7.500 8.500L12 4l4.500 4.500M4 15.500V18a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2.500"></path></svg></button><button type="button" class="decl {{ clsDecl }}" aria-label="Prendre la photo" onClick="{{ prendre }}"></button><span style="width: 50px"></span></div></span>
+<span style="display: {{ d_gele }}"><p class="apparait" style="text-align: center; font-size: 15px; font-weight: 500; line-height: 20px; flex: none">La plaque est-elle bien lisible ?</p><div class="glisse" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: center; height: 78px; flex: none"><button type="button" onClick="{{ reprendre }}" style="height: 52px; border-radius: 26px; font-size: 16px; font-weight: 600; background: rgba(255,255,255,.18); color: #fff">Reprendre</button><button type="button" onClick="{{ utiliser }}" style="height: 52px; border-radius: 26px; font-size: 16px; font-weight: 600; background: #fff; color: #16171A">Utiliser la photo</button></div></span>
+</div></span>
+<span style="display: {{ d_vole }}"><div class="vol"><img class="vue" src="/_blob/023138dd7363853f9ce4304ae1e80c01" alt=""></div></span>
+<span style="display: {{ d_liste }}"><div class="apparait" style="position: absolute; inset: 0"><dc-import name="Liste" on-plus="{{ recommencer }}" on-fiche="{{ versFiche }}" hint-size="390px,844px"></dc-import></div></span>
+<span style="display: {{ d_surFiche }}"><div class="apparait" style="position: absolute; inset: 0"><dc-import name="Fiche" on-retour="{{ versListe }}" hint-size="390px,844px"></dc-import></div></span>
+<span style="display: {{ d_message }}"><div class="capsule" role="status"><div class="ts" style="width: 100%"><span class="r" style="background: #1F9A48"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"></path></svg></span><span style="line-height: 1.25">Véhicule enregistré<small style="display: block">Toyota Proace</small></span></div></div></span>
+<span style="display: {{ d_touche }}"><i class="doigt" style="left: {{ dx }}px; top: {{ dy }}px"></i></span>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"etat":{"editor":"enum","options":["debut","camera","verifier","lecture","lu","illisible","doublon"],"default":"debut"},"demo":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = this.depart(props); }
+  depart(p) {
+    const b = { ...this.vide(), ecran: 'form', ouvre: true };
+    const e = p.etat ?? 'debut';
+    if (e === 'camera') return { ...b, ecran: 'camera', ouvre: false };
+    if (e === 'verifier') return { ...b, ecran: 'camera', gele: true, ouvre: false };
+    if (e === 'lecture') return { ...b, phase: 'lecture', km: '48 300 km' };
+    if (e === 'lu') return { ...b, ...this.lu(), km: '48 300 km' };
+    if (e === 'illisible') return { ...b, ...this.lu(), phase: 'illisible', plaque: '', av: { marque: true, modele: true, type: true } };
+    if (e === 'doublon') return { ...b, ...this.lu(), err: 'Un véhicule avec cette plaque existe déjà dans votre flotte.' };
+    return b;
+  }
+
+  t = [];
+  apres(ms, f) { this.t.push(setTimeout(f, ms)); }
+  stop() { this.t.forEach(clearTimeout); this.t = []; }
+  componentWillUnmount() { this.stop(); }
+  calme() { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  vide() { return { phase: 'repos', plaque: '', marque: '', modele: '', annee: '', km: '', version: '', type: 'utilitaire', energie: 'diesel', av: {}, err: '', gele: false, message: false, doigt: null }; }
+  lu() { return { phase: 'lu', plaque: 'GC-221-LV', marque: 'Toyota', modele: 'Proace', type: 'utilitaire', av: { plaque: true, marque: true, modele: true, type: true } }; }
+  taper(cle, texte, debut, fin) {
+    if (this.calme()) { this.setState({ [cle]: texte }); if (fin) fin(); return; }
+    Array.from(texte).forEach((_, i) => this.apres(debut + i * 45, () => this.setState({ [cle]: texte.slice(0, i + 1) })));
+    this.apres(debut + texte.length * 45, () => { if (fin) fin(); });
+  }
+  signaler(cle) { this.setState((s) => ({ av: { ...s.av, [cle]: true } })); }
+  lire() {
+    this.setState({ phase: 'lecture', av: {}, err: '' });
+    this.apres(3200, () => {
+      if (this.calme()) { this.setState(this.lu()); return; }
+      if (!this.state.plaque) this.taper('plaque', 'GC-221-LV', 0, () => this.signaler('plaque'));
+      if (!this.state.marque) this.taper('marque', 'Toyota', 480, () => this.signaler('marque'));
+      if (!this.state.modele) this.taper('modele', 'Proace', 800, () => this.signaler('modele'));
+      this.apres(1250, () => { this.signaler('type'); this.setState({ phase: 'lu' }); });
+    });
+  }
+  champs(s) {
+    const o = {};
+    const poser = (cle, v) => { if (cle === 'plaque') { const b = v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 7); v = [b.slice(0, 2), b.slice(2, 5), b.slice(5)].filter(Boolean).join('-'); } this.setState((e) => ({ [cle]: v, err: cle === 'plaque' ? '' : e.err, av: { ...e.av, [cle]: false } })); };
+    ['plaque', 'marque', 'modele', 'annee', 'km', 'version', 'vin'].forEach((c) => {
+      const e = c === 'plaque' && s.err;
+      o[c] = s[c] ?? '';
+      o['s_' + c] = (ev) => poser(c, ev.target.value);
+      o['f_' + c] = () => this.setState((x) => ({ av: { ...x.av, [c]: false } }));
+      o['c_' + c] = e ? 'e' : s.av[c] ? 'w' : '';
+      o['m_' + c] = Boolean(e || s.av[c]);
+      o['t_' + c] = e ? 'red' : 'amb';
+      o['x_' + c] = e || 'À vérifier';
+    });
+    [['type', ['utilitaire', 'voiture', 'lourd']], ['energie', ['diesel', 'essence', 'elec', 'hybride']]].forEach(([g, l]) => l.forEach((v) => {
+      o['p_' + v] = s[g] === v ? 'true' : 'false';
+      o['k_' + v] = () => this.setState((x) => ({ [g]: v, av: { ...x.av, [g]: false } }));
+    }));
+    o.c_type = s.av.type ? 'w' : '';
+    o.m_type = Boolean(s.av.type);
+    const reste = Object.values(s.av).filter(Boolean).length;
+    o.repos = s.phase === 'repos'; o.lecture = s.phase === 'lecture'; o.estLu = s.phase === 'lu'; o.illisible = s.phase === 'illisible';
+    o.titreLu = reste ? 'Photo lue' : 'Photo du véhicule';
+    o.sousLu = reste ? 'Vérifiez les champs.' : 'Elle illustre le véhicule.';
+    return o;
+  }
+  componentDidMount() { if (this.props.demo && !this.calme()) this.jouer(); }
+  toucher(x, y) { this.setState((s) => ({ doigt: { x, y, n: (s.doigt?.n ?? 0) + 1 } })); this.apres(700, () => this.setState({ doigt: null })); }
+  ouvrir() { this.setState({ ecran: 'camera', gele: false, ouvre: true }); }
+  prendre() { this.setState({ appui: true }); this.apres(110, () => this.setState({ gele: true, appui: false })); }
+  utiliser() {
+    this.setState({ ecran: 'vol', plaque: '', marque: '', modele: '', phase: 'lecture', av: {}, err: '' });
+    this.apres(this.calme() ? 0 : 480, () => { this.setState({ ecran: 'form' }); this.lire(); });
+  }
+  ajouter() {
+    this.stop();
+    this.setState({ message: true, ecran: 'liste', doigt: null });
+    this.apres(2600, () => this.setState({ message: false }));
+    if (this.props.demo) {
+      this.apres(3400, () => this.toucher(150, 265)); this.apres(3730, () => this.setState({ ecran: 'fiche' }));
+      this.apres(8200, () => { this.stop(); this.setState({ ...this.vide(), ecran: 'form' }); this.apres(700, () => this.jouer()); });
+    }
+  }
+  jouer() {
+    const a = (ms, x, y, f) => { this.apres(ms, () => this.toucher(x, y)); this.apres(ms + 330, f); };
+    a(1300, 195, 173, () => this.ouvrir());
+    a(5200, 195, 771, () => this.prendre());
+    a(7900, 284, 771, () => this.utiliser());
+    this.apres(9500, () => this.taper('km', '48 300 km', 0));
+    this.apres(16000, () => this.setState({ av: {} }));
+    a(17300, 195, 792, () => this.ajouter());
+  }
+  renderVals() {
+    const v = this.valeurs();
+    Object.keys(v).forEach((k) => { if (typeof v[k] === 'boolean') v['d_' + k] = v[k] ? 'contents' : 'none'; });
+    return v;
+  }
+  valeurs() {
+    const s = this.state;
+    return { ...this.champs(s), camera: s.ecran === 'camera' || s.ecran === 'vol', liste: s.ecran === 'liste' || s.ecran === 'fiche', surFiche: s.ecran === 'fiche', vise: !s.gele, gele: s.gele, vole: s.ecran === 'vol', message: s.message,
+      clsCam: s.ecran === 'vol' ? 'part' : s.ouvre ? 'ouvre' : '', clsVue: s.gele ? '' : 'main-levee', clsDecl: s.appui ? 'appui' : '',
+      touche: Boolean(s.doigt), dx: s.doigt?.x ?? 0, dy: s.doigt?.y ?? 0,
+      ouvrir: () => this.ouvrir(), prendre: () => this.prendre(), choisir: () => this.setState({ gele: true }), reprendre: () => this.setState({ gele: false }), utiliser: () => this.utiliser(),
+      fermerCam: () => this.setState({ ecran: 'form', gele: false }), annulerLecture: () => { this.stop(); this.setState({ phase: 'repos' }); }, ajouter: () => this.ajouter(), versFiche: () => this.setState({ ecran: 'fiche', message: false }), versListe: () => this.setState({ ecran: 'liste' }),
+      recommencer: () => { this.stop(); this.setState({ ...this.vide(), ecran: 'form' }); } };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
-# Lecture des factures : IA gratuites avec bascule automatique
+# Lecture des factures et documents : IA gratuites avec bascule automatique
 
-Prime Fleet lit les factures avec plusieurs services d'IA **gratuits**. Ils sont essayés dans l'ordre du réglage `ia.ordre` ;
+Prime Fleet lit les factures, les avis d'amende et les photos de véhicules (plaque, marque, modèle et type lors de l'ajout) avec plusieurs services d'IA **gratuits**. Ils sont essayés dans l'ordre du réglage `ia.ordre` ;
 dès qu'un service est en panne, à court de quota ou refuse la clé, la lecture passe au suivant. En dernier recours :
 Ollama sur notre serveur, puis la saisie à la main (facture « illisible »). Aucun service payant n'est utilisé.
 

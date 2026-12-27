@@ -1,4 +1,5 @@
 // Pièces communes aux fenêtres à trois colonnes et aux fiches du téléphone (véhicules, conducteurs, échéances).
+import { chargerPhotoVehicule } from './api.js';
 import { boutonRond } from './poche.js';
 import { dateDe, dessinVehicule, euros, h, hr, ico, isoJour, moisCourt, nombre, plaque } from './ui.js';
 
@@ -25,8 +26,34 @@ export const ligneListe = ({ id, actif, image, titre, sous, droite, onClick, onM
   image, h('span f1 mw0', h('b db fs-14 fw-650 nw ovh ell', titre), h('span mut fs-12 nw fx ac gap-6 mt-3', typeof sous === 'string' ? h('span ovh ell', sous) : sous)),
   droite ? h(`b ${droite[0]} fs-12 fw-600 nw`, droite[1]) : null);
 
+/**
+ * Photo du véhicule si v.photoId existe, sinon l'illustration dessinVehicule.
+ * Les miniatures peuvent être chargées à l'approche de l'écran (lazy: true).
+ */
+export function imageVehicule(v, { miniature = false, classes = '', classesDessin = '', alt = '', lazy = false } = {}) {
+  if (!v?.photoId) return dessinVehicule(v, classesDessin);
+  const img = h(`img photo ${classes}`, { alt });
+  img.addEventListener('image-indisponible', () => {
+    img.replaceWith(dessinVehicule(v, classesDessin));
+  }, { once: true });
+  const lancer = () => chargerPhotoVehicule(img, v.id, v.photoId, miniature);
+  if (lazy && typeof IntersectionObserver !== 'undefined') {
+    const obs = new IntersectionObserver((entrees) => {
+      if (entrees.some((e) => e.isIntersecting)) {
+        obs.disconnect();
+        lancer();
+      }
+    }, { rootMargin: '120px' });
+    obs.observe(img);
+  } else {
+    lancer();
+  }
+  return img;
+}
+
 /** Vignette d'un véhicule dans une liste. */
-export const vignette = (v, actif = false) => h(`span w-66 h-46 fn r-12 ${actif ? 'bg-fff' : 'bg-EDF1F6'} fx ac jc`, dessinVehicule(v, v.categorie === 'voiture' ? 'w-52' : 'w-56'));
+export const vignette = (v, actif = false) => h(`span w-66 h-46 fn r-12 ovh ${actif ? 'bg-fff' : 'bg-EDF1F6'} fx ac jc`,
+  imageVehicule(v, { miniature: true, classes: 'w100 h100', classesDessin: v.categorie === 'voiture' ? 'w-52' : 'w-56', alt: '', lazy: true }));
 
 /** Flèches haut et bas dans une liste de boutons. */
 export function flechesListe(corps) {
@@ -55,7 +82,9 @@ export function garderFocus(zone, peindre) {
 
 /** Grand visuel en haut d'une fiche de véhicule. */
 export const heros = (v, { boutons, etat, titre, sous }) => h('div rel h-274 bg-scene ovh fn',
-  dessinVehicule(v, 'abs rt-26 bt-16 w-440'),
+  v?.photoId
+    ? h('div photo-cadre-fiche', imageVehicule(v, { miniature: false, classes: 'w100 h100', classesDessin: 'w100', alt: `Photo du ${nomVehicule(v)}` }))
+    : dessinVehicule(v, 'abs rt-26 bt-16 w-440'),
   h('div abs rt-16 y-14 fx gap-10', boutons),
   h('div abs x-28 bt-26 w-330', etat ? h(`span ${etat[0]} fw-650`, etat[1]) : null, h('h1 fs-32 lh-1_08 fw-700 ls-n0_03em m-6-0-12', titre), plaque(v, 25), h('div mt-10 c-454850', sous)));
 

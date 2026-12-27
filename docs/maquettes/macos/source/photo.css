@@ -1,0 +1,55 @@
+/* Maquette « ajouter un véhicule par photo » : complète pf.css */
+.m .fl input,.m .sl{height:50px;border-radius:16px;font-size:16px}
+.fl input.w{box-shadow:0 0 0 1.5px #D98200,0 0 0 5px rgba(217,130,0,.16)}
+.fl input.e{box-shadow:0 0 0 1.5px #C31522,0 0 0 5px rgba(195,21,34,.14)}
+.fl input{transition:box-shadow .2s}
+.fl .msg{font-size:12.5px;font-weight:500;animation:ph-desc .26s cubic-bezier(.2,.8,.2,1)}
+.sgm{position:relative;display:grid;background:#E6E9EF;border-radius:13px;padding:3px;height:46px;transition:box-shadow .2s}
+.m .sgm{background:rgba(255,255,255,.62)}
+.sgm.w{box-shadow:0 0 0 1.5px #D98200,0 0 0 5px rgba(217,130,0,.16)}
+.sgm button{position:relative;border-radius:10px;font-weight:600;font-size:14.5px;color:#4D5058}
+.sgm button[aria-pressed=true]{background:#fff;box-shadow:0 1px 4px rgba(12,20,40,.18);color:#16171A}
+.pf button{transition:transform .09s}.pf button:active{transform:scale(.97)}
+.tourne{animation:ph-tour .9s linear infinite}
+.bande{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;border-radius:18px;background:#fff;padding:10px 12px 10px 10px;text-align:left;box-shadow:0 0 0 1px rgba(12,20,40,.14);flex:none}
+.vig{position:relative;width:44px;height:44px;border-radius:12px;overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center}
+.vig img{position:absolute;width:51px;height:79.8px;left:-3.5px;top:-17px}
+.rayon{position:absolute;left:0;right:0;top:0;height:100%;border-bottom:2px solid #fff;background:linear-gradient(180deg,rgba(10,108,255,0) 55%,rgba(10,108,255,.5));animation:ph-rayon 1.5s cubic-bezier(.45,0,.55,1) infinite alternate}
+.cam{position:absolute;inset:0;background:linear-gradient(170deg,#3A3E46,#15171B);color:#fff;padding:52px 16px 34px;display:flex;flex-direction:column;gap:18px}
+.cam.ouvre{animation:ph-ouvre .42s cubic-bezier(.2,.8,.2,1)}
+.cam.part{opacity:0;animation:ph-part .3s linear}
+.zone{flex:1;border-radius:30px;position:relative;overflow:hidden;background:#5D6570}
+.vue{position:absolute;left:-28px;top:-34px;width:414px;height:648px;max-width:none}
+.vue.main-levee{animation:ph-main 2.6s cubic-bezier(.3,.1,.2,1)}
+.coin{position:absolute;width:38px;height:38px;border:0 solid #fff}
+.c1{left:26px;top:26px;border-width:4px 0 0 4px;border-radius:14px 0 0 0;--x:-22px;--y:-22px}.c2{right:26px;top:26px;border-width:4px 4px 0 0;border-radius:0 14px 0 0;--x:22px;--y:-22px}
+.c3{left:26px;bottom:26px;border-width:0 0 4px 4px;border-radius:0 0 0 14px;--x:-22px;--y:22px}.c4{right:26px;bottom:26px;border-width:0 4px 4px 0;border-radius:0 0 14px 0;--x:22px;--y:22px}
+.coin{animation:ph-coin .5s .3s cubic-bezier(.2,.8,.2,1) backwards}
+.repere{position:absolute;left:104px;top:351px;width:150px;height:54px;border-radius:13px;box-shadow:0 0 0 2.5px #fff,0 0 0 6px rgba(255,255,255,.22);animation:ph-repere .5s .55s cubic-bezier(.2,.8,.2,1) backwards}
+.repere::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 0 6px rgba(255,255,255,.5);opacity:0;animation:ph-pouls 1.8s 1.1s ease-out infinite}
+.nomrep{position:absolute;left:179px;top:415px;transform:translateX(-50%);height:26px;padding:0 11px;border-radius:13px;background:rgba(14,16,20,.78);font-size:13px;font-weight:600;display:flex;align-items:center}
+.decl{width:78px;height:78px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px #2A2D33,0 0 0 7px #fff}
+.pf .decl:active,.decl.appui{transform:scale(.88)}
+.eclair{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;animation:ph-eclair .34s ease-out}
+.loupe{position:absolute;left:26px;top:22px;width:306px;height:94px;border-radius:20px;overflow:hidden;box-shadow:0 0 0 3px #fff,0 14px 34px rgba(8,16,36,.45);animation:ph-loupe .42s .12s cubic-bezier(.2,.8,.2,1) backwards}
+.loupe img{position:absolute;max-width:none;width:869px;height:1360px;left:-281px;top:-818px}
+.vol{position:absolute;left:16px;top:114px;width:358px;height:562px;border-radius:30px;overflow:hidden;transform-origin:0 0;transform:translate(12px,24.3px) scale(.1229);clip-path:inset(103px 0 101px round 90px);animation:ph-vol .48s cubic-bezier(.3,.7,.2,1);pointer-events:none}
+.capsule{position:absolute;left:16px;right:16px;top:52px;display:flex;animation:ph-desc .26s cubic-bezier(.2,.8,.2,1)}
+.doigt{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(120,130,146,.42);box-shadow:0 0 0 2px rgba(255,255,255,.95),0 4px 14px rgba(8,16,36,.35);pointer-events:none;animation:ph-doigt .7s ease-out both}
+.apparait{animation:ph-fondu .3s ease-out}
+.glisse{animation:ph-desc .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes ph-tour{to{transform:rotate(360deg)}}
+@keyframes ph-fondu{from{opacity:0}}
+@keyframes ph-desc{from{opacity:0;transform:translateY(-8px)}}
+@keyframes ph-rayon{from{transform:translateY(-100%)}to{transform:none}}
+@keyframes ph-ouvre{from{clip-path:inset(141px 18px 639px round 18px);opacity:.2}to{clip-path:inset(0 round 0);opacity:1}}
+@keyframes ph-part{from{opacity:1}}
+@keyframes ph-main{0%{transform:translate(34px,46px) scale(.9) rotate(1.6deg)}45%{transform:translate(-14px,-12px) scale(1.04) rotate(-.7deg)}75%{transform:translate(5px,4px) scale(.99) rotate(.2deg)}}
+@keyframes ph-coin{from{opacity:0;transform:translate(var(--x),var(--y))}}
+@keyframes ph-repere{from{opacity:0;transform:scale(1.35)}}
+@keyframes ph-pouls{0%{opacity:.8;transform:none}100%{opacity:0;transform:scale(1.14,1.32)}}
+@keyframes ph-eclair{from{opacity:.95}}
+@keyframes ph-loupe{from{opacity:0;transform:translateY(290px) scale(.45)}}
+@keyframes ph-vol{from{transform:none;clip-path:inset(0 round 30px)}}
+@keyframes ph-doigt{0%{opacity:0;transform:scale(1.5)}35%{opacity:1;transform:scale(1)}55%{opacity:1;transform:scale(.8)}100%{opacity:0;transform:scale(1.25)}}
+@media (prefers-reduced-motion:reduce){.pf *,.pf *::after{animation:none!important;transition:none!important}}

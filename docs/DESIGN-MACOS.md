@@ -147,7 +147,7 @@ Valeurs pour 1440 × 900.
 | Bannières | x à 24 du bord droit, y 44, largeur 364, écart 12 |
 | Dock | centré, à 12 du bas, hauteur 80 |
 
-**Autres tailles d'écran** (à partir de 1000 px) : les marges ne changent pas (24 à gauche et à droite, 44 en haut, 112 en bas). La fenêtre s'étire, avec un maximum de 1560 × 920, puis reste centrée. L'accueil garde sa fenêtre de 628 ; la grille prend le reste, avec un maximum de 900. Sous 1280 px de large, la grille passe à 2 colonnes et défile dans sa zone. Une fenêtre trop courte fait défiler son contenu, jamais la page.
+**Autres tailles d'écran** (à partir de 1000 px) : les marges ne changent pas (24 à gauche et à droite, 44 en haut, 112 en bas). La fenêtre s'étire, avec un maximum de 1560 × 920, puis reste centrée. L'accueil garde sa fenêtre de 628 et la grille prend le reste. Au-delà de 1596 px de large, la fenêtre prend 41 % de la place en plus, avec un maximum de 980, et la grille va toujours jusqu'à 24 px du bord droit. Sous 1280 px de large, la grille passe à 2 colonnes et défile dans sa zone. Une fenêtre trop courte fait défiler son contenu, jamais la page.
 
 **Fenêtres** : le gestionnaire actuel (`window-manager.js`) est conservé, avec déplacement, réduction, agrandissement, premier plan. Pastilles rouge, jaune, verte : 13 px, écart 9 ; au survol du groupe, elles montrent ×, − et ↗.
 

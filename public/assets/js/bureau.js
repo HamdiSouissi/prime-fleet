@@ -16,8 +16,10 @@ export function boundsPleines(l, ht) {
   const height = Math.min(920, ht - 156);
   return { left: Math.round((l - width) / 2), top: 44 + Math.round((ht - 156 - height) / 2), width, height };
 }
-/** Fenêtre d'accueil : 628 de large, à gauche. */
-export const boundsAccueil = (l, ht) => ({ left: 24, top: 44, width: 628, height: ht - 156 });
+/** Largeur de l'accueil : 628, puis 41 % de la place au-delà de 1596, au plus 980. Même formule que .pf-grille-widgets (mac.css). */
+const largeurAccueil = (l) => Math.round(Math.min(980, Math.max(628, 628 + (l - 1596) * 0.41)));
+/** Fenêtre d'accueil, à gauche. */
+export const boundsAccueil = (l, ht) => ({ left: 24, top: 44, width: largeurAccueil(l), height: ht - 156 });
 /** Fenêtre plus étroite, à la position des maquettes (x sur 1440). */
 export const boundsLarges = (x, largeur, haut = 44, hauteur = null) => (l, ht) => {
   const width = Math.min(largeur, l - 48);

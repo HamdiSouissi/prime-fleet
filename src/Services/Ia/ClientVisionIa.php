@@ -122,19 +122,31 @@ final class ClientVisionIa
     }
 
     /**
-     * Lit une facture. $accepter dit si les données lues sont exploitables ; sinon on essaie le modèle suivant.
+     * Lit un document (facture par défaut, ou autre avec $schema et $explicationCles).
+     * $accepter dit si les données lues sont exploitables ; sinon on essaie le modèle suivant.
      *
      * @param callable(array<string, mixed>): bool $accepter
+     * @param array<string, mixed>|null $schema schéma JSON imposé à Ollama (défaut : schéma facture)
      * @return array{donnees: array<string, mixed>, fournisseur: string, modele: string, exploitable: bool}|null null : tous ont répondu, aucun n'a su lire
      * @throws IaIndisponibleException aucun fournisseur n'a pu répondre (à réessayer plus tard)
      */
-    public function lire(string $instruction, ?string $texte, ?string $image, ?string $mimeImage, callable $accepter, ?string $factureId = null, ?string $entrepriseId = null): ?array
-    {
+    public function lire(
+        string $instruction,
+        ?string $texte,
+        ?string $image,
+        ?string $mimeImage,
+        callable $accepter,
+        ?string $factureId = null,
+        ?string $entrepriseId = null,
+        ?array $schema = null,
+        ?string $explicationCles = null
+    ): ?array {
         $vide = null;
         $repondu = false;
         $erreurs = [];
         $utilisables = $this->fournisseursUtilisables();
         $essaye = false;
+        $etiquetteTexte = ($schema === null && $explicationCles === null) ? "\n\nTexte de la facture :\n" : "\n\nTexte du document :\n";
         foreach ($utilisables as $f) {
             if ($this->etat->estEnPause($f['id'])) {
                 $erreurs[] = $f['id'] . ' en pause';
@@ -144,8 +156,8 @@ final class ClientVisionIa
             foreach ($f['modeles'] as $modele) {
                 $debut = microtime(true);
                 $r = $f['type'] === 'ollama'
-                    ? $this->appelOllama($f, $modele, $instruction, $texte, $image)
-                    : $this->appelOpenAi($f, $modele, $instruction, $texte, $image, $mimeImage);
+                    ? $this->appelOllama($f, $modele, $instruction, $texte, $image, $schema, $etiquetteTexte)
+                    : $this->appelOpenAi($f, $modele, $instruction, $texte, $image, $mimeImage, $explicationCles, $etiquetteTexte);
                 $duree = (int) round((microtime(true) - $debut) * 1000);
 
                 if ($r['resultat'] === 'ok') {
@@ -176,7 +188,7 @@ final class ClientVisionIa
         }
 
         if ($erreurs !== []) {
-            error_log('[lecture-facture] ' . implode(' | ', $erreurs));
+            error_log('[lecture-ia] ' . implode(' | ', $erreurs));
         }
         if ($vide !== null || $repondu) {
             return $vide;
@@ -265,9 +277,17 @@ final class ClientVisionIa
      * @param array{id: string, url: string, cle: string, json: bool, image_url_texte: bool, delai: int} $f
      * @return array{resultat: string, statut: int, donnees?: array<string, mixed>, erreur: string, pause: ?int}
      */
-    private function appelOpenAi(array $f, string $modele, string $instruction, ?string $texte, ?string $image, ?string $mimeImage): array
-    {
-        $consigne = $instruction . self::EXPLICATION_CLES . ($texte !== null ? "\n\nTexte de la facture :\n" . mb_substr($texte, 0, 8000) : '');
+    private function appelOpenAi(
+        array $f,
+        string $modele,
+        string $instruction,
+        ?string $texte,
+        ?string $image,
+        ?string $mimeImage,
+        ?string $explicationCles = null,
+        string $etiquetteTexte = "\n\nTexte de la facture :\n"
+    ): array {
+        $consigne = $instruction . ($explicationCles ?? self::EXPLICATION_CLES) . ($texte !== null ? $etiquetteTexte . mb_substr($texte, 0, 8000) : '');
         if ($image !== null) {
             $dataUrl = 'data:' . ($mimeImage ?? 'image/jpeg') . ';base64,' . base64_encode($image);
             $contenu = [
@@ -312,11 +332,19 @@ final class ClientVisionIa
      * Ollama local (API native, schéma JSON imposé).
      *
      * @param array{url: string, delai: int} $f
+     * @param array<string, mixed>|null $schema
      * @return array{resultat: string, statut: int, donnees?: array<string, mixed>, erreur: string, pause: ?int}
      */
-    private function appelOllama(array $f, string $modele, string $instruction, ?string $texte, ?string $image): array
-    {
-        $message = ['role' => 'user', 'content' => $instruction . ($texte !== null ? "\n\nTexte de la facture :\n" . mb_substr($texte, 0, 8000) : '')];
+    private function appelOllama(
+        array $f,
+        string $modele,
+        string $instruction,
+        ?string $texte,
+        ?string $image,
+        ?array $schema = null,
+        string $etiquetteTexte = "\n\nTexte de la facture :\n"
+    ): array {
+        $message = ['role' => 'user', 'content' => $instruction . ($texte !== null ? $etiquetteTexte . mb_substr($texte, 0, 8000) : '')];
         if ($image !== null) {
             $message['images'] = [base64_encode($image)];
         }
@@ -325,7 +353,7 @@ final class ClientVisionIa
             'stream' => false,
             'think' => false,
             'messages' => [$message],
-            'format' => self::SCHEMA,
+            'format' => $schema ?? self::SCHEMA,
             'options' => ['temperature' => 0],
         ];
         $h = $this->post($f['url'] . '/api/chat', $corps, ['Content-Type: application/json'], $f['delai']);

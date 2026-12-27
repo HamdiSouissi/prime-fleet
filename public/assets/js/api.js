@@ -62,7 +62,7 @@ let ecritures = 0;
 /** Nombre d'écritures envoyées : un écran gardé en mémoire sait s'il est encore à jour. */
 export const nbEcritures = () => ecritures;
 
-async function envoyer(action, body = null, { write = false, method = 'POST', query = null } = {}) {
+async function envoyer(action, body = null, { write = false, method = 'POST', query = null, signal = undefined } = {}) {
   if (write) ecritures += 1;
   const headers = {
     'X-Requested-With': 'PrimeFleet',
@@ -89,6 +89,7 @@ async function envoyer(action, body = null, { write = false, method = 'POST', qu
     credentials: 'same-origin',
     headers,
     body: method === 'GET' ? undefined : JSON.stringify(body ?? {}),
+    signal,
   });
 
   let payload = null;
@@ -112,8 +113,8 @@ export function apiGet(action, query = null) {
   return request(action, null, { method: 'GET', query });
 }
 
-export function apiPost(action, body = {}, { write = false } = {}) {
-  return request(action, body, { method: 'POST', write });
+export function apiPost(action, body = {}, { write = false, signal = undefined } = {}) {
+  return request(action, body, { method: 'POST', write, signal });
 }
 
 export function fetchMe() {
@@ -157,6 +158,7 @@ export async function logout() {
   try {
     return await apiPost('auth.logout', {}, { write: false });
   } finally {
+    viderCachePhotosVehicules();
     await viderDonneesHorsLigne();
   }
 }
@@ -522,7 +524,7 @@ export async function ouvrirApi(url) {
 
 // -------------------------------------------- Phase 5 : espace conducteur & activité
 
-async function postMultipart(action, formData) {
+async function postMultipart(action, formData, { signal = null } = {}) {
   const headers = { 'X-Requested-With': 'PrimeFleet' };
   if (csrfToken !== '') {
     headers['X-CSRF-Token'] = csrfToken;
@@ -532,6 +534,7 @@ async function postMultipart(action, formData) {
     credentials: 'same-origin',
     headers,
     body: formData,
+    signal,
   });
   let payload = null;
   try {
@@ -882,4 +885,73 @@ export function listNotifications() {
 /** Marque des notifications comme lues, ou toutes. */
 export function lireNotifications(ids = null) {
   return apiPost('notifications.lire', ids ? { ids } : { toutes: true }, { write: true });
+}
+
+// ------------------------------------------------------------------ Photo de véhicule
+
+/** Envoie une photo JPG/PNG de véhicule et retourne { photoId }. */
+export function envoyerPhotoVehicule(fichier, { signal = null } = {}) {
+  const fd = new FormData();
+  fd.append('photo', fichier);
+  return postMultipart('vehicules.envoyer_photo', fd, { signal });
+}
+
+/** Fait lire une photo déjà envoyée : { etat, plaque, marque, modele, categorie, plaqueExistante }. */
+export function lirePhotoVehicule(photoId, { signal } = {}) {
+  return apiPost('vehicules.lire_photo', { photo_id: photoId }, { write: true, signal });
+}
+
+const cachePhotosVehicules = new Map();
+
+/** Révoque toutes les URLs blob: des photos de véhicules et vide le cache mémoire. */
+export function viderCachePhotosVehicules() {
+  for (const entree of cachePhotosVehicules.values()) {
+    if (entree.url) URL.revokeObjectURL(entree.url);
+  }
+  cachePhotosVehicules.clear();
+}
+
+/** URL de l'image d'un véhicule (chargée via fetchBlobApi, jamais directement dans src). */
+export function urlPhotoVehicule(vehiculeId, miniature = false) {
+  return `/api/index.php?action=vehicules.photo&id=${encodeURIComponent(vehiculeId)}${miniature ? '&miniature=1' : ''}`;
+}
+
+/**
+ * Charge la photo d'un véhicule dans une balise img en partageant les requêtes en cours
+ * et en mettant en cache les URLs blob: par (photoId, taille).
+ */
+export async function chargerPhotoVehicule(img, vehiculeId, photoId, miniature = false) {
+  const cle = `${photoId}:${miniature ? 'm' : 'g'}`;
+  img.dataset.demande = cle;
+  let entree = cachePhotosVehicules.get(cle);
+  if (entree?.url) {
+    img.src = entree.url;
+    return;
+  }
+  if (!entree) {
+    const promesse = fetchBlobApi(urlPhotoVehicule(vehiculeId, miniature))
+      .then(({ blob }) => {
+        const url = URL.createObjectURL(blob);
+        const courante = cachePhotosVehicules.get(cle);
+        if (courante) {
+          courante.url = url;
+          courante.promesse = null;
+        }
+        return url;
+      })
+      .catch((err) => {
+        cachePhotosVehicules.delete(cle);
+        throw err;
+      });
+    entree = { url: null, promesse };
+    cachePhotosVehicules.set(cle, entree);
+  }
+  try {
+    const url = await entree.promesse;
+    if (img.dataset.demande !== cle) return;
+    img.src = url;
+  } catch {
+    if (img.dataset.demande !== cle) return;
+    img.dispatchEvent(new Event('image-indisponible'));
+  }
 }

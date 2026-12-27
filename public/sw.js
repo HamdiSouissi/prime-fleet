@@ -1,5 +1,5 @@
 /* Prime Fleet — Service worker (coquille versionnée, API jamais mise en cache). */
-const ASSET_VERSION = '48'; // À changer en même temps que $assetVersion dans index.php.
+const ASSET_VERSION = '53'; // À changer en même temps que $assetVersion dans index.php.
 const CACHE_NAME = `pf-shell-v${ASSET_VERSION}`;
 
 const SHELL_ASSETS = [
@@ -29,6 +29,7 @@ const SHELL_ASSETS = [
   `/assets/js/chargement.js`,
   `/assets/js/donnees.js`,
   `/assets/js/plaque.js`,
+  `/assets/js/photo-vehicule.js`,
   `/assets/js/poche.js`,
   `/assets/js/recherche.js`,
   `/assets/js/ui.js`,

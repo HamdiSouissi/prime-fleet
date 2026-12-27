@@ -1,0 +1,150 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-27T12:00:00Z"
+ },
+ "title": "Prime Fleet : ajouter un véhicule par photo",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Prototype à manipuler",
+   "is_interactive": true,
+   "radius": 34
+  },
+  "Demo.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Animation complète, en boucle",
+   "radius": 34
+  },
+  "Ordinateur.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 1060,
+   "h": 760,
+   "title": "Ordinateur, animation en boucle",
+   "is_interactive": true,
+   "radius": 20
+  },
+  "Camera.dc.html": {
+   "x": 0,
+   "y": 1240,
+   "w": 390,
+   "h": 844,
+   "title": "1. Cadrer",
+   "radius": 34
+  },
+  "Verifier.dc.html": {
+   "x": 470,
+   "y": 1240,
+   "w": 390,
+   "h": 844,
+   "title": "2. Vérifier la photo",
+   "radius": 34
+  },
+  "Lecture.dc.html": {
+   "x": 940,
+   "y": 1240,
+   "w": 390,
+   "h": 844,
+   "title": "3. Lecture en cours",
+   "radius": 34
+  },
+  "Rempli.dc.html": {
+   "x": 1410,
+   "y": 1240,
+   "w": 390,
+   "h": 844,
+   "title": "4. Champs à vérifier",
+   "radius": 34
+  },
+  "Illisible.dc.html": {
+   "x": 1880,
+   "y": 1240,
+   "w": 390,
+   "h": 844,
+   "title": "5. Plaque illisible",
+   "radius": 34
+  },
+  "Doublon.dc.html": {
+   "x": 2350,
+   "y": 1240,
+   "w": 390,
+   "h": 844,
+   "title": "6. Plaque déjà enregistrée",
+   "radius": 34
+  },
+  "Liste.dc.html": {
+   "x": 0,
+   "y": 2480,
+   "w": 390,
+   "h": 844,
+   "title": "7. Dans la liste",
+   "radius": 34
+  },
+  "Fiche.dc.html": {
+   "x": 470,
+   "y": 2480,
+   "w": 390,
+   "h": 844,
+   "title": "8. Sur la fiche",
+   "radius": 34
+  },
+  "FicheOrdinateur.dc.html": {
+   "x": 940,
+   "y": 2480,
+   "w": 1440,
+   "h": 900,
+   "title": "9. Liste et fiche sur ordinateur",
+   "radius": 20
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Demo.dc.html",
+  "Ordinateur.dc.html",
+  "Camera.dc.html",
+  "Verifier.dc.html",
+  "Lecture.dc.html",
+  "Rempli.dc.html",
+  "Illisible.dc.html",
+  "Doublon.dc.html",
+  "Liste.dc.html",
+  "Fiche.dc.html",
+  "FicheOrdinateur.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": 0,
+   "y": -240,
+   "text": "Le parcours animé",
+   "kind": "title1",
+   "maxW": 2000
+  },
+  "t2": {
+   "x": 0,
+   "y": 1000,
+   "text": "Chaque étape",
+   "kind": "title1",
+   "maxW": 2740
+  },
+  "t3": {
+   "x": 0,
+   "y": 2240,
+   "text": "La photo devient celle du véhicule",
+   "kind": "title1",
+   "maxW": 2380
+  }
+ },
+ "designSystems": []
+}
