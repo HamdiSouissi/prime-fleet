@@ -18,16 +18,28 @@ $corps = is_array($corps) ? $corps : [];
 $modele = (string) ($corps['model'] ?? '');
 $contenu = $corps['messages'][0]['content'] ?? null;
 $image = null;
+$imageBytes = null;
 if (is_array($contenu)) {
     foreach ($contenu as $p) {
         if (($p['type'] ?? '') === 'image_url') {
             $image = is_string($p['image_url'] ?? null) ? 'texte' : (is_string($p['image_url']['url'] ?? null) ? 'objet' : 'autre');
             $debutUrl = is_string($p['image_url'] ?? null) ? $p['image_url'] : (string) ($p['image_url']['url'] ?? '');
             $image .= str_starts_with($debutUrl, 'data:image/') ? ':data' : ':autre';
+            if (preg_match('/^data:image\/[^;]+;base64,(.+)$/s', $debutUrl, $m)) {
+                $imageBytes = base64_decode($m[1], true) ?: null;
+            }
         }
     }
 } elseif (!empty($corps['messages'][0]['images'])) {
     $image = 'ollama';
+    $b64 = $corps['messages'][0]['images'][0] ?? '';
+    if (is_string($b64) && $b64 !== '') {
+        $imageBytes = base64_decode($b64, true) ?: null;
+    }
+}
+$sauverImage = getenv('PF_FAUX_IA_SAUVER_IMAGE');
+if (is_string($sauverImage) && $sauverImage !== '' && $imageBytes !== null) {
+    file_put_contents($sauverImage, $imageBytes);
 }
 file_put_contents($journal, json_encode([
     'fournisseur' => $fournisseur,
