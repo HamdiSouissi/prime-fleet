@@ -44,6 +44,7 @@ export function ouvrirCameraVehicule({ onPhoto, onFermer = null, cibleBande = nu
   let video = null;
   let allume = false;
   let ferme = false;
+  let demande = false; // autorisation ou démarrage en cours
   let photoCourante = null; // { fichier, url, origine, loupeStyle }
 
   const zone = h('div cam-zone');
@@ -83,6 +84,8 @@ export function ouvrirCameraVehicule({ onPhoto, onFermer = null, cibleBande = nu
   function arreterFlux() {
     flux?.getTracks().forEach((t) => t.stop());
     flux = null;
+    video?.remove();
+    video = null;
   }
 
   function libererApercu() {
@@ -115,6 +118,7 @@ export function ouvrirCameraVehicule({ onPhoto, onFermer = null, cibleBande = nu
 
   function surVisibilite() {
     if (document.hidden) arreterFlux();
+    else if (!photoCourante) demarrerCamera();
   }
 
   function afficherViseur() {
@@ -130,13 +134,14 @@ export function ouvrirCameraVehicule({ onPhoto, onFermer = null, cibleBande = nu
 
   function reprendre() {
     afficherViseur();
-    if (!flux) demarrerCamera();
+    demarrerCamera();
   }
 
   function afficherApercu(fichier, { origine = 'galerie', loupe = null } = {}) {
     libererApercu();
     const url = URL.createObjectURL(fichier);
     photoCourante = { fichier, url, origine, loupe };
+    arreterFlux();
     flash.hidden = true;
 
     const img = h('img', {
@@ -247,12 +252,14 @@ export function ouvrirCameraVehicule({ onPhoto, onFermer = null, cibleBande = nu
   }
 
   function demarrerCamera() {
-    if (!navigator.mediaDevices?.getUserMedia) return;
+    if (flux || demande || !navigator.mediaDevices?.getUserMedia) return;
+    demande = true;
     navigator.mediaDevices.getUserMedia({
       video: { facingMode: { ideal: 'environment' }, width: { ideal: 2560 }, height: { ideal: 1920 } },
       audio: false,
     }).then((stream) => {
-      if (ferme) {
+      demande = false;
+      if (ferme || photoCourante || document.hidden) {
         stream.getTracks().forEach((t) => t.stop());
         return;
       }
@@ -260,12 +267,13 @@ export function ouvrirCameraVehicule({ onPhoto, onFermer = null, cibleBande = nu
       video = h('video cam-vue', { playsinline: true, 'aria-hidden': 'true' });
       video.muted = true;
       video.srcObject = stream;
-      if (!photoCourante) {
-        zone.prepend(video);
-        video.play().catch(() => {});
-        flash.hidden = !stream.getVideoTracks()[0]?.getCapabilities?.().torch;
-      }
+      zone.prepend(video);
+      video.play().catch(() => {});
+      allume = false;
+      flash.setAttribute('aria-pressed', 'false');
+      flash.hidden = !stream.getVideoTracks()[0]?.getCapabilities?.().torch;
     }).catch(() => {
+      demande = false;
       // Accès refusé ou HTTP non-localhost : le déclencheur ouvrira l'appareil du téléphone.
     });
   }
