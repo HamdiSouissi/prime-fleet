@@ -491,6 +491,8 @@ export function ouvrirAjoutDocument(cible, { fichier = null, apres = null } = {}
     f = null;
     erreur = null;
     erreurEcheance = null;
+    remplir(zoneErreurEch);
+    zoneErreurEch.hidden = true;
     lectureData = null;
     echeanceCourante = null;
     etatLecture = 'aucune';
@@ -662,7 +664,7 @@ export function ouvrirAjoutDocument(cible, { fichier = null, apres = null } = {}
 
   const corps = estVehicule
     ? [zone, barreLimite, zonePlaque, mobile ? cType : h('div gd gc-m2 gap-12', cType, cDate), mobile ? cDate : null, cNom, zoneEcheance, zoneErreurEch, annonce]
-    : [zone, mobile ? cType : h('div gd gc-m2 gap-12', cType, cDate), mobile ? cDate : null, cNom];
+    : [zone, mobile ? cType : h('div gd gc-m2 gap-12', cType, cDate), mobile ? cDate : null, cNom, zoneErreurEch];
 
   const n = mobile
     ? h(`section feuille haute-780 ${FEUILLE_M}`, teteFeuilleM('Ajouter un document'), h('div f1 mh0 fx col gap-13 corps', corps), bEnvoi)
