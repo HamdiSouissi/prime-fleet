@@ -164,10 +164,13 @@ function echapperRegex(s) {
 function contientExpression(texteNorm, expr, { verifierNegation = true } = {}) {
   const e = normaliserTexte(expr);
   if (!e) return false;
-  // Mot entier (avec pluriel simple 's' toléré sur un mot).
-  const motif = e.includes(' ')
-    ? new RegExp(`(?:^|\\s)(?:(pas|aucun|aucune|sans|ni|jamais)\\s+(?:de\\s+|d\\s+|du\\s+|des\\s+|le\\s+|la\\s+|l\\s+)?)?(${echapperRegex(e)})(?:$|\\s)`, 'g')
-    : new RegExp(`(?:^|\\s)(?:(pas|aucun|aucune|sans|ni|jamais)\\s+(?:de\\s+|d\\s+|du\\s+|des\\s+|le\\s+|la\\s+|l\\s+)?)?(${echapperRegex(e)}s?)(?:$|\\s)`, 'g');
+  // Mot entier avec accords français simples (féminin/pluriel) sans ajouter de nouveau sens.
+  const pattern = e.includes(' ')
+    ? echapperRegex(e).replace(/ /g, 's?\\s+') + 'e?s?'
+    : e === 'feu'
+      ? 'feux?'
+      : `${echapperRegex(e)}e?s?`;
+  const motif = new RegExp(`(?:^|\\s)(?:(pas|aucun|aucune|sans|ni|jamais)\\s+(?:de\\s+|d\\s+|du\\s+|des\\s+|le\\s+|la\\s+|l\\s+)?)?(${pattern})(?:$|\\s)`, 'g');
 
   const contientNegationDansExpr = /^(plus|pas)(\s|$)/.test(e);
   let match;
@@ -230,7 +233,7 @@ export function conseilSelonTexte(texte) {
     trouve.push('eclairage');
   }
   if (
-    aUn(t, ['pare chocs', 'portiere', 'aile', 'retroviseur', 'carrosserie'])
+    aUn(t, ['pare choc', 'pare chocs', 'portiere', 'aile', 'retroviseur', 'carrosserie'])
     && aUn(t, ['choc', 'raye', 'rayure', 'casse', 'enfonce', 'pend'])
   ) {
     trouve.push('carrosserie');

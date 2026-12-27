@@ -876,6 +876,7 @@ const compteurTexte = (n) => (n === null || n === undefined ? '—' : km(n));
 function feuilleAnomalie(c) {
   let categorie = 'voyant';
   let gravite = 'oui';
+  let gravitePhoto = null;
   let conseilPhoto = null;
   let conseilTexte = null;
   let photoLueFichier = null;
@@ -891,6 +892,23 @@ function feuilleAnomalie(c) {
 
   const conseilActif = () => (photoLueFichier && conseilPhoto ? conseilPhoto : conseilTexte);
   const libererUrl = () => { if (photoLueUrl) { URL.revokeObjectURL(photoLueUrl); photoLueUrl = null; } };
+
+  const calculerGraviteProposee = () => {
+    if (gravTouchee) return;
+    const code = conseilActif();
+    const gPhoto = photoLueFichier && gravitePhoto && gravitePhoto !== 'oui' ? gravitePhoto : null;
+    const gConseil = code && CONSEILS[code]?.gravite ? CONSEILS[code].gravite : null;
+    const cible = gPhoto || gConseil;
+    if (cible) {
+      gravite = cible;
+      graviteProposee = true;
+      champsOranges.add('gravite');
+    } else {
+      gravite = 'oui';
+      graviteProposee = false;
+      champsOranges.delete('gravite');
+    }
+  };
 
   const texte = h('textarea h-70', { 'aria-label': 'Ce que vous constatez', maxlength: '500', data: { focus: '1' } });
   const cT = verifier(champ('Ce que vous constatez', texte), regleAnomalie);
@@ -981,22 +999,9 @@ function feuilleAnomalie(c) {
   };
 
   const appliquerDetectionTexte = () => {
-    if (photoLueFichier && conseilPhoto) return;
-    const nouveau = conseilSelonTexte(texte.value);
-    if (nouveau === conseilTexte) return;
-    conseilTexte = nouveau;
-    if (!gravTouchee) {
-      if (nouveau && CONSEILS[nouveau]?.gravite) {
-        gravite = CONSEILS[nouveau].gravite;
-        graviteProposee = true;
-        champsOranges.add('gravite');
-      } else if (graviteProposee) {
-        gravite = 'oui';
-        graviteProposee = false;
-        champsOranges.delete('gravite');
-      }
-      peindreGrav();
-    }
+    conseilTexte = conseilSelonTexte(texte.value);
+    calculerGraviteProposee();
+    peindreGrav();
     majConseil();
   };
 
@@ -1023,11 +1028,10 @@ function feuilleAnomalie(c) {
   const viderChampsOranges = () => {
     if (champsOranges.has('categorie') && !catTouchee) categorie = 'voyant';
     if (champsOranges.has('description') && !descTouchee) texte.value = '';
-    if (champsOranges.has('gravite') && !gravTouchee) { gravite = 'oui'; graviteProposee = false; }
-    champsOranges.clear();
+    champsOranges.delete('categorie');
+    champsOranges.delete('description');
     leverAVerifier(texte);
     peindreCats();
-    peindreGrav();
   };
 
   const traiterPhoto = async (f) => {
@@ -1048,6 +1052,10 @@ function feuilleAnomalie(c) {
     photoLueFichier = f;
     photoLueUrl = URL.createObjectURL(f);
     conseilPhoto = null;
+    gravitePhoto = null;
+    conseilTexte = conseilSelonTexte(texte.value);
+    calculerGraviteProposee();
+    peindreGrav();
     photos.peindre?.();
     if (limitePhotosAtteinte()) {
       etatLecture = 'limite';
@@ -1065,6 +1073,7 @@ function feuilleAnomalie(c) {
     if (res.etat === 'lue') {
       etatLecture = 'lue';
       conseilPhoto = res.conseil || null;
+      gravitePhoto = res.gravite && res.gravite !== 'oui' ? res.gravite : null;
       if (res.categorie && !catTouchee) {
         categorie = res.categorie;
         champsOranges.add('categorie');
@@ -1073,11 +1082,6 @@ function feuilleAnomalie(c) {
         texte.value = res.description;
         champsOranges.add('description');
         marquerAVerifier(texte, cT);
-      }
-      if (res.gravite && res.gravite !== 'oui' && !gravTouchee) {
-        gravite = res.gravite;
-        graviteProposee = true;
-        champsOranges.add('gravite');
       }
       annonce.textContent = 'Photo lue. Vérifiez ce qui est en orange.';
     } else if (res.etat === 'limite') {
@@ -1090,6 +1094,8 @@ function feuilleAnomalie(c) {
       etatLecture = 'indisponible';
       annonce.textContent = 'Lecture indisponible. Décrivez l’anomalie.';
     }
+    conseilTexte = conseilSelonTexte(texte.value);
+    calculerGraviteProposee();
     peindreCats();
     peindreGrav();
     majBande();
@@ -1104,8 +1110,12 @@ function feuilleAnomalie(c) {
       libererUrl();
       photoLueFichier = null;
       conseilPhoto = null;
+      gravitePhoto = null;
       etatLecture = 'aucune';
       viderChampsOranges();
+      conseilTexte = conseilSelonTexte(texte.value);
+      calculerGraviteProposee();
+      peindreGrav();
       majBande();
       majConseil();
     }
@@ -1142,8 +1152,18 @@ function feuilleAnomalie(c) {
     corps: [zoneLayout],
     enregistrer: {
       lire: () => {
-        ctrl.annuler();
-        return toutValide([cT, cK]) ? { categorie, gravite, description: texte.value.trim(), compteur: compteur.lire(), conseil_code: conseilActif() || null } : null;
+        if (!toutValide([cT, cK])) return null;
+        clearTimeout(timerTexte);
+        conseilTexte = conseilSelonTexte(texte.value);
+        calculerGraviteProposee();
+        peindreGrav();
+        majConseil();
+        if (etatLecture === 'lecture') {
+          ctrl.annuler();
+          etatLecture = 'non_reconnue';
+          majBande();
+        }
+        return { categorie, gravite, description: texte.value.trim(), compteur: compteur.lire(), conseil_code: conseilActif() || null };
       },
       envoyer: async (p) => { p.reponse = await envoyerAnomalie({ categorie: p.categorie, gravite: p.gravite, description: p.description, compteur: p.compteur, conseil_code: p.conseil_code }, photos.fichiers); },
       apres: (p) => {
@@ -1175,6 +1195,7 @@ function pageAnomalie(page, p, c) {
   page.classList.add('pf-page-pleine');
   let categorie = 'voyant';
   let gravite = 'oui';
+  let gravitePhoto = null;
   let compteur = c.base.valeur || null;
   let photoLueFichier = null;
   let photoLueUrl = null;
@@ -1191,6 +1212,23 @@ function pageAnomalie(page, p, c) {
 
   const conseilActif = () => (photoLueFichier && conseilPhoto ? conseilPhoto : conseilTexte);
   const libererUrl = () => { if (photoLueUrl) { URL.revokeObjectURL(photoLueUrl); photoLueUrl = null; } };
+
+  const calculerGraviteProposee = () => {
+    if (gravTouchee) return;
+    const code = conseilActif();
+    const gPhoto = photoLueFichier && gravitePhoto && gravitePhoto !== 'oui' ? gravitePhoto : null;
+    const gConseil = code && CONSEILS[code]?.gravite ? CONSEILS[code].gravite : null;
+    const cible = gPhoto || gConseil;
+    if (cible) {
+      gravite = cible;
+      graviteProposee = true;
+      champsOranges.add('gravite');
+    } else {
+      gravite = 'oui';
+      graviteProposee = false;
+      champsOranges.delete('gravite');
+    }
+  };
 
   const bandeZone = h('div fn');
   const barre = barrePhotos({ reserverHauteur: true });
@@ -1302,31 +1340,17 @@ function pageAnomalie(page, p, c) {
   const viderChampsOranges = () => {
     if (champsOranges.has('categorie') && !catTouchee) categorie = 'voyant';
     if (champsOranges.has('description') && !descTouchee) texte.value = '';
-    if (champsOranges.has('gravite') && !gravTouchee) { gravite = 'oui'; graviteProposee = false; }
-    champsOranges.clear();
+    champsOranges.delete('categorie');
+    champsOranges.delete('description');
     carteDesc.classList.remove('pf-an-desc-w');
     msgDescW.hidden = true;
     peindreCats();
-    peindreGrav();
   };
 
   const appliquerDetectionTexte = () => {
-    if (photoLueFichier && conseilPhoto) return;
-    const nouveau = conseilSelonTexte(texte.value);
-    if (nouveau === conseilTexte) return;
-    conseilTexte = nouveau;
-    if (!gravTouchee) {
-      if (nouveau && CONSEILS[nouveau]?.gravite) {
-        gravite = CONSEILS[nouveau].gravite;
-        graviteProposee = true;
-        champsOranges.add('gravite');
-      } else if (graviteProposee) {
-        gravite = 'oui';
-        graviteProposee = false;
-        champsOranges.delete('gravite');
-      }
-      peindreGrav();
-    }
+    conseilTexte = conseilSelonTexte(texte.value);
+    calculerGraviteProposee();
+    peindreGrav();
     majConseils();
   };
 
@@ -1372,6 +1396,10 @@ function pageAnomalie(page, p, c) {
     photoLueFichier = fichier;
     photoLueUrl = URL.createObjectURL(fichier);
     conseilPhoto = null;
+    gravitePhoto = null;
+    conseilTexte = conseilSelonTexte(texte.value);
+    calculerGraviteProposee();
+    peindreGrav();
     // Rafraîchit la vignette de première photo.
     photos.peindre?.();
     if (limitePhotosAtteinte()) {
@@ -1390,6 +1418,7 @@ function pageAnomalie(page, p, c) {
     if (res.etat === 'lue') {
       etatLecture = 'lue';
       conseilPhoto = res.conseil || null;
+      gravitePhoto = res.gravite && res.gravite !== 'oui' ? res.gravite : null;
       if (res.categorie && !catTouchee) {
         categorie = res.categorie;
         champsOranges.add('categorie');
@@ -1399,11 +1428,6 @@ function pageAnomalie(page, p, c) {
         champsOranges.add('description');
         carteDesc.classList.add('pf-an-desc-w');
         msgDescW.hidden = false;
-      }
-      if (res.gravite && res.gravite !== 'oui' && !gravTouchee) {
-        gravite = res.gravite;
-        graviteProposee = true;
-        champsOranges.add('gravite');
       }
       annonce.textContent = 'Photo lue. Vérifiez ce qui est en orange.';
     } else if (res.etat === 'limite') {
@@ -1416,6 +1440,8 @@ function pageAnomalie(page, p, c) {
       etatLecture = 'indisponible';
       annonce.textContent = 'Lecture indisponible. Décrivez l’anomalie.';
     }
+    conseilTexte = conseilSelonTexte(texte.value);
+    calculerGraviteProposee();
     peindreCats();
     peindreGrav();
     majBande();
@@ -1435,8 +1461,12 @@ function pageAnomalie(page, p, c) {
       libererUrl();
       photoLueFichier = null;
       conseilPhoto = null;
+      gravitePhoto = null;
       etatLecture = 'aucune';
       viderChampsOranges();
+      conseilTexte = conseilSelonTexte(texte.value);
+      calculerGraviteProposee();
+      peindreGrav();
       majBande();
       majConseils();
     }
@@ -1449,10 +1479,19 @@ function pageAnomalie(page, p, c) {
 
   const lKm = ligneM('mnh-46', 'Compteur', compteurTexte(compteur), () => modifierCompteur(compteur, (v) => { compteur = v; lKm.definir(compteurTexte(v)); }, (v) => erreurKm(v, { obligatoire: false })));
   const envoyer = (e) => occuper(e.currentTarget, async () => {
-    ctrl.annuler();
     const err = regleAnomalie(texte.value);
     setDescErr(err);
     if (err) { toast('erreur', err); texte.focus(); return; }
+    clearTimeout(timerTexte);
+    conseilTexte = conseilSelonTexte(texte.value);
+    calculerGraviteProposee();
+    peindreGrav();
+    majConseils();
+    if (etatLecture === 'lecture') {
+      ctrl.annuler();
+      etatLecture = 'non_reconnue';
+      majBande();
+    }
     const code = conseilActif() || null;
     const d = { categorie, gravite, description: texte.value.trim(), compteur, conseil_code: code };
     try {
