@@ -319,6 +319,7 @@
 .pf-pj-sombre .pf-pj-jauge { background: rgba(255,255,255,.22); }
 .pf-pj-fill { display: block; height: 100%; border-radius: 4px; width: 0%; background: #0A62E6; transition: width .2s ease; }
 .pf-pj-sombre .pf-pj-fill { background: #fff; }
+.pf-pj-ok .pf-pj-ico { color: #0058D6; }
 .pf-pj-un .pf-pj-ico, .pf-pj-un .pf-pj-droite,
 .pf-pj-plein .pf-pj-ico, .pf-pj-plein .pf-pj-droite { color: #8F5200; }
 .pf-pj-un .pf-pj-fill, .pf-pj-plein .pf-pj-fill { background: #D98200; }
