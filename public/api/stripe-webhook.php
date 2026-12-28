@@ -202,9 +202,9 @@ try {
                     'abonnement_statut' => 'impaye',
                     'impaye_depuis' => $impayeDepuis,
                 ]);
-                // Notification e-mail paiement refusé aux gestionnaires (au plus une par jour).
+                // Notification e-mail paiement refusé aux gestionnaires (au plus une par jour, hors entreprise gelée/supprimée).
                 $today = date('Y-m-d');
-                if (!$repo->rappelDejaEnvoye('paiement_refuse', $today)) {
+                if ((string) ($entreprise['statut'] ?? '') === 'active' && empty($entreprise['supprimee_le']) && !$repo->rappelDejaEnvoye('paiement_refuse', $today)) {
                     try {
                         $service = new AbonnementService($pdo);
                         $service->envoyerEmailGestionnaires(

@@ -34,7 +34,7 @@ final class NotificationsPushService
     /** Crée les notifications manquantes des gestionnaires et les envoie à leurs appareils. */
     public static function prevenirGestionnaires(\PDO $pdo, string $entrepriseId): void
     {
-        if (WebPushService::depuisConfig() === null) {
+        if (WebPushService::depuisConfig() === null || !self::entrepriseActive($pdo, $entrepriseId)) {
             return;
         }
         try {
@@ -57,7 +57,18 @@ final class NotificationsPushService
     /** Prévient un conducteur, avec le même objet que l'e-mail. */
     public static function prevenir(\PDO $pdo, string $entrepriseId, string $utilisateurId, string $titre, string $texte): void
     {
+        if (!self::entrepriseActive($pdo, $entrepriseId)) {
+            return;
+        }
         self::envoyer($pdo, $entrepriseId, $utilisateurId, [['titre' => $titre, 'texte' => $texte, 'groupe' => null, 'nom' => null, 'urgent' => false]]);
+    }
+
+    private static function entrepriseActive(\PDO $pdo, string $entrepriseId): bool
+    {
+        $st = $pdo->prepare("SELECT 1 FROM entreprises WHERE id = ? AND statut = 'active' AND supprimee_le IS NULL LIMIT 1");
+        $st->execute([$entrepriseId]);
+
+        return $st->fetchColumn() !== false;
     }
 
     /** @param list<array<string, mixed>> $messages */

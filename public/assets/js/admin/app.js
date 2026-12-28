@@ -3,6 +3,9 @@
 import { apiAdmin, setCsrfToken, setOnAuthLost } from './api.js';
 import { parseRoute } from './router.js';
 import { renderConnexion } from './screens/connexion.js';
+import { renderCorbeille } from './screens/corbeille.js';
+import { renderEntrepriseFiche } from './screens/entreprise-fiche.js';
+import { renderEntreprises } from './screens/entreprises.js';
 import { avatar, clear, el, icon, logoVolant } from './ui.js';
 
 const root = document.getElementById('ad-app');
@@ -116,21 +119,41 @@ async function renderCurrentRoute() {
   const route = parseRoute();
   updateActiveNav(route.name);
 
-  // Écrans des lots suivants branchés progressivement.
+  if (route.name === 'entreprises') {
+    renderEntreprises(state.mainEl, {
+      signal,
+      onCountChange: (n) => { state.compteurs.entreprises = n; mettreAJourBadges(); },
+    });
+    return;
+  }
+  if (route.name === 'entreprise') {
+    renderEntrepriseFiche(state.mainEl, {
+      id: route.params.id,
+      onglet: route.params.onglet,
+      signal,
+      onRefreshCounts: rafraichirCompteurs,
+      hooks: {},
+    });
+    return;
+  }
+  if (route.name === 'corbeille') {
+    renderCorbeille(state.mainEl, {
+      signal,
+      onCountChange: (n) => { state.compteurs.corbeille = n; mettreAJourBadges(); },
+    });
+    return;
+  }
+
   const titres = {
     tableau: 'Tableau de bord',
-    entreprises: 'Entreprises',
-    entreprise: 'Fiche entreprise',
     virements: 'Virements',
     journal: 'Journal',
-    corbeille: 'Corbeille',
   };
   clear(
     state.mainEl,
     el('div', { class: 'ad-page-head' }, el('h1', { class: 'ad-h1' }, titres[route.name] || 'Administration')),
     el('div', { class: 'ad-card' }, el('div', { class: 'ad-table-empty' }, 'Chargement du module…'))
   );
-  void signal;
 }
 
 async function handleConnected(data) {
