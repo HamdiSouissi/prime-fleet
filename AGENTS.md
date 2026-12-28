@@ -10,7 +10,8 @@ Deux rôles : `gestionnaire` (desktop façon macOS + mobile) et `conducteur` (PW
 ## Carte du dépôt
 - `public/index.php` : coquille HTML + CSP + `$assetVersion`
 - `public/api/index.php` : point d'entrée JSON unique (`?action=`), garde unique
-- `src/` : `Config.php`, `bootstrap.php`, `Http/`, `Security/`, `Repositories/`, `Services/`, `Support/`, `Api/`
+- `public/admin/` : espace super admin séparé (`index.php`, `api.php`)
+- `src/` : `Config.php`, `bootstrap.php`, `Http/`, `Security/`, `Repositories/`, `Services/`, `Support/`, `Api/`, `Admin/`, `Api/Admin/`
 - `database/migrations/` : migrations SQL numérotées (`001_socle.sql`, …)
 - `scripts/migrate.php` : application des migrations (CLI uniquement)
 - `docs/DESIGN-MACOS.md`, `docs/design-macos/`, `docs/maquettes/macos/`, `docs/identite/logo-volant/` : références absolues de design
@@ -22,6 +23,7 @@ Deux rôles : `gestionnaire` (desktop façon macOS + mobile) et `conducteur` (PW
 3. Reproduction 100 % à l'identique. Aucun élément, couleur, animation, icône, texte ou écran inventé.
 4. Écran ou état non couvert : s'arrêter et poser UNE question courte à Hamdi avant de coder.
 5. `docs/archive-charte-1/` et `docs/maquettes/ecrans/` : ancienne charte, ne plus s'en servir.
+6. Exception : `/admin/` suit `docs/super-admin/`, pas la charte macOS.
 
 ## Économie de tokens
 1. Chercher (`rg -n`) avant de lire ; lire des plages de lignes, jamais un fichier > 300 lignes en entier (hors documents de design requis avant le lot d'interface).
