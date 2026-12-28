@@ -99,9 +99,17 @@ $router->register('abonnement.get', static function () use (&$sessionCourante): 
     ]);
 }, ['GET']);
 
+// Bloque toute opération Stripe quand un virement est en cours ou à venir.
+$refuserSiVirement = static function (PDO $pdo, string $entrepriseId): void {
+    if ((new AbonnementService($pdo))->aVirementActifOuAVenir($entrepriseId)) {
+        Response::error('VIREMENT_ACTIF', 'Votre forfait est payé par virement. Écrivez-nous pour le modifier.', 409);
+    }
+};
+
 // ------------------------------------------------------------------ abonnement.checkout
-$router->register('abonnement.checkout', static function (Request $request) use (&$sessionCourante): void {
+$router->register('abonnement.checkout', static function (Request $request) use (&$sessionCourante, $refuserSiVirement): void {
     $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $refuserSiVirement(Database::get(Config::all()), $entrepriseId);
     $acteurId = (string) $sessionCourante['utilisateur']['id'];
     $payload = $request->json();
 
@@ -255,8 +263,9 @@ $router->register('abonnement.portail', static function (Request $request) use (
 }, ['POST']);
 
 // ------------------------------------------------------------------ abonnement.changer
-$router->register('abonnement.changer', static function (Request $request) use (&$sessionCourante): void {
+$router->register('abonnement.changer', static function (Request $request) use (&$sessionCourante, $refuserSiVirement): void {
     $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $refuserSiVirement(Database::get(Config::all()), $entrepriseId);
     $acteurId = (string) $sessionCourante['utilisateur']['id'];
     $payload = $request->json();
 
@@ -310,8 +319,9 @@ $router->register('abonnement.changer', static function (Request $request) use (
 }, ['POST']);
 
 // ------------------------------------------------------------------ abonnement.reessayer (162)
-$router->register('abonnement.reessayer', static function (Request $request) use (&$sessionCourante): void {
+$router->register('abonnement.reessayer', static function (Request $request) use (&$sessionCourante, $refuserSiVirement): void {
     $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $refuserSiVirement(Database::get(Config::all()), $entrepriseId);
     $acteurId = (string) $sessionCourante['utilisateur']['id'];
 
     $pdo = Database::get(Config::all());
@@ -350,8 +360,9 @@ $router->register('abonnement.reessayer', static function (Request $request) use
 }, ['POST']);
 
 // ------------------------------------------------------------------ abonnement.resilier / reprendre
-$router->register('abonnement.resilier', static function (Request $request) use (&$sessionCourante): void {
+$router->register('abonnement.resilier', static function (Request $request) use (&$sessionCourante, $refuserSiVirement): void {
     $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $refuserSiVirement(Database::get(Config::all()), $entrepriseId);
     $acteurId = (string) $sessionCourante['utilisateur']['id'];
     $motif = $request->json()['motif'] ?? null;
     $motif = $motif === null || $motif === ''
@@ -383,8 +394,9 @@ $router->register('abonnement.resilier', static function (Request $request) use 
     Response::success(['ok' => true]);
 }, ['POST']);
 
-$router->register('abonnement.reprendre', static function (Request $request) use (&$sessionCourante): void {
+$router->register('abonnement.reprendre', static function (Request $request) use (&$sessionCourante, $refuserSiVirement): void {
     $entrepriseId = (string) $sessionCourante['utilisateur']['entrepriseId'];
+    $refuserSiVirement(Database::get(Config::all()), $entrepriseId);
     $acteurId = (string) $sessionCourante['utilisateur']['id'];
 
     $pdo = Database::get(Config::all());

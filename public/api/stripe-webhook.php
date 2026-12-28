@@ -134,7 +134,8 @@ try {
                 && $subCourant !== null
                 && $subscriptionId !== null
                 && !hash_equals($subCourant, $subscriptionId);
-            if (!$ignorerAncien) {
+            $aVirement = $aboService->aVirementActifOuAVenir($entrepriseId);
+            if (!$ignorerAncien && !$aVirement) {
                 $stStripe = (string) ($obj['status'] ?? '');
                 $statutLocal = match ($stStripe) {
                     'active', 'trialing' => 'actif',
@@ -174,12 +175,21 @@ try {
             $subCourant = $entreprise['stripe_subscription_id'] !== null ? (string) $entreprise['stripe_subscription_id'] : null;
             $memeSub = $subCourant === null || $subscriptionId === null || hash_equals($subCourant, $subscriptionId);
             if ($memeSub) {
-                $repo->updateEtatAbonnement([
-                    'abonnement_statut' => 'resilie',
-                    'lecture_seule_le' => date('Y-m-d H:i:s'),
-                    'suppression_prevue_le' => date('Y-m-d', strtotime('+' . $conservationJours . ' days')),
-                    'resiliation_pour' => null,
-                ]);
+                if ($aboService->aVirementActifOuAVenir($entrepriseId)) {
+                    // Passage carte -> virement : on détache Stripe sans passer en résilié ni planifier de purge.
+                    $repo->updateEtatAbonnement([
+                        'stripe_subscription_id' => null,
+                        'resiliation_pour' => null,
+                        'suppression_prevue_le' => null,
+                    ]);
+                } else {
+                    $repo->updateEtatAbonnement([
+                        'abonnement_statut' => 'resilie',
+                        'lecture_seule_le' => date('Y-m-d H:i:s'),
+                        'suppression_prevue_le' => date('Y-m-d', strtotime('+' . $conservationJours . ' days')),
+                        'resiliation_pour' => null,
+                    ]);
+                }
             }
         } elseif ($type === 'invoice.paid') {
             // Ignorer les événements tardifs sur une entreprise déjà résiliée ou un ancien abonnement.
@@ -196,7 +206,7 @@ try {
         } elseif ($type === 'invoice.payment_failed') {
             $subCourant = $entreprise['stripe_subscription_id'] !== null ? (string) $entreprise['stripe_subscription_id'] : null;
             $memeSub = $subCourant === null || $subscriptionId === null || hash_equals($subCourant, $subscriptionId);
-            if ((string) ($entreprise['abonnement_statut'] ?? '') !== 'resilie' && $memeSub) {
+            if ((string) ($entreprise['abonnement_statut'] ?? '') !== 'resilie' && $memeSub && !$aboService->aVirementActifOuAVenir($entrepriseId)) {
                 $impayeDepuis = $entreprise['impaye_depuis'] !== null ? (string) $entreprise['impaye_depuis'] : date('Y-m-d H:i:s');
                 $repo->updateEtatAbonnement([
                     'abonnement_statut' => 'impaye',

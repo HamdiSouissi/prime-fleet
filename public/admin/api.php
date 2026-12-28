@@ -29,6 +29,7 @@ $sessionAdmin = null;
 
 require __DIR__ . '/../../src/Api/Admin/routes-auth.php';
 require __DIR__ . '/../../src/Api/Admin/routes-entreprises.php';
+require __DIR__ . '/../../src/Api/Admin/routes-virements.php';
 
 $action = $request->query('action');
 $action = is_string($action) ? $action : '';

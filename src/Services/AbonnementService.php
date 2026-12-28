@@ -55,12 +55,29 @@ final class AbonnementService
     /** Message de refus si la flotte dépasse le forfait demandé, sinon null. */
     public function refusCapacite(string $entrepriseId, string $code): ?string
     {
-        $max = (int) ($this->forfaits()[$code]['max_vehicules'] ?? 0);
+        $forfait = $this->forfaits()[$code] ?? null;
+        if ($forfait === null) {
+            return 'Forfait inconnu.';
+        }
+        $max = (int) $forfait['max_vehicules'];
         $actifs = (int) ($this->etat($entrepriseId)['vehiculesActifs'] ?? 0);
 
         return $actifs > $max
             ? sprintf('Ce forfait couvre %d véhicules et vous en avez %d. Choisissez un forfait plus grand.', $max, $actifs)
             : null;
+    }
+
+    /** Vrai si l'entreprise a un virement non retiré en cours ou à venir. */
+    public function aVirementActifOuAVenir(string $entrepriseId, ?\DateTimeImmutable $maintenant = null): bool
+    {
+        $maintenant ??= new \DateTimeImmutable('now', new \DateTimeZone('Europe/Paris'));
+        $today = $maintenant->format('Y-m-d');
+        $st = $this->pdo->prepare(
+            'SELECT 1 FROM virements WHERE entreprise_id = ? AND retire_le IS NULL AND fin >= ? LIMIT 1'
+        );
+        $st->execute([$entrepriseId, $today]);
+
+        return $st->fetchColumn() !== false;
     }
 
     /**
@@ -73,43 +90,167 @@ final class AbonnementService
         $repo = new AbonnementsRepository($this->pdo, $entrepriseId);
         $ent = $repo->getEntreprise();
         if ($ent === null) {
-            return ['statut' => 'lecture_seule', 'lectureSeule' => true];
+            return ['statut' => 'lecture_seule', 'lectureSeule' => true, 'paiement' => 'aucun'];
         }
 
-        $now = new \DateTimeImmutable('now');
+        $stVir = $this->pdo->prepare(
+            'SELECT * FROM virements WHERE entreprise_id = ? AND retire_le IS NULL ORDER BY debut ASC'
+        );
+        $stVir->execute([$entrepriseId]);
+        $virements = $stVir->fetchAll(\PDO::FETCH_ASSOC) ?: [];
+        $nbVehicules = (new VehiculesRepository($this->pdo, $entrepriseId))->countActive();
+
+        return $this->etatDepuisDonnees($ent, $nbVehicules, $virements);
+    }
+
+    /**
+     * Même calcul que etat(), mais à partir de données déjà chargées (pour la liste sans N+1).
+     *
+     * Ordre sur les virements non retirés (dates incluses, heure de Paris) :
+     *  1) un virement couvre aujourd'hui -> actif, paiement=virement ;
+     *  2) sinon abonnement Stripe en cours -> règles actuelles, paiement=stripe ;
+     *  3) sinon essai en cours -> règles actuelles, paiement=aucun ;
+     *  4) sinon dernier virement fini -> impaye pendant grace_impaye_jours puis lecture_seule ;
+     *  5) sinon règles actuelles.
+     *
+     * @param array<string, mixed> $ent
+     * @param list<array<string, mixed>> $virementsNonRetires
+     * @return array<string, mixed>
+     */
+    public function etatDepuisDonnees(array $ent, int $nbVehicules, array $virementsNonRetires, ?\DateTimeImmutable $maintenant = null): array
+    {
+        $tz = new \DateTimeZone('Europe/Paris');
+        $now = $maintenant !== null ? $maintenant->setTimezone($tz) : new \DateTimeImmutable('now', $tz);
+        $today = $now->format('Y-m-d');
         $statut = (string) ($ent['abonnement_statut'] ?? 'essai');
-        $essaiFin = !empty($ent['essai_jusquau']) ? new \DateTimeImmutable((string) $ent['essai_jusquau']) : null;
-        $impayeDepuis = !empty($ent['impaye_depuis']) ? new \DateTimeImmutable((string) $ent['impaye_depuis']) : null;
+        $essaiFin = !empty($ent['essai_jusquau']) ? new \DateTimeImmutable((string) $ent['essai_jusquau'], $tz) : null;
+        $impayeDepuis = !empty($ent['impaye_depuis']) ? new \DateTimeImmutable((string) $ent['impaye_depuis'], $tz) : null;
         $graceJours = (int) ($this->cfg['grace_impaye_jours'] ?? 7);
         $conservationJours = (int) ($this->cfg['conservation_jours'] ?? 90);
+        $forfaits = $this->forfaits();
 
-        $joursEssaiRestants = null;
-        if ($statut === 'essai' && $essaiFin !== null) {
-            $diff = (int) $now->setTime(0, 0)->diff($essaiFin->setTime(0, 0))->format('%r%a');
-            $joursEssaiRestants = max(0, $diff);
-            if ($now > $essaiFin) {
-                $statut = 'lecture_seule';
+        // Filtrage de sécurité : virements non retirés triés par debut croissant.
+        $virements = array_values(array_filter(
+            $virementsNonRetires,
+            static fn (array $v): bool => empty($v['retire_le'])
+        ));
+        usort($virements, static fn (array $a, array $b): int => strcmp((string) $a['debut'], (string) $b['debut']));
+
+        $virementActif = null;
+        foreach ($virements as $v) {
+            if ((string) $v['debut'] <= $today && $today <= (string) $v['fin']) {
+                $virementActif = $v;
+                break;
             }
         }
 
+        $dernierVirementFini = null;
+        foreach ($virements as $v) {
+            if ((string) $v['fin'] < $today) {
+                $dernierVirementFini = $v;
+            }
+        }
+
+        $stripeActif = !empty($ent['stripe_subscription_id']) && in_array($statut, ['actif', 'impaye'], true);
+        $essaiEnCours = $statut === 'essai' && $essaiFin !== null && $now <= $essaiFin;
+
+        $paiement = !empty($ent['stripe_subscription_id']) ? 'stripe' : 'aucun';
+        $codeForfait = isset($ent['forfait']) && is_string($ent['forfait']) && ($ent['forfait'] === 'sur_mesure' || isset($forfaits[$ent['forfait']]))
+            ? $ent['forfait']
+            : null;
+        $periodicite = (string) ($ent['periodicite'] ?? 'mensuel');
+        $periodePayeeFin = $ent['periode_payee_fin'] !== null ? (string) $ent['periode_payee_fin'] : null;
+        $maxVehicules = 0;
+        $prixHtCentimes = null;
+        $joursEssaiRestants = null;
         $graceFin = null;
-        if ($statut === 'impaye' && $impayeDepuis !== null) {
-            $graceFin = $impayeDepuis->modify('+' . $graceJours . ' days');
-            if ($now > $graceFin) {
+        $suiteVirement = false;
+
+        if ($virementActif !== null) {
+            // 1) Virement couvrant aujourd'hui.
+            $statut = 'actif';
+            $paiement = 'virement';
+            $codeForfait = (string) $virementActif['forfait'];
+            $maxVehicules = (int) $virementActif['max_vehicules'];
+            $periodicite = (string) $virementActif['periodicite'];
+            $prixHtCentimes = (int) $virementActif['prix_ht_centimes'];
+            $impayeDepuis = null;
+
+            // Fin affichée = bout des périodes qui se suivent sans trou.
+            $finChaine = (string) $virementActif['fin'];
+            foreach ($virements as $v) {
+                if ((string) $v['debut'] <= $finChaine) {
+                    if ((string) $v['fin'] > $finChaine) {
+                        $finChaine = (string) $v['fin'];
+                        $suiteVirement = true;
+                    }
+                    continue;
+                }
+                $lendemain = (new \DateTimeImmutable($finChaine, $tz))->modify('+1 day')->format('Y-m-d');
+                if ((string) $v['debut'] === $lendemain) {
+                    $finChaine = (string) $v['fin'];
+                    $suiteVirement = true;
+                }
+            }
+            $periodePayeeFin = $finChaine;
+        } elseif ($stripeActif) {
+            // 2) Abonnement Stripe en cours.
+            $paiement = 'stripe';
+            if ($statut === 'impaye' && $impayeDepuis !== null) {
+                $graceFin = $impayeDepuis->modify('+' . $graceJours . ' days');
+                if ($now > $graceFin) {
+                    $statut = 'lecture_seule';
+                }
+            }
+            $maxVehicules = ($codeForfait !== null && isset($forfaits[$codeForfait])) ? (int) $forfaits[$codeForfait]['max_vehicules'] : 0;
+            if ($codeForfait !== null && isset($forfaits[$codeForfait])) {
+                $prixHtCentimes = (int) ($periodicite === 'annuel'
+                    ? $forfaits[$codeForfait]['prix_annuel_ht_centimes']
+                    : $forfaits[$codeForfait]['prix_mensuel_ht_centimes']);
+            }
+        } elseif ($essaiEnCours) {
+            // 3) Essai en cours.
+            $paiement = 'aucun';
+            $diff = (int) $now->setTime(0, 0)->diff($essaiFin->setTime(0, 0))->format('%r%a');
+            $joursEssaiRestants = max(0, $diff);
+            $maxVehicules = (int) ($this->cfg['essai_max_vehicules'] ?? 30);
+        } elseif ($dernierVirementFini !== null) {
+            // 4) Dernier virement fini (et non retiré).
+            $paiement = 'virement';
+            $codeForfait = (string) $dernierVirementFini['forfait'];
+            $maxVehicules = (int) $dernierVirementFini['max_vehicules'];
+            $periodicite = (string) $dernierVirementFini['periodicite'];
+            $prixHtCentimes = (int) $dernierVirementFini['prix_ht_centimes'];
+            $periodePayeeFin = (string) $dernierVirementFini['fin'];
+            $lendemainFin = (new \DateTimeImmutable((string) $dernierVirementFini['fin'], $tz))->modify('+1 day');
+            $impayeDepuis = $lendemainFin;
+            $graceFin = $lendemainFin->modify('+' . ($graceJours - 1) . ' days');
+            if ($now->setTime(0, 0) <= $graceFin->setTime(0, 0)) {
+                $statut = 'impaye';
+            } else {
                 $statut = 'lecture_seule';
             }
+        } else {
+            // 5) Règles actuelles.
+            if ($statut === 'essai' && $essaiFin !== null) {
+                $diff = (int) $now->setTime(0, 0)->diff($essaiFin->setTime(0, 0))->format('%r%a');
+                $joursEssaiRestants = max(0, $diff);
+                if ($now > $essaiFin) {
+                    $statut = 'lecture_seule';
+                }
+            }
+            if ($statut === 'impaye' && $impayeDepuis !== null) {
+                $graceFin = $impayeDepuis->modify('+' . $graceJours . ' days');
+                if ($now > $graceFin) {
+                    $statut = 'lecture_seule';
+                }
+            }
+            $maxVehicules = $statut === 'essai'
+                ? (int) ($this->cfg['essai_max_vehicules'] ?? 30)
+                : (($codeForfait !== null && isset($forfaits[$codeForfait])) ? (int) $forfaits[$codeForfait]['max_vehicules'] : 0);
         }
 
         $lectureSeule = in_array($statut, ['lecture_seule', 'resilie'], true);
-        $forfaits = $this->forfaits();
-        $codeForfait = isset($ent['forfait']) && is_string($ent['forfait']) && isset($forfaits[$ent['forfait']])
-            ? $ent['forfait']
-            : null;
-        $maxVehicules = $statut === 'essai'
-            ? (int) ($this->cfg['essai_max_vehicules'] ?? 30)
-            : ($codeForfait !== null ? (int) $forfaits[$codeForfait]['max_vehicules'] : 0);
-
-        $nbVehicules = (new VehiculesRepository($this->pdo, $entrepriseId))->countActive();
 
         // Forfait conseillé selon la flotte actuelle.
         $conseille = 'flotte_5';
@@ -129,13 +270,16 @@ final class AbonnementService
         return [
             'statut' => $statut,
             'lectureSeule' => $lectureSeule,
+            'paiement' => $paiement,
+            'suiteVirement' => $suiteVirement,
             'forfait' => $codeForfait,
-            'periodicite' => (string) ($ent['periodicite'] ?? 'mensuel'),
+            'periodicite' => $periodicite,
+            'prixHtCentimes' => $prixHtCentimes,
             'essaiJusquau' => $ent['essai_jusquau'] !== null ? (string) $ent['essai_jusquau'] : null,
             'joursEssaiRestants' => $joursEssaiRestants,
-            'periodePayeeFin' => $ent['periode_payee_fin'] !== null ? (string) $ent['periode_payee_fin'] : null,
+            'periodePayeeFin' => $periodePayeeFin,
             'resiliationPour' => $ent['resiliation_pour'] !== null ? (string) $ent['resiliation_pour'] : null,
-            'impayeDepuis' => $ent['impaye_depuis'] !== null ? (string) $ent['impaye_depuis'] : null,
+            'impayeDepuis' => $impayeDepuis?->format('Y-m-d'),
             'graceJusquau' => $graceFin?->format('Y-m-d'),
             'suppressionPrevueLe' => $suppressionPrevue,
             'vehiculesActifs' => $nbVehicules,
@@ -299,11 +443,14 @@ final class AbonnementService
                 'suppression_prevue_le' => $maintenant->modify('+' . $conservationJours . ' days')->format('Y-m-d'),
             ]);
             if (!$repo->rappelDejaEnvoye('lecture_seule', $aujourdhui)) {
+                $messageLs = ($etat['paiement'] ?? '') === 'virement'
+                    ? 'Votre période payée par virement est terminée. Vos données sont conservées ' . $conservationJours . ' jours et vous pouvez exporter vos données ou nous contacter pour renouveler.'
+                    : 'Votre période d’essai ou de régularisation est terminée. Vos données sont conservées ' . $conservationJours . ' jours et vous pouvez choisir un forfait ou exporter vos données à tout moment.';
                 $ok = $this->envoyerEmailGestionnaires(
                     $entrepriseId,
                     $nomEntreprise,
                     'Votre espace Prime Fleet est passé en lecture seule',
-                    ['titre' => 'Votre espace Prime Fleet est passé en lecture seule', 'message' => 'Votre période d’essai ou de régularisation est terminée. Vos données sont conservées ' . $conservationJours . ' jours et vous pouvez choisir un forfait ou exporter vos données à tout moment.'],
+                    ['titre' => 'Votre espace Prime Fleet est passé en lecture seule', 'message' => $messageLs],
                     $mailer
                 );
                 if ($ok) {
@@ -313,6 +460,46 @@ final class AbonnementService
             }
 
             return $stats;
+        }
+
+        // Relances automatiques de virement à partir de 8 h (heure locale de l'entreprise).
+        if (($etat['paiement'] ?? '') === 'virement' && !empty($etat['periodePayeeFin']) && (int) $maintenant->format('G') >= 8) {
+            $finStr = substr((string) $etat['periodePayeeFin'], 0, 10);
+            $finDate = \DateTimeImmutable::createFromFormat('Y-m-d', $finStr, $maintenant->getTimezone());
+            if ($finDate !== false) {
+                $jours = (int) $maintenant->setTime(0, 0)->diff($finDate->setTime(0, 0))->format('%r%a');
+                $typeVir = match ($jours) {
+                    30 => 'virement_30j',
+                    15 => 'virement_15j',
+                    3 => 'virement_3j',
+                    -1 => 'virement_fini',
+                    default => null,
+                };
+                if ($typeVir !== null && !$repo->rappelDejaEnvoye($typeVir, $aujourdhui)) {
+                    $contact = (string) ($this->cfg['contact_sur_devis'] ?? 'contact@primevisionsolutions.fr');
+                    $ht = (int) ($etat['prixHtCentimes'] ?? 0);
+                    $tva = (int) ($etat['tauxTvaPourcent'] ?? 20);
+                    $ttc = (int) round($ht * (100 + $tva) / 100);
+                    $montantTxt = str_replace(',00', '', number_format($ttc / 100, 2, ',', ' '));
+                    $dateFinTxt = ModeleEmail::dateLongue($finStr, false, false);
+
+                    if ($typeVir === 'virement_fini') {
+                        $sujet = 'Votre forfait Prime Fleet est fini';
+                        $graceFinTxt = !empty($etat['graceJusquau']) ? ModeleEmail::dateLongue((string) $etat['graceJusquau'], false, false) : $dateFinTxt;
+                        $msgEmail = ['titre' => $sujet, 'message' => "Sans virement avant le {$graceFinTxt}, votre espace passe en lecture seule. Vos données sont gardées."];
+                    } else {
+                        $sujet = "Votre forfait Prime Fleet finit le {$dateFinTxt}";
+                        $msgEmail = ['titre' => $sujet, 'message' => "Pour continuer sans coupure, faites votre virement de {$montantTxt} € TTC avant cette date. Une question ? Écrivez à {$contact}."];
+                    }
+
+                    if ($this->envoyerEmailVirement($entrepriseId, $nomEntreprise, (string) ($ent['email_facturation'] ?? ''), $sujet, $msgEmail, $mailer)) {
+                        $repo->enregistrerRappelEnvoye($typeVir, $aujourdhui);
+                        $stats['envoyes']++;
+                    } else {
+                        $stats['echecs']++;
+                    }
+                }
+            }
         }
 
         // Rappels de fin d'essai à 7, 3 et 1 jour (C13).
@@ -374,6 +561,51 @@ final class AbonnementService
                 : 'Jusqu’à ' . $max . "\u{a0}véhicules" . ' · ' . str_replace(',00', '', number_format((int) $forfait['prix_mensuel_ht_centimes'] / 100, 2, ',', ' ')) . "\u{a0}€\u{a0}HT/mois"],
             ['Ce mois-ci', "{$rappelees}\u{a0}échéance{$s($rappelees)} rappelée{$s($rappelees)} · {$lues}\u{a0}facture{$s($lues)} lue{$s($lues)}"],
         ];
+    }
+
+    /**
+     * E-mail de virement aux gestionnaires actifs et à email_facturation, sans doublon.
+     *
+     * @param array{titre: string, message: string, infos?: list<array{0: string, 1: string}>, note?: string} $email
+     */
+    public function envoyerEmailVirement(
+        string $entrepriseId,
+        string $nomEntreprise,
+        string $emailFacturation,
+        string $sujet,
+        array $email,
+        MailerService $mailer
+    ): bool {
+        $st = $this->pdo->prepare(
+            "SELECT email FROM utilisateurs WHERE entreprise_id = ? AND role = 'gestionnaire' AND actif = 1"
+        );
+        $st->execute([$entrepriseId]);
+        $destinataires = [];
+        foreach ($st->fetchAll(\PDO::FETCH_COLUMN) as $adr) {
+            $norm = mb_strtolower(trim((string) $adr), 'UTF-8');
+            if ($norm !== '') {
+                $destinataires[$norm] = trim((string) $adr);
+            }
+        }
+        $factNorm = mb_strtolower(trim($emailFacturation), 'UTF-8');
+        if ($factNorm !== '' && filter_var($factNorm, FILTER_VALIDATE_EMAIL) !== false) {
+            $destinataires[$factNorm] = trim($emailFacturation);
+        }
+        if ($destinataires === []) {
+            return false;
+        }
+
+        [$texte, $html] = ModeleEmail::composer($email + [
+            'pied' => $nomEntreprise . '. Vous recevez cet e-mail pour le suivi de votre forfait Prime Fleet.',
+        ]);
+        $ok = false;
+        foreach ($destinataires as $adresse) {
+            if ($mailer->envoyer($adresse, $sujet, $texte, $html)) {
+                $ok = true;
+            }
+        }
+
+        return $ok;
     }
 
     /**

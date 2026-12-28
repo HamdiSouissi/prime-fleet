@@ -6,6 +6,7 @@ import { renderConnexion } from './screens/connexion.js';
 import { renderCorbeille } from './screens/corbeille.js';
 import { renderEntrepriseFiche } from './screens/entreprise-fiche.js';
 import { renderEntreprises } from './screens/entreprises.js';
+import { ouvrirEnregistrerVirement, renderForfaitTab, renderVirements } from './screens/virements.js';
 import { avatar, clear, el, icon, logoVolant } from './ui.js';
 
 const root = document.getElementById('ad-app');
@@ -132,8 +133,15 @@ async function renderCurrentRoute() {
       onglet: route.params.onglet,
       signal,
       onRefreshCounts: rafraichirCompteurs,
-      hooks: {},
+      hooks: {
+        renderForfaitTab,
+        ouvrirEnregistrerVirement,
+      },
     });
+    return;
+  }
+  if (route.name === 'virements') {
+    renderVirements(state.mainEl, { signal });
     return;
   }
   if (route.name === 'corbeille') {
@@ -146,7 +154,6 @@ async function renderCurrentRoute() {
 
   const titres = {
     tableau: 'Tableau de bord',
-    virements: 'Virements',
     journal: 'Journal',
   };
   clear(
