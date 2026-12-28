@@ -114,3 +114,26 @@ Captures produites dans `docs/captures/super-admin/` (non commitées) et compar�
 - Comportement sous forte charge / concurrence réelle sur `/admin/` (non couvert par `php -S` sous Windows).
 - Comparaison visuelle pixel à pixel de la totalité des 31 modales secondaires (`348`–`356`, `359`–`364`, `368`–`370`) : elles ont toutes été ouvertes, capturées et vérifiées sans erreur console/CSP ni débordement en `1440×900`, mais seules les captures principales (`340`, `341`, `342`, `346`, `357`, `358`, `365`, `366`, `341-mobile`) ont été inspectées visuellement côte à côte.
 - Vérification des 20 suites préexistantes après adaptation à la confirmation d'e-mail (`auth.signup` `200 confirmation:true`) : hors périmètre de cette phase sans modification de code.
+
+## 7. Suite du 28 décembre 2026 : tout corrigé (branche `fix/admin-affichage`)
+
+Les 28 suites passent : 17 PHP et 11 navigateur. Elles ont été lancées par groupes, sur des copies du dépôt et des bases jetables, pas en une seule passe.
+
+### Affichage de `/admin/`
+- Menu « Actions » entier sur toutes les lignes ; il s'ouvre vers le haut s'il manque de place.
+- Fiche : espaces entre bandeau et cadres, grande pastille, onglets gris, SIRET avec espaces, « Client depuis » et « Dernière connexion » comme la maquette.
+- Listes : filtre d'état en un seul bloc, colonne « Comptes » à droite, dates « 17 janv. 2027 », jauges bleues.
+- Virements : liste des années à sa taille, pastilles des entreprises, périodes « Année 2027 ».
+- Tableau de bord : « depuis novembre ». Téléphone : plus de débordement sur la liste des entreprises.
+
+### Tests adaptés, et pourquoi
+| Suite | Changement voulu de l'application |
+|---|---|
+| Toutes celles qui créent un compte | L'inscription demande de confirmer l'e-mail : les outils de test confirment l'adresse puis se connectent |
+| `breakpoints` | `admin.css` a son seuil de 820 px (`docs/super-admin/PROMPT.md`) : ce n'était pas une régression |
+| `CloisonnementTest` | E-mail déjà pris : même réponse qu'une inscription, sans session ni entreprise créée |
+| `EquipeTest` | Un gestionnaire ne réinitialise plus le mot de passe d'un autre gestionnaire (403) |
+| `DocumentsTest` | Fichier refusé : code `INVALID_FILE` |
+| `AffectationsTest` | Les prénoms avec un chiffre sont refusés : le jeu d'essai n'en contient plus |
+| `deconnexion-releve`, `recette-phase-2` | Écrans 325, 327 et 330 de la lecture par photo, et message « La date ne peut pas être dans le futur. » |
+| `super-admin` | Le contrôle du menu vérifie que chaque choix est visible et cliquable ; il échoue toujours sur l'ancien code |
