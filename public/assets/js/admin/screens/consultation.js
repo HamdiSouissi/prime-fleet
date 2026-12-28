@@ -1,0 +1,114 @@
+// Écran 364 : modale « Voir en tant que » (choix du compte actif à consulter).
+
+import { apiAdmin } from '../api.js';
+import { avatar, clear, el, occuper, ouvrirDialog, toast } from '../ui.js';
+
+export async function demarrerConsultation(entreprise, compte) {
+  try {
+    await apiAdmin('admin.consultation.demarrer', {
+      entrepriseId: entreprise.id,
+      utilisateurId: compte.id,
+    });
+    window.location.href = '/';
+  } catch (err) {
+    toast(err.message, 'error');
+  }
+}
+
+export async function ouvrirVoirEnTantQue(entreprise) {
+  if (entreprise.etat?.code === 'gelee') {
+    toast('Impossible de consulter une entreprise gelée.', 'error');
+    return;
+  }
+
+  let comptes = [];
+  let total = 0;
+  try {
+    const r = await apiAdmin('admin.comptes.lister', { entrepriseId: entreprise.id, page: 1, parPage: 50 });
+    comptes = (r.items || []).filter((c) => c.actif);
+    total = r.total ?? comptes.length;
+  } catch (err) {
+    toast(err.message, 'error');
+    return;
+  }
+
+  if (comptes.length === 0) {
+    toast('Aucun compte actif dans cette entreprise.', 'error');
+    return;
+  }
+
+  let choisiId = comptes[0].id;
+  let afficherTous = false;
+  const listWrap = el('div', { class: 'ad-form-stack', role: 'radiogroup', 'aria-label': `Compte de ${entreprise.nom}` });
+  const voirTousBtn = el('button', { type: 'button', class: 'ad-btn-link' }, `Voir les ${total} comptes`);
+  const errBox = el('div', {});
+
+  const peindreListe = () => {
+    const visibles = afficherTous ? comptes : comptes.slice(0, 5);
+    clear(
+      listWrap,
+      visibles.map((c) => {
+        const selected = c.id === choisiId;
+        const radio = el('input', {
+          type: 'radio',
+          name: 'ad-consult-compte',
+          value: c.id,
+          checked: selected,
+          onChange: () => { choisiId = c.id; peindreListe(); },
+        });
+        return el(
+          'label',
+          {
+            class: 'ad-card ad-card-body ad-between',
+            dataset: { selected: selected ? '1' : '0' },
+          },
+          el(
+            'div',
+            { class: 'ad-entity' },
+            avatar(c.nomComplet, { round: true }),
+            el(
+              'div',
+              { class: 'ad-entity-text' },
+              el('span', { class: 'ad-entity-name' }, c.nomComplet),
+              el('span', { class: 'ad-entity-sub' }, c.role === 'gestionnaire' ? 'Gestionnaire' : 'Conducteur')
+            )
+          ),
+          radio
+        );
+      })
+    );
+    voirTousBtn.hidden = afficherTous || comptes.length <= 5;
+  };
+
+  voirTousBtn.addEventListener('click', () => { afficherTous = true; peindreListe(); });
+  peindreListe();
+
+  const submitBtn = el('button', { type: 'button', class: 'ad-btn ad-btn-primary' }, 'Ouvrir l’espace');
+  const d = ouvrirDialog({
+    titre: 'Voir en tant que',
+    drawer: true,
+    corps: [
+      el('div', { class: 'ad-strong' }, `Compte de ${entreprise.nom}`),
+      errBox,
+      listWrap,
+      voirTousBtn,
+      el('div', { class: 'ad-alert ad-alert-info' }, el('div', { class: 'ad-alert-body' }, 'Consultation seule : vous voyez tout, sans rien modifier. La visite est notée dans le journal.')),
+    ],
+    pied: [
+      el('button', { type: 'button', class: 'ad-btn', onClick: () => d.fermer() }, 'Annuler'),
+      submitBtn,
+    ],
+  });
+
+  submitBtn.addEventListener('click', () => {
+    clear(errBox);
+    occuper(submitBtn, async () => {
+      try {
+        await apiAdmin('admin.consultation.demarrer', { entrepriseId: entreprise.id, utilisateurId: choisiId });
+        window.location.href = '/';
+      } catch (err) {
+        clear(errBox, el('div', { class: 'ad-alert ad-alert-danger', role: 'alert' }, el('div', { class: 'ad-alert-body' }, err.message)));
+      }
+    });
+  });
+}

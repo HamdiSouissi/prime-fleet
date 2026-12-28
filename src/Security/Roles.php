@@ -253,6 +253,63 @@ final class Roles
         'push.desabonner',
     ];
 
+    /** @var list<string> Actions de lecture autorisées en mode consultation super admin (liste blanche stricte). */
+    public const CONSULTATION = [
+        'ping',
+        'i18n.dict',
+        'auth.me',
+        'equipe.list',
+        'entreprise.get',
+        'vehicules.list',
+        'vehicules.get',
+        'vehicules.photo',
+        'vehicules.mine',
+        'qualifications.list',
+        'affectations.history',
+        'documents.list',
+        'documents.download',
+        'echeances.list',
+        'echeances.get',
+        'echeances.mine',
+        'echeances.cible',
+        'echeances.types',
+        'rappels.get',
+        'couts.resume',
+        'couts.export',
+        'depenses.list',
+        'depenses.get',
+        'factures.list',
+        'factures.get',
+        'factures.fichier',
+        'factures.mine',
+        'categories.list',
+        'lecture.get',
+        'photos.jour',
+        'anomalies.get',
+        'anomalies.photo',
+        'anomalies.list',
+        'historique.mine',
+        'conducteur.reglages.get',
+        'activite.list',
+        'activite.vehicule',
+        'activite.conducteur',
+        'application_conducteur.get',
+        'amendes.list',
+        'amendes.get',
+        'amendes.fichier',
+        'amendes.mine',
+        'amendes.reglages.get',
+        'sinistres.list',
+        'sinistres.get',
+        'sinistres.fichier',
+        'sinistres_amendes.conducteur',
+        'abonnement.get',
+        'accueil.widgets',
+        'accueil.widgets_conducteur',
+        'accueil.detail',
+        'notifications.list',
+    ];
+
     /** @var list<string> Actions exigeant multipart/form-data. */
     private const MULTIPART = [
         'documents.upload',
@@ -286,6 +343,11 @@ final class Roles
     public static function estPublique(string $action): bool
     {
         return in_array($action, self::PUBLIQUES, true);
+    }
+
+    public static function permisEnConsultation(string $action): bool
+    {
+        return in_array($action, self::CONSULTATION, true);
     }
 
     public static function connue(string $action): bool

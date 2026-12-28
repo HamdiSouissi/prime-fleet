@@ -203,6 +203,7 @@ $router->register('auth.me', static function () use (&$sessionCourante): void {
         'utilisateur' => $sessionCourante['utilisateur'],
         'entreprise' => $sessionCourante['entreprise'],
         'csrf' => $sessionCourante['csrf'],
+        'consultation' => $sessionCourante['consultation'] ?? null,
         'i18n' => ['dict' => \PrimeFleet\Support\I18n::dictionnaire()],
     ]);
 });

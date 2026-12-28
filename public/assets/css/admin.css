@@ -1032,6 +1032,7 @@ a.ad-kpi:hover {
 .ad-nowrap { white-space: nowrap; }
 .ad-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .ad-between { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ad-card[data-selected="1"] { border-color: var(--ad-accent); background: var(--ad-accent-soft); }
 .ad-sr-only {
   position: absolute;
   width: 1px;
