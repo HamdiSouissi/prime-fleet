@@ -489,6 +489,22 @@ function testSignup(
     ], $overrides);
 
     $res = testApi($baseUrl, 'auth.signup', $payload);
+
+    // Depuis la migration 021, l'inscription n'ouvre pas de session : l'adresse doit d'abord être confirmée.
+    // On la confirme en base de test, puis on se connecte. Une adresse déjà prise n'a rien à confirmer.
+    if ($res['status'] === 200 && ($res['json']['data']['confirmation'] ?? false) === true) {
+        $confirmation = testPdo()->prepare(
+            'UPDATE confirmations_email c
+             INNER JOIN utilisateurs u ON u.id = c.utilisateur_id
+             SET c.confirme_le = NOW()
+             WHERE u.email = ? AND c.confirme_le IS NULL'
+        );
+        $confirmation->execute([mb_strtolower($email, 'UTF-8')]);
+        if ($confirmation->rowCount() === 1) {
+            return ['inscription' => $res] + testLogin($baseUrl, $email, $password);
+        }
+    }
+
     return [
         'response' => $res,
         'cookie' => $res['cookies']['pf_session']['value'] ?? null,

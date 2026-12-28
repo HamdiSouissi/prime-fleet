@@ -16,7 +16,7 @@ $server = testServerStart($port, ['-t', 'public'], ['PRIME_FLEET_CONFIG' => test
 
 try {
     $mgr = testSignup($baseUrl, 'Entreprise Mdp', 'Marc', 'Chef', 'marc@mdp.test', 'MarcFleet2026');
-    check('Inscription gestionnaire OK (201)', $mgr['response']['status'] === 201);
+    check('Inscription gestionnaire OK', $mgr['response']['status'] === 200);
 
     // Création d'un deuxième gestionnaire (pour vérifier le blocage sur equipe.* et entreprise.*).
     $newMgrRes = testApi($baseUrl, 'equipe.create', [

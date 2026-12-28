@@ -3,7 +3,7 @@
 // - aucune erreur console, pageerror ni violation CSP
 // - aucun débordement horizontal
 // - lisibilité du texte des boutons (contraste texte / fond)
-// - menu « Actions » entièrement visible sur la 1re ET la dernière ligne (défaut connu : échoue si coupé)
+// - menu « Actions » entièrement visible sur la 1re ET la dernière ligne
 // - espacement >= 12 px entre les cadres de la fiche et entre le bandeau et les cadres (défaut connu : échoue si collés)
 // - barre de consultation (écran 365) sur ordinateur et téléphone + retour par « Quitter »
 // - navigation clavier, Échap et retour du focus dans les fenêtres <dialog>
@@ -420,24 +420,18 @@ test('menu « Actions » entièrement visible sur la 1re ET la dernière ligne (
     const res = await menu.evaluate((el) => {
       const r = el.getBoundingClientRect();
       const clipped = [];
-      let cur = el.parentElement;
-      while (cur && cur !== document.body) {
-        const cs = getComputedStyle(cur);
-        const ovX = cs.overflowX;
-        const ovY = cs.overflowY;
-        if (['hidden', 'auto', 'scroll', 'clip'].includes(ovX) || ['hidden', 'auto', 'scroll', 'clip'].includes(ovY)) {
-          const pr = cur.getBoundingClientRect();
-          if (r.bottom > pr.bottom + 1 || r.right > pr.right + 1 || r.top < pr.top - 1 || r.left < pr.left - 1) {
-            clipped.push(`${cur.className || cur.tagName} (menu bottom=${Math.round(r.bottom)} > conteneur bottom=${Math.round(pr.bottom)}, right=${Math.round(r.right)} > ${Math.round(pr.right)})`);
-          }
+      // Chaque choix du menu doit être au premier plan en haut, au centre et en bas : rien ne le coupe ni ne le couvre.
+      for (const choix of el.querySelectorAll('[role="menuitem"]')) {
+        const c = choix.getBoundingClientRect();
+        for (const y of [c.top + 2, (c.top + c.bottom) / 2, c.bottom - 2]) {
+          if (!choix.contains(document.elementFromPoint((c.left + c.right) / 2, y))) clipped.push(`« ${choix.textContent} » à y=${Math.round(y)}`);
         }
-        cur = cur.parentElement;
       }
       const horsEcran = r.bottom > window.innerHeight || r.right > window.innerWidth || r.top < 0 || r.left < 0;
       return { rect: { top: r.top, bottom: r.bottom, left: r.left, right: r.right }, vh: window.innerHeight, vw: window.innerWidth, clipped, horsEcran };
     });
     await page.keyboard.press('Escape');
-    assert.equal(res.clipped.length, 0, `[${libelle}] menu Actions rogné par un ancêtre : ${res.clipped.join(' ; ')}`);
+    assert.equal(res.clipped.length, 0, `[${libelle}] menu Actions coupé ou couvert : ${res.clipped.join(' ; ')}`);
     assert.equal(res.horsEcran, false, `[${libelle}] menu Actions hors viewport : ${JSON.stringify(res)}`);
   };
 

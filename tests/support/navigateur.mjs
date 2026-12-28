@@ -73,7 +73,17 @@ export async function apiCall(page, action, { method = 'POST', body = null, quer
   }, { action, method, body, query, csrf });
 }
 
-/** Crée une entreprise et son gestionnaire ; renvoie le jeton CSRF. */
+/** Confirme en base de test l'adresse d'un compte tout juste inscrit (migration 021). */
+export function confirmerEmail(email) {
+  const php = `
+    $cfg = require ${JSON.stringify(path.join(ROOT, 'tests', 'support', 'config-test.php'))};
+    $pdo = new PDO("mysql:host={$cfg['db']['host']};port={$cfg['db']['port']};dbname={$cfg['db']['name']};charset=utf8mb4", $cfg['db']['user'], $cfg['db']['password'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $pdo->prepare('UPDATE confirmations_email c INNER JOIN utilisateurs u ON u.id = c.utilisateur_id SET c.confirme_le = NOW() WHERE u.email = ? AND c.confirme_le IS NULL')->execute([${JSON.stringify(email.toLowerCase())}]);
+  `;
+  execFileSync('php', ['-r', php], { stdio: 'inherit' });
+}
+
+/** Crée une entreprise et son gestionnaire, confirme l'adresse et ouvre la session ; renvoie le jeton CSRF. */
 export async function inscrire(page, email, { entreprise = 'Transports Martin', prenom = 'Hamdi', nom = 'Martin', motDePasse = 'PasswordRecette2026' } = {}) {
   const r = await apiCall(page, 'auth.signup', {
     body: {
@@ -81,8 +91,11 @@ export async function inscrire(page, email, { entreprise = 'Transports Martin', 
       cgu_acceptees: true, form_opened_at: Math.floor(Date.now() / 1000) - 5,
     },
   });
-  assert.equal(r.status, 201, `inscription : ${JSON.stringify(r.json)}`);
-  return r.json.data.csrf;
+  assert.deepEqual(r.json?.data, { confirmation: true }, `inscription : ${JSON.stringify(r.json)}`);
+  confirmerEmail(email);
+  const connexion = await apiCall(page, 'auth.login', { body: { email, password: motDePasse, rester_connecte: true } });
+  assert.equal(connexion.status, 200, `connexion : ${JSON.stringify(connexion.json)}`);
+  return connexion.json.data.csrf;
 }
 
 /** Suit les erreurs de console, les violations de CSP et les classes pf-* sans règle CSS. */

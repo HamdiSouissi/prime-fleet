@@ -14,10 +14,10 @@ $server = testServerStart($port, ['-t', 'public'], ['PRIME_FLEET_CONFIG' => test
 try {
     // Création de deux entreprises A et B par l'API réelle.
     $a = testSignup($baseUrl, 'Entreprise Alpha', 'Alice', 'Martin', 'alice@alpha.test', 'AlphaFleet2026');
-    check('Inscription entreprise A réussie (201)', $a['response']['status'] === 201 && $a['cookie'] !== null, 'HTTP ' . $a['response']['status']);
+    check('Inscription entreprise A réussie', $a['response']['status'] === 200 && $a['cookie'] !== null, 'HTTP ' . $a['response']['status']);
 
     $b = testSignup($baseUrl, 'Entreprise Beta', 'Bruno', 'Durand', 'bruno@beta.test', 'BetaFleet2026');
-    check('Inscription entreprise B réussie (201)', $b['response']['status'] === 201 && $b['cookie'] !== null, 'HTTP ' . $b['response']['status']);
+    check('Inscription entreprise B réussie', $b['response']['status'] === 200 && $b['cookie'] !== null, 'HTTP ' . $b['response']['status']);
 
     $aId = (string) ($a['entreprise']['id'] ?? '');
     $bId = (string) ($b['entreprise']['id'] ?? '');
@@ -126,16 +126,15 @@ try {
 
     // auth.signup avec e-mail existant -> message neutre sans confirmer l'existence du compte.
     $dupSignup = testSignup($baseUrl, 'Entreprise Gamma', 'Gaspard', 'Test', 'alice@alpha.test', 'GammaFleet2026');
-    $msg = mb_strtolower((string) testErrorMessage($dupSignup['response']), 'UTF-8');
     check(
-        'auth.signup avec e-mail existant refusé avec message neutre',
-        $dupSignup['response']['status'] === 400
-            && testErrorCode($dupSignup['response']) === 'DOMAIN_ERROR'
-            && !str_contains($msg, 'déjà')
-            && !str_contains($msg, 'existe')
-            && !str_contains($msg, 'e-mail'),
-        'HTTP ' . $dupSignup['response']['status'] . ' msg=' . $msg
+        'auth.signup avec e-mail existant : même réponse qu\'une inscription, sans session',
+        $dupSignup['response']['status'] === $a['inscription']['status']
+            && $dupSignup['response']['json'] === $a['inscription']['json']
+            && $dupSignup['cookie'] === null,
+        'HTTP ' . $dupSignup['response']['status'] . ' ' . json_encode($dupSignup['response']['json'])
     );
+    $gamma = (int) $pdo->query("SELECT COUNT(*) FROM entreprises WHERE nom = 'Entreprise Gamma'")->fetchColumn();
+    check('auth.signup avec e-mail existant ne crée aucune entreprise', $gamma === 0, "entreprises={$gamma}");
 } finally {
     testServerStop($server);
 }

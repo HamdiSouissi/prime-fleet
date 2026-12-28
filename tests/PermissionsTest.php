@@ -14,7 +14,7 @@ $server = testServerStart($port, ['-t', 'public'], ['PRIME_FLEET_CONFIG' => test
 try {
     $mgrA = testSignup($baseUrl, 'Entreprise Perm A', 'Paul', 'Chef', 'paul@perma.test', 'PermAlpha2026');
     $mgrB = testSignup($baseUrl, 'Entreprise Perm B', 'Sophie', 'Chef', 'sophie@permb.test', 'PermBeta2026');
-    check('Setup gestionnaires A et B OK', $mgrA['response']['status'] === 201 && $mgrB['response']['status'] === 201);
+    check('Setup gestionnaires A et B OK', $mgrA['response']['status'] === 200 && $mgrB['response']['status'] === 200);
 
     // Création et activation d'un conducteur (changement du mot de passe temporaire).
     $drvRes = testApi($baseUrl, 'equipe.create', [

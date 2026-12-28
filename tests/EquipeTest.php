@@ -15,7 +15,7 @@ try {
     $m1 = testSignup($baseUrl, 'Entreprise Equipe', 'Emma', 'Boss', 'emma@equipe.test', 'EmmaFleet2026');
     $m1Id = (string) ($m1['user']['id'] ?? '');
     $entId = (string) ($m1['entreprise']['id'] ?? '');
-    check('Inscription gestionnaire Emma OK', $m1['response']['status'] === 201);
+    check('Inscription gestionnaire Emma OK', $m1['response']['status'] === 200);
 
     // 1. Auto-désactivation et auto-réinitialisation refusées.
     $selfDisable = testApi($baseUrl, 'equipe.disable', ['id' => $m1Id], ['cookie' => $m1['cookie'], 'csrf' => $m1['csrf']]);
@@ -97,10 +97,23 @@ try {
     $otherLogin2 = testLogin($baseUrl, $otherEmail, $otherPassword);
     check('Compte réactivé peut se reconnecter (200)', $otherLogin2['response']['status'] === 200);
 
-    // 4. equipe.reset_password révoque immédiatement les sessions de la cible.
-    $rstRes = testApi($baseUrl, 'equipe.reset_password', ['id' => $otherId], ['cookie' => $activeSession['cookie'], 'csrf' => $activeSession['csrf']]);
-    check('equipe.reset_password réussit (200)', $rstRes['status'] === 200);
-    check('Session cible révoquée après reset_password (401)', testApi($baseUrl, 'auth.me', [], ['cookie' => $otherLogin2['cookie']])['status'] === 401);
+    // 4. equipe.reset_password : refusé sur un autre gestionnaire, sinon révoque les sessions de la cible.
+    $opts = ['cookie' => $activeSession['cookie'], 'csrf' => $activeSession['csrf']];
+    $rstMgr = testApi($baseUrl, 'equipe.reset_password', ['id' => $otherId], $opts);
+    check('equipe.reset_password refusé sur un gestionnaire (403)', $rstMgr['status'] === 403 && testErrorCode($rstMgr) === 'FORBIDDEN');
+    check('Session du gestionnaire visé intacte (200)', testApi($baseUrl, 'auth.me', [], ['cookie' => $otherLogin2['cookie']])['status'] === 200);
+
+    $cond = testApi($baseUrl, 'equipe.create', [
+        'prenom' => 'Karim',
+        'nom' => 'Cible',
+        'email' => 'karim@equipe.test',
+        'role' => 'conducteur',
+    ], $opts);
+    $condLogin = testLogin($baseUrl, 'karim@equipe.test', (string) ($cond['json']['data']['mot_de_passe_temporaire'] ?? ''));
+    check('Conducteur connecté avant réinitialisation (200)', testApi($baseUrl, 'auth.me', [], ['cookie' => $condLogin['cookie']])['status'] === 200);
+    $rstRes = testApi($baseUrl, 'equipe.reset_password', ['id' => (string) ($cond['json']['data']['utilisateur']['id'] ?? '')], $opts);
+    check('equipe.reset_password réussit sur un conducteur (200)', $rstRes['status'] === 200);
+    check('Session cible révoquée après reset_password (401)', testApi($baseUrl, 'auth.me', [], ['cookie' => $condLogin['cookie']])['status'] === 401);
 
     // 5. 8 equipe.create simultanés avec le même e-mail -> 1 seul 201, 7 x 409, 0 x 500.
     testClearRateLimits();

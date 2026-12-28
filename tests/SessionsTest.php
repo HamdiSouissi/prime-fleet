@@ -13,7 +13,7 @@ $server = testServerStart($port, ['-t', 'public'], ['PRIME_FLEET_CONFIG' => test
 
 try {
     $acc = testSignup($baseUrl, 'Entreprise Sessions', 'Luc', 'Sess', 'luc@sess.test', 'LucFleet2026');
-    check('Inscription Luc OK (201)', $acc['response']['status'] === 201);
+    check('Inscription Luc OK', $acc['response']['status'] === 200);
 
     // 1. Attributs du cookie pf_session (64 hex, HttpOnly, SameSite=Lax, Path=/) et hash SHA-256 seul en base.
     $rawCookieHeader = $acc['response']['cookies']['pf_session']['raw'] ?? '';
