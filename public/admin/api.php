@@ -32,6 +32,8 @@ require __DIR__ . '/../../src/Api/Admin/routes-entreprises.php';
 require __DIR__ . '/../../src/Api/Admin/routes-virements.php';
 require __DIR__ . '/../../src/Api/Admin/routes-comptes.php';
 require __DIR__ . '/../../src/Api/Admin/routes-consultation.php';
+require __DIR__ . '/../../src/Api/Admin/routes-tableau.php';
+require __DIR__ . '/../../src/Api/Admin/routes-journal.php';
 
 $action = $request->query('action');
 $action = is_string($action) ? $action : '';

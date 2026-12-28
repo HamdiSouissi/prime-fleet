@@ -8,6 +8,8 @@ import { renderConnexion } from './screens/connexion.js';
 import { renderCorbeille } from './screens/corbeille.js';
 import { renderEntrepriseFiche } from './screens/entreprise-fiche.js';
 import { renderEntreprises } from './screens/entreprises.js';
+import { renderJournal } from './screens/journal.js';
+import { renderTableauDeBord } from './screens/tableau-de-bord.js';
 import { ouvrirEnregistrerVirement, renderForfaitTab, renderVirements } from './screens/virements.js';
 import { avatar, clear, el, icon, logoVolant } from './ui.js';
 
@@ -122,6 +124,10 @@ async function renderCurrentRoute() {
   const route = parseRoute();
   updateActiveNav(route.name);
 
+  if (route.name === 'tableau') {
+    renderTableauDeBord(state.mainEl, { signal, onRefreshCounts: rafraichirCompteurs });
+    return;
+  }
   if (route.name === 'entreprises') {
     renderEntreprises(state.mainEl, {
       signal,
@@ -148,6 +154,10 @@ async function renderCurrentRoute() {
     renderVirements(state.mainEl, { signal });
     return;
   }
+  if (route.name === 'journal') {
+    renderJournal(state.mainEl, { signal });
+    return;
+  }
   if (route.name === 'corbeille') {
     renderCorbeille(state.mainEl, {
       signal,
@@ -155,16 +165,6 @@ async function renderCurrentRoute() {
     });
     return;
   }
-
-  const titres = {
-    tableau: 'Tableau de bord',
-    journal: 'Journal',
-  };
-  clear(
-    state.mainEl,
-    el('div', { class: 'ad-page-head' }, el('h1', { class: 'ad-h1' }, titres[route.name] || 'Administration')),
-    el('div', { class: 'ad-card' }, el('div', { class: 'ad-table-empty' }, 'Chargement du module…'))
-  );
 }
 
 async function handleConnected(data) {

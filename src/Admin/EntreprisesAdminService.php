@@ -805,7 +805,7 @@ final class EntreprisesAdminService
             $origins = (array) Config::get('app.allowed_origins', []);
             $baseUrl = isset($origins[0]) ? rtrim((string) $origins[0], '/') : 'http://localhost';
         }
-        $lien = $baseUrl . '/#reset=' . $jetonBrut;
+        $lien = $baseUrl . '/#nouveau-mot-de-passe=' . $jetonBrut;
 
         $sujet = $estInvitation
             ? 'Votre espace Prime Fleet est prêt'
