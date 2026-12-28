@@ -20,12 +20,12 @@ final class DemandesMotDePasseRepository extends Repository
         return (int) ($row['total'] ?? 0);
     }
 
-    public function creer(string $utilisateurId, string $jetonHash): void
+    public function creer(string $utilisateurId, string $jetonHash, int $dureeMinutes = self::DUREE_MINUTES): void
     {
         $this->run(
             'INSERT INTO demandes_mot_de_passe (id, entreprise_id, utilisateur_id, jeton_hash, expire_le)
              VALUES (?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL ? MINUTE))',
-            [Repository::uuid(), $this->entreprise(), $utilisateurId, $jetonHash, self::DUREE_MINUTES]
+            [Repository::uuid(), $this->entreprise(), $utilisateurId, $jetonHash, max(1, $dureeMinutes)]
         );
     }
 

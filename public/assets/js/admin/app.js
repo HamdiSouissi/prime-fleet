@@ -2,6 +2,7 @@
 
 import { apiAdmin, setCsrfToken, setOnAuthLost } from './api.js';
 import { parseRoute } from './router.js';
+import { renderComptesTab } from './screens/comptes.js';
 import { renderConnexion } from './screens/connexion.js';
 import { renderCorbeille } from './screens/corbeille.js';
 import { renderEntrepriseFiche } from './screens/entreprise-fiche.js';
@@ -136,6 +137,7 @@ async function renderCurrentRoute() {
       hooks: {
         renderForfaitTab,
         ouvrirEnregistrerVirement,
+        renderComptesTab,
       },
     });
     return;

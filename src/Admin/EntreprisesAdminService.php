@@ -815,18 +815,17 @@ final class EntreprisesAdminService
             : "Bonjour {$prenom}, voici un lien pour choisir un nouveau mot de passe Prime Fleet. Il est valable 1 heure et ne sert qu’une fois.";
 
         try {
-            $html = ModeleEmail::rendre([
+            [$texte, $html] = ModeleEmail::composer([
                 'titre' => $sujet,
-                'entreprise' => $entrepriseNom,
                 'message' => $message,
-                'bouton' => ['texte' => 'Choisir mon mot de passe', 'url' => $lien],
+                'bouton' => ['texte' => 'Choisir mon mot de passe', 'lien' => $lien],
                 'note' => $estInvitation
                     ? 'Ce lien est valable 72 heures et ne sert qu’une fois.'
                     : 'Ce lien est valable 1 heure et ne sert qu’une fois.',
+                'pied' => $entrepriseNom,
             ]);
-            $texte = "{$message}\n\n{$lien}\n";
 
-            return MailerService::depuisConfig()->send($email, $sujet, $html, $texte);
+            return MailerService::depuisConfig()->envoyer($email, $sujet, $texte, $html);
         } catch (\Throwable $e) {
             error_log('[admin] Échec envoi e-mail lien mdp : ' . $e->getMessage());
 
