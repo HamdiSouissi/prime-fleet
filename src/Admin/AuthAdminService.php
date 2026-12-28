@@ -155,6 +155,9 @@ final class AuthAdminService
         $sessionId = (string) $row['session_id'];
         $adminId = (string) $row['admin_id'];
         $adminNom = trim((string) $row['prenom'] . ' ' . (string) $row['nom']);
+        $throttleKey = 'admin:' . mb_strtolower((string) $row['email'], 'UTF-8');
+        $throttle = new LoginThrottle($this->pdo);
+        $throttle->verifier($throttleKey, $ip);
         $valide = false;
 
         if ($secours) {
@@ -195,6 +198,7 @@ final class AuthAdminService
 
         if (!$valide) {
             $essais = (int) $row['essais_code'] + 1;
+            $throttle->enregistrer($throttleKey, $ip, false);
             JournalAdminRepository::ajouter(
                 $this->pdo,
                 $adminId,
@@ -346,10 +350,8 @@ final class AuthAdminService
                 $adminId = (string) $row['admin_id'];
                 $adminNom = trim((string) $row['prenom'] . ' ' . (string) $row['nom']);
                 $this->pdo->prepare('DELETE FROM sessions_admin WHERE id = ?')->execute([(string) $row['session_id']]);
-                // Ferme volontairement les consultations en cours de cet administrateur.
-                $this->pdo->prepare(
-                    'UPDATE consultations_admin SET terminee_le = NOW() WHERE administrateur_id = ? AND terminee_le IS NULL'
-                )->execute([$adminId]);
+                // Ferme volontairement et journalise (avec durée) les consultations en cours de cet administrateur.
+                ConsultationService::fermerOuvertes($this->pdo, 'administrateur_id', $adminId, $ip, 'Déconnexion');
                 JournalAdminRepository::ajouter($this->pdo, $adminId, $adminNom, null, null, 'deconnexion', 'Déconnexion super admin', $ip);
             }
         }

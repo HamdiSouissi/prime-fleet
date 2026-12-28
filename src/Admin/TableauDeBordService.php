@@ -137,11 +137,14 @@ final class TableauDeBordService
                 $graceFin = !empty($etatAbo['graceJusquau']) ? (string) $etatAbo['graceJusquau'] : $today->format('Y-m-d');
                 $dtGrace = \DateTimeImmutable::createFromFormat('Y-m-d', substr($graceFin, 0, 10), $tz) ?: $today;
                 $joursGrace = max(0, (int) $today->diff($dtGrace->setTime(0, 0))->format('%r%a'));
+                $impayeDateFr = !empty($etatAbo['impayeDepuis'])
+                    ? \PrimeFleet\Services\ModeleEmail::dateLongue(substr((string) $etatAbo['impayeDepuis'], 0, 10), false, false)
+                    : null;
                 $aTraiter[] = [
                     'entrepriseId' => $id,
                     'entrepriseNom' => $nom,
                     'type' => 'paiement_refuse',
-                    'sujet' => !empty($etatAbo['impayeDepuis']) ? 'Paiement en attente depuis le ' . substr((string) $etatAbo['impayeDepuis'], 0, 10) : 'Paiement refusé',
+                    'sujet' => $impayeDateFr !== null ? "Prélèvement refusé le {$impayeDateFr}" : 'Paiement refusé',
                     'dateTri' => substr($graceFin, 0, 10),
                     'echeance' => $joursGrace === 0 ? 'Pause aujourd’hui' : "Pause dans {$joursGrace} jour" . ($joursGrace > 1 ? 's' : ''),
                     'couleur' => 'red',

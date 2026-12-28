@@ -209,7 +209,7 @@ export function renderEntreprises(container, { signal, onCountChange }) {
     chipsWrap,
     el(
       'div',
-      { class: 'ad-row' },
+      { class: 'ad-toolbar-right' },
       el('div', { class: 'ad-search' }, icon('search', 16), searchInput),
       paiementSelect
     )

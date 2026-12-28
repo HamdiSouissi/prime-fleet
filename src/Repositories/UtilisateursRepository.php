@@ -102,6 +102,16 @@ final class UtilisateursRepository extends Repository
         return $statement->rowCount();
     }
 
+    public function updateRole(string $id, string $role): int
+    {
+        $statement = $this->run(
+            'UPDATE utilisateurs SET role = ? WHERE entreprise_id = ? AND id = ?',
+            [$role, $this->entreprise(), $id]
+        );
+
+        return $statement->rowCount();
+    }
+
     public function setActif(string $id, bool $actif): int
     {
         $statement = $this->run(

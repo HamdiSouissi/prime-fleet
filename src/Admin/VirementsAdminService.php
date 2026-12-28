@@ -165,21 +165,40 @@ final class VirementsAdminService
 
         // Si client Stripe actif lors d'une création : pas de début avant la fin déjà payée, et stop auto avant DB.
         if ($virementId === null && $stripeSubId !== null) {
-            $finStripe = !empty($entPre['periode_payee_fin']) ? substr((string) $entPre['periode_payee_fin'], 0, 10) : null;
-            if ($finStripe !== null && $debut <= $finStripe) {
-                throw new ValidationException(
-                    sprintf('La date de début ne peut pas précéder la fin déjà payée chez Stripe (%s).', $finStripe),
-                    'debut'
-                );
-            }
             $stripe = $aboService->stripe();
+            $stripeDejaAnnule = false;
             if ($stripe->estConfigure()) {
                 try {
-                    $stripe->modifierAbonnement($stripeSubId, ['cancel_at_period_end' => 'true']);
-                    $cancelPoseSurStripe = true;
+                    $sub = $stripe->getAbonnement($stripeSubId);
+                    $stripeDejaAnnule = in_array((string) ($sub['status'] ?? ''), ['canceled', 'incomplete_expired'], true);
                 } catch (\Throwable $e) {
-                    error_log('[admin] Échec arrêt fin de période Stripe : ' . $e->getMessage());
-                    throw new \DomainException('Impossible de programmer l’arrêt chez Stripe. Le virement n’a pas été enregistré.', 502);
+                    if (EntreprisesAdminService::estAbonnementIntrouvableStripe($e)) {
+                        $stripeDejaAnnule = true;
+                    } else {
+                        error_log('[admin] Échec lecture abonnement Stripe : ' . $e->getMessage());
+                        throw new \DomainException('Impossible de vérifier l’abonnement Stripe. Le virement n’a pas été enregistré.', 502);
+                    }
+                }
+            }
+
+            if (!$stripeDejaAnnule) {
+                $finStripe = !empty($entPre['periode_payee_fin']) ? substr((string) $entPre['periode_payee_fin'], 0, 10) : null;
+                if ($finStripe !== null && $debut <= $finStripe) {
+                    throw new ValidationException(
+                        sprintf('La date de début ne peut pas précéder la fin déjà payée chez Stripe (%s).', $finStripe),
+                        'debut'
+                    );
+                }
+                if ($stripe->estConfigure()) {
+                    try {
+                        $stripe->modifierAbonnement($stripeSubId, ['cancel_at_period_end' => 'true']);
+                        $cancelPoseSurStripe = true;
+                    } catch (\Throwable $e) {
+                        if (!EntreprisesAdminService::estAbonnementIntrouvableStripe($e)) {
+                            error_log('[admin] Échec arrêt fin de période Stripe : ' . $e->getMessage());
+                            throw new \DomainException('Impossible de programmer l’arrêt chez Stripe. Le virement n’a pas été enregistré.', 502);
+                        }
+                    }
                 }
             }
         }
@@ -466,13 +485,14 @@ final class VirementsAdminService
         $montantTxt = str_replace(',00', '', number_format($ttc / 100, 2, ',', ' '));
         $contact = (string) Config::get('abonnement.contact_sur_devis', 'contact@primevisionsolutions.fr');
 
+        $finDateFr = \PrimeFleet\Services\ModeleEmail::dateLongue($finStr, false, true);
         $ok = $aboService->envoyerEmailVirement(
             $entrepriseId,
             (string) $ent['nom'],
             (string) ($ent['email_facturation'] ?? ''),
-            "Renouvellement de votre forfait Prime Fleet ({$finStr})",
+            "Renouvellement de votre forfait Prime Fleet ({$finDateFr})",
             [
-                'titre' => "Votre forfait Prime Fleet finit le {$finStr}",
+                'titre' => "Votre forfait Prime Fleet finit le {$finDateFr}",
                 'message' => "Pour continuer sans coupure, faites votre virement de {$montantTxt} € TTC avant cette date. Une question ? Écrivez à {$contact}.",
             ],
             MailerService::depuisConfig()

@@ -80,10 +80,7 @@
 .ad-body a:hover {
   color: var(--ad-accent-hover);
 }
-.ad-body button,
-.ad-body input,
-.ad-body select,
-.ad-body textarea {
+:where(.ad-body button, .ad-body input, .ad-body select, .ad-body textarea) {
   font: inherit;
   color: inherit;
 }
@@ -453,6 +450,9 @@
 }
 
 /* ----- Alertes / bandeaux ----- */
+[hidden] {
+  display: none !important;
+}
 .ad-alert {
   padding: 12px 14px;
   border-radius: var(--ad-r-ctl);
@@ -553,6 +553,7 @@ a.ad-kpi:hover {
   font-weight: 600;
   letter-spacing: -0.03em;
   margin: 8px 0 4px;
+  color: var(--ad-ink);
 }
 .ad-kpi-sub {
   color: var(--ad-muted);
@@ -573,7 +574,6 @@ a.ad-kpi:hover {
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  table-layout: fixed;
   min-width: 640px;
 }
 .ad-table th,
@@ -604,6 +604,13 @@ a.ad-kpi:hover {
 }
 .ad-table .ad-right {
   text-align: right;
+}
+.ad-table th.ad-right,
+.ad-table td.ad-right {
+  text-align: right;
+}
+.ad-table td.ad-right .ad-row {
+  justify-content: flex-end;
 }
 .ad-table-empty {
   padding: 36px 18px;
@@ -697,8 +704,6 @@ a.ad-kpi:hover {
   display: block;
   font-weight: 600;
   color: var(--ad-ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 .ad-entity-sub {
@@ -714,10 +719,17 @@ a.ad-kpi:hover {
 /* ----- Filtres & onglets ----- */
 .ad-toolbar {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+.ad-toolbar .ad-select,
+.ad-row > .ad-select {
+  width: auto;
+  flex: none;
+  height: 38px;
+  padding-right: 12px;
 }
 .ad-chips {
   display: flex;
@@ -753,8 +765,21 @@ a.ad-kpi:hover {
 
 .ad-search {
   position: relative;
-  min-width: 240px;
-  flex: 0 1 300px;
+  min-width: 220px;
+  flex: 1 1 240px;
+  max-width: 300px;
+}
+.ad-toolbar-right {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 10px;
+  flex: 0 1 auto;
+}
+.ad-toolbar-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 .ad-search svg {
   position: absolute;
@@ -773,7 +798,7 @@ a.ad-kpi:hover {
   display: flex;
   gap: 4px;
   border-bottom: 1px solid var(--ad-border);
-  overflow-x: auto;
+  flex-wrap: wrap;
 }
 .ad-tab {
   position: relative;
@@ -815,21 +840,38 @@ a.ad-kpi:hover {
   background: var(--ad-warning);
 }
 
-/* ----- Listes de détails ----- */
+/* ----- Listes de détails (une ligne par coordonnée / attribut) ----- */
 .ad-dl {
   margin: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 16px 24px;
+  display: flex;
+  flex-direction: column;
+}
+.ad-dl > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--ad-border);
+}
+.ad-dl > div:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.ad-dl > div:first-child {
+  padding-top: 0;
 }
 .ad-dl dt {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ad-muted);
-  margin-bottom: 3px;
+  flex: none;
 }
 .ad-dl dd {
   margin: 0;
   font-weight: 500;
+  text-align: right;
+  min-width: 0;
+  word-break: break-word;
 }
 
 .ad-activity-list {
@@ -893,14 +935,12 @@ a.ad-kpi:hover {
   flex-direction: column;
 }
 .ad-dialog-drawer {
-  margin: 0 0 0 auto;
-  height: 100dvh;
-  max-height: 100dvh;
-  width: min(540px, 100vw);
-  border-radius: 0;
-  border-top: 0;
-  border-right: 0;
-  border-bottom: 0;
+  margin: 12px 12px 12px auto;
+  height: calc(100dvh - 24px);
+  max-height: calc(100dvh - 24px);
+  width: min(540px, calc(100vw - 24px));
+  border-radius: 16px;
+  border: 1px solid var(--ad-border);
 }
 .ad-dialog-head {
   padding: 18px 22px;
@@ -1031,6 +1071,7 @@ a.ad-kpi:hover {
 .ad-strong { font-weight: 600; }
 .ad-nowrap { white-space: nowrap; }
 .ad-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ad-row-end { justify-content: flex-end; }
 .ad-between { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .ad-card[data-selected="1"] { border-color: var(--ad-accent); background: var(--ad-accent-soft); }
 .ad-sr-only {
@@ -1078,7 +1119,14 @@ a.ad-kpi:hover {
   .ad-form-grid {
     grid-template-columns: 1fr;
   }
+  .ad-toolbar {
+    flex-wrap: wrap;
+  }
   .ad-dialog-drawer {
+    margin: 0;
     width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
   }
 }

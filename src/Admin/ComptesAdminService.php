@@ -97,10 +97,10 @@ final class ComptesAdminService
     {
         $ent = $this->chargerEntreprise($entrepriseId);
         $role = ($data['role'] ?? 'conducteur') === Roles::GESTIONNAIRE ? Roles::GESTIONNAIRE : Roles::CONDUCTEUR;
-        $prenom = Validator::requiredText($data['prenom'] ?? null, 'Le prénom', 80);
-        $nom = Validator::requiredText($data['nom'] ?? null, 'Le nom', 80);
+        $prenom = Validator::text($data['prenom'] ?? null, 'Le prénom', 80, 1, 'prenom');
+        $nom = Validator::text($data['nom'] ?? null, 'Le nom', 80, 1, 'nom');
         $email = mb_strtolower(Validator::email($data['email'] ?? null), 'UTF-8');
-        $telephone = Validator::optionalText($data['telephone'] ?? null, 'Le téléphone', 40);
+        $telephone = Validator::optionalText($data['telephone'] ?? null, 'Le téléphone', 40, 'telephone');
 
         $chk = $this->pdo->prepare('SELECT 1 FROM utilisateurs WHERE email = ? LIMIT 1');
         $chk->execute([$email]);
@@ -117,16 +117,15 @@ final class ComptesAdminService
         ): void {
             $repo = new UtilisateursRepository($this->pdo, $entrepriseId);
             $user = $repo->create(
-                $email,
-                password_hash(bin2hex(random_bytes(24)), PASSWORD_DEFAULT),
                 $role,
                 $prenom,
                 $nom,
+                $email,
+                password_hash(bin2hex(random_bytes(24)), PASSWORD_DEFAULT),
                 false,
                 $telephone
             );
             $userId = (string) $user['id'];
-            $this->pdo->prepare('UPDATE utilisateurs SET email_confirme_le = NOW() WHERE id = ?')->execute([$userId]);
 
             // Lien d'invitation valable 72 h (4320 minutes).
             (new DemandesMotDePasseRepository($this->pdo, $entrepriseId))->creer($userId, $jetonHash, 4320);
@@ -165,10 +164,10 @@ final class ComptesAdminService
         }
 
         $role = ($data['role'] ?? $actuel['role']) === Roles::GESTIONNAIRE ? Roles::GESTIONNAIRE : Roles::CONDUCTEUR;
-        $prenom = Validator::requiredText($data['prenom'] ?? null, 'Le prénom', 80);
-        $nom = Validator::requiredText($data['nom'] ?? null, 'Le nom', 80);
+        $prenom = Validator::text($data['prenom'] ?? null, 'Le prénom', 80, 1, 'prenom');
+        $nom = Validator::text($data['nom'] ?? null, 'Le nom', 80, 1, 'nom');
         $email = mb_strtolower(Validator::email($data['email'] ?? null), 'UTF-8');
-        $telephone = Validator::optionalText($data['telephone'] ?? null, 'Le téléphone', 40);
+        $telephone = Validator::optionalText($data['telephone'] ?? null, 'Le téléphone', 40, 'telephone');
         $ancienEmail = mb_strtolower((string) $actuel['email'], 'UTF-8');
         $emailChange = $email !== $ancienEmail;
 
@@ -190,11 +189,14 @@ final class ComptesAdminService
                 }
             }
 
-            $userRepo->updateProfile($userId, $prenom, $nom, $role, $telephone);
+            $userRepo->updateProfile($userId, $prenom, $nom, $telephone, (string) ($actuel['disponibilite'] ?? 'active'));
+            if ((string) $actuel['role'] !== $role) {
+                $userRepo->updateRole($userId, $role);
+            }
             if ($emailChange) {
                 $userRepo->updateEmail($userId, $email);
                 (new DemandesMotDePasseRepository($this->pdo, $entrepriseId))->fermerToutes($userId);
-                (new SessionsRepository($this->pdo))->deleteForUser($userId);
+                (new SessionsRepository($this->pdo, $entrepriseId))->deleteAllForUser($userId);
             }
 
             JournalAdminRepository::ajouter(
@@ -228,8 +230,8 @@ final class ComptesAdminService
             }
 
             $userRepo->setActif($userId, false);
-            (new SessionsRepository($this->pdo))->deleteForUser($userId);
-            (new AffectationsRepository($this->pdo, $entrepriseId))->closeActiveForDriver($userId);
+            (new SessionsRepository($this->pdo, $entrepriseId))->deleteAllForUser($userId);
+            (new AffectationsRepository($this->pdo, $entrepriseId))->closeOpenForConducteur($userId, date('Y-m-d'));
 
             JournalAdminRepository::ajouter(
                 $this->pdo,
@@ -311,8 +313,8 @@ final class ComptesAdminService
                 }
             }
 
-            (new AffectationsRepository($this->pdo, $entrepriseId))->closeActiveForDriver($userId);
-            (new SessionsRepository($this->pdo))->deleteForUser($userId);
+            (new AffectationsRepository($this->pdo, $entrepriseId))->closeOpenForConducteur($userId, date('Y-m-d'));
+            (new SessionsRepository($this->pdo, $entrepriseId))->deleteAllForUser($userId);
             $this->pdo->prepare('DELETE FROM utilisateurs WHERE id = ? AND entreprise_id = ?')->execute([$userId, $entrepriseId]);
 
             JournalAdminRepository::ajouter(

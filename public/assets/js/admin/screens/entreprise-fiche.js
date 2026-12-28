@@ -107,7 +107,7 @@ function renderApercuTab(container, fiche, { charger, onRefreshCounts, hooks }) 
     bandeaux.push(el(
       'div',
       { class: 'ad-alert ad-alert-neutral' },
-      el('div', { class: 'ad-alert-body' }, `Gelée le ${dateHeureFr(fiche.geleeLe)}${fiche.gelMotif ? `, ${fiche.gelMotif}` : ''}. Les ${fiche.nbComptes} compte${fiche.nbComptes > 1 ? 's' : ''} ne peuvent plus se connecter et les rappels sont arrêtés.`)
+      el('div', { class: 'ad-alert-body' }, `Gelée le ${dateHeureFr(fiche.geleeLe)}${fiche.gelMotif ? `, ${fiche.gelMotif}` : ''}. ${fiche.nbComptes > 1 ? `Les ${fiche.nbComptes} comptes ne peuvent` : 'Le compte ne peut'} plus se connecter et les rappels sont arrêtés.`)
     ));
   } else if (estImpayee) {
     bandeaux.push(el(
@@ -184,7 +184,7 @@ function renderApercuTab(container, fiche, { charger, onRefreshCounts, hooks }) 
     ? el(
       'div',
       { class: 'ad-between' },
-      el('div', {}, el('div', { class: 'ad-strong' }, 'Réactiver'), el('div', { class: 'ad-muted' }, `Les ${fiche.nbComptes} compte${fiche.nbComptes > 1 ? 's' : ''} pourront se reconnecter.`)),
+      el('div', {}, el('div', { class: 'ad-strong' }, 'Réactiver'), el('div', { class: 'ad-muted' }, fiche.nbComptes > 1 ? `Les ${fiche.nbComptes} comptes pourront se reconnecter.` : 'Le compte pourra se reconnecter.')),
       el('button', {
         type: 'button',
         class: 'ad-btn',
@@ -200,7 +200,7 @@ function renderApercuTab(container, fiche, { charger, onRefreshCounts, hooks }) 
     : el(
       'div',
       { class: 'ad-between' },
-      el('div', {}, el('div', { class: 'ad-strong' }, 'Geler'), el('div', { class: 'ad-muted' }, `Bloque la connexion des ${fiche.nbComptes} compte${fiche.nbComptes > 1 ? 's' : ''} et garde les données.`)),
+      el('div', {}, el('div', { class: 'ad-strong' }, 'Geler'), el('div', { class: 'ad-muted' }, `${fiche.nbComptes > 1 ? `Bloque la connexion des ${fiche.nbComptes} comptes` : 'Bloque la connexion du compte'} et garde les données.`)),
       el('button', { type: 'button', class: 'ad-btn', onClick: () => ouvrirGelerEntreprise(fiche, { onDone: charger }) }, 'Geler')
     );
 

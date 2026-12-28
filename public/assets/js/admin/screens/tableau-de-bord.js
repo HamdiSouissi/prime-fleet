@@ -52,7 +52,7 @@ function construireCourbe(series) {
 
   const coords = series.map((p, i) => {
     const x = n === 1 ? width / 2 : (i + 0.5) * (width / n);
-    const y = bottomY - ((p.revenuHtCentimes / maxVal) * (height - topPad - 12)) - 12;
+    const y = bottomY - ((p.revenuHtCentimes / maxVal) * (height - topPad - 20)) - 12;
     return { x, y, ...p };
   });
 
@@ -81,12 +81,12 @@ function construireCourbe(series) {
       stroke: '#2457E6',
       'stroke-width': '2',
     }));
-    const txt = svgEl('text', {
+      const txt = svgEl('text', {
       x: c.x.toFixed(1),
-      y: Math.max(16, c.y - 14).toFixed(1),
+      y: Math.max(16, c.y - 16).toFixed(1),
       'text-anchor': 'middle',
       fill: '#12151B',
-      'font-size': '13',
+      'font-size': '12.5',
       'font-weight': estDernier ? '600' : '500',
     }, euros(c.revenuHtCentimes));
     svg.appendChild(txt);

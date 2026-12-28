@@ -437,7 +437,7 @@ export function renderVirements(container, { signal }) {
                     { class: 'ad-right' },
                     el(
                       'div',
-                      { class: 'ad-row ad-nowrap' },
+                      { class: 'ad-row ad-row-end ad-nowrap' },
                       el('button', {
                         type: 'button',
                         class: 'ad-btn-link',
@@ -520,7 +520,7 @@ export function renderVirements(container, { signal }) {
     )
   );
 
-  const filtersRow = el('div', { class: 'ad-row' }, el('div', { class: 'ad-search' }, icon('search', 16), searchInput), anneeSelect);
+  const filtersRow = el('div', { class: 'ad-toolbar-right' }, el('div', { class: 'ad-search' }, icon('search', 16), searchInput), anneeSelect);
 
   clear(container, head, attendusCard, filtersRow, recusCard);
   charger();

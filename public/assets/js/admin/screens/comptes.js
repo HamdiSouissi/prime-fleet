@@ -368,10 +368,10 @@ export function renderComptesTab(container, fiche, { onChanged, signal, demarrer
   const toolbar = el(
     'div',
     { class: 'ad-toolbar' },
-    el('div', { class: 'ad-row' }, el('div', { class: 'ad-search' }, icon('search', 16), searchInput), roleSelect),
+    el('div', { class: 'ad-toolbar-right' }, el('div', { class: 'ad-search' }, icon('search', 16), searchInput), roleSelect),
     el('button', { type: 'button', class: 'ad-btn ad-btn-primary', onClick: () => ouvrirAjouterCompte(fiche, { onDone: () => { charger(); onChanged?.(); } }) }, icon('plus', 16), 'Ajouter un compte')
   );
 
-  clear(container, toolbar, card);
+  clear(container, el('div', { class: 'ad-toolbar-stack' }, toolbar, card));
   charger();
 }

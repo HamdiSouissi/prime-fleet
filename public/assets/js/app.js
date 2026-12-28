@@ -54,7 +54,7 @@ function afficherBarreConsultation(info) {
   }
   document.body.classList.add('pf-consultation');
   const nom = `${info.prenom || ''} ${info.nom || ''}`.trim();
-  const btn = h('button pf-consult-btn', {
+  const btn = h('button consult-btn', {
     type: 'button',
     onClick: async () => {
       btn.disabled = true;
@@ -66,9 +66,9 @@ function afficherBarreConsultation(info) {
         window.location.href = info.entrepriseId ? `/admin/#/entreprises/${encodeURIComponent(info.entrepriseId)}` : '/admin/';
       }
     },
-  }, h('span pf-consult-label-full', 'Quitter et revenir à l’administration'), h('span pf-consult-label-short', 'Quitter'));
-  const barre = h('div pf-consult-bar', { id: 'pf-consult-bar', role: 'status' },
-    h('span pf-consult-text', 'Vous voyez l’espace de ', h('b', nom), `, ${info.entreprise || ''}. Consultation seule.`),
+  }, h('span consult-label-full', 'Quitter et revenir à l’administration'), h('span consult-label-short', 'Quitter'));
+  const barre = h('div consult-bar', { id: 'pf-consult-bar', role: 'status' },
+    h('span consult-text', 'Vous voyez l’espace de ', h('b', nom), `, ${info.entreprise || ''}. Consultation seule.`),
     btn);
   document.body.prepend(barre);
 }

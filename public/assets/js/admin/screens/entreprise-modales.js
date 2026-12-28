@@ -210,7 +210,7 @@ export function ouvrirGelerEntreprise(entreprise, { onDone }) {
   const d = ouvrirDialog({
     titre: `Geler ${entreprise.nom} ?`,
     corps: [
-      el('p', {}, `Les ${nb} compte${nb > 1 ? 's' : ''} seront déconnectés et ne pourront plus se connecter. Les rappels par e-mail s’arrêtent. Les données sont conservées.`),
+      el('p', {}, `${nb > 1 ? `Les ${nb} comptes seront déconnectés et ne pourront` : 'Le compte sera déconnecté et ne pourra'} plus se connecter. Les rappels par e-mail s’arrêtent. Les données sont conservées.`),
       errBox,
       motif.wrap,
     ],

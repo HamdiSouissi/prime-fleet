@@ -279,21 +279,23 @@ final class EntreprisesAdminService
         }
 
         $stAudit = $this->pdo->prepare(
-            "SELECT j.action, j.entite_type, j.details_json, j.cree_le,
-                    u.prenom, u.nom
+            "SELECT j.action, j.cible_type, j.cible_id, j.cree_le,
+                    ua.prenom AS acteur_prenom, ua.nom AS acteur_nom,
+                    uc.prenom AS cible_prenom, uc.nom AS cible_nom
              FROM journal_audit j
-             LEFT JOIN utilisateurs u ON u.id = j.acteur_id AND u.entreprise_id = j.entreprise_id
+             LEFT JOIN utilisateurs ua ON ua.id = j.utilisateur_id AND ua.entreprise_id = j.entreprise_id
+             LEFT JOIN utilisateurs uc ON uc.id = j.cible_id AND uc.entreprise_id = j.entreprise_id AND j.cible_type = 'utilisateur'
              WHERE j.entreprise_id = ?
-               AND j.action IN ('equipe.create','equipe.disable','equipe.enable','equipe.delete','auth.signup')
+               AND j.action IN ('compte_creation','compte_desactivation','compte_reactivation','compte_suppression','inscription')
              ORDER BY j.cree_le DESC LIMIT 200"
         );
         $stAudit->execute([$entrepriseId]);
         foreach ($stAudit->fetchAll(\PDO::FETCH_ASSOC) ?: [] as $r) {
-            $details = is_string($r['details_json']) ? json_decode($r['details_json'], true) : [];
-            $nomActeur = trim((string) ($r['prenom'] ?? '') . ' ' . (string) ($r['nom'] ?? ''));
+            $nomActeur = trim((string) ($r['acteur_prenom'] ?? '') . ' ' . (string) ($r['acteur_nom'] ?? ''));
+            $nomCible = trim((string) ($r['cible_prenom'] ?? '') . ' ' . (string) ($r['cible_nom'] ?? ''));
             $events[] = [
                 'action' => self::libelleAction((string) $r['action']),
-                'detail' => is_array($details) && isset($details['nom']) ? (string) $details['nom'] : (is_array($details) && isset($details['email']) ? (string) $details['email'] : ''),
+                'detail' => $nomCible,
                 'par' => $nomActeur !== '' ? $nomActeur : 'Client',
                 'date' => (string) $r['cree_le'],
             ];
@@ -333,22 +335,13 @@ final class EntreprisesAdminService
      */
     public function creer(array $data, array $admin, string $ip): array
     {
-        $nom = Validator::requiredText($data['nom'] ?? null, 'Le nom de l’entreprise', 160);
-        $siret = Validator::optionalText($data['siret'] ?? null, 'Le SIRET', 32);
-        if ($siret !== null && $siret !== '') {
-            $siretClean = preg_replace('/\s+/', '', $siret) ?? '';
-            if (preg_match('/^\d{14}$/', $siretClean) !== 1) {
-                throw new ValidationException('Le SIRET doit contenir 14 chiffres.', 'siret');
-            }
-            $siret = $siretClean;
-        } else {
-            $siret = null;
-        }
+        $nom = Validator::text($data['nom'] ?? null, 'Le nom de l’entreprise', 160, 1, 'nom');
+        $siret = Validator::siret($data['siret'] ?? null, 'siret');
 
-        $prenom = Validator::requiredText($data['prenom'] ?? null, 'Le prénom', 80);
-        $nomGest = Validator::requiredText($data['nomGestionnaire'] ?? null, 'Le nom', 80);
+        $prenom = Validator::text($data['prenom'] ?? null, 'Le prénom', 80, 1, 'prenom');
+        $nomGest = Validator::text($data['nomGestionnaire'] ?? null, 'Le nom', 80, 1, 'nomGestionnaire');
         $email = mb_strtolower(Validator::email($data['email'] ?? null), 'UTF-8');
-        $telephone = Validator::optionalText($data['telephone'] ?? null, 'Le téléphone', 40);
+        $telephone = Validator::optionalText($data['telephone'] ?? null, 'Le téléphone', 40, 'telephone');
         $mode = ($data['mode'] ?? 'essai') === 'virement' ? 'virement' : 'essai';
 
         // Vérification unicité e-mail.
@@ -370,7 +363,7 @@ final class EntreprisesAdminService
         $userId = '';
 
         Repository::enTransaction($this->pdo, function () use (
-            &$entrepriseId, &$userId, $nom, $siret, $prenom, $nomGest, $email, $telephone, $essaiFin, $jetonHash, $admin, $ip, $mode
+            &$entrepriseId, &$userId, $nom, $siret, $prenom, $nomGest, $email, $telephone, $essaiJours, $essaiFin, $jetonHash, $admin, $ip, $mode
         ): void {
             $ent = EntreprisesRepository::creer($this->pdo, $nom);
             $entrepriseId = (string) $ent['id'];
@@ -381,10 +374,8 @@ final class EntreprisesAdminService
 
             $userRepo = new UtilisateursRepository($this->pdo, $entrepriseId);
             $randomPass = bin2hex(random_bytes(24));
-            $user = $userRepo->create($email, password_hash($randomPass, PASSWORD_DEFAULT), 'gestionnaire', $prenom, $nomGest, false, $telephone);
+            $user = $userRepo->create('gestionnaire', $prenom, $nomGest, $email, password_hash($randomPass, PASSWORD_DEFAULT), false, $telephone);
             $userId = (string) $user['id'];
-
-            $this->pdo->prepare('UPDATE utilisateurs SET email_confirme_le = NOW() WHERE id = ?')->execute([$userId]);
 
             // Lien d'invitation valable 72 heures (4320 minutes).
             $this->pdo->prepare(
@@ -426,29 +417,12 @@ final class EntreprisesAdminService
     {
         $row = $this->chargerEntreprise($entrepriseId, false);
 
-        $nom = Validator::requiredText($data['nom'] ?? null, 'Le nom affiché', 160);
-        $raison = Validator::optionalText($data['raisonSociale'] ?? null, 'La raison sociale', 160);
-        $siret = Validator::optionalText($data['siret'] ?? null, 'Le SIRET', 32);
-        if ($siret !== null && $siret !== '') {
-            $siretClean = preg_replace('/\s+/', '', $siret) ?? '';
-            if (preg_match('/^\d{14}$/', $siretClean) !== 1) {
-                throw new ValidationException('Le SIRET doit contenir 14 chiffres.', 'siret');
-            }
-            $siret = $siretClean;
-        } else {
-            $siret = null;
-        }
-        $tva = Validator::optionalText($data['numeroTva'] ?? null, 'Le numéro de TVA', 32);
-        if ($tva !== null && $tva !== '') {
-            $tva = strtoupper(preg_replace('/\s+/', '', $tva) ?? '');
-            if (preg_match('/^[A-Z]{2}[A-Z0-9]{2,12}$/', $tva) !== 1) {
-                throw new ValidationException('Format de numéro de TVA invalide.', 'numeroTva');
-            }
-        } else {
-            $tva = null;
-        }
-        $adresse = Validator::optionalText($data['adresseFacturation'] ?? null, 'L’adresse de facturation', 500);
-        $emailFact = Validator::optionalText($data['emailFacturation'] ?? null, 'L’e-mail de facturation', 190);
+        $nom = Validator::text($data['nom'] ?? null, 'Le nom affiché', 160, 1, 'nom');
+        $raison = Validator::optionalText($data['raisonSociale'] ?? null, 'La raison sociale', 160, 'raisonSociale');
+        $siret = Validator::siret($data['siret'] ?? null, 'siret');
+        $tva = Validator::numeroTva($data['numeroTva'] ?? null, 'numeroTva');
+        $adresse = Validator::optionalText($data['adresseFacturation'] ?? null, 'L’adresse de facturation', 500, 'adresseFacturation');
+        $emailFact = Validator::optionalText($data['emailFacturation'] ?? null, 'L’e-mail de facturation', 190, 'emailFacturation');
         if ($emailFact !== null && $emailFact !== '' && filter_var($emailFact, FILTER_VALIDATE_EMAIL) === false) {
             throw new ValidationException('Adresse e-mail de facturation invalide.', 'emailFacturation');
         }
@@ -580,9 +554,7 @@ final class EntreprisesAdminService
             )->execute([$motifClean !== '' ? $motifClean : null, $entrepriseId]);
 
             $this->pdo->prepare('DELETE FROM sessions WHERE entreprise_id = ?')->execute([$entrepriseId]);
-            $this->pdo->prepare(
-                'UPDATE consultations_admin SET terminee_le = NOW() WHERE entreprise_id = ? AND terminee_le IS NULL'
-            )->execute([$entrepriseId]);
+            ConsultationService::fermerOuvertes($this->pdo, 'entreprise_id', $entrepriseId, $ip, 'Entreprise gelée');
 
             JournalAdminRepository::ajouter(
                 $this->pdo,
@@ -642,7 +614,27 @@ final class EntreprisesAdminService
                         $stripe->fermerSessionsCheckoutOuvertes((string) $row['stripe_customer_id']);
                     }
                     if (!empty($row['stripe_subscription_id'])) {
-                        $stripe->annulerAbonnement((string) $row['stripe_subscription_id']);
+                        $subId = (string) $row['stripe_subscription_id'];
+                        $dejaAnnule = false;
+                        try {
+                            $sub = $stripe->getAbonnement($subId);
+                            $dejaAnnule = in_array((string) ($sub['status'] ?? ''), ['canceled', 'incomplete_expired'], true);
+                        } catch (\Throwable $e) {
+                            if (self::estAbonnementIntrouvableStripe($e)) {
+                                $dejaAnnule = true;
+                            } else {
+                                throw $e;
+                            }
+                        }
+                        if (!$dejaAnnule) {
+                            try {
+                                $stripe->annulerAbonnement($subId);
+                            } catch (\Throwable $e) {
+                                if (!self::estAbonnementIntrouvableStripe($e)) {
+                                    throw $e;
+                                }
+                            }
+                        }
                     }
                 } catch (\Throwable $e) {
                     error_log('[admin] Échec annulation Stripe avant suppression : ' . $e->getMessage());
@@ -657,9 +649,7 @@ final class EntreprisesAdminService
             )->execute([$entrepriseId]);
 
             $this->pdo->prepare('DELETE FROM sessions WHERE entreprise_id = ?')->execute([$entrepriseId]);
-            $this->pdo->prepare(
-                'UPDATE consultations_admin SET terminee_le = NOW() WHERE entreprise_id = ? AND terminee_le IS NULL'
-            )->execute([$entrepriseId]);
+            ConsultationService::fermerOuvertes($this->pdo, 'entreprise_id', $entrepriseId, $ip, 'Entreprise supprimée');
 
             JournalAdminRepository::ajouter(
                 $this->pdo,
@@ -891,13 +881,23 @@ final class EntreprisesAdminService
             'lien_mdp_envoye' => 'Lien de mot de passe envoyé',
             'consultation_debut' => 'Espace consulté (début)',
             'consultation_fin' => 'Espace consulté',
-            'equipe.create' => 'Compte créé',
-            'equipe.disable' => 'Compte désactivé',
-            'equipe.enable' => 'Compte réactivé',
-            'equipe.delete' => 'Compte supprimé',
-            'auth.signup' => 'Inscription',
+            'compte_creation' => 'Compte créé',
+            'compte_desactivation' => 'Compte désactivé',
+            'compte_reactivation' => 'Compte réactivé',
+            'compte_suppression' => 'Compte supprimé',
+            'inscription' => 'Inscription',
             default => $code,
         };
+    }
+
+    public static function estAbonnementIntrouvableStripe(\Throwable $e): bool
+    {
+        $msg = strtolower($e->getMessage());
+
+        return $e->getCode() === 404
+            || str_contains($msg, 'no such subscription')
+            || str_contains($msg, 'already canceled')
+            || str_contains($msg, 'a canceled subscription');
     }
 
     private static function libelleRappel(string $type): string

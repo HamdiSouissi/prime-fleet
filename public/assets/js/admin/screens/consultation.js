@@ -40,7 +40,7 @@ export async function ouvrirVoirEnTantQue(entreprise) {
   let choisiId = comptes[0].id;
   let afficherTous = false;
   const listWrap = el('div', { class: 'ad-form-stack', role: 'radiogroup', 'aria-label': `Compte de ${entreprise.nom}` });
-  const voirTousBtn = el('button', { type: 'button', class: 'ad-btn-link' }, `Voir les ${total} comptes`);
+  const voirTousBtn = el('button', { type: 'button', class: 'ad-btn-link' }, `Voir les ${total} compte${total > 1 ? 's' : ''}`);
   const errBox = el('div', {});
 
   const peindreListe = () => {

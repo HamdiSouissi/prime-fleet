@@ -43,6 +43,31 @@ final class ConsultationService
     }
 
     /**
+     * Ferme et journalise (avec durée) toutes les consultations ouvertes d'un admin ou d'une entreprise.
+     */
+    public static function fermerOuvertes(\PDO $pdo, string $colonne, string $valeurId, string $ip, ?string $raison = null): void
+    {
+        if (!in_array($colonne, ['administrateur_id', 'entreprise_id'], true)) {
+            throw new \InvalidArgumentException('Colonne de consultation invalide.');
+        }
+
+        $st = $pdo->prepare(
+            "SELECT c.id AS consult_id, c.cree_le,
+                    a.id AS admin_id, a.prenom AS admin_prenom, a.nom AS admin_nom,
+                    u.prenom, u.nom, e.id AS ent_id, e.nom AS ent_nom
+             FROM consultations_admin c
+             INNER JOIN administrateurs a ON a.id = c.administrateur_id
+             INNER JOIN utilisateurs u ON u.id = c.utilisateur_id
+             INNER JOIN entreprises e ON e.id = c.entreprise_id
+             WHERE c.{$colonne} = ? AND c.terminee_le IS NULL"
+        );
+        $st->execute([$valeurId]);
+        foreach ($st->fetchAll(\PDO::FETCH_ASSOC) ?: [] as $row) {
+            self::cloreEtJournaliser($pdo, $row, $ip, $raison);
+        }
+    }
+
+    /**
      * Démarre une consultation seule depuis /admin/.
      *
      * @param array<string, mixed> $admin
@@ -76,10 +101,8 @@ final class ConsultationService
             throw new \DomainException('Impossible de consulter un compte désactivé.', 409);
         }
 
-        // Ferme d'éventuelles consultations précédentes du même admin.
-        $pdo->prepare(
-            'UPDATE consultations_admin SET terminee_le = NOW() WHERE administrateur_id = ? AND terminee_le IS NULL'
-        )->execute([(string) $admin['id']]);
+        // Ferme et journalise d'éventuelles consultations précédentes du même admin.
+        self::fermerOuvertes($pdo, 'administrateur_id', (string) $admin['id'], $ip, 'Nouvelle consultation');
 
         $token = bin2hex(random_bytes(32));
         $csrf = bin2hex(random_bytes(32));

@@ -222,13 +222,24 @@ final class AbonnementService
             $periodicite = (string) $dernierVirementFini['periodicite'];
             $prixHtCentimes = (int) $dernierVirementFini['prix_ht_centimes'];
             $periodePayeeFin = (string) $dernierVirementFini['fin'];
-            $lendemainFin = (new \DateTimeImmutable((string) $dernierVirementFini['fin'], $tz))->modify('+1 day');
-            $impayeDepuis = $lendemainFin;
-            $graceFin = $lendemainFin->modify('+' . ($graceJours - 1) . ' days');
-            if ($now->setTime(0, 0) <= $graceFin->setTime(0, 0)) {
-                $statut = 'impaye';
-            } else {
+            // Un forfait retiré volontairement passe en lecture seule immédiatement (sans période de grâce).
+            $retireVolontaire = ($ent['abonnement_statut'] ?? '') === 'lecture_seule'
+                && !empty($ent['lecture_seule_le'])
+                && empty($ent['impaye_depuis'])
+                && substr((string) $ent['lecture_seule_le'], 0, 10) >= (string) $dernierVirementFini['fin'];
+            if ($retireVolontaire) {
                 $statut = 'lecture_seule';
+                $impayeDepuis = null;
+                $graceFin = null;
+            } else {
+                $lendemainFin = (new \DateTimeImmutable((string) $dernierVirementFini['fin'], $tz))->modify('+1 day');
+                $impayeDepuis = $lendemainFin;
+                $graceFin = $lendemainFin->modify('+' . ($graceJours - 1) . ' days');
+                if ($now->setTime(0, 0) <= $graceFin->setTime(0, 0)) {
+                    $statut = 'impaye';
+                } else {
+                    $statut = 'lecture_seule';
+                }
             }
         } else {
             // 5) Règles actuelles.
