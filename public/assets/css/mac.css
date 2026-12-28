@@ -82,6 +82,27 @@
 
 /* ------------------------------------------------- Chargement (036 à 039) */
 .pf-charge { position: fixed; inset: 0; z-index: 3000; display: flex; align-items: center; justify-content: center; color: #16171A; font-size: 14px; transition: opacity 200ms ease-out; }
+
+/* ------------------------------------------- Mode consultation admin (365) */
+.pf-consult-bar { position: fixed; top: 0; left: 0; right: 0; height: 52px; z-index: 2500; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #12151B; color: #fff; font-family: 'Geist', system-ui, sans-serif; font-size: 14px; }
+.pf-consult-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-consult-btn { flex: none; height: 34px; padding: 0 16px; border: 0; border-radius: 10px; background: #fff; color: #12151B; font-weight: 500; display: inline-flex; align-items: center; cursor: pointer; white-space: nowrap; }
+.pf-consult-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.pf-consult-label-short { display: none; }
+body.pf-consultation .pf-fond { top: 52px; }
+body.pf-consultation .pf-bureau { top: 52px; }
+body.pf-consultation .pf-voile { top: 52px; }
+body.pf-consultation .pf-couche { top: 52px; }
+body.pf-consultation .pf-toasts { top: 94px; }
+body.pf-consultation .pf-bannieres { top: 96px; }
+body.pf-consultation .pf-poche { padding-top: 52px; min-height: 100dvh; }
+body.pf-consultation .pf-page { min-height: calc(100dvh - 52px); }
+@media (max-width: 999px) {
+  .pf-consult-bar { padding: 0 12px; }
+  .pf-consult-label-full { display: none; }
+  .pf-consult-label-short { display: inline; }
+  body.pf-consultation .pf-toasts { top: max(94px, calc(env(safe-area-inset-top) + 60px)); }
+}
 .pf-charge.is-parti { opacity: 0; pointer-events: none; }
 .pf-mur { position: absolute; inset: 0; width: 100%; height: 100%; }
 .pf-charge-carte { position: relative; width: 260px; padding: 30px 20px 26px; border-radius: 26px; background: linear-gradient(165deg,rgba(255,255,255,.96),rgba(243,247,252,.92)); box-shadow: 0 0 0 .5px rgba(10,20,40,.14),inset 0 1px 0 #fff,0 24px 60px rgba(14,28,56,.24); display: flex; flex-direction: column; align-items: center; animation: pf-charge-entree 200ms ease-out; }

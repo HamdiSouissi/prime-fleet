@@ -66,6 +66,48 @@ if (!$originOk) {
     Response::error('ORIGIN_REFUSED', 'Requête refusée : origine ou en-têtes non autorisés.', 403);
 }
 
+// Mode consultation super admin : pf_consultation est prioritaire sur pf_session.
+$cookieConsultation = $request->cookie(\PrimeFleet\Admin\ConsultationService::nomCookie());
+if (is_string($cookieConsultation) && $cookieConsultation !== '') {
+    try {
+        $pdoConsult = Database::get(Config::all());
+    } catch (\Throwable) {
+        Response::error('DATABASE_UNAVAILABLE', 'Service temporairement indisponible.', 503);
+    }
+
+    if ($action === 'consultation.quitter') {
+        if ($request->method() !== 'POST') {
+            header('Allow: POST');
+            Response::error('METHOD_NOT_ALLOWED', 'Méthode HTTP non autorisée pour cette action.', 405);
+        }
+        try {
+            $entId = \PrimeFleet\Admin\ConsultationService::quitter(
+                $pdoConsult,
+                $cookieConsultation,
+                $request->header('X-CSRF-Token'),
+                $request->ip()
+            );
+            Response::success(['ok' => true, 'entrepriseId' => $entId]);
+        } catch (\DomainException $e) {
+            Response::error('CSRF_INVALID', $e->getMessage(), (int) ($e->getCode() ?: 403));
+        }
+    }
+
+    $resConsult = \PrimeFleet\Admin\ConsultationService::resoudre($pdoConsult, $cookieConsultation, $request->ip());
+    if ($resConsult['session'] === null) {
+        Response::error('CONSULTATION_TERMINEE', 'La consultation est terminée.', 401, [
+            'entrepriseId' => $resConsult['entrepriseId'],
+        ]);
+    }
+
+    // Liste blanche stricte appliquée AVANT les actions publiques (bloque auth.*, push.*, export_download et toute écriture).
+    if (!Roles::permisEnConsultation($action)) {
+        Response::error('CONSULTATION_SEULE', 'Consultation seule : rien n’est modifié.', 403);
+    }
+
+    $sessionCourante = $resConsult['session'];
+}
+
 if ($action === '' || !$router->has($action) || !Roles::connue($action)) {
     Response::error('UNKNOWN_ACTION', 'Action inconnue.', 400);
 }
@@ -75,7 +117,12 @@ if (!$router->methodAllowed($action)) {
     Response::error('METHOD_NOT_ALLOWED', 'Méthode HTTP non autorisée pour cette action.', 405);
 }
 
-if (!Roles::estPublique($action)) {
+if ($sessionCourante !== null) {
+    // Session de consultation déjà vérifiée : on contrôle le rôle uniquement (pas de cookie ni PASSWORD_CHANGE_REQUIRED).
+    if (!Roles::permis($action, (string) $sessionCourante['utilisateur']['role'])) {
+        Response::error('FORBIDDEN', 'Action non autorisée pour votre rôle.', 403);
+    }
+} elseif (!Roles::estPublique($action)) {
     $auth = $buildAuth();
     $session = $auth->resoudre($request->cookie(AuthService::nomCookie()));
     if ($session === null) {

@@ -4,7 +4,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { APP_URL, apiCall, chromium, echapper, iconeDock, nettoyer } from './support/navigateur.mjs';
+import { APP_URL, apiCall, chromium, echapper, iconeDock, inscrire, nettoyer } from './support/navigateur.mjs';
 
 const TAILLES = [[1440, 1080], [1440, 900], [1920, 800], [1536, 700], [1280, 640], [1024, 560]];
 
@@ -255,10 +255,7 @@ test('Dock par-dessus les fenêtres : tout l’écran et tout le contenu accessi
   try {
     const page = await (await browser.newContext()).newPage();
     await page.goto(APP_URL, { waitUntil: 'networkidle' });
-    const { csrf } = await api(page, 'auth.signup', {
-      entreprise_nom: 'Transports Martin', prenom: 'Hamdi', nom: 'Martin', email: `${prefix}g@pftest.local`,
-      password: 'PasswordDock2026', cgu_acceptees: true, form_opened_at: Math.floor(Date.now() / 1000) - 5,
-    });
+    const csrf = await inscrire(page, `${prefix}g@pftest.local`, { motDePasse: 'PasswordDock2026' });
     const vehicules = [];
     for (let i = 0; i < 14; i += 1) {
       const v = await api(page, 'vehicules.create', {

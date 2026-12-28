@@ -22,7 +22,7 @@ $server = testServerStart(
 try {
     $mgr = testSignup($baseUrl, 'Docs Fleet', 'Hamdi', 'Doc', 'doc.mgr@pftest.local', 'PasswordDoc2026');
     $entrepriseId = (string) ($mgr['entreprise']['id'] ?? '');
-    check('Inscription gestionnaire OK', $mgr['response']['status'] === 201 && $entrepriseId !== '');
+    check('Inscription gestionnaire OK', $mgr['response']['status'] === 200 && $entrepriseId !== '');
 
     $v1 = testApi($baseUrl, 'vehicules.create', ['marque' => 'Renault', 'modele' => 'Master', 'plaque' => 'DC-100-AA'], ['cookie' => $mgr['cookie'], 'csrf' => $mgr['csrf']]);
     $v2 = testApi($baseUrl, 'vehicules.create', ['marque' => 'Ford', 'modele' => 'Transit', 'plaque' => 'DC-200-BB'], ['cookie' => $mgr['cookie'], 'csrf' => $mgr['csrf']]);
@@ -55,8 +55,8 @@ try {
             'nom_affiche' => $label,
         ], ['fichier' => ['path' => $path, 'mime' => $mime, 'name' => $name]], ['cookie' => $mgr['cookie'], 'csrf' => $mgr['csrf']]);
         check(
-            "Upload refusé ({$label}) → 400 INVALID_INPUT avec message français",
-            $res['status'] === 400 && testErrorCode($res) === 'INVALID_INPUT' && (testErrorMessage($res) ?? '') !== '',
+            "Upload refusé ({$label}) → 400 INVALID_FILE avec message français",
+            $res['status'] === 400 && testErrorCode($res) === 'INVALID_FILE' && (testErrorMessage($res) ?? '') !== '',
             "HTTP {$res['status']} " . (testErrorCode($res) ?? 'null') . ' ' . (testErrorMessage($res) ?? '')
         );
     }

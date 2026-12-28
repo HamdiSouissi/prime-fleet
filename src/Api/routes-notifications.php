@@ -17,7 +17,9 @@ use PrimeFleet\Support\Database;
 $router->register('notifications.list', static function () use (&$sessionCourante): void {
     $utilisateurId = (string) $sessionCourante['utilisateur']['id'];
     $service = new NotificationsService(Database::get(Config::all()), (string) $sessionCourante['utilisateur']['entrepriseId']);
-    $service->synchroniser($utilisateurId);
+    if (empty($sessionCourante['consultation'])) {
+        $service->synchroniser($utilisateurId);
+    }
 
     Response::success($service->centre($utilisateurId));
 }, ['GET']);

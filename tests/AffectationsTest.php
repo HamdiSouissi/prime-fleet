@@ -21,7 +21,7 @@ try {
     $mgr = testSignup($baseUrl, 'Aff Fleet', 'Hamdi', 'Aff', 'aff.mgr@pftest.local', 'PasswordAff2026');
     $mgrId = (string) ($mgr['user']['id'] ?? '');
     $entrepriseId = (string) ($mgr['entreprise']['id'] ?? '');
-    check('Inscription gestionnaire OK', $mgr['response']['status'] === 201 && $mgrId !== '');
+    check('Inscription gestionnaire OK', $mgr['response']['status'] === 200 && $mgrId !== '');
 
     $today = date('Y-m-d');
     $tomorrow = date('Y-m-d', strtotime('+1 day'));
@@ -32,7 +32,7 @@ try {
     for ($i = 1; $i <= 8; $i++) {
         $vr = testApi($baseUrl, 'vehicules.create', ['marque' => 'Marque', 'modele' => "V{$i}", 'plaque' => sprintf('AF-00%d-AA', $i)], ['cookie' => $mgr['cookie'], 'csrf' => $mgr['csrf']]);
         $vehIds[] = (string) ($vr['json']['data']['vehicule']['id'] ?? '');
-        $dr = testApi($baseUrl, 'equipe.create', ['prenom' => "Drv{$i}", 'nom' => 'Test', 'email' => "drv{$i}.aff@pftest.local", 'role' => 'conducteur'], ['cookie' => $mgr['cookie'], 'csrf' => $mgr['csrf']]);
+        $dr = testApi($baseUrl, 'equipe.create', ['prenom' => 'Conducteur ' . chr(64 + $i), 'nom' => 'Test', 'email' => "drv{$i}.aff@pftest.local", 'role' => 'conducteur'], ['cookie' => $mgr['cookie'], 'csrf' => $mgr['csrf']]);
         $drvIds[] = (string) ($dr['json']['data']['utilisateur']['id'] ?? '');
     }
     check('8 véhicules et 8 conducteurs créés', count(array_filter($vehIds)) === 8 && count(array_filter($drvIds)) === 8);

@@ -16,7 +16,7 @@ $server = testServerStart($port, ['-t', 'public'], ['PRIME_FLEET_CONFIG' => test
 try {
     $a = testSignup($baseUrl, 'Entreprise A', 'Alice', 'Alpha', 'alice.p2@pftest.local', 'PasswordAlpha2026');
     $b = testSignup($baseUrl, 'Entreprise B', 'Bob', 'Bravo', 'bob.p2@pftest.local', 'PasswordBravo2026');
-    check('Inscription A et B OK', $a['response']['status'] === 201 && $b['response']['status'] === 201);
+    check('Inscription A et B OK', $a['response']['status'] === 200 && $b['response']['status'] === 200);
 
     // Données de A créées via l'API.
     $drvARes = testApi($baseUrl, 'equipe.create', [

@@ -13,7 +13,8 @@ $server = testServerStart($port, ['-t', 'public'], ['PRIME_FLEET_CONFIG' => test
 
 try {
     $acc = testSignup($baseUrl, 'Entreprise Auth', 'Claire', 'Auth', 'claire@auth.test', 'ClaireFleet2026');
-    check('Inscription Claire OK (201)', $acc['response']['status'] === 201);
+    check('Inscription Claire OK', $acc['response']['status'] === 200);
+    check('L’inscription seule n’ouvre aucune session', !isset($acc['inscription']['cookies']['pf_session']));
     $entId = (string) ($acc['entreprise']['id'] ?? '');
     $userId = (string) ($acc['user']['id'] ?? '');
 

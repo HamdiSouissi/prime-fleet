@@ -154,8 +154,23 @@ function testResetState(PDO $pdo, bool $resetAll = false): void
 
     $pdo->exec('DELETE FROM tentatives_connexion');
     $pdo->exec('DELETE FROM sessions');
+    // Tables super admin (025_super_admin) : ignorer si absentes sur une ancienne branche.
+    $viderSiPresente = static function (PDO $pdo, string $table): void {
+        try {
+            $pdo->exec('DELETE FROM ' . $table);
+        } catch (PDOException $e) {
+            if ((string) $e->getCode() !== '42S02') {
+                throw $e;
+            }
+        }
+    };
+    $viderSiPresente($pdo, 'consultations_admin');
+    $viderSiPresente($pdo, 'sessions_admin');
     if ($resetAll) {
         testCleanupTestUploads($pdo);
+        foreach (['administrateurs_codes_secours', 'administrateurs', 'virements', 'journal_admin', 'revenus_mensuels', 'demandes_mot_de_passe', 'rappels_abonnement_envoyes'] as $t) {
+            $viderSiPresente($pdo, $t);
+        }
         foreach (['ia_lectures_journal', 'ia_fournisseurs_etat', 'depenses', 'factures', 'categories_depense', 'lecture_reglages', 'rappels_envoyes', 'echeance_evenements', 'echeances', 'types_echeance', 'rappels_reglages'] as $t) {
             $pdo->exec('DELETE FROM ' . $t);
         }
@@ -285,7 +300,8 @@ function testHttp(string $baseUrl, string $path, ?array $payload = null, array $
     curl_setopt($ch, CURLOPT_TIMEOUT, 15);
 
     if (!empty($opts['cookie'])) {
-        curl_setopt($ch, CURLOPT_COOKIE, 'pf_session=' . $opts['cookie']);
+        $cookieName = (string) ($opts['cookie_name'] ?? 'pf_session');
+        curl_setopt($ch, CURLOPT_COOKIE, $cookieName . '=' . $opts['cookie']);
     }
 
     if ($method !== 'GET') {
@@ -431,7 +447,8 @@ function testHttpMultipart(string $baseUrl, string $action, array $fields = [], 
     curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
     curl_setopt($ch, CURLOPT_TIMEOUT, 30);
     if (!empty($opts['cookie'])) {
-        curl_setopt($ch, CURLOPT_COOKIE, 'pf_session=' . $opts['cookie']);
+        $cookieName = (string) ($opts['cookie_name'] ?? 'pf_session');
+        curl_setopt($ch, CURLOPT_COOKIE, $cookieName . '=' . $opts['cookie']);
     }
     curl_setopt($ch, CURLOPT_POSTFIELDS, $postFields);
 
@@ -472,6 +489,22 @@ function testSignup(
     ], $overrides);
 
     $res = testApi($baseUrl, 'auth.signup', $payload);
+
+    // Depuis la migration 021, l'inscription n'ouvre pas de session : l'adresse doit d'abord être confirmée.
+    // On la confirme en base de test, puis on se connecte. Une adresse déjà prise n'a rien à confirmer.
+    if ($res['status'] === 200 && ($res['json']['data']['confirmation'] ?? false) === true) {
+        $confirmation = testPdo()->prepare(
+            'UPDATE confirmations_email c
+             INNER JOIN utilisateurs u ON u.id = c.utilisateur_id
+             SET c.confirme_le = NOW()
+             WHERE u.email = ? AND c.confirme_le IS NULL'
+        );
+        $confirmation->execute([mb_strtolower($email, 'UTF-8')]);
+        if ($confirmation->rowCount() === 1) {
+            return ['inscription' => $res] + testLogin($baseUrl, $email, $password);
+        }
+    }
+
     return [
         'response' => $res,
         'cookie' => $res['cookies']['pf_session']['value'] ?? null,

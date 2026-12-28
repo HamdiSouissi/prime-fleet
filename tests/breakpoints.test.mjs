@@ -17,8 +17,10 @@ test('seuil mobile unique entre CSS et JS', () => {
 
   for (const fichier of readdirSync(CSS).filter((f) => f.endsWith('.css'))) {
     const css = readFileSync(join(CSS, fichier), 'utf8');
+    // L'espace /admin/ a son propre seuil, 820 px (docs/super-admin/PROMPT.md).
+    const max = fichier === 'admin.css' ? 820 : seuil;
     for (const m of css.matchAll(/@media\s*\(\s*(max|min)-width:\s*(\d+)px\s*\)/g)) {
-      const attendu = m[1] === 'max' ? seuil : seuil + 1;
+      const attendu = m[1] === 'max' ? max : max + 1;
       const largeur = Number(m[2]);
       // Très petits téléphones (mac.css) : resserrement d'un écran, pas un changement d'interface.
       if (largeur === 359) continue;

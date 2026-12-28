@@ -35,6 +35,8 @@ echo sprintf(
 
 echo sprintf("Journal des lectures IA : %d ligne(s) de plus de 90 jours supprimée(s).\n", IaFournisseursRepository::purgerJournal($pdo, 90));
 echo sprintf("Compteur des photos du jour : %d ligne(s) de plus de 90 jours supprimée(s).\n", LecturesIaRepository::purger($pdo, 90));
+$revenuMesure = \PrimeFleet\Admin\TableauDeBordService::enregistrerRevenuMoisCourant($pdo);
+echo sprintf("Revenu mensuel HT mesuré pour le mois en cours : %.2f €.\n", $revenuMesure / 100);
 
 if (count($orphelins) > 0) {
     echo sprintf("Fichiers orphelins signalés dans storage/uploads (%d) :\n", count($orphelins));

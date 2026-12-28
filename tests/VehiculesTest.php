@@ -15,7 +15,7 @@ $server = testServerStart($port, ['-t', 'public'], ['PRIME_FLEET_CONFIG' => test
 
 try {
     $mgr = testSignup($baseUrl, 'Flotte Validation', 'Hamdi', 'Test', 'veh.mgr@pftest.local', 'PasswordVeh2026');
-    check('Inscription gestionnaire OK', $mgr['response']['status'] === 201);
+    check('Inscription gestionnaire OK', $mgr['response']['status'] === 200);
 
     // 1. Plaque normalisée (ab 123 cd -> AB-123-CD).
     $c1 = testApi($baseUrl, 'vehicules.create', [

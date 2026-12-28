@@ -1,0 +1,220 @@
+// Écran 341 : Liste des entreprises.
+
+import { apiAdmin } from '../api.js';
+import { go } from '../router.js';
+import { avatar, clear, dateCourteFr, el, icon, pagination, pastille } from '../ui.js';
+import { ouvrirAjouterEntreprise } from './entreprise-modales.js';
+
+function labelForfait(item) {
+  if (item.statutAbo === 'essai') return 'Essai';
+  if (item.forfait === 'sur_mesure') return `Sur mesure, ${item.maxVehicules}`;
+  if (item.maxVehicules > 0) return `${item.maxVehicules} véhicules`;
+  return 'Aucun forfait';
+}
+
+function labelPaiement(item) {
+  if (item.paiement === 'virement') return 'Virement';
+  if (item.paiement === 'stripe') return 'Carte';
+  return 'Aucun paiement';
+}
+
+export function renderEntreprises(container, { signal, onCountChange }) {
+  const filtres = { etat: 'toutes', recherche: '', paiement: 'tous', page: 1 };
+  let searchTimer = null;
+  let reqCtrl = null;
+
+  const chipsWrap = el('div', { class: 'ad-chips', role: 'group', 'aria-label': 'Filtrer par état' });
+  const searchInput = el('input', { type: 'search', class: 'ad-input', placeholder: 'Nom, SIRET ou e-mail', 'aria-label': 'Rechercher une entreprise' });
+  const paiementSelect = el(
+    'select',
+    { class: 'ad-select', 'aria-label': 'Mode de paiement' },
+    el('option', { value: 'tous' }, 'Tous les paiements'),
+    el('option', { value: 'virement' }, 'Virement'),
+    el('option', { value: 'stripe' }, 'Carte'),
+    el('option', { value: 'aucun' }, 'Aucun paiement')
+  );
+  const tableWrap = el('div', { class: 'ad-card' });
+  const totalLabel = el('div', { class: 'ad-muted' }, '');
+
+  const charger = async () => {
+    if (reqCtrl) reqCtrl.abort();
+    reqCtrl = new AbortController();
+    const monCtrl = reqCtrl;
+    try {
+      const data = await apiAdmin(
+        'admin.entreprises.lister',
+        { etat: filtres.etat, recherche: filtres.recherche, paiement: filtres.paiement, page: filtres.page, parPage: 20 },
+        { signal: monCtrl.signal }
+      );
+      if (signal.aborted || monCtrl.signal.aborted) return;
+
+      onCountChange?.(data.compteurs?.toutes ?? data.total);
+
+      // Boutons filtres avec compteurs.
+      const defs = [
+        ['toutes', 'Toutes', data.compteurs?.toutes ?? 0],
+        ['actives', 'Actives', data.compteurs?.actives ?? 0],
+        ['essai', 'En essai', data.compteurs?.essai ?? 0],
+        ['impayees', 'Impayées', data.compteurs?.impayees ?? 0],
+        ['gelees', 'Gelées', data.compteurs?.gelees ?? 0],
+      ];
+      clear(
+        chipsWrap,
+        defs.map(([val, label, count]) => el(
+          'button',
+          {
+            type: 'button',
+            class: 'ad-chip',
+            'aria-pressed': String(filtres.etat === val),
+            onClick: () => {
+              filtres.etat = val;
+              filtres.page = 1;
+              charger();
+            },
+          },
+          label,
+          el('span', { class: 'ad-chip-count' }, String(count))
+        ))
+      );
+
+      if (!data.items || data.items.length === 0) {
+        const msg = filtres.recherche || filtres.etat !== 'toutes' || filtres.paiement !== 'tous' ? 'Aucun résultat' : 'Aucune entreprise';
+        clear(tableWrap, el('div', { class: 'ad-table-empty' }, msg));
+        totalLabel.textContent = '0 entreprise';
+        return;
+      }
+
+      const rows = data.items.map((item) => {
+        const ratio = item.maxVehicules > 0 ? Math.min(100, Math.round((item.vehiculesActifs / item.maxVehicules) * 100)) : 0;
+        const fill = el('div', { class: `ad-meter-fill${ratio > 90 ? ' ad-meter-fill-warn' : ''}` });
+        fill.style.setProperty('width', `${ratio}%`);
+
+        const finTxt = item.etat.code === 'impayee' && item.finPeriode
+          ? `Pause le ${dateCourteFr(item.finPeriode).replace(/ \d{4}$/, '')}`
+          : (item.finPeriode ? dateCourteFr(item.finPeriode) : '—');
+
+        return el(
+          'tr',
+          {},
+          el(
+            'th',
+            { scope: 'row' },
+            el(
+              'div',
+              { class: 'ad-entity' },
+              avatar(item.nom),
+              el(
+                'div',
+                { class: 'ad-entity-text' },
+                el('span', { class: 'ad-entity-name' }, item.nom),
+                el('span', { class: 'ad-entity-sub' }, item.gestionnaire || '—')
+              )
+            )
+          ),
+          el('td', {}, el('div', { class: 'ad-strong' }, labelForfait(item)), el('div', { class: 'ad-entity-sub' }, labelPaiement(item))),
+          el(
+            'td',
+            {},
+            el(
+              'div',
+              { class: 'ad-row ad-nowrap' },
+              el('div', { class: 'ad-meter' }, el('div', { class: 'ad-meter-track' }, fill)),
+              el('span', {}, `${item.vehiculesActifs} sur ${item.maxVehicules || 0}`)
+            )
+          ),
+          el('td', { class: 'ad-right' }, String(item.comptes)),
+          el('td', { class: 'ad-nowrap' }, finTxt),
+          el('td', {}, pastille(item.etat.libelle, item.etat.couleur)),
+          el('td', { class: 'ad-right' }, el('a', { href: `#/entreprises/${encodeURIComponent(item.id)}`, class: 'ad-strong' }, 'Ouvrir'))
+        );
+      });
+
+      const table = el(
+        'div',
+        { class: 'ad-table-wrap' },
+        el(
+          'table',
+          { class: 'ad-table' },
+          el(
+            'thead',
+            {},
+            el(
+              'tr',
+              {},
+              el('th', { scope: 'col' }, 'Entreprise'),
+              el('th', { scope: 'col' }, 'Forfait'),
+              el('th', { scope: 'col' }, 'Véhicules'),
+              el('th', { scope: 'col', class: 'ad-right' }, 'Comptes'),
+              el('th', { scope: 'col' }, 'Fin de période'),
+              el('th', { scope: 'col' }, 'État'),
+              el('th', { scope: 'col', class: 'ad-right' }, 'Action')
+            )
+          ),
+          el('tbody', {}, rows)
+        )
+      );
+
+      clear(
+        tableWrap,
+        table,
+        pagination({
+          page: data.page,
+          parPage: data.parPage,
+          total: data.total,
+          onPage: (p) => { filtres.page = p; charger(); },
+        })
+      );
+      totalLabel.textContent = `${data.total} entreprise${data.total > 1 ? 's' : ''}`;
+    } catch (err) {
+      if (err.name === 'AbortError') return;
+      clear(tableWrap, el('div', { class: 'ad-table-empty' }, err.message));
+    }
+  };
+
+  searchInput.addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      filtres.recherche = searchInput.value.trim();
+      filtres.page = 1;
+      charger();
+    }, 250);
+  });
+
+  paiementSelect.addEventListener('change', () => {
+    filtres.paiement = paiementSelect.value;
+    filtres.page = 1;
+    charger();
+  });
+
+  const addBtn = el(
+    'button',
+    {
+      type: 'button',
+      class: 'ad-btn ad-btn-primary',
+      onClick: () => ouvrirAjouterEntreprise({
+        onCreated: (res) => {
+          if (res.mode === 'virement') go(`/entreprises/${res.id}/forfait`);
+          else go(`/entreprises/${res.id}`);
+        },
+      }),
+    },
+    icon('plus', 16),
+    'Ajouter une entreprise'
+  );
+
+  const head = el('div', { class: 'ad-page-head' }, el('h1', { class: 'ad-h1' }, 'Entreprises'), addBtn);
+  const toolbar = el(
+    'div',
+    { class: 'ad-toolbar' },
+    chipsWrap,
+    el(
+      'div',
+      { class: 'ad-toolbar-right' },
+      el('div', { class: 'ad-search' }, searchInput),
+      paiementSelect
+    )
+  );
+
+  clear(container, head, toolbar, tableWrap, totalLabel);
+  charger();
+}

@@ -232,9 +232,12 @@ export async function sectionAbonnement(s) {
   }
 
   function peindreActif() {
+    const estVirement = abo.paiement === 'virement';
     const refuse = abo.statut === 'impaye';
-    const ht = actuel ? prixHt(actuel, abo.periodicite) : null;
-    const nomForfait = actuel ? `jusqu’à ${actuel.maxVehicules} véhicules` : 'actif';
+    const ht = abo.prixHtCentimes != null ? abo.prixHtCentimes : (actuel ? prixHt(actuel, abo.periodicite) : null);
+    const nomForfait = abo.forfait === 'sur_mesure'
+      ? `sur mesure (${abo.maxVehicules} véhicules)`
+      : (actuel ? `jusqu’à ${actuel.maxVehicules} véhicules` : (abo.maxVehicules ? `jusqu’à ${abo.maxVehicules} véhicules` : 'actif'));
     const prix = ht === null ? null : `${euros(ht)} HT ${parPeriode(abo.periodicite)}`;
     const pleinPct = `${Math.min(100, Math.round((abo.vehiculesActifs / (abo.maxVehicules || 1)) * 100))}%`;
     const jauge = (haut) => { const n = h(`span db ${haut} bg-16171A`); n.style.setProperty('width', pleinPct); return n; };
@@ -242,17 +245,28 @@ export async function sectionAbonnement(s) {
     const etat = refuse ? h('span pil k-a', 'Paiement en attente') : h('span pil k-g', 'Actif');
     const total = ht === null ? null : euros(ttc(ht, abo), true);
     // Prochaine échéance : le montant annoncé par Stripe (prorata compris), sinon le prix du forfait.
-    const prochain = d.prochainPrelevementCentimes != null ? euros(d.prochainPrelevementCentimes, true) : total;
+    const prochain = (!estVirement && d.prochainPrelevementCentimes != null) ? euros(d.prochainPrelevementCentimes, true) : total;
     const ouvrirGrille = () => { grille = true; peindre(); };
     const reprendre = (e) => occuper(e.currentTarget, async () => { try { await reprendreAbonnement(); toast('reussite', 'Abonnement repris'); signaler('abonnement'); } catch (err) { toast('erreur', err?.message || 'Impossible de reprendre l’abonnement.'); } });
     const reessayer = (e) => occuper(e.currentTarget, async () => { try { await reessayerPaiementAbonnement(); toast('reussite', 'Paiement accepté'); signaler('abonnement'); } catch (err) { toast('erreur', err?.message || 'Le prélèvement a de nouveau été refusé.'); } });
-    const texteRefus = `Mettez à jour votre moyen de paiement avant le ${jourMois(abo.graceJusquau)}. Après, l’espace passe en lecture seule ; aucune donnée n’est perdue.`;
-    const titreRefus = `Le prélèvement du ${jourMois(abo.impayeDepuis)} a été refusé`;
+    const texteRefus = estVirement
+      ? `Votre période par virement est terminée. Contactez-nous avant le ${jourMois(abo.graceJusquau)} pour éviter la lecture seule.`
+      : `Mettez à jour votre moyen de paiement avant le ${jourMois(abo.graceJusquau)}. Après, l’espace passe en lecture seule ; aucune donnée n’est perdue.`;
+    const titreRefus = estVirement ? 'Votre forfait par virement est terminé' : `Le prélèvement du ${jourMois(abo.impayeDepuis)} a été refusé`;
     const impayee = (f) => ['open', 'uncollectible'].includes(f.statut);
     const pdf = (f, texte, classes = 'lk') => (f.pdfUrl ? h(`a ${classes}`, { href: f.pdfUrl, target: '_blank', rel: 'noopener noreferrer', 'aria-label': `Facture ${f.numero}, PDF` }, texte) : null);
     const prevue = abo.resiliationPour ? `Résiliation prévue le ${jourAnnee(abo.resiliationPour)}` : null;
 
     if (s.mobile) {
+      if (estVirement) {
+        s.montrer({}, refuse ? h('div r-26 bg-FCE9EA p-18 fn', h('b fw-650 db fs-17', titreRefus), h('p c-3B3E45 lh-1_45 m-4-0-13', texteRefus)) : null,
+          h('div wd r-26 bg-w95 fn p-18', h('div fx ac gap-8 mw0', h('div f1', h('b fw-650 db fs-18', majuscule(nomForfait)), h('div mut fs-14', prix)), etat), h('div h-13'),
+            h('div h-7 r-4 bg-DDE3EC ovh', { role: 'progressbar', 'aria-label': 'Véhicules utilisés', 'aria-valuemin': '0', 'aria-valuemax': String(abo.maxVehicules), 'aria-valuenow': String(abo.vehiculesActifs) }, jauge('h-7 r-4')), h('div mut fs-13_5 mt-7', surN)),
+          carteM([abo.periodePayeeFin ? ligneM('mnh-48', 'Fin de période', { valeur: dateCourte(abo.periodePayeeFin, { annee: true }) }) : null,
+            ligneM('mnh-48', 'Paiement', { valeur: 'Payé par virement' })]),
+          noteM(`Pour modifier votre forfait, écrivez à ${abo.contactSurDevis}.`, 'tc'));
+        return;
+      }
       const bas = [prevue ? [noteM(`${prevue}.`, 'tc'), h(`button cap ${GROS}`, { onClick: reprendre }, 'Reprendre l’abonnement')] : h('button red fw-600 h-32 fs-15 fn', { onClick: () => ouvrirResilier(abo) }, 'Résilier')];
       s.montrer({}, refuse ? h('div r-26 bg-FCE9EA p-18 fn', h('b fw-650 db fs-17', titreRefus), h('p c-3B3E45 lh-1_45 m-4-0-13', texteRefus), h('div fx col gap-10', h(`button go ${GROS}`, { onClick: allerPortail }, 'Mettre à jour le paiement'), h(`button cap ${GROS}`, { onClick: reessayer }, 'Réessayer le prélèvement'))) : null,
         h('div wd r-26 bg-w95 fn p-18', h('div fx ac gap-8 mw0', h('div f1', h('b fw-650 db fs-18', majuscule(nomForfait)), h('div mut fs-14', prix)), etat), h('div h-13'),
@@ -261,6 +275,14 @@ export async function sectionAbonnement(s) {
           ligneM('mnh-48', 'Paiement', { valeur: refuse ? 'Refusé' : texteMoyen(moyenPaiement, true), ton: refuse ? 'red' : '', onClick: allerPortail })]),
         factures.length ? groupeM('Factures', carteM(factures.map((f) => { const l = ligneM('mnh-54', f.numero, { sous: `${dateCourte(f.date, { annee: false })}${impayee(f) ? ' · Impayée' : ''}`, valeur: euros(f.montantCentimes, true), onClick: () => {} }); return f.pdfUrl ? h('a fx ac gap-10 mnh-54 w100', { href: f.pdfUrl, target: '_blank', rel: 'noopener noreferrer' }, [...l.childNodes]) : l; }))) : null,
         refuse ? null : h(`button cap ${GROS}`, { onClick: ouvrirGrille }, 'Changer de forfait'), bas);
+      return;
+    }
+    if (estVirement) {
+      s.montrer({}, refuse ? h('div r-22 bg-FCE9EA p-18-20 fx gap-14 fn', h('span red fx', ico('attention', 24, 2)), h('div f1', h('b fw-650 db fs-16', titreRefus), h('p c-3B3E45 lh-1_45 m-4-0-13', texteRefus))) : null,
+        h('div bg-fff r-22 sh-carte p-20-22 fn', h('div fx ac gap-12 mw0', h('div f1', h('b fw-650 db fs-18', `Forfait ${nomForfait}`), h('div mut', prix)), etat), h('div h-14'),
+          h('div fx ac gap-12 mw0', h('div f1 h-9 r-5 bg-E3E8EF', { role: 'progressbar', 'aria-label': 'Véhicules utilisés', 'aria-valuemin': '0', 'aria-valuemax': String(abo.maxVehicules), 'aria-valuenow': String(abo.vehiculesActifs) }, jauge('h-9 r-5')), h('b fw-650', surN))),
+        groupe(null, carteLignes([abo.periodePayeeFin ? ligne('mnh-52', 'Fin de période', majuscule(dateLongue(abo.periodePayeeFin, { annee: true })), null) : null,
+          ligne('mnh-52', 'Moyen de paiement', 'Payé par virement', h('a lk', { href: `mailto:${abo.contactSurDevis}` }, 'Nous contacter'))])));
       return;
     }
     s.montrer({}, refuse ? h('div r-22 bg-FCE9EA p-18-20 fx gap-14 fn', h('span red fx', ico('attention', 24, 2)), h('div f1', h('b fw-650 db fs-16', titreRefus), h('p c-3B3E45 lh-1_45 m-4-0-13', texteRefus),

@@ -150,7 +150,7 @@ test('Relevé du téléphone : date et photo, en ligne et hors ligne', async (t)
     };
     const veille = (() => { const d = new Date(Date.now() - 86400000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
 
-    await t.test('la première vue reste celle de l’écran 010', async () => {
+    await t.test('la première vue reste celle de l’écran 330 (010 avec les photos du jour)', async () => {
       await ouvrir();
       const vue = await page.evaluate(() => {
         const p = [...document.querySelectorAll('.pf-page')].at(-1);
@@ -159,7 +159,8 @@ test('Relevé du téléphone : date et photo, en ligne et hors ligne', async (t)
         return { basBouton: b.bottom, hautDate: d.top, hauteur: innerHeight, defile: scrollY };
       });
       assert.equal(vue.defile, 0);
-      assert.equal(Math.round(vue.basBouton), vue.hauteur - 24, 'bouton à 24 px du bas');
+      // Capture 330 : la barre des photos du jour descend le bouton jusqu'à 831 px sur 844.
+      assert.ok(vue.basBouton <= vue.hauteur - 13, `bouton entier dans la première vue (bas à ${vue.basBouton} px)`);
       assert.ok(vue.hautDate >= vue.hauteur, 'date et photo sous la première vue');
       await sansDebordement(page, 'kilométrage');
       await suivi.classes(page);
@@ -185,7 +186,7 @@ test('Relevé du téléphone : date et photo, en ligne et hors ligne', async (t)
       await dater('2099-01-01T08:00');
       await taper('65020');
       await bouton(pageM(page), 'Enregistrer').click();
-      await page.getByText('Indiquez une date et une heure valides.').first().waitFor();
+      await page.getByText('La date ne peut pas être dans le futur.').first().waitFor();
       assert.equal(releves().length, 1);
       await bouton(pageM(page), 'Annuler').click();
       await page.waitForTimeout(700);

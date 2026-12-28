@@ -238,9 +238,11 @@ final class FacturesRepository extends Repository
     public static function enAttenteDeLecture(\PDO $pdo, int $limite = 20): array
     {
         $s = $pdo->query(
-            "SELECT id, entreprise_id FROM factures WHERE statut = 'en_lecture'
-               AND (lecture_debut IS NULL OR lecture_debut < (NOW() - INTERVAL 5 MINUTE)) AND lecture_essais < 3
-             ORDER BY cree_le LIMIT " . max(1, $limite)
+            "SELECT f.id, f.entreprise_id FROM factures f
+             INNER JOIN entreprises e ON e.id = f.entreprise_id AND e.statut = 'active' AND e.supprimee_le IS NULL
+             WHERE f.statut = 'en_lecture'
+               AND (f.lecture_debut IS NULL OR f.lecture_debut < (NOW() - INTERVAL 5 MINUTE)) AND f.lecture_essais < 3
+             ORDER BY f.cree_le LIMIT " . max(1, $limite)
         );
 
         return $s === false ? [] : array_map(static fn (array $r): array => ['id' => (string) $r['id'], 'entreprise_id' => (string) $r['entreprise_id']], $s->fetchAll(\PDO::FETCH_ASSOC));

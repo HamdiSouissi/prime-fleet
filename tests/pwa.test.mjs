@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { bouton, champDe, chromium, feuille, iconeDock, nettoyer, ouvrirPage, pageM } from './support/navigateur.mjs';
+import { bouton, champDe, chromium, confirmerEmail, feuille, iconeDock, nettoyer, ouvrirPage, pageM } from './support/navigateur.mjs';
 
 const RACINE = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PREFIXE = `pwa.${Date.now()}.`;
@@ -20,7 +20,7 @@ function extraireVersions() {
   return { swVersion: mSw?.[1] ?? null, indexVersion: mIdx?.[1] ?? null };
 }
 
-/** Remplit « Créer mon espace » et attend l'accueil du gestionnaire. */
+/** Remplit « Créer mon espace », confirme l'adresse, se connecte et attend l'accueil du gestionnaire. */
 async function creerEspace(page, { entreprise, prenom, nom, email, motDePasse }) {
   await page.getByText('Créer mon espace', { exact: true }).click();
   await page.locator('input[name="organization"]').fill(entreprise);
@@ -30,6 +30,12 @@ async function creerEspace(page, { entreprise, prenom, nom, email, motDePasse })
   await page.locator('input[name="new-password"]').fill(motDePasse);
   await page.waitForTimeout(2300); // délai minimal anti-robot
   await bouton(page, 'Commencer l’essai gratuit').click();
+  await page.getByText(email).filter({ visible: true }).first().waitFor({ timeout: 8000 });
+  confirmerEmail(email);
+  await page.goto(APP_URL, { waitUntil: 'networkidle' });
+  await page.locator('input[name="email"]').fill(email);
+  await page.locator('input[name="password"]').fill(motDePasse);
+  await bouton(page, 'Se connecter').click();
   await page.locator('.pf-dockm:visible').waitFor({ timeout: 10000 });
   await page.getByText('Ajoutez votre premier véhicule').filter({ visible: true }).first().waitFor({ timeout: 10000 });
 }

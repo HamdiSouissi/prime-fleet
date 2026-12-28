@@ -1,5 +1,5 @@
 /* Prime Fleet — Service worker (coquille versionnée, API jamais mise en cache). */
-const ASSET_VERSION = '60'; // À changer en même temps que $assetVersion dans index.php.
+const ASSET_VERSION = '63'; // À changer en même temps que $assetVersion dans index.php.
 const CACHE_NAME = `pf-shell-v${ASSET_VERSION}`;
 
 const SHELL_ASSETS = [
@@ -114,8 +114,14 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // L'API et toute donnée personnelle ne sont jamais mises en cache.
-  if (url.pathname.startsWith('/api/')) {
+  // L'API, l'espace super admin et toute donnée personnelle ne sont jamais mis en cache.
+  if (
+    url.pathname.startsWith('/api/')
+    || url.pathname === '/admin'
+    || url.pathname.startsWith('/admin/')
+    || url.pathname.startsWith('/assets/js/admin/')
+    || url.pathname === '/assets/css/admin.css'
+  ) {
     return;
   }
 

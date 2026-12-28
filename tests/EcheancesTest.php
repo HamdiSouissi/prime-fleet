@@ -40,7 +40,7 @@ try {
     $mgr = testSignup($baseUrl, 'Flotte Echeances', 'Hamdi', 'Test', 'ech.mgr@pftest.local', 'PasswordEch2026');
     $auth = ['cookie' => $mgr['cookie'], 'csrf' => $mgr['csrf']];
     $entId = (string) $pdo->query("SELECT id FROM entreprises LIMIT 1")->fetchColumn();
-    check('Inscription OK et types par défaut créés (6)', $mgr['response']['status'] === 201
+    check('Inscription OK et types par défaut créés (6)', $mgr['response']['status'] === 200
         && (int) $pdo->query("SELECT COUNT(*) FROM types_echeance WHERE entreprise_id = " . $pdo->quote($entId))->fetchColumn() === 6);
 
     $veh = testApi($baseUrl, 'vehicules.create', ['marque' => 'Renault', 'modele' => 'Master', 'plaque' => 'AB-123-CD', 'kilometrage' => 50000], $auth);

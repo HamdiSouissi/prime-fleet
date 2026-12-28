@@ -36,7 +36,11 @@ foreach (array_slice($argv, 1) as $arg) {
 }
 
 if ($cible !== null) {
-    $s = $pdo->prepare('SELECT entreprise_id FROM factures WHERE id = ?');
+    $s = $pdo->prepare(
+        "SELECT f.entreprise_id FROM factures f
+         INNER JOIN entreprises e ON e.id = f.entreprise_id AND e.statut = 'active' AND e.supprimee_le IS NULL
+         WHERE f.id = ?"
+    );
     $s->execute([$cible]);
     $entreprise = $s->fetchColumn();
     if (is_string($entreprise)) {

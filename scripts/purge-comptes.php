@@ -2,8 +2,9 @@
 declare(strict_types=1);
 
 /**
- * Purge quotidienne des comptes dont la date de suppression prévue est dépassée (conservation 90 jours).
- * Supprime l'entreprise en base (CASCADE sur toutes les tables) ainsi que ses fichiers dans storage/uploads/<id>.
+ * Purge quotidienne des entreprises :
+ *  1) à la corbeille depuis 30 jours ;
+ *  2) dont suppression_prevue_le est dépassée (conservation 90 jours), sauf gelées ou sorties de lecture seule.
  *
  * Mode simulation par défaut :
  *   php scripts/purge-comptes.php
@@ -11,7 +12,9 @@ declare(strict_types=1);
  *   php scripts/purge-comptes.php --executer
  */
 
+use PrimeFleet\Admin\SuppressionEntrepriseService;
 use PrimeFleet\Config;
+use PrimeFleet\Services\AbonnementService;
 use PrimeFleet\Support\Database;
 
 if (PHP_SAPI !== 'cli') {
@@ -22,59 +25,60 @@ require __DIR__ . '/../src/bootstrap.php';
 
 $executer = in_array('--executer', $argv ?? [], true);
 $pdo = Database::get(Config::all());
+$aboService = new AbonnementService($pdo);
 
-$st = $pdo->query(
-    "SELECT id, nom, abonnement_statut, suppression_prevue_le
+// 1) Entreprises à la corbeille depuis au moins 30 jours.
+$stCorbeille = $pdo->query(
+    "SELECT id, nom, supprimee_le AS date_ref
      FROM entreprises
-     WHERE suppression_prevue_le IS NOT NULL
+     WHERE supprimee_le IS NOT NULL
+       AND supprimee_le <= DATE_SUB(NOW(), INTERVAL 30 DAY)
+     ORDER BY supprimee_le ASC"
+);
+$ciblesCorbeille = $stCorbeille !== false ? $stCorbeille->fetchAll(PDO::FETCH_ASSOC) : [];
+
+// 2) Entreprises dont la conservation de 90 jours est dépassée (hors gelées / corbeille / revenues actives).
+$stEchues = $pdo->query(
+    "SELECT id, nom, abonnement_statut, suppression_prevue_le AS date_ref
+     FROM entreprises
+     WHERE supprimee_le IS NULL
+       AND gelee_le IS NULL
+       AND statut = 'active'
+       AND suppression_prevue_le IS NOT NULL
        AND suppression_prevue_le <= CURDATE()
        AND abonnement_statut IN ('lecture_seule','resilie')
      ORDER BY suppression_prevue_le ASC"
 );
-$cibles = $st !== false ? $st->fetchAll(PDO::FETCH_ASSOC) : [];
-
-echo sprintf("[%s] Purge comptes (%s) : %d entreprise(s) éligible(s).\n", date('Y-m-d H:i:s'), $executer ? 'EXECUTION' : 'SIMULATION', count($cibles));
-
-$supprimerDossier = static function (string $dir) use (&$supprimerDossier): int {
-    if (!is_dir($dir)) {
-        return 0;
+$ciblesEchues = [];
+foreach (($stEchues !== false ? $stEchues->fetchAll(PDO::FETCH_ASSOC) : []) as $ent) {
+    $etat = $aboService->etat((string) $ent['id']);
+    if (!empty($etat['lectureSeule'])) {
+        $ciblesEchues[] = $ent;
     }
-    $count = 0;
-    foreach (scandir($dir) ?: [] as $item) {
-        if ($item === '.' || $item === '..') {
-            continue;
-        }
-        $p = $dir . DIRECTORY_SEPARATOR . $item;
-        if (is_dir($p)) {
-            $count += $supprimerDossier($p);
-        } else {
-            @unlink($p);
-            $count++;
-        }
-    }
-    @rmdir($dir);
+}
 
-    return $count;
-};
+$total = count($ciblesCorbeille) + count($ciblesEchues);
+echo sprintf("[%s] Purge comptes (%s) : %d entreprise(s) éligible(s).\n", date('Y-m-d H:i:s'), $executer ? 'EXECUTION' : 'SIMULATION', $total);
 
-foreach ($cibles as $ent) {
+$traiter = static function (array $ent, string $raison) use ($executer, $pdo): void {
     $id = (string) $ent['id'];
     $nom = (string) $ent['nom'];
-    $datePrev = (string) $ent['suppression_prevue_le'];
-    $uploadsDir = dirname(__DIR__) . '/storage/uploads/' . $id;
+    $dateRef = (string) $ent['date_ref'];
 
     if (!$executer) {
-        echo sprintf("  - [SIMULATION] Supprimerait %s (%s), prévue le %s\n", $nom, $id, $datePrev);
-        continue;
+        echo sprintf("  - [SIMULATION] (%s) Supprimerait %s (%s), réf. %s\n", $raison, $nom, $id, $dateRef);
+        return;
     }
 
-    $del = $pdo->prepare('DELETE FROM entreprises WHERE id = ?');
-    $del->execute([$id]);
-    $nbFichiers = $supprimerDossier($uploadsDir);
-    foreach (glob(dirname(__DIR__) . '/storage/exports/export-' . $id . '-*.zip') ?: [] as $archive) {
-        $nbFichiers += (int) @unlink($archive);
-    }
-    echo sprintf("  - [SUPPRIME] %s (%s), prévue le %s — %d fichier(s) supprimé(s)\n", $nom, $id, $datePrev, $nbFichiers);
+    $nbFichiers = SuppressionEntrepriseService::effacer($pdo, $id, dirname(__DIR__));
+    echo sprintf("  - [SUPPRIME] (%s) %s (%s), réf. %s — %d fichier(s) supprimé(s)\n", $raison, $nom, $id, $dateRef, $nbFichiers);
+};
+
+foreach ($ciblesCorbeille as $ent) {
+    $traiter($ent, 'corbeille > 30 j');
+}
+foreach ($ciblesEchues as $ent) {
+    $traiter($ent, 'lecture seule > 90 j');
 }
 
 exit(0);

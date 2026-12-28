@@ -100,7 +100,8 @@ test('Recette visuelle phase 2 : véhicules, conducteurs, documents, clavier et 
     await win.locator('button[data-v]:text-is("Documents")').click();
     await bouton(win, 'Ajouter un document').click();
     await capture(page, 'ordinateur-ajouter-document');
-    const choisir = () => bouton(feuille(page), 'Choisir sur votre ordinateur');
+    // Trois entrées depuis la lecture par photo (325) : Scanner, Importer une photo, Importer un PDF.
+    const choisir = () => feuille(page).locator('button:visible', { hasText: 'Importer un PDF' }).first();
     await deposer(page, choisir(), { name: 'scan-lourd.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc(11 * 1024 * 1024, 65) });
     assert.match(await feuille(page).textContent(), /10\s*Mo/, 'la limite de 10 Mo est rappelée');
     await capture(page, 'ordinateur-ajouter-document-erreur');
@@ -166,11 +167,12 @@ test('Recette visuelle phase 2 : véhicules, conducteurs, documents, clavier et 
     await page.waitForTimeout(500);
     await sansDebordement(page, 'documents');
     await capture(page, 'mobile-documents-vehicule');
-    await deposer(page, plus, { name: 'bad.exe', mimeType: 'application/octet-stream', buffer: Buffer.from('MZfake') });
+    await plus.click();
+    await capture(page, 'mobile-ajouter-document');
+    await deposer(page, page.locator('.pf-doc-choix-mob:visible', { hasText: 'Importer un PDF' }), { name: 'bad.exe', mimeType: 'application/octet-stream', buffer: Buffer.from('MZfake') });
     await page.getByText(/Format non accepté/).filter({ visible: true }).first().waitFor();
     await capture(page, 'mobile-ajouter-document-format-refuse');
-    if (await page.locator('.pf-voile').count()) await echapper(page);
-    await deposer(page, plus, pdf('assurance.pdf'));
+    await deposer(page, bouton(page, 'Choisir un autre fichier'), pdf('assurance.pdf'));
     retablir = await ralentir(page, 'documents.upload', 900);
     await bouton(feuille(page), 'Ajouter le document').click();
     await page.waitForTimeout(300);

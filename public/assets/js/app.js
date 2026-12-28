@@ -1,6 +1,6 @@
 // Point d'entrée de Prime Fleet : session, puis bureau (ordinateur) et pages (téléphone).
 
-import { createAnomalie, createReleveKm, fetchMe, logout, saveConducteurReglages, setCsrf } from './api.js';
+import { createAnomalie, createReleveKm, fetchMe, logout, quitterConsultation, saveConducteurReglages, setCsrf } from './api.js';
 import { reinitialiserPhotosJour } from './photos-jour.js';
 import { boundsAccueil, boundsLarges, boundsPleines, creerBureau } from './bureau.js';
 import { donnees, suivre } from './donnees.js';
@@ -41,8 +41,37 @@ const appRoot = document.getElementById('app');
 const state = {
   user: null,
   entreprise: null,
+  consultation: null,
   shellController: null,
 };
+
+function afficherBarreConsultation(info) {
+  const existante = document.getElementById('pf-consult-bar');
+  if (existante) existante.remove();
+  if (!info) {
+    document.body.classList.remove('pf-consultation');
+    return;
+  }
+  document.body.classList.add('pf-consultation');
+  const nom = `${info.prenom || ''} ${info.nom || ''}`.trim();
+  const btn = h('button consult-btn', {
+    type: 'button',
+    onClick: async () => {
+      btn.disabled = true;
+      try {
+        const res = await quitterConsultation();
+        const cible = res?.entrepriseId || info.entrepriseId;
+        window.location.href = cible ? `/admin/#/entreprises/${encodeURIComponent(cible)}` : '/admin/';
+      } catch {
+        window.location.href = info.entrepriseId ? `/admin/#/entreprises/${encodeURIComponent(info.entrepriseId)}` : '/admin/';
+      }
+    },
+  }, h('span consult-label-full', 'Quitter et revenir à l’administration'), h('span consult-label-short', 'Quitter'));
+  const barre = h('div consult-bar', { id: 'pf-consult-bar', role: 'status' },
+    h('span consult-text', 'Vous voyez l’espace de ', h('b', nom), `, ${info.entreprise || ''}. Consultation seule.`),
+    btn);
+  document.body.prepend(barre);
+}
 
 function clearShell() {
   if (state.shellController !== null) {
@@ -57,11 +86,13 @@ async function handleAuthenticated(data) {
   reinitialiserPhotosJour();
   state.user = data.utilisateur;
   state.entreprise = data.entreprise;
-  if (state.user?.role === 'conducteur') {
+  state.consultation = data.consultation || null;
+  afficherBarreConsultation(state.consultation);
+  if (state.user?.role === 'conducteur' && !state.consultation) {
     sauverEtatLocal('sessionConducteur', { utilisateur: state.user, entreprise: state.entreprise }).catch(() => {});
   }
 
-  if (state.user.doitChangerMdp) {
+  if (state.user.doitChangerMdp && !state.consultation) {
     renderPasswordRequired();
     return;
   }
@@ -80,6 +111,12 @@ function handleLogout() {
 
 /** Seul chemin de déconnexion : l'appareil quitte les notifications du compte avant la fin de la session. */
 async function seDeconnecter() {
+  if (state.consultation) {
+    const res = await quitterConsultation().catch(() => ({}));
+    const cible = res?.entrepriseId || state.consultation.entrepriseId;
+    window.location.href = cible ? `/admin/#/entreprises/${encodeURIComponent(cible)}` : '/admin/';
+    return;
+  }
   try {
     await detacherAppareil();
     await logout();
@@ -188,7 +225,8 @@ function mountShell() {
     { label: 'Aide', entrees: [{ label: 'Mon historique', action: () => aller('historique') }, { label: 'Réglages', action: () => aller('reglages') }] },
   ]);
 
-  const bureau = creerBureau({ defs: defs.filter((d) => !d.pocheSeule), menus, droite: [nomEl], centre: gestionnaire ? lectureEl : null, onHeure: gestionnaire ? (b) => { abonnerAppareil(); ouvrirCentre(b, bureau.aller); } : null, ctx, signal, conducteur: !gestionnaire });
+  const enConsultation = Boolean(state.consultation);
+  const bureau = creerBureau({ defs: defs.filter((d) => !d.pocheSeule), menus, droite: [nomEl], centre: gestionnaire ? lectureEl : null, onHeure: gestionnaire ? (b) => { if (!enConsultation) abonnerAppareil(); ouvrirCentre(b, bureau.aller); } : null, ctx, signal, conducteur: !gestionnaire });
   const poche = creerPoche({ defs, ctx, signal });
   appRoot.append(h('div fond', { 'aria-hidden': 'true' }), bureau.el, poche.el);
 
@@ -223,15 +261,21 @@ function mountShell() {
   const allerIci = Object.assign((id, o) => (isMobileViewport() ? poche : bureau).aller(id, o), { pousser: poche.pousser });
   if (gestionnaire) {
     monterWidgets(bureau.widgets, { aller: bureau.aller, signal });
-    suivreAbonnement({ bureau, poche, lectureEl, signal });
-    surveillerNotifications(allerIci, signal);
-    proposerInstallation();
-    window.addEventListener('pf:pwa-install-available', proposerInstallation, { signal });
+    if (!enConsultation) {
+      suivreAbonnement({ bureau, poche, lectureEl, signal });
+      surveillerNotifications(allerIci, signal);
+      proposerInstallation();
+      window.addEventListener('pf:pwa-install-available', proposerInstallation, { signal });
+    }
   } else {
     monterWidgetsConducteur(bureau.widgets, { aller: bureau.aller, signal, ctx, badge: (n) => [bureau, poche].forEach((l) => l.pastille('a-faire', n, 'à faire')) });
-    poche.dock.querySelector('[aria-label^="À faire"]')?.addEventListener('click', abonnerAppareil, { signal });
+    if (!enConsultation) {
+      poche.dock.querySelector('[aria-label^="À faire"]')?.addEventListener('click', abonnerAppareil, { signal });
+    }
   }
-  preparerNotifications();
+  if (!enConsultation) {
+    preparerNotifications();
+  }
   const ouvrirLien = () => suivreLien({ ...ctx, signal, aller: allerIci, pousser: poche.pousser });
   ouvrirLien();
   window.addEventListener('hashchange', ouvrirLien, { signal });

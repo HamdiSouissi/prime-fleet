@@ -84,6 +84,12 @@ final class StripeClient
         }
     }
 
+    /** Annule immédiatement un abonnement Stripe. @return array<string, mixed> */
+    public function annulerAbonnement(string $subscriptionId): array
+    {
+        return $this->request('DELETE', 'subscriptions/' . rawurlencode($subscriptionId));
+    }
+
     /** @return array<string, mixed> */
     public function getAbonnement(string $subscriptionId): array
     {
@@ -244,6 +250,8 @@ final class StripeClient
         if ($method === 'POST') {
             $opts[CURLOPT_POST] = true;
             $opts[CURLOPT_POSTFIELDS] = http_build_query($params, '', '&', PHP_QUERY_RFC3986);
+        } elseif ($method === 'DELETE') {
+            $opts[CURLOPT_CUSTOMREQUEST] = 'DELETE';
         }
 
         curl_setopt_array($ch, $opts);

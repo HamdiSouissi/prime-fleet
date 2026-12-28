@@ -102,6 +102,11 @@ async function envoyer(action, body = null, { write = false, method = 'POST', qu
   if (!response.ok || !payload || payload.ok !== true) {
     const code = payload?.error?.code ?? 'REQUEST_FAILED';
     const message = payload?.error?.message ?? 'Une erreur est survenue. Réessayez.';
+    if (code === 'CONSULTATION_TERMINEE') {
+      const entId = payload?.error?.details?.entrepriseId;
+      window.location.href = entId ? `/admin/#/entreprises/${encodeURIComponent(entId)}` : '/admin/';
+      throw new ApiError(code, message, response.status, payload?.error?.details ?? null);
+    }
     signalerLectureSeule(code);
     throw new ApiError(code, message, response.status, payload?.error?.details ?? null);
   }
@@ -152,6 +157,22 @@ export function changePassword(currentPassword, newPassword) {
     current_password: currentPassword,
     new_password: newPassword,
   }, { write: true });
+}
+
+export async function quitterConsultation() {
+  const res = await fetch('/api/index.php?action=consultation.quitter', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Requested-With': 'PrimeFleet',
+      'X-CSRF-Token': csrfToken,
+    },
+    body: '{}',
+  });
+  let payload = null;
+  try { payload = await res.json(); } catch { /* ignore */ }
+  return payload?.data || {};
 }
 
 export async function logout() {

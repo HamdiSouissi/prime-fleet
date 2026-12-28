@@ -26,10 +26,10 @@ final class RappelsService
     {
         $maintenant ??= new \DateTimeImmutable('now');
         $stats = ['envoyes' => 0, 'echecs' => 0];
-        $sql = 'SELECT id, nom, fuseau FROM entreprises';
+        $sql = "SELECT id, nom, fuseau FROM entreprises WHERE statut = 'active' AND supprimee_le IS NULL";
         $params = [];
         if ($entrepriseId !== null) {
-            $sql .= ' WHERE id = ?';
+            $sql .= ' AND id = ?';
             $params[] = $entrepriseId;
         }
         $requete = $this->pdo->prepare($sql);
