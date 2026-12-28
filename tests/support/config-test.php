@@ -7,7 +7,7 @@ declare(strict_types=1);
  * PF_TEST_DB_HOST, PF_TEST_DB_PORT, PF_TEST_DB_USER, PF_TEST_DB_PASSWORD.
  */
 $allowedOrigins = [];
-for ($port = 8101; $port <= 8116; $port++) {
+for ($port = 8101; $port <= 8118; $port++) {
     $allowedOrigins[] = 'http://127.0.0.1:' . $port;
     $allowedOrigins[] = 'http://localhost:' . $port;
 }
@@ -71,6 +71,13 @@ return [
 
         return is_array($extra) ? $extra : [];
     })(),
+    'admin' => [
+        // Clé de chiffrement TOTP 32 octets réservée aux tests automatisés (ne jamais réutiliser en production).
+        'cle_secrets' => 'VFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFQ=',
+        'cookie' => 'pf_admin',
+        'inactivite_minutes' => 30,
+        'duree_heures' => 8,
+    ],
     'mail' => [
         // 'log' (écrit un .eml dans storage/mail, développement), 'mail' (fonction PHP) ou 'smtp'.
         'driver' => 'log',
