@@ -70,6 +70,8 @@ try {
 $avis('E-mail réel (mail.driver différent de « log »)', (string) Config::get('mail.driver', 'log') !== 'log');
 $avis('Clé secrète Stripe', (string) Config::get('abonnement.stripe.secret_key', '') !== '');
 $avis('Signature du webhook Stripe', (string) Config::get('abonnement.stripe.webhook_secret', '') !== '');
+$cleAdminRaw = base64_decode((string) Config::get('admin.cle_secrets', ''), true);
+$avis('Clé de chiffrement super admin (admin.cle_secrets)', is_string($cleAdminRaw) && strlen($cleAdminRaw) === 32);
 
 if ($url !== '') {
     $statut = static function (string $adresse): int {

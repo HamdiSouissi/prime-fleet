@@ -34,6 +34,13 @@ return [
         'duree_jours' => 30,
         'duree_courte_heures' => 12,
     ],
+    // Administration (/admin/) : clé AES-256-GCM en base64 (32 octets) à générer avec `php scripts/super-admin.php --cle`.
+    'admin' => [
+        'cle_secrets' => '',
+        'cookie' => 'pf_admin',
+        'inactivite_minutes' => 30,
+        'duree_heures' => 8,
+    ],
     'uploads' => [
         // Taille maximale d'un document envoyé (en octets) : 10 Mo par défaut.
         'max_bytes' => 10485760,
