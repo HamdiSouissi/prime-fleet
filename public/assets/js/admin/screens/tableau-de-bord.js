@@ -7,6 +7,7 @@ import { ouvrirAjouterEntreprise, ouvrirProlongerEssai } from './entreprise-moda
 import { ouvrirEnregistrerVirement } from './virements.js';
 
 const MOIS_COURTS = ['Janv.', 'Févr.', 'Mars', 'Avr.', 'Mai', 'Juin', 'Juil.', 'Août', 'Sept.', 'Oct.', 'Nov.', 'Déc.'];
+const MOIS_LONGS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 
 function libelleAction(code) {
   const map = {
@@ -81,7 +82,7 @@ function construireCourbe(series) {
       stroke: '#2457E6',
       'stroke-width': '2',
     }));
-      const txt = svgEl('text', {
+    const txt = svgEl('text', {
       x: c.x.toFixed(1),
       y: Math.max(16, c.y - 16).toFixed(1),
       'text-anchor': 'middle',
@@ -103,7 +104,7 @@ function construireCourbe(series) {
 }
 
 export function renderTableauDeBord(container, { signal, onRefreshCounts }) {
-  const box = el('div', { class: 'ad-form-stack' });
+  const box = el('div', { class: 'ad-stack' });
   const head = el(
     'div',
     { class: 'ad-page-head' },
@@ -135,7 +136,7 @@ export function renderTableauDeBord(container, { signal, onRefreshCounts }) {
       onRefreshCounts?.();
 
       const deltaTxt = k.deltaRevenuHtCentimes !== null
-        ? `${k.deltaRevenuHtCentimes >= 0 ? '+' : '−'}${euros(Math.abs(k.deltaRevenuHtCentimes))} depuis ${MOIS_COURTS[Number(String(k.moisPrecedent).slice(5, 7)) - 1] || 'le mois dernier'}`
+        ? `${k.deltaRevenuHtCentimes >= 0 ? '+' : '−'}${euros(Math.abs(k.deltaRevenuHtCentimes))} depuis ${MOIS_LONGS[Number(String(k.moisPrecedent).slice(5, 7)) - 1] || 'le mois dernier'}`
         : null;
 
       const kpis = el(

@@ -73,11 +73,11 @@
   -webkit-font-smoothing: antialiased;
 }
 
-.ad-body a {
+:where(.ad-body a) {
   color: var(--ad-accent);
   text-decoration: none;
 }
-.ad-body a:hover {
+:where(.ad-body a:hover) {
   color: var(--ad-accent-hover);
 }
 :where(.ad-body button, .ad-body input, .ad-body select, .ad-body textarea) {
@@ -509,7 +509,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 44px;
+  min-height: 61px;
   padding: 10px 18px;
   border-bottom: 1px solid var(--ad-border);
 }
@@ -564,6 +564,21 @@ a.ad-kpi:hover {
   grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr));
   gap: 16px;
   align-items: start;
+}
+.ad-fiche-tete {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ad-actions-bouton {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.ad-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 
 /* ----- Tableaux ----- */
@@ -677,6 +692,12 @@ a.ad-kpi:hover {
   font-weight: 600;
   letter-spacing: 0;
 }
+.ad-h1 .ad-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  font-size: 16px;
+}
 .ad-avatar-round {
   width: 38px;
   height: 38px;
@@ -725,42 +746,46 @@ a.ad-kpi:hover {
   gap: 12px;
 }
 .ad-toolbar .ad-select,
+.ad-toolbar-right > .ad-select,
 .ad-row > .ad-select {
   width: auto;
+  max-width: 100%;
   flex: none;
-  height: 38px;
-  padding-right: 12px;
+  height: 40px;
+  padding-right: 8px;
 }
 .ad-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--ad-bg);
 }
 .ad-chip {
   height: 36px;
   padding: 0 13px;
-  border-radius: var(--ad-r-ctl);
-  border: 1px solid var(--ad-border);
-  background: var(--ad-surface);
+  border-radius: 9px;
+  border: 0;
+  background: transparent;
   color: var(--ad-ink-nav);
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 500;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
 }
 .ad-chip:hover {
-  background: var(--ad-surface-alt);
+  color: var(--ad-ink);
 }
 .ad-chip[aria-pressed="true"] {
-  background: var(--ad-primary);
-  border-color: var(--ad-primary);
-  color: #fff;
+  background: var(--ad-surface);
+  color: var(--ad-ink);
+  box-shadow: 0 1px 3px rgba(18, 21, 27, 0.12);
 }
 .ad-chip-count {
-  opacity: 0.75;
-  font-weight: 400;
+  color: var(--ad-muted);
 }
 
 .ad-search {
@@ -779,30 +804,23 @@ a.ad-kpi:hover {
 .ad-toolbar-stack {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-}
-.ad-search svg {
-  position: absolute;
-  left: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--ad-muted);
-  pointer-events: none;
+  gap: 20px;
 }
 .ad-search .ad-input {
-  padding-left: 36px;
-  height: 38px;
+  height: 40px;
 }
 
 .ad-tabs {
   display: flex;
-  gap: 4px;
+  gap: 0 24px;
   border-bottom: 1px solid var(--ad-border);
   flex-wrap: wrap;
 }
 .ad-tab {
   position: relative;
-  padding: 10px 14px;
+  height: 42px;
+  display: flex;
+  align-items: center;
   font-weight: 500;
   color: var(--ad-muted);
   white-space: nowrap;
@@ -814,7 +832,6 @@ a.ad-kpi:hover {
 }
 .ad-tab[aria-current="page"] {
   color: var(--ad-ink);
-  font-weight: 600;
   border-bottom-color: var(--ad-ink);
 }
 
@@ -831,10 +848,14 @@ a.ad-kpi:hover {
   background: var(--ad-neutral-bg);
   overflow: hidden;
 }
+.ad-between + .ad-meter-track {
+  height: 8px;
+  margin-top: 8px;
+}
 .ad-meter-fill {
   height: 100%;
   border-radius: 999px;
-  background: var(--ad-primary);
+  background: var(--ad-accent);
 }
 .ad-meter-fill-warn {
   background: var(--ad-warning);
@@ -994,9 +1015,8 @@ a.ad-kpi:hover {
   display: inline-flex;
 }
 .ad-menu {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
+  /* top et right sont calculés à l'ouverture (comptes.js) */
+  position: fixed;
   min-width: 220px;
   background: var(--ad-surface);
   border: 1px solid var(--ad-border);
@@ -1119,7 +1139,8 @@ a.ad-kpi:hover {
   .ad-form-grid {
     grid-template-columns: 1fr;
   }
-  .ad-toolbar {
+  .ad-toolbar,
+  .ad-toolbar-right {
     flex-wrap: wrap;
   }
   .ad-dialog-drawer {

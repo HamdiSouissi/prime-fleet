@@ -86,8 +86,8 @@ export function icon(name, size = 18) {
     plus: [svgEl('path', { d: 'M12 5v14M5 12h14' })],
     search: [svgEl('circle', { cx: 11, cy: 11, r: 7 }), svgEl('path', { d: 'M20 20l-3.5-3.5' })],
     x: [svgEl('path', { d: 'M18 6L6 18M6 6l12 12' })],
+    'chevron-bas': [svgEl('path', { d: 'M6 9.5l6 6 6-6', 'stroke-width': 2.4 })],
     back: [svgEl('path', { d: 'M15 6l-6 6 6 6' })],
-    download: [svgEl('path', { d: 'M12 3v12m0 0l-4-4m4 4l4-4M4 19h16' })],
     more: [svgEl('circle', { cx: 5, cy: 12, r: 1.4, fill: 'currentColor' }), svgEl('circle', { cx: 12, cy: 12, r: 1.4, fill: 'currentColor' }), svgEl('circle', { cx: 19, cy: 12, r: 1.4, fill: 'currentColor' })],
     eye: [svgEl('path', { d: 'M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z' }), svgEl('circle', { cx: 12, cy: 12, r: 2.5 })],
     check: [svgEl('path', { d: 'M5 12l5 5L20 7' })],
@@ -285,7 +285,47 @@ export function dateCourteFr(val) {
   const s = String(val);
   const d = s.length === 10 ? new Date(`${s}T12:00:00Z`) : new Date(s.replace(' ', 'T'));
   if (Number.isNaN(d.getTime())) return s;
-  return new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', year: 'numeric' }).format(d);
+  return new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'short', year: 'numeric' }).format(d);
+}
+
+/** « 1er janvier au 31 décembre 2026 » : l'année n'est répétée que si elle change (343). */
+export function periodeFr(debut, fin) {
+  const texte = (val, avecAnnee) => {
+    const complet = dateFr(val).replace(/^1 /, '1er ');
+    return avecAnnee ? complet : complet.replace(/ \d{4}$/, '');
+  };
+  return `${texte(debut, String(debut).slice(0, 4) !== String(fin).slice(0, 4))} au ${texte(fin, true)}`;
+}
+
+/** « Année 2027 » pour une année civile entière, sinon les deux dates courtes (357). */
+export function periodeCourteFr(debut, fin) {
+  const an = String(debut).slice(0, 4);
+  if (String(debut).slice(0, 10) === `${an}-01-01` && String(fin).slice(0, 10) === `${an}-12-31`) return `Année ${an}`;
+  return `${dateCourteFr(debut)} au ${dateCourteFr(fin)}`;
+}
+
+/** « janvier 2025 » (Client depuis, 342). */
+export function moisAnneeFr(val) {
+  return dateFr(val).replace(/^\d+ /, '');
+}
+
+/** « Aujourd'hui, 12:48 », « Hier, 17:20 », « 2 décembre », puis avec l'année si elle est passée (342, 344). */
+export function connexionFr(val) {
+  if (!val) return 'Jamais';
+  const d = new Date(String(val).replace(' ', 'T'));
+  if (Number.isNaN(d.getTime())) return String(val);
+  const jour = (x) => new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(x);
+  const heure = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' }).format(d);
+  if (jour(d) === jour(new Date())) return `Aujourd’hui, ${heure}`;
+  if (jour(d) === jour(new Date(Date.now() - 86400000))) return `Hier, ${heure}`;
+  const complet = dateFr(val);
+  return jour(d).slice(0, 4) === jour(new Date()).slice(0, 4) ? complet.replace(/ \d{4}$/, '') : complet;
+}
+
+/** « 812 345 678 00021 ». */
+export function siretFr(val) {
+  const s = String(val || '').replace(/\s/g, '');
+  return /^\d{14}$/.test(s) ? s.replace(/^(\d{3})(\d{3})(\d{3})(\d{5})$/, '$1 $2 $3 $4') : s;
 }
 
 export function dateHeureFr(val) {

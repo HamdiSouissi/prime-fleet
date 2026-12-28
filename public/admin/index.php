@@ -9,7 +9,7 @@ Response::applySecurityHeaders();
 header('X-Robots-Tag: noindex, nofollow');
 header('Cache-Control: no-store');
 
-$adminAssetVersion = '3';
+$adminAssetVersion = '4';
 $e = static fn (string $v): string => htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $v = rawurlencode($adminAssetVersion);
 ?>

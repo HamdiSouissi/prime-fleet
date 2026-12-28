@@ -2,7 +2,7 @@
 
 import { apiAdmin } from '../api.js';
 import { go } from '../router.js';
-import { avatar, clear, dateFr, dateHeureFr, el, euros, occuper, pagination, pastille, toast } from '../ui.js';
+import { avatar, clear, connexionFr, dateFr, dateHeureFr, el, euros, moisAnneeFr, occuper, pagination, pastille, siretFr, toast } from '../ui.js';
 import { ouvrirGelerEntreprise, ouvrirModifierEntreprise, ouvrirProlongerEssai, ouvrirSupprimerEntreprise } from './entreprise-modales.js';
 
 export function renderEntrepriseFiche(container, { id, onglet = 'apercu', signal, hooks = {}, onRefreshCounts }) {
@@ -46,7 +46,7 @@ export function renderEntrepriseFiche(container, { id, onglet = 'apercu', signal
 
     const head = el(
       'div',
-      {},
+      { class: 'ad-fiche-tete' },
       el('div', { class: 'ad-muted' }, el('a', { href: '#/entreprises' }, 'Entreprises'), ` / ${fiche.nom}`),
       el(
         'div',
@@ -173,9 +173,9 @@ function renderApercuTab(container, fiche, { charger, onRefreshCounts, hooks }) 
         el('div', {}, el('dt', {}, 'Gestionnaire'), el('dd', {}, g?.nomComplet || '—')),
         el('div', {}, el('dt', {}, 'E-mail'), el('dd', {}, g?.email ? el('a', { href: `mailto:${g.email}` }, g.email) : '—')),
         el('div', {}, el('dt', {}, 'Téléphone'), el('dd', {}, g?.telephone || '—')),
-        el('div', {}, el('dt', {}, 'SIRET'), el('dd', {}, fiche.siret || '—')),
-        el('div', {}, el('dt', {}, 'Client depuis'), el('dd', {}, dateFr(fiche.creeLe))),
-        el('div', {}, el('dt', {}, 'Dernière connexion'), el('dd', {}, fiche.derniereConnexion ? dateHeureFr(fiche.derniereConnexion) : 'Jamais'))
+        el('div', {}, el('dt', {}, 'SIRET'), el('dd', {}, siretFr(fiche.siret) || '—')),
+        el('div', {}, el('dt', {}, 'Client depuis'), el('dd', {}, moisAnneeFr(fiche.creeLe))),
+        el('div', {}, el('dt', {}, 'Dernière connexion'), el('dd', {}, connexionFr(fiche.derniereConnexion)))
       )
     )
   );
@@ -231,7 +231,7 @@ function renderApercuTab(container, fiche, { charger, onRefreshCounts, hooks }) 
     )
   );
 
-  clear(container, bandeaux, el('div', { class: 'ad-two-col' }, carteForfait, carteCoords), carteGestion);
+  clear(container, el('div', { class: 'ad-stack' }, bandeaux, el('div', { class: 'ad-two-col' }, carteForfait, carteCoords), carteGestion));
 }
 
 function renderHistoriqueTab(container, entrepriseId, signal) {

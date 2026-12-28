@@ -90,7 +90,7 @@ export function renderEntreprises(container, { signal, onCountChange }) {
         fill.style.setProperty('width', `${ratio}%`);
 
         const finTxt = item.etat.code === 'impayee' && item.finPeriode
-          ? `Pause le ${dateCourteFr(item.finPeriode)}`
+          ? `Pause le ${dateCourteFr(item.finPeriode).replace(/ \d{4}$/, '')}`
           : (item.finPeriode ? dateCourteFr(item.finPeriode) : '—');
 
         return el(
@@ -122,7 +122,7 @@ export function renderEntreprises(container, { signal, onCountChange }) {
               el('span', {}, `${item.vehiculesActifs} sur ${item.maxVehicules || 0}`)
             )
           ),
-          el('td', {}, String(item.comptes)),
+          el('td', { class: 'ad-right' }, String(item.comptes)),
           el('td', { class: 'ad-nowrap' }, finTxt),
           el('td', {}, pastille(item.etat.libelle, item.etat.couleur)),
           el('td', { class: 'ad-right' }, el('a', { href: `#/entreprises/${encodeURIComponent(item.id)}`, class: 'ad-strong' }, 'Ouvrir'))
@@ -144,7 +144,7 @@ export function renderEntreprises(container, { signal, onCountChange }) {
               el('th', { scope: 'col' }, 'Entreprise'),
               el('th', { scope: 'col' }, 'Forfait'),
               el('th', { scope: 'col' }, 'Véhicules'),
-              el('th', { scope: 'col' }, 'Comptes'),
+              el('th', { scope: 'col', class: 'ad-right' }, 'Comptes'),
               el('th', { scope: 'col' }, 'Fin de période'),
               el('th', { scope: 'col' }, 'État'),
               el('th', { scope: 'col', class: 'ad-right' }, 'Action')
@@ -210,7 +210,7 @@ export function renderEntreprises(container, { signal, onCountChange }) {
     el(
       'div',
       { class: 'ad-toolbar-right' },
-      el('div', { class: 'ad-search' }, icon('search', 16), searchInput),
+      el('div', { class: 'ad-search' }, searchInput),
       paiementSelect
     )
   );

@@ -1,7 +1,7 @@
 // Écrans 344 (onglet Comptes), 358 (menu Actions), 359 (ajouter), 360 (modifier), 361/362 (lien mdp), 363 (supprimer).
 
 import { apiAdmin } from '../api.js';
-import { avatar, champ, clear, dateHeureFr, el, icon, occuper, ouvrirDialog, pagination, pastille, toast } from '../ui.js';
+import { avatar, champ, clear, connexionFr, el, icon, occuper, ouvrirDialog, pagination, pastille, toast } from '../ui.js';
 
 function ouvrirAjouterCompte(entreprise, { onDone }) {
   const roleSel = el(
@@ -216,11 +216,23 @@ function ouvrirSupprimerCompte(entreprise, compte, { onDone }) {
 /** Menu déroulant « Actions » utilisable au clavier (358). */
 function creerMenuActions(entreprise, compte, { onChanged, demarrerConsultation }) {
   const wrap = el('div', { class: 'ad-menu-wrap' });
-  const toggleBtn = el('button', { type: 'button', class: 'ad-btn-link', 'aria-haspopup': 'menu', 'aria-expanded': 'false' }, 'Actions ⌄');
+  const toggleBtn = el('button', { type: 'button', class: 'ad-btn-link ad-actions-bouton', 'aria-haspopup': 'menu', 'aria-expanded': 'false' }, 'Actions', icon('chevron-bas', 14));
   let menuEl = null;
+
+  // Position fixe : le menu sort du cadre défilant du tableau et s'ouvre vers le haut s'il manque de place.
+  const placer = () => {
+    const b = toggleBtn.getBoundingClientRect();
+    const dessous = b.bottom + 6;
+    const haut = dessous + menuEl.offsetHeight + 8 <= window.innerHeight ? dessous : Math.max(8, b.top - 6 - menuEl.offsetHeight);
+    menuEl.style.setProperty('top', `${haut}px`);
+    menuEl.style.setProperty('right', `${Math.max(8, document.documentElement.clientWidth - b.right)}px`);
+  };
+  const fermerSiDefile = () => fermer();
 
   const fermer = () => {
     if (menuEl) {
+      window.removeEventListener('scroll', fermerSiDefile, true);
+      window.removeEventListener('resize', fermerSiDefile);
       menuEl.remove();
       menuEl = null;
       toggleBtn.setAttribute('aria-expanded', 'false');
@@ -287,8 +299,11 @@ function creerMenuActions(entreprise, compte, { onChanged, demarrerConsultation 
     });
 
     wrap.appendChild(menuEl);
+    placer();
     toggleBtn.setAttribute('aria-expanded', 'true');
-    menuEl.querySelector('[role="menuitem"]')?.focus();
+    menuEl.querySelector('[role="menuitem"]')?.focus({ preventScroll: true });
+    window.addEventListener('scroll', fermerSiDefile, true);
+    window.addEventListener('resize', fermerSiDefile);
   });
 
   wrap.appendChild(toggleBtn);
@@ -334,7 +349,7 @@ export function renderComptesTab(container, fiche, { onChanged, signal, demarrer
         el('th', { scope: 'row' }, el('div', { class: 'ad-entity' }, avatar(c.nomComplet, { round: true }), el('span', { class: 'ad-entity-name' }, c.nomComplet))),
         el('td', {}, c.email),
         el('td', {}, c.role === 'gestionnaire' ? 'Gestionnaire' : 'Conducteur'),
-        el('td', { class: 'ad-nowrap' }, c.derniereConnexion ? dateHeureFr(c.derniereConnexion) : 'Jamais'),
+        el('td', { class: 'ad-nowrap' }, connexionFr(c.derniereConnexion)),
         el('td', {}, c.actif ? pastille('Actif', 'green') : pastille('Désactivé', 'gray')),
         el('td', { class: 'ad-right' }, creerMenuActions(fiche, c, { onChanged: () => { charger(); onChanged?.(); }, demarrerConsultation }))
       ));
@@ -368,7 +383,7 @@ export function renderComptesTab(container, fiche, { onChanged, signal, demarrer
   const toolbar = el(
     'div',
     { class: 'ad-toolbar' },
-    el('div', { class: 'ad-toolbar-right' }, el('div', { class: 'ad-search' }, icon('search', 16), searchInput), roleSelect),
+    el('div', { class: 'ad-toolbar-right' }, el('div', { class: 'ad-search' }, searchInput), roleSelect),
     el('button', { type: 'button', class: 'ad-btn ad-btn-primary', onClick: () => ouvrirAjouterCompte(fiche, { onDone: () => { charger(); onChanged?.(); } }) }, icon('plus', 16), 'Ajouter un compte')
   );
 

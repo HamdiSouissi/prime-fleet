@@ -1,7 +1,7 @@
 // Écrans 343 (onglet Forfait et virements), 352, 353, 354, 355 et 357 (registre des virements).
 
 import { apiAdmin, downloadCsv } from '../api.js';
-import { champ, clear, dateCourteFr, dateFr, el, euros, icon, occuper, ouvrirDialog, pagination, pastille, toast } from '../ui.js';
+import { avatar, champ, clear, dateCourteFr, dateFr, el, euros, icon, occuper, ouvrirDialog, pagination, pastille, periodeCourteFr, periodeFr, toast } from '../ui.js';
 
 function ajouterPeriodeMoinsUnJour(isoDate, periodicite) {
   const [y, m, d] = isoDate.split('-').map(Number);
@@ -288,7 +288,7 @@ export function ouvrirRetirerForfait(entreprise, { onDone }) {
 
 /** Écran 343 : Onglet Forfait et virements d'une entreprise. */
 export function renderForfaitTab(container, fiche, { onChanged, signal }) {
-  const box = el('div', { class: 'ad-form-stack' });
+  const box = el('div', { class: 'ad-stack' });
   clear(container, box);
 
   const charger = async () => {
@@ -353,7 +353,7 @@ export function renderForfaitTab(container, fiche, { onChanged, signal }) {
                 {},
                 el('th', { scope: 'row' }, dateCourteFr(v.recuLe)),
                 el('td', {}, v.reference || '—', v.retireLe ? [' ', pastille('Retiré', 'gray')] : null),
-                el('td', {}, `${dateFr(v.debut)} au ${dateFr(v.fin)}`),
+                el('td', {}, periodeFr(v.debut, v.fin)),
                 el('td', { class: 'ad-right ad-nowrap' }, euros(v.montantTtcCentimes))
               ))
             )
@@ -428,7 +428,7 @@ export function renderVirements(container, { signal }) {
                 att.map((v) => el(
                   'tr',
                   {},
-                  el('th', { scope: 'row' }, el('a', { href: `#/entreprises/${encodeURIComponent(v.entrepriseId)}/forfait` }, v.entrepriseNom)),
+                  el('th', { scope: 'row' }, el('div', { class: 'ad-entity' }, avatar(v.entrepriseNom), el('a', { href: `#/entreprises/${encodeURIComponent(v.entrepriseId)}/forfait`, class: 'ad-entity-name' }, v.entrepriseNom))),
                   el('td', {}, `${v.maxVehicules} véhicules, ${v.periodicite === 'annuel' ? 'un an' : 'un mois'}`),
                   el('td', { class: 'ad-nowrap' }, dateFr(v.fin)),
                   el('td', { class: 'ad-right ad-nowrap' }, euros(v.montantTtcCentimes)),
@@ -481,10 +481,10 @@ export function renderVirements(container, { signal }) {
                 recus.map((v) => el(
                   'tr',
                   {},
-                  el('th', { scope: 'row' }, el('a', { href: `#/entreprises/${encodeURIComponent(v.entrepriseId)}/forfait` }, v.entrepriseNom)),
+                  el('th', { scope: 'row' }, el('div', { class: 'ad-entity' }, avatar(v.entrepriseNom), el('a', { href: `#/entreprises/${encodeURIComponent(v.entrepriseId)}/forfait`, class: 'ad-entity-name' }, v.entrepriseNom))),
                   el('td', { class: 'ad-nowrap' }, dateCourteFr(v.recuLe)),
                   el('td', {}, v.reference || '—', v.retireLe ? [' ', pastille('Retiré', 'gray')] : null),
-                  el('td', {}, `${dateCourteFr(v.debut)} au ${dateCourteFr(v.fin)}`),
+                  el('td', {}, periodeCourteFr(v.debut, v.fin)),
                   el('td', { class: 'ad-right ad-nowrap' }, euros(v.montantTtcCentimes))
                 ))
               )
@@ -515,12 +515,12 @@ export function renderVirements(container, { signal }) {
         type: 'button',
         class: 'ad-btn',
         onClick: () => downloadCsv('admin.virements.exporter', { recherche: filtres.recherche, annee: filtres.annee }, 'virements-prime-fleet.csv').catch((err) => toast(err.message, 'error')),
-      }, icon('download', 16), 'Exporter'),
+      }, 'Exporter'),
       el('button', { type: 'button', class: 'ad-btn ad-btn-primary', onClick: () => ouvrirEnregistrerVirement(null, { onDone: charger }) }, icon('plus', 16), 'Enregistrer un virement')
     )
   );
 
-  const filtersRow = el('div', { class: 'ad-toolbar-right' }, el('div', { class: 'ad-search' }, icon('search', 16), searchInput), anneeSelect);
+  const filtersRow = el('div', { class: 'ad-toolbar-right' }, el('div', { class: 'ad-search' }, searchInput), anneeSelect);
 
   clear(container, head, attendusCard, filtersRow, recusCard);
   charger();

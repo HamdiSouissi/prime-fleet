@@ -1,7 +1,7 @@
 // Écran 366 : Journal des actions (lecture seule, filtres serveur, export CSV).
 
 import { apiAdmin, downloadCsv } from '../api.js';
-import { clear, dateHeureFr, el, icon, pagination, toast } from '../ui.js';
+import { clear, dateHeureFr, el, pagination, toast } from '../ui.js';
 
 function libelleAction(code) {
   const map = {
@@ -146,10 +146,10 @@ export function renderJournal(container, { signal }) {
         const { debut, fin } = bornesPeriode();
         downloadCsv('admin.journal.exporter', { recherche: filtres.recherche, action: filtres.action, debut, fin }, 'journal-admin-prime-fleet.csv').catch((err) => toast(err.message, 'error'));
       },
-    }, icon('download', 16), 'Exporter')
+    }, 'Exporter')
   );
 
-  const toolbar = el('div', { class: 'ad-row' }, el('div', { class: 'ad-search' }, icon('search', 16), searchInput), actionSel, periodeSel);
+  const toolbar = el('div', { class: 'ad-row' }, el('div', { class: 'ad-search' }, searchInput), actionSel, periodeSel);
 
   clear(container, head, toolbar, card, foot);
   charger();
