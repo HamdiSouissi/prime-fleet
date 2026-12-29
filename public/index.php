@@ -3,13 +3,15 @@ declare(strict_types=1);
 
 use PrimeFleet\Config;
 use PrimeFleet\Http\Response;
+use PrimeFleet\Support\CarteModules;
 use PrimeFleet\Services\AuthService;
 
 require __DIR__ . '/../src/bootstrap.php';
 
-Response::applySecurityHeaders();
+$assetVersion = '64';
+$carteModules = CarteModules::json('/assets/js', $assetVersion, 'admin');
+Response::applySecurityHeaders($carteModules);
 
-$assetVersion = '63';
 // Simple indice d'affichage : la session est toujours vérifiée par l'API.
 $rapide = isset($_COOKIE[AuthService::nomCookie()]);
 $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -39,6 +41,7 @@ $v = rawurlencode($assetVersion);
 <body>
   <div id="app" data-cgu="<?= $e((string) Config::get('abonnement.url_cgu', 'https://prime-fleet.fr/conditions-de-vente')) ?>" data-confidentialite="<?= $e((string) Config::get('abonnement.url_confidentialite', 'https://prime-fleet.fr/donnees-personnelles')) ?>" data-mentions="<?= $e((string) Config::get('abonnement.url_mentions', 'https://prime-fleet.fr/mentions-legales')) ?>"></div>
 <?php require __DIR__ . '/../src/Vues/chargement.php'; ?>
+  <script type="importmap"><?= $carteModules ?></script>
   <script type="module" src="/assets/js/app.js?v=<?= $v ?>"></script>
 </body>
 </html>

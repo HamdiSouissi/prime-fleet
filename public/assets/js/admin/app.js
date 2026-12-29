@@ -13,7 +13,7 @@ import { renderTableauDeBord } from './screens/tableau-de-bord.js';
 import { ouvrirEnregistrerVirement, renderForfaitTab, renderVirements } from './screens/virements.js';
 import { avatar, clear, el, icon, logoVolant } from './ui.js';
 
-const root = document.getElementById('ad-app');
+const root = document.getElementById('pfa-app');
 const state = {
   admin: null,
   compteurs: { entreprises: 0, corbeille: 0 },
@@ -39,8 +39,8 @@ async function rafraichirCompteurs() {
 }
 
 function mettreAJourBadges() {
-  const cEnt = document.getElementById('ad-nav-count-entreprises');
-  const cCor = document.getElementById('ad-nav-count-corbeille');
+  const cEnt = document.getElementById('pfa-nav-count-entreprises');
+  const cCor = document.getElementById('pfa-nav-count-corbeille');
   if (cEnt) cEnt.textContent = String(state.compteurs.entreprises ?? 0);
   if (cCor) cCor.textContent = String(state.compteurs.corbeille ?? 0);
 }
@@ -52,18 +52,18 @@ function renderShell() {
     'a',
     { href, dataset: { navKey: key } },
     icon(icone, 18),
-    el('span', { class: 'ad-nav-label' }, label),
-    countId ? el('span', { id: countId, class: 'ad-nav-count' }, '0') : null
+    el('span', { class: 'pfa-nav-label' }, label),
+    countId ? el('span', { id: countId, class: 'pfa-nav-count' }, '0') : null
   );
 
   const nav = el(
     'nav',
-    { class: 'ad-nav', 'aria-label': 'Menu principal' },
+    { class: 'pfa-nav', 'aria-label': 'Menu principal' },
     makeLink('#/', 'tableau', 'dashboard', 'Tableau de bord'),
-    makeLink('#/entreprises', 'entreprises', 'building', 'Entreprises', 'ad-nav-count-entreprises'),
+    makeLink('#/entreprises', 'entreprises', 'building', 'Entreprises', 'pfa-nav-count-entreprises'),
     makeLink('#/virements', 'virements', 'card', 'Virements'),
     makeLink('#/journal', 'journal', 'clock', 'Journal'),
-    makeLink('#/corbeille', 'corbeille', 'trash', 'Corbeille', 'ad-nav-count-corbeille')
+    makeLink('#/corbeille', 'corbeille', 'trash', 'Corbeille', 'pfa-nav-count-corbeille')
   );
   state.navLinks = Array.from(nav.querySelectorAll('a'));
 
@@ -71,7 +71,7 @@ function renderShell() {
     'button',
     {
       type: 'button',
-      class: 'ad-logout-btn',
+      class: 'pfa-logout-btn',
       onClick: async () => {
         try {
           await apiAdmin('admin.deconnexion', {}, { skipAuthRedirect: true });
@@ -88,22 +88,22 @@ function renderShell() {
 
   const sidebar = el(
     'aside',
-    { class: 'ad-sidebar' },
-    el('div', { class: 'ad-brand' }, logoVolant(28), el('div', {}, el('b', {}, 'Prime Fleet'), el('span', {}, 'Administration'))),
+    { class: 'pfa-sidebar' },
+    el('div', { class: 'pfa-brand' }, logoVolant(28), el('div', {}, el('b', {}, 'Prime Fleet'), el('span', {}, 'Administration'))),
     nav,
     el(
       'div',
-      { class: 'ad-sidebar-foot' },
+      { class: 'pfa-sidebar-foot' },
       avatar(adminNom, { round: true }),
-      el('div', { class: 'ad-sidebar-user' }, el('b', {}, adminNom), logoutBtn)
+      el('div', { class: 'pfa-sidebar-user' }, el('b', {}, adminNom), logoutBtn)
     )
   );
 
-  const mainEl = el('main', { class: 'ad-main', id: 'ad-main' });
+  const mainEl = el('main', { class: 'pfa-main', id: 'pfa-main' });
   state.mainEl = mainEl;
   state.shellMounted = true;
 
-  clear(root, el('div', { class: 'ad-shell' }, sidebar, mainEl));
+  clear(root, el('div', { class: 'pfa-shell' }, sidebar, mainEl));
   mettreAJourBadges();
 }
 
@@ -192,13 +192,13 @@ async function boot() {
         root,
         el(
           'main',
-          { class: 'ad-auth-page' },
+          { class: 'pfa-auth-page' },
           el(
             'section',
-            { class: 'ad-auth-card' },
-            el('div', { class: 'ad-auth-brand' }, logoVolant(30), el('b', {}, 'Prime Fleet Administration')),
-            el('h1', { class: 'ad-auth-title' }, 'Configuration requise'),
-            el('div', { class: 'ad-alert ad-alert-warning' }, el('div', { class: 'ad-alert-body' }, err.message))
+            { class: 'pfa-auth-card' },
+            el('div', { class: 'pfa-auth-brand' }, logoVolant(30), el('b', {}, 'Prime Fleet Administration')),
+            el('h1', { class: 'pfa-auth-title' }, 'Configuration requise'),
+            el('div', { class: 'pfa-alert pfa-alert-warning' }, el('div', { class: 'pfa-alert-body' }, err.message))
           )
         )
       );

@@ -6,8 +6,11 @@ namespace PrimeFleet\Http;
 /** Réponses JSON homogènes et en-têtes de sécurité applicables à toute requête. */
 final class Response
 {
-    /** Pose les en-têtes de sécurité HTTP et la politique CSP stricte. */
-    public static function applySecurityHeaders(): void
+    /**
+     * Pose les en-têtes de sécurité HTTP et la politique CSP stricte.
+     * `$scriptEnLigne` : seul contenu en ligne permis (carte des modules), autorisé par son empreinte exacte.
+     */
+    public static function applySecurityHeaders(?string $scriptEnLigne = null): void
     {
         header('X-Content-Type-Options: nosniff');
         header('X-Frame-Options: DENY');
@@ -21,7 +24,7 @@ final class Response
             "object-src 'none'",
             "frame-ancestors 'none'",
             "form-action 'self'",
-            "script-src 'self'",
+            "script-src 'self'" . ($scriptEnLigne === null ? '' : " 'sha256-" . base64_encode(hash('sha256', $scriptEnLigne, true)) . "'"),
             "worker-src 'self'",
             "style-src 'self'",
             "font-src 'self'",

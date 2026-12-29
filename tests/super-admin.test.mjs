@@ -230,6 +230,18 @@ after(async () => {
   nettoyerDonnees();
 });
 
+test('aucun nom en « ad-… » : les bloqueurs de publicité masqueraient la page', () => {
+  const dossier = path.join(ROOT, 'public', 'assets', 'js', 'admin');
+  const fichiers = [
+    path.join(ROOT, 'public', 'admin', 'index.php'),
+    path.join(ROOT, 'public', 'assets', 'css', 'admin.css'),
+    ...fs.readdirSync(dossier, { recursive: true }).filter((f) => f.endsWith('.js')).map((f) => path.join(dossier, f)),
+  ];
+  assert.ok(fichiers.length > 10, 'fichiers de l’administration trouvés');
+  const interdits = fichiers.flatMap((f) => [...fs.readFileSync(f, 'utf8').matchAll(/(?<![\w-])ads?-[a-z][\w-]*/g)].map((m) => `${path.basename(f)} : ${m[0]}`));
+  assert.deepEqual([...new Set(interdits)], []);
+});
+
 test('écrans 370, 369 et 340 à 368 en 1440×900 + captures + lisibilité', async () => {
   const page = sharedPage;
 
@@ -251,7 +263,7 @@ test('écrans 370, 369 et 340 à 368 en 1440×900 + captures + lisibilité', asy
   // 340 tableau de bord
   await page.locator('input[inputmode="numeric"], input[autocomplete="one-time-code"], input[type="text"]').first().fill(genererTotp(fixture.secret));
   await page.locator('button[type="submit"]').click();
-  await page.locator('.ad-nav').waitFor();
+  await page.locator('.pfa-nav').waitFor();
   await capturer(page, '340-tableau-de-bord');
   await sansDebordement(page, '340');
   await verifierBoutonsLisibles(page, '340');
@@ -271,7 +283,7 @@ test('écrans 370, 369 et 340 à 368 en 1440×900 + captures + lisibilité', asy
 
   // 342 fiche aperçu
   await page.goto(`${ADMIN_URL}#/entreprises/${fixture.entActive}/apercu`, { waitUntil: 'networkidle' });
-  await page.locator('.ad-card').first().waitFor();
+  await page.locator('.pfa-card').first().waitFor();
   await capturer(page, '342-fiche-apercu');
   await sansDebordement(page, '342');
   await verifierBoutonsLisibles(page, '342');
@@ -331,7 +343,7 @@ test('écrans 370, 369 et 340 à 368 en 1440×900 + captures + lisibilité', asy
 
   // Ouvrir menu Actions sur 1re ligne
   await page.locator('table tbody tr').first().locator('button[aria-haspopup="menu"]').click();
-  await page.locator('.ad-menu').waitFor();
+  await page.locator('.pfa-menu').waitFor();
   await capturer(page, '358-actions-sur-un-compte');
   await page.getByRole('menuitem', { name: 'Modifier' }).click();
   await page.locator('dialog[open]').waitFor();
@@ -415,7 +427,7 @@ test('menu « Actions » entièrement visible sur la 1re ET la dernière ligne (
 
   const verifierMenu = async (idx, libelle) => {
     await rows.nth(idx).locator('button[aria-haspopup="menu"]').click();
-    const menu = page.locator('.ad-menu');
+    const menu = page.locator('.pfa-menu');
     await menu.waitFor();
     const res = await menu.evaluate((el) => {
       const r = el.getBoundingClientRect();
@@ -443,12 +455,12 @@ test('espacement entre les cadres de la fiche et entre le bandeau et les cadres 
   const page = sharedPage;
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`${ADMIN_URL}#/entreprises/${fixture.entImpayee}/apercu`, { waitUntil: 'networkidle' });
-  await page.locator('.ad-alert').waitFor();
-  await page.locator('.ad-card').nth(2).waitFor();
+  await page.locator('.pfa-alert').waitFor();
+  await page.locator('.pfa-card').nth(2).waitFor();
 
   const gaps = await page.evaluate(() => {
-    const alert = document.querySelector('.ad-alert');
-    const cards = Array.from(document.querySelectorAll('.ad-card'));
+    const alert = document.querySelector('.pfa-alert');
+    const cards = Array.from(document.querySelectorAll('.pfa-card'));
     const issues = [];
     if (alert && cards.length > 0) {
       const a = alert.getBoundingClientRect();
@@ -503,17 +515,25 @@ test('navigation clavier, Échap et retour du focus dans les fenêtres <dialog>'
   assert.equal(focusRetourne, true, 'le focus doit revenir sur le bouton déclencheur après Échap');
 });
 
-test('barre de consultation (365) sur ordinateur et téléphone + retour par « Quitter »', async () => {
-  const page = sharedPage;
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto(`${ADMIN_URL}#/entreprises/${fixture.entActive}/apercu`, { waitUntil: 'networkidle' });
-  await page.getByRole('button', { name: 'Voir en tant que' }).first().click();
-  await page.locator('dialog[open]').waitFor();
-  await page.locator('dialog[open] button.ad-btn-primary').click();
+test('barre de consultation (365) dans un nouvel onglet, sur ordinateur et téléphone + retour par « Quitter »', async () => {
+  const admin = sharedPage;
+  await admin.setViewportSize({ width: 1440, height: 900 });
+  await admin.goto(`${ADMIN_URL}#/entreprises/${fixture.entActive}/apercu`, { waitUntil: 'networkidle' });
 
-  await page.waitForURL((u) => u.pathname === '/' || !u.pathname.startsWith('/admin'));
-  const barre = page.locator('.pf-consult-bar');
-  await barre.waitFor({ state: 'visible' });
+  // Fenêtre « Voir en tant que » : l'espace s'ouvre à côté, l'administration reste en place.
+  const ouvrir = async () => {
+    await admin.getByRole('button', { name: 'Voir en tant que' }).first().click();
+    await admin.locator('dialog[open]').waitFor();
+    const [onglet] = await Promise.all([sharedCtx.waitForEvent('page'), admin.locator('dialog[open] button.pfa-btn-primary').click()]);
+    brancherSurveillance(onglet);
+    await onglet.waitForURL((u) => u.pathname === '/');
+    await onglet.locator('.pf-consult-bar').waitFor({ state: 'visible' });
+    await onglet.locator('#chargement').waitFor({ state: 'detached' });
+    assert.ok(admin.url().includes('/admin/'), 'l’administration reste dans son onglet');
+    assert.equal(await admin.locator('dialog[open]').count(), 0, 'la fenêtre de choix se ferme');
+    return onglet;
+  };
+  let page = await ouvrir();
   await capturer(page, '365-espace-du-client-consultation-seule');
   await sansDebordement(page, '365-desktop');
 
@@ -523,10 +543,29 @@ test('barre de consultation (365) sur ordinateur et téléphone + retour par « 
   await capturer(page, '365-mobile-consultation-seule');
   await sansDebordement(page, '365-mobile');
 
-  // Retour par « Quitter »
-  await barre.getByRole('button', { name: /Quitter/i }).click();
+  // « Quitter » ferme l'onglet du client.
+  await Promise.all([page.waitForEvent('close'), page.getByRole('button', { name: /Quitter/i }).click()]);
+  await admin.locator('.pfa-nav').waitFor();
+
+  // Menu « Actions » d'un compte : nouvel onglet aussi ; une seconde consultation réutilise le même.
+  await admin.goto(`${ADMIN_URL}#/entreprises/${fixture.entActive}/comptes`, { waitUntil: 'networkidle' });
+  const choisir = async (rang) => {
+    await admin.locator('table tbody tr').nth(rang).locator('button[aria-haspopup="menu"]').click();
+    await admin.getByRole('menuitem', { name: /Voir en tant que/ }).click();
+  };
+  [page] = await Promise.all([sharedCtx.waitForEvent('page'), choisir(0)]);
+  await page.locator('.pf-consult-bar b').waitFor();
+  const premier = await page.locator('.pf-consult-bar b').textContent();
+  await choisir(1);
+  await page.waitForFunction((nom) => { const b = document.querySelector('.pf-consult-bar b'); return b && b.textContent !== nom; }, premier);
+  assert.equal(sharedCtx.pages().length, 2, 'un seul onglet de consultation');
+
+  // Administration fermée entre-temps : « Quitter » y retourne dans l'onglet restant.
+  await page.evaluate(() => { window.opener = null; });
+  await page.getByRole('button', { name: /Quitter/i }).click();
   await page.waitForURL((u) => u.pathname.startsWith('/admin'));
-  await page.locator('.ad-nav').waitFor();
+  await page.locator('.pfa-nav').waitFor();
+  await page.close();
 });
 
 test('écrans principaux en mobile 390×844 + captures + sans débordement', async () => {

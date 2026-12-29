@@ -9,22 +9,22 @@ export function renderConnexion(root, { message = null, onConnected }) {
 
   const peindre = (erreurGlobale = message) => {
     const alertNode = erreurGlobale
-      ? el('div', { class: 'ad-alert ad-alert-danger', role: 'alert' }, el('div', { class: 'ad-alert-body' }, erreurGlobale))
+      ? el('div', { class: 'pfa-alert pfa-alert-danger', role: 'alert' }, el('div', { class: 'pfa-alert-body' }, erreurGlobale))
       : null;
 
-    const brand = el('div', { class: 'ad-auth-brand' }, logoVolant(30), el('b', {}, 'Prime Fleet Administration'));
+    const brand = el('div', { class: 'pfa-auth-brand' }, logoVolant(30), el('b', {}, 'Prime Fleet Administration'));
 
     if (etape === 'identifiants') {
-      const emailField = champ('Adresse e-mail', el('input', { type: 'email', class: 'ad-input', autocomplete: 'username', required: true }), { id: 'ad-login-email' });
-      const passField = champ('Mot de passe', el('input', { type: 'password', class: 'ad-input', autocomplete: 'current-password', required: true }), { id: 'ad-login-password' });
-      const submitBtn = el('button', { type: 'submit', class: 'ad-btn ad-btn-primary ad-btn-block' }, 'Continuer');
+      const emailField = champ('Adresse e-mail', el('input', { type: 'email', class: 'pfa-input', autocomplete: 'username', required: true }), { id: 'pfa-login-email' });
+      const passField = champ('Mot de passe', el('input', { type: 'password', class: 'pfa-input', autocomplete: 'current-password', required: true }), { id: 'pfa-login-password' });
+      const submitBtn = el('button', { type: 'submit', class: 'pfa-btn pfa-btn-primary pfa-btn-block' }, 'Continuer');
       const errSlot = el('div', {});
       if (alertNode) errSlot.appendChild(alertNode);
 
       const form = el(
         'form',
         {
-          class: 'ad-auth-card',
+          class: 'pfa-auth-card',
           novalidate: true,
           onSubmit: (e) => {
             e.preventDefault();
@@ -50,34 +50,34 @@ export function renderConnexion(root, { message = null, onConnected }) {
                 modeSecours = false;
                 peindre(null);
               } catch (err) {
-                clear(errSlot, el('div', { class: 'ad-alert ad-alert-danger', role: 'alert' }, el('div', { class: 'ad-alert-body' }, err.message)));
+                clear(errSlot, el('div', { class: 'pfa-alert pfa-alert-danger', role: 'alert' }, el('div', { class: 'pfa-alert-body' }, err.message)));
               }
             });
           },
         },
         brand,
-        el('div', {}, el('h1', { class: 'ad-auth-title' }, 'Connexion'), el('p', { class: 'ad-auth-sub' }, 'Réservé à l’administration de Prime Fleet.')),
+        el('div', {}, el('h1', { class: 'pfa-auth-title' }, 'Connexion'), el('p', { class: 'pfa-auth-sub' }, 'Réservé à l’administration de Prime Fleet.')),
         errSlot,
         emailField.wrap,
         passField.wrap,
         submitBtn
       );
 
-      clear(root, el('main', { class: 'ad-auth-page' }, form));
+      clear(root, el('main', { class: 'pfa-auth-page' }, form));
       emailField.input.focus();
       return;
     }
 
     // Étape 2 : écran 369 (code TOTP ou code de secours dans la même carte).
     const codeInput = modeSecours
-      ? el('input', { type: 'text', class: 'ad-input', autocomplete: 'off', placeholder: 'XXXX-XXXX' })
-      : el('input', { type: 'text', inputmode: 'numeric', maxlength: 6, class: 'ad-input ad-input-code', autocomplete: 'one-time-code', placeholder: '123456' });
+      ? el('input', { type: 'text', class: 'pfa-input', autocomplete: 'off', placeholder: 'XXXX-XXXX' })
+      : el('input', { type: 'text', inputmode: 'numeric', maxlength: 6, class: 'pfa-input pfa-input-code', autocomplete: 'one-time-code', placeholder: '123456' });
 
     const codeField = champ(modeSecours ? 'Code de secours' : 'Code à 6 chiffres', codeInput, {
-      id: 'ad-login-code',
+      id: 'pfa-login-code',
       strong: true,
     });
-    const submitBtn = el('button', { type: 'submit', class: 'ad-btn ad-btn-primary ad-btn-block' }, 'Se connecter');
+    const submitBtn = el('button', { type: 'submit', class: 'pfa-btn pfa-btn-primary pfa-btn-block' }, 'Se connecter');
     const errSlot = el('div', {});
     if (alertNode) errSlot.appendChild(alertNode);
 
@@ -85,7 +85,7 @@ export function renderConnexion(root, { message = null, onConnected }) {
       'button',
       {
         type: 'button',
-        class: 'ad-auth-link',
+        class: 'pfa-auth-link',
         onClick: () => {
           modeSecours = !modeSecours;
           peindre(null);
@@ -97,7 +97,7 @@ export function renderConnexion(root, { message = null, onConnected }) {
     const form = el(
       'form',
       {
-        class: 'ad-auth-card',
+        class: 'pfa-auth-card',
         novalidate: true,
         onSubmit: (e) => {
           e.preventDefault();
@@ -121,7 +121,7 @@ export function renderConnexion(root, { message = null, onConnected }) {
                 peindre(err.message);
                 return;
               }
-              clear(errSlot, el('div', { class: 'ad-alert ad-alert-danger', role: 'alert' }, el('div', { class: 'ad-alert-body' }, err.message)));
+              clear(errSlot, el('div', { class: 'pfa-alert pfa-alert-danger', role: 'alert' }, el('div', { class: 'pfa-alert-body' }, err.message)));
             }
           });
         },
@@ -130,10 +130,10 @@ export function renderConnexion(root, { message = null, onConnected }) {
       el(
         'div',
         {},
-        el('h1', { class: 'ad-auth-title' }, 'Code de sécurité'),
+        el('h1', { class: 'pfa-auth-title' }, 'Code de sécurité'),
         el(
           'p',
-          { class: 'ad-auth-sub' },
+          { class: 'pfa-auth-sub' },
           modeSecours
             ? 'Saisissez un de vos codes de secours à usage unique.'
             : 'Saisissez les 6 chiffres affichés par votre application d’authentification.'
@@ -145,7 +145,7 @@ export function renderConnexion(root, { message = null, onConnected }) {
       toggleBtn
     );
 
-    clear(root, el('main', { class: 'ad-auth-page' }, form));
+    clear(root, el('main', { class: 'pfa-auth-page' }, form));
     codeInput.focus();
   };
 

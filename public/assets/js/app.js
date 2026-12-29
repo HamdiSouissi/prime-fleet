@@ -45,6 +45,16 @@ const state = {
   shellController: null,
 };
 
+/** Fin de consultation : ferme cet onglet et rend la main à l'administration, ou y retourne si elle a été fermée. */
+function revenirAdministration(entrepriseId) {
+  if (window.opener && !window.opener.closed) {
+    window.opener.focus();
+    window.close();
+    return;
+  }
+  window.location.href = entrepriseId ? `/admin/#/entreprises/${encodeURIComponent(entrepriseId)}` : '/admin/';
+}
+
 function afficherBarreConsultation(info) {
   const existante = document.getElementById('pf-consult-bar');
   if (existante) existante.remove();
@@ -60,10 +70,9 @@ function afficherBarreConsultation(info) {
       btn.disabled = true;
       try {
         const res = await quitterConsultation();
-        const cible = res?.entrepriseId || info.entrepriseId;
-        window.location.href = cible ? `/admin/#/entreprises/${encodeURIComponent(cible)}` : '/admin/';
+        revenirAdministration(res?.entrepriseId || info.entrepriseId);
       } catch {
-        window.location.href = info.entrepriseId ? `/admin/#/entreprises/${encodeURIComponent(info.entrepriseId)}` : '/admin/';
+        revenirAdministration(info.entrepriseId);
       }
     },
   }, h('span consult-label-full', 'Quitter et revenir à l’administration'), h('span consult-label-short', 'Quitter'));
@@ -113,8 +122,7 @@ function handleLogout() {
 async function seDeconnecter() {
   if (state.consultation) {
     const res = await quitterConsultation().catch(() => ({}));
-    const cible = res?.entrepriseId || state.consultation.entrepriseId;
-    window.location.href = cible ? `/admin/#/entreprises/${encodeURIComponent(cible)}` : '/admin/';
+    revenirAdministration(res?.entrepriseId || state.consultation.entrepriseId);
     return;
   }
   try {

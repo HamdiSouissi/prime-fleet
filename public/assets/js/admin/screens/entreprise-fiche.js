@@ -18,8 +18,8 @@ export function renderEntrepriseFiche(container, { id, onglet = 'apercu', signal
       if (err.name === 'AbortError') return;
       clear(
         container,
-        el('a', { href: '#/entreprises', class: 'ad-back' }, '← Retour aux entreprises'),
-        el('div', { class: 'ad-alert ad-alert-danger' }, el('div', { class: 'ad-alert-body' }, err.message))
+        el('a', { href: '#/entreprises', class: 'pfa-back' }, '← Retour aux entreprises'),
+        el('div', { class: 'pfa-alert pfa-alert-danger' }, el('div', { class: 'pfa-alert-body' }, err.message))
       );
     }
   };
@@ -29,7 +29,7 @@ export function renderEntrepriseFiche(container, { id, onglet = 'apercu', signal
     const actionBtn = estGelee
       ? el('button', {
         type: 'button',
-        class: 'ad-btn ad-btn-primary',
+        class: 'pfa-btn pfa-btn-primary',
         onClick: (e) => occuper(e.currentTarget, async () => {
           try {
             await apiAdmin('admin.entreprises.reactiver', { id: fiche.id });
@@ -40,22 +40,22 @@ export function renderEntrepriseFiche(container, { id, onglet = 'apercu', signal
       }, 'Réactiver')
       : el('button', {
         type: 'button',
-        class: 'ad-btn ad-btn-primary',
+        class: 'pfa-btn pfa-btn-primary',
         onClick: () => hooks.ouvrirVoirEnTantQue?.(fiche),
       }, 'Voir en tant que');
 
     const head = el(
       'div',
-      { class: 'ad-fiche-tete' },
-      el('div', { class: 'ad-muted' }, el('a', { href: '#/entreprises' }, 'Entreprises'), ` / ${fiche.nom}`),
+      { class: 'pfa-fiche-tete' },
+      el('div', { class: 'pfa-muted' }, el('a', { href: '#/entreprises' }, 'Entreprises'), ` / ${fiche.nom}`),
       el(
         'div',
-        { class: 'ad-page-head' },
-        el('h1', { class: 'ad-h1' }, avatar(fiche.nom), fiche.nom, pastille(fiche.etat.libelle, fiche.etat.couleur)),
+        { class: 'pfa-page-head' },
+        el('h1', { class: 'pfa-h1' }, avatar(fiche.nom), fiche.nom, pastille(fiche.etat.libelle, fiche.etat.couleur)),
         el(
           'div',
-          { class: 'ad-page-actions' },
-          el('button', { type: 'button', class: 'ad-btn', onClick: () => ouvrirModifierEntreprise(fiche, { onSaved: charger }) }, 'Modifier'),
+          { class: 'pfa-page-actions' },
+          el('button', { type: 'button', class: 'pfa-btn', onClick: () => ouvrirModifierEntreprise(fiche, { onSaved: charger }) }, 'Modifier'),
           actionBtn
         )
       )
@@ -63,7 +63,7 @@ export function renderEntrepriseFiche(container, { id, onglet = 'apercu', signal
 
     const tabs = el(
       'nav',
-      { class: 'ad-tabs', 'aria-label': 'Onglets de l’entreprise' },
+      { class: 'pfa-tabs', 'aria-label': 'Onglets de l’entreprise' },
       [
         ['apercu', 'Aperçu'],
         ['forfait', 'Forfait et virements'],
@@ -73,7 +73,7 @@ export function renderEntrepriseFiche(container, { id, onglet = 'apercu', signal
         'a',
         {
           href: `#/entreprises/${encodeURIComponent(fiche.id)}/${key}`,
-          class: 'ad-tab',
+          class: 'pfa-tab',
           'aria-current': onglet === key ? 'page' : null,
         },
         label
@@ -106,19 +106,19 @@ function renderApercuTab(container, fiche, { charger, onRefreshCounts, hooks }) 
   if (estGelee) {
     bandeaux.push(el(
       'div',
-      { class: 'ad-alert ad-alert-neutral' },
-      el('div', { class: 'ad-alert-body' }, `Gelée le ${dateHeureFr(fiche.geleeLe)}${fiche.gelMotif ? `, ${fiche.gelMotif}` : ''}. ${fiche.nbComptes > 1 ? `Les ${fiche.nbComptes} comptes ne peuvent` : 'Le compte ne peut'} plus se connecter et les rappels sont arrêtés.`)
+      { class: 'pfa-alert pfa-alert-neutral' },
+      el('div', { class: 'pfa-alert-body' }, `Gelée le ${dateHeureFr(fiche.geleeLe)}${fiche.gelMotif ? `, ${fiche.gelMotif}` : ''}. ${fiche.nbComptes > 1 ? `Les ${fiche.nbComptes} comptes ne peuvent` : 'Le compte ne peut'} plus se connecter et les rappels sont arrêtés.`)
     ));
   } else if (estImpayee) {
     bandeaux.push(el(
       'div',
-      { class: 'ad-alert ad-alert-warning' },
-      el('div', { class: 'ad-alert-body' }, `Le paiement a été refusé ou est échu${abo.impayeDepuis ? ` depuis le ${dateFr(abo.impayeDepuis)}` : ''}. Sans paiement, l’espace passe en lecture seule le ${dateFr(abo.graceJusquau)}.`)
+      { class: 'pfa-alert pfa-alert-warning' },
+      el('div', { class: 'pfa-alert-body' }, `Le paiement a été refusé ou est échu${abo.impayeDepuis ? ` depuis le ${dateFr(abo.impayeDepuis)}` : ''}. Sans paiement, l’espace passe en lecture seule le ${dateFr(abo.graceJusquau)}.`)
     ));
   }
 
   const ratio = abo.maxVehicules > 0 ? Math.min(100, Math.round((fiche.nbVehicules / abo.maxVehicules) * 100)) : 0;
-  const fill = el('div', { class: `ad-meter-fill${ratio > 90 ? ' ad-meter-fill-warn' : ''}` });
+  const fill = el('div', { class: `pfa-meter-fill${ratio > 90 ? ' pfa-meter-fill-warn' : ''}` });
   fill.style.setProperty('width', `${ratio}%`);
 
   const forfaitNom = estEssai
@@ -136,40 +136,40 @@ function renderApercuTab(container, fiche, { charger, onRefreshCounts, hooks }) 
   const finLabel = estEssai ? 'Fin de l’essai' : (estImpayee ? 'Lecture seule' : 'Fin de période');
 
   const lienForfait = abo.paiement === 'stripe'
-    ? el('button', { type: 'button', class: 'ad-btn-link', onClick: () => hooks.ouvrirEnregistrerVirement?.(fiche, { onDone: charger }) }, 'Passer au virement')
-    : el('button', { type: 'button', class: 'ad-btn-link', onClick: () => hooks.ouvrirEnregistrerVirement?.(fiche, { onDone: charger }) }, 'Enregistrer un virement');
+    ? el('button', { type: 'button', class: 'pfa-btn-link', onClick: () => hooks.ouvrirEnregistrerVirement?.(fiche, { onDone: charger }) }, 'Passer au virement')
+    : el('button', { type: 'button', class: 'pfa-btn-link', onClick: () => hooks.ouvrirEnregistrerVirement?.(fiche, { onDone: charger }) }, 'Enregistrer un virement');
 
   const carteForfait = el(
     'section',
-    { class: 'ad-card' },
-    el('div', { class: 'ad-card-head' }, el('h2', {}, 'Forfait'), lienForfait),
+    { class: 'pfa-card' },
+    el('div', { class: 'pfa-card-head' }, el('h2', {}, 'Forfait'), lienForfait),
     el(
       'div',
-      { class: 'ad-card-body ad-form-stack' },
-      el('div', {}, el('div', { class: 'ad-between' }, el('span', { class: 'ad-muted' }, 'Véhicules utilisés'), el('b', {}, `${fiche.nbVehicules} sur ${abo.maxVehicules || 0}`)), el('div', { class: 'ad-meter-track' }, fill)),
+      { class: 'pfa-card-body pfa-form-stack' },
+      el('div', {}, el('div', { class: 'pfa-between' }, el('span', { class: 'pfa-muted' }, 'Véhicules utilisés'), el('b', {}, `${fiche.nbVehicules} sur ${abo.maxVehicules || 0}`)), el('div', { class: 'pfa-meter-track' }, fill)),
       el(
         'dl',
-        { class: 'ad-dl' },
+        { class: 'pfa-dl' },
         el('div', {}, el('dt', {}, 'Forfait'), el('dd', {}, forfaitNom)),
         el('div', {}, el('dt', {}, 'Prix'), el('dd', {}, prixTxt)),
         el('div', {}, el('dt', {}, 'Paiement'), el('dd', {}, paiementTxt)),
         el('div', {}, el('dt', {}, finLabel), el('dd', {}, finTxt))
       ),
-      !fiche.dejaPaye ? el('button', { type: 'button', class: 'ad-btn ad-btn-sm', onClick: () => ouvrirProlongerEssai(fiche, { onDone: charger }) }, 'Prolonger l’essai') : null
+      !fiche.dejaPaye ? el('button', { type: 'button', class: 'pfa-btn pfa-btn-sm', onClick: () => ouvrirProlongerEssai(fiche, { onDone: charger }) }, 'Prolonger l’essai') : null
     )
   );
 
   const g = fiche.gestionnaire;
   const carteCoords = el(
     'section',
-    { class: 'ad-card' },
-    el('div', { class: 'ad-card-head' }, el('h2', {}, 'Coordonnées')),
+    { class: 'pfa-card' },
+    el('div', { class: 'pfa-card-head' }, el('h2', {}, 'Coordonnées')),
     el(
       'div',
-      { class: 'ad-card-body' },
+      { class: 'pfa-card-body' },
       el(
         'dl',
-        { class: 'ad-dl' },
+        { class: 'pfa-dl' },
         el('div', {}, el('dt', {}, 'Gestionnaire'), el('dd', {}, g?.nomComplet || '—')),
         el('div', {}, el('dt', {}, 'E-mail'), el('dd', {}, g?.email ? el('a', { href: `mailto:${g.email}` }, g.email) : '—')),
         el('div', {}, el('dt', {}, 'Téléphone'), el('dd', {}, g?.telephone || '—')),
@@ -183,11 +183,11 @@ function renderApercuTab(container, fiche, { charger, onRefreshCounts, hooks }) 
   const ligneGel = estGelee
     ? el(
       'div',
-      { class: 'ad-between' },
-      el('div', {}, el('div', { class: 'ad-strong' }, 'Réactiver'), el('div', { class: 'ad-muted' }, fiche.nbComptes > 1 ? `Les ${fiche.nbComptes} comptes pourront se reconnecter.` : 'Le compte pourra se reconnecter.')),
+      { class: 'pfa-between' },
+      el('div', {}, el('div', { class: 'pfa-strong' }, 'Réactiver'), el('div', { class: 'pfa-muted' }, fiche.nbComptes > 1 ? `Les ${fiche.nbComptes} comptes pourront se reconnecter.` : 'Le compte pourra se reconnecter.')),
       el('button', {
         type: 'button',
-        class: 'ad-btn',
+        class: 'pfa-btn',
         onClick: (e) => occuper(e.currentTarget, async () => {
           try {
             await apiAdmin('admin.entreprises.reactiver', { id: fiche.id });
@@ -199,27 +199,27 @@ function renderApercuTab(container, fiche, { charger, onRefreshCounts, hooks }) 
     )
     : el(
       'div',
-      { class: 'ad-between' },
-      el('div', {}, el('div', { class: 'ad-strong' }, 'Geler'), el('div', { class: 'ad-muted' }, `${fiche.nbComptes > 1 ? `Bloque la connexion des ${fiche.nbComptes} comptes` : 'Bloque la connexion du compte'} et garde les données.`)),
-      el('button', { type: 'button', class: 'ad-btn', onClick: () => ouvrirGelerEntreprise(fiche, { onDone: charger }) }, 'Geler')
+      { class: 'pfa-between' },
+      el('div', {}, el('div', { class: 'pfa-strong' }, 'Geler'), el('div', { class: 'pfa-muted' }, `${fiche.nbComptes > 1 ? `Bloque la connexion des ${fiche.nbComptes} comptes` : 'Bloque la connexion du compte'} et garde les données.`)),
+      el('button', { type: 'button', class: 'pfa-btn', onClick: () => ouvrirGelerEntreprise(fiche, { onDone: charger }) }, 'Geler')
     );
 
   const carteGestion = el(
     'section',
-    { class: 'ad-card' },
-    el('div', { class: 'ad-card-head' }, el('h2', {}, 'Gérer l’entreprise')),
+    { class: 'pfa-card' },
+    el('div', { class: 'pfa-card-head' }, el('h2', {}, 'Gérer l’entreprise')),
     el(
       'div',
-      { class: 'ad-card-body ad-form-stack' },
+      { class: 'pfa-card-body pfa-form-stack' },
       ligneGel,
-      el('div', { class: 'ad-menu-sep' }),
+      el('div', { class: 'pfa-menu-sep' }),
       el(
         'div',
-        { class: 'ad-between' },
-        el('div', {}, el('div', { class: 'ad-strong' }, 'Supprimer'), el('div', { class: 'ad-muted' }, 'Reste 30 jours dans la corbeille, puis tout est effacé.')),
+        { class: 'pfa-between' },
+        el('div', {}, el('div', { class: 'pfa-strong' }, 'Supprimer'), el('div', { class: 'pfa-muted' }, 'Reste 30 jours dans la corbeille, puis tout est effacé.')),
         el('button', {
           type: 'button',
-          class: 'ad-btn ad-btn-danger-outline',
+          class: 'pfa-btn pfa-btn-danger-outline',
           onClick: () => ouvrirSupprimerEntreprise(fiche, {
             onDone: () => {
               onRefreshCounts?.();
@@ -231,12 +231,12 @@ function renderApercuTab(container, fiche, { charger, onRefreshCounts, hooks }) 
     )
   );
 
-  clear(container, el('div', { class: 'ad-stack' }, bandeaux, el('div', { class: 'ad-two-col' }, carteForfait, carteCoords), carteGestion));
+  clear(container, el('div', { class: 'pfa-stack' }, bandeaux, el('div', { class: 'pfa-two-col' }, carteForfait, carteCoords), carteGestion));
 }
 
 function renderHistoriqueTab(container, entrepriseId, signal) {
   let page = 1;
-  const box = el('div', { class: 'ad-card' });
+  const box = el('div', { class: 'pfa-card' });
   clear(container, box);
 
   const charger = async () => {
@@ -244,7 +244,7 @@ function renderHistoriqueTab(container, entrepriseId, signal) {
       const data = await apiAdmin('admin.entreprises.historique', { id: entrepriseId, page, parPage: 20 }, { signal });
       if (signal.aborted) return;
       if (!data.items || data.items.length === 0) {
-        clear(box, el('div', { class: 'ad-table-empty' }, 'Aucun événement enregistré'));
+        clear(box, el('div', { class: 'pfa-table-empty' }, 'Aucun événement enregistré'));
         return;
       }
       const rows = data.items.map((ev) => el(
@@ -253,16 +253,16 @@ function renderHistoriqueTab(container, entrepriseId, signal) {
         el('th', { scope: 'row' }, ev.action),
         el('td', {}, ev.detail || '—'),
         el('td', {}, ev.par),
-        el('td', { class: 'ad-nowrap' }, dateHeureFr(ev.date))
+        el('td', { class: 'pfa-nowrap' }, dateHeureFr(ev.date))
       ));
       clear(
         box,
         el(
           'div',
-          { class: 'ad-table-wrap' },
+          { class: 'pfa-table-wrap' },
           el(
             'table',
-            { class: 'ad-table' },
+            { class: 'pfa-table' },
             el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, 'Action'), el('th', { scope: 'col' }, 'Détail'), el('th', { scope: 'col' }, 'Par'), el('th', { scope: 'col' }, 'Date'))),
             el('tbody', {}, rows)
           )
@@ -271,7 +271,7 @@ function renderHistoriqueTab(container, entrepriseId, signal) {
       );
     } catch (err) {
       if (err.name === 'AbortError') return;
-      clear(box, el('div', { class: 'ad-table-empty' }, err.message));
+      clear(box, el('div', { class: 'pfa-table-empty' }, err.message));
     }
   };
   charger();

@@ -5,7 +5,7 @@ import { avatar, clear, dateCourteFr, el, occuper, pastille, toast } from '../ui
 import { ouvrirEffacerDefinitivement } from './entreprise-modales.js';
 
 export function renderCorbeille(container, { signal, onCountChange }) {
-  const card = el('div', { class: 'ad-card' });
+  const card = el('div', { class: 'pfa-card' });
 
   const charger = async () => {
     try {
@@ -15,26 +15,26 @@ export function renderCorbeille(container, { signal, onCountChange }) {
       onCountChange?.(items.length);
 
       if (items.length === 0) {
-        clear(card, el('div', { class: 'ad-table-empty' }, 'La corbeille est vide'));
+        clear(card, el('div', { class: 'pfa-table-empty' }, 'La corbeille est vide'));
         return;
       }
 
       const rows = items.map((item) => el(
         'tr',
         {},
-        el('th', { scope: 'row' }, el('div', { class: 'ad-entity' }, avatar(item.nom), el('span', { class: 'ad-entity-name' }, item.nom))),
+        el('th', { scope: 'row' }, el('div', { class: 'pfa-entity' }, avatar(item.nom), el('span', { class: 'pfa-entity-name' }, item.nom))),
         el('td', {}, `${item.nbVehicules} véhicule${item.nbVehicules > 1 ? 's' : ''}, ${item.nbComptes} compte${item.nbComptes > 1 ? 's' : ''}`),
-        el('td', { class: 'ad-nowrap' }, dateCourteFr(item.supprimeeLe)),
+        el('td', { class: 'pfa-nowrap' }, dateCourteFr(item.supprimeeLe)),
         el('td', {}, pastille(dateCourteFr(item.effaceeLe), 'red')),
         el(
           'td',
-          { class: 'ad-right' },
+          { class: 'pfa-right' },
           el(
             'div',
-            { class: 'ad-row ad-nowrap' },
+            { class: 'pfa-row pfa-nowrap' },
             el('button', {
               type: 'button',
-              class: 'ad-btn-link',
+              class: 'pfa-btn-link',
               onClick: (e) => occuper(e.currentTarget, async () => {
                 try {
                   await apiAdmin('admin.corbeille.restaurer', { id: item.id });
@@ -45,7 +45,7 @@ export function renderCorbeille(container, { signal, onCountChange }) {
             }, 'Restaurer'),
             el('button', {
               type: 'button',
-              class: 'ad-btn-link ad-btn-link-danger',
+              class: 'pfa-btn-link pfa-btn-link-danger',
               onClick: () => ouvrirEffacerDefinitivement(item, { onDone: charger }),
             }, 'Effacer')
           )
@@ -56,10 +56,10 @@ export function renderCorbeille(container, { signal, onCountChange }) {
         card,
         el(
           'div',
-          { class: 'ad-table-wrap' },
+          { class: 'pfa-table-wrap' },
           el(
             'table',
-            { class: 'ad-table' },
+            { class: 'pfa-table' },
             el(
               'thead',
               {},
@@ -70,7 +70,7 @@ export function renderCorbeille(container, { signal, onCountChange }) {
                 el('th', { scope: 'col' }, 'Contenu'),
                 el('th', { scope: 'col' }, 'Supprimée le'),
                 el('th', { scope: 'col' }, 'Effacée le'),
-                el('th', { scope: 'col', class: 'ad-right' }, 'Action')
+                el('th', { scope: 'col', class: 'pfa-right' }, 'Action')
               )
             ),
             el('tbody', {}, rows)
@@ -79,14 +79,14 @@ export function renderCorbeille(container, { signal, onCountChange }) {
       );
     } catch (err) {
       if (err.name === 'AbortError') return;
-      clear(card, el('div', { class: 'ad-table-empty' }, err.message));
+      clear(card, el('div', { class: 'pfa-table-empty' }, err.message));
     }
   };
 
   clear(
     container,
-    el('div', { class: 'ad-page-head' }, el('h1', { class: 'ad-h1' }, 'Corbeille')),
-    el('p', { class: 'ad-muted' }, 'Une entreprise supprimée reste ici 30 jours, puis ses données et ses fichiers sont effacés pour toujours.'),
+    el('div', { class: 'pfa-page-head' }, el('h1', { class: 'pfa-h1' }, 'Corbeille')),
+    el('p', { class: 'pfa-muted' }, 'Une entreprise supprimée reste ici 30 jours, puis ses données et ses fichiers sont effacés pour toujours.'),
     card
   );
   charger();
