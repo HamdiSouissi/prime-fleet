@@ -2,14 +2,16 @@
 declare(strict_types=1);
 
 use PrimeFleet\Http\Response;
+use PrimeFleet\Support\CarteModules;
 
 require __DIR__ . '/../../src/bootstrap.php';
 
-Response::applySecurityHeaders();
+$adminAssetVersion = '5';
+$carteModules = CarteModules::json('/assets/js/admin', $adminAssetVersion);
+Response::applySecurityHeaders($carteModules);
 header('X-Robots-Tag: noindex, nofollow');
 header('Cache-Control: no-store');
 
-$adminAssetVersion = '5';
 $e = static fn (string $v): string => htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $v = rawurlencode($adminAssetVersion);
 ?>
@@ -25,6 +27,7 @@ $v = rawurlencode($adminAssetVersion);
 </head>
 <body class="pfa-body">
   <div id="pfa-app"></div>
+  <script type="importmap"><?= $carteModules ?></script>
   <script type="module" src="/assets/js/admin/app.js?v=<?= $v ?>"></script>
 </body>
 </html>

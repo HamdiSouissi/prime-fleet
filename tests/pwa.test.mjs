@@ -375,3 +375,26 @@ test('Mobile 390x844 : feuille mot de passe stable et aucun écouteur empilé', 
 });
 
 after(() => nettoyer(PREFIXE));
+
+test('Mise à jour : d’anciens modules restés en cache ne bloquent pas le démarrage', async () => {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await (await browser.newContext()).newPage();
+    await page.goto(APP_URL, { waitUntil: 'networkidle' });
+    await page.evaluate(async () => {
+      await navigator.serviceWorker.ready;
+      // Même état qu'après une mise en ligne : adresses sans version, contenu d'une version précédente.
+      const cache = await caches.open((await caches.keys())[0]);
+      for (const f of ['api.js', 'ui.js', 'screens/auth.js']) {
+        await cache.put(`/assets/js/${f}`, new Response('export const ancien = 1;', { headers: { 'Content-Type': 'text/javascript' } }));
+      }
+    });
+    await page.goto(APP_URL, { waitUntil: 'networkidle' });
+    await page.locator('.pf-gcard').waitFor({ timeout: 8000 });
+    await page.locator('#chargement').waitFor({ state: 'detached', timeout: 8000 });
+    const sansVersion = await page.evaluate(() => performance.getEntriesByType('resource').map((r) => r.name).filter((n) => /\/assets\/js\/[^?]*$/.test(n)));
+    assert.deepEqual(sansVersion, [], 'tous les modules sont demandés avec leur version');
+  } finally {
+    await browser.close();
+  }
+});
