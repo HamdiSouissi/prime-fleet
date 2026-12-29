@@ -3,13 +3,26 @@
 import { apiAdmin } from '../api.js';
 import { avatar, clear, el, occuper, ouvrirDialog, toast } from '../ui.js';
 
+/**
+ * Ouvre l'espace du client dans un autre onglet. L'onglet est créé dès le clic, sinon le navigateur le bloque ;
+ * son nom fixe fait réutiliser le même, car une seule consultation est ouverte à la fois.
+ */
+async function ouvrirEspace(entrepriseId, utilisateurId) {
+  const onglet = window.open('', 'pf-consultation');
+  if (!onglet) throw new Error('Votre navigateur a bloqué le nouvel onglet. Autorisez les fenêtres pour ce site.');
+  try {
+    await apiAdmin('admin.consultation.demarrer', { entrepriseId, utilisateurId });
+  } catch (err) {
+    if (onglet.location.href === 'about:blank') onglet.close();
+    throw err;
+  }
+  onglet.location.replace('/');
+  onglet.focus();
+}
+
 export async function demarrerConsultation(entreprise, compte) {
   try {
-    await apiAdmin('admin.consultation.demarrer', {
-      entrepriseId: entreprise.id,
-      utilisateurId: compte.id,
-    });
-    window.location.href = '/';
+    await ouvrirEspace(entreprise.id, compte.id);
   } catch (err) {
     toast(err.message, 'error');
   }
@@ -104,8 +117,8 @@ export async function ouvrirVoirEnTantQue(entreprise) {
     clear(errBox);
     occuper(submitBtn, async () => {
       try {
-        await apiAdmin('admin.consultation.demarrer', { entrepriseId: entreprise.id, utilisateurId: choisiId });
-        window.location.href = '/';
+        await ouvrirEspace(entreprise.id, choisiId);
+        d.fermer();
       } catch (err) {
         clear(errBox, el('div', { class: 'pfa-alert pfa-alert-danger', role: 'alert' }, el('div', { class: 'pfa-alert-body' }, err.message)));
       }

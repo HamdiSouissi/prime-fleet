@@ -515,17 +515,25 @@ test('navigation clavier, Échap et retour du focus dans les fenêtres <dialog>'
   assert.equal(focusRetourne, true, 'le focus doit revenir sur le bouton déclencheur après Échap');
 });
 
-test('barre de consultation (365) sur ordinateur et téléphone + retour par « Quitter »', async () => {
-  const page = sharedPage;
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto(`${ADMIN_URL}#/entreprises/${fixture.entActive}/apercu`, { waitUntil: 'networkidle' });
-  await page.getByRole('button', { name: 'Voir en tant que' }).first().click();
-  await page.locator('dialog[open]').waitFor();
-  await page.locator('dialog[open] button.pfa-btn-primary').click();
+test('barre de consultation (365) dans un nouvel onglet, sur ordinateur et téléphone + retour par « Quitter »', async () => {
+  const admin = sharedPage;
+  await admin.setViewportSize({ width: 1440, height: 900 });
+  await admin.goto(`${ADMIN_URL}#/entreprises/${fixture.entActive}/apercu`, { waitUntil: 'networkidle' });
 
-  await page.waitForURL((u) => u.pathname === '/' || !u.pathname.startsWith('/admin'));
-  const barre = page.locator('.pf-consult-bar');
-  await barre.waitFor({ state: 'visible' });
+  // Fenêtre « Voir en tant que » : l'espace s'ouvre à côté, l'administration reste en place.
+  const ouvrir = async () => {
+    await admin.getByRole('button', { name: 'Voir en tant que' }).first().click();
+    await admin.locator('dialog[open]').waitFor();
+    const [onglet] = await Promise.all([sharedCtx.waitForEvent('page'), admin.locator('dialog[open] button.pfa-btn-primary').click()]);
+    brancherSurveillance(onglet);
+    await onglet.waitForURL((u) => u.pathname === '/');
+    await onglet.locator('.pf-consult-bar').waitFor({ state: 'visible' });
+    await onglet.locator('#chargement').waitFor({ state: 'detached' });
+    assert.ok(admin.url().includes('/admin/'), 'l’administration reste dans son onglet');
+    assert.equal(await admin.locator('dialog[open]').count(), 0, 'la fenêtre de choix se ferme');
+    return onglet;
+  };
+  let page = await ouvrir();
   await capturer(page, '365-espace-du-client-consultation-seule');
   await sansDebordement(page, '365-desktop');
 
@@ -535,10 +543,29 @@ test('barre de consultation (365) sur ordinateur et téléphone + retour par « 
   await capturer(page, '365-mobile-consultation-seule');
   await sansDebordement(page, '365-mobile');
 
-  // Retour par « Quitter »
-  await barre.getByRole('button', { name: /Quitter/i }).click();
+  // « Quitter » ferme l'onglet du client.
+  await Promise.all([page.waitForEvent('close'), page.getByRole('button', { name: /Quitter/i }).click()]);
+  await admin.locator('.pfa-nav').waitFor();
+
+  // Menu « Actions » d'un compte : nouvel onglet aussi ; une seconde consultation réutilise le même.
+  await admin.goto(`${ADMIN_URL}#/entreprises/${fixture.entActive}/comptes`, { waitUntil: 'networkidle' });
+  const choisir = async (rang) => {
+    await admin.locator('table tbody tr').nth(rang).locator('button[aria-haspopup="menu"]').click();
+    await admin.getByRole('menuitem', { name: /Voir en tant que/ }).click();
+  };
+  [page] = await Promise.all([sharedCtx.waitForEvent('page'), choisir(0)]);
+  await page.locator('.pf-consult-bar b').waitFor();
+  const premier = await page.locator('.pf-consult-bar b').textContent();
+  await choisir(1);
+  await page.waitForFunction((nom) => { const b = document.querySelector('.pf-consult-bar b'); return b && b.textContent !== nom; }, premier);
+  assert.equal(sharedCtx.pages().length, 2, 'un seul onglet de consultation');
+
+  // Administration fermée entre-temps : « Quitter » y retourne dans l'onglet restant.
+  await page.evaluate(() => { window.opener = null; });
+  await page.getByRole('button', { name: /Quitter/i }).click();
   await page.waitForURL((u) => u.pathname.startsWith('/admin'));
   await page.locator('.pfa-nav').waitFor();
+  await page.close();
 });
 
 test('écrans principaux en mobile 390×844 + captures + sans débordement', async () => {
