@@ -54,10 +54,10 @@ export function renderJournal(container, { signal }) {
     return { debut: '', fin: '' };
   };
 
-  const searchInput = el('input', { type: 'search', class: 'ad-input', placeholder: 'Entreprise ou compte', 'aria-label': 'Rechercher dans le journal' });
+  const searchInput = el('input', { type: 'search', class: 'pfa-input', placeholder: 'Entreprise ou compte', 'aria-label': 'Rechercher dans le journal' });
   const actionSel = el(
     'select',
-    { class: 'ad-select', 'aria-label': 'Filtrer par action' },
+    { class: 'pfa-select', 'aria-label': 'Filtrer par action' },
     el('option', { value: '' }, 'Toutes les actions'),
     el('option', { value: 'entreprise' }, 'Entreprises'),
     el('option', { value: 'virement' }, 'Virements'),
@@ -67,14 +67,14 @@ export function renderJournal(container, { signal }) {
   );
   const periodeSel = el(
     'select',
-    { class: 'ad-select', 'aria-label': 'Filtrer par période' },
+    { class: 'pfa-select', 'aria-label': 'Filtrer par période' },
     el('option', { value: 'annee' }, `Année ${new Date().getFullYear()}`),
     el('option', { value: 'mois' }, 'Ce mois'),
     el('option', { value: 'tout' }, 'Tout l’historique')
   );
 
-  const card = el('div', { class: 'ad-card' });
-  const foot = el('div', { class: 'ad-muted' }, '');
+  const card = el('div', { class: 'pfa-card' });
+  const foot = el('div', { class: 'pfa-muted' }, '');
 
   const charger = async () => {
     if (reqCtrl) reqCtrl.abort();
@@ -90,7 +90,7 @@ export function renderJournal(container, { signal }) {
 
       const lignes = data.lignes || [];
       if (lignes.length === 0) {
-        clear(card, el('div', { class: 'ad-table-empty' }, 'Aucun résultat'));
+        clear(card, el('div', { class: 'pfa-table-empty' }, 'Aucun résultat'));
         foot.textContent = '0 action. Aucune ligne ne peut être modifiée ni effacée.';
         return;
       }
@@ -99,22 +99,22 @@ export function renderJournal(container, { signal }) {
         card,
         el(
           'div',
-          { class: 'ad-table-wrap' },
+          { class: 'pfa-table-wrap' },
           el(
             'table',
-            { class: 'ad-table' },
-            el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, 'Date'), el('th', { scope: 'col' }, 'Action'), el('th', { scope: 'col' }, 'Entreprise'), el('th', { scope: 'col' }, 'Détail'), el('th', { scope: 'col', class: 'ad-right' }, 'Adresse IP'))),
+            { class: 'pfa-table' },
+            el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, 'Date'), el('th', { scope: 'col' }, 'Action'), el('th', { scope: 'col' }, 'Entreprise'), el('th', { scope: 'col' }, 'Détail'), el('th', { scope: 'col', class: 'pfa-right' }, 'Adresse IP'))),
             el(
               'tbody',
               {},
               lignes.map((l) => el(
                 'tr',
                 {},
-                el('td', { class: 'ad-nowrap' }, dateHeureFr(l.creeLe)),
+                el('td', { class: 'pfa-nowrap' }, dateHeureFr(l.creeLe)),
                 el('th', { scope: 'row' }, libelleAction(l.action)),
                 el('td', {}, l.entrepriseNom || '—'),
-                el('td', { class: 'ad-muted' }, l.detail || '—'),
-                el('td', { class: 'ad-right ad-muted ad-nowrap' }, l.ip || '—')
+                el('td', { class: 'pfa-muted' }, l.detail || '—'),
+                el('td', { class: 'pfa-right pfa-muted pfa-nowrap' }, l.ip || '—')
               ))
             )
           )
@@ -124,7 +124,7 @@ export function renderJournal(container, { signal }) {
       foot.textContent = `${data.total} action${data.total > 1 ? 's' : ''}. Aucune ligne ne peut être modifiée ni effacée.`;
     } catch (err) {
       if (err.name === 'AbortError') return;
-      clear(card, el('div', { class: 'ad-table-empty' }, err.message));
+      clear(card, el('div', { class: 'pfa-table-empty' }, err.message));
     }
   };
 
@@ -137,11 +137,11 @@ export function renderJournal(container, { signal }) {
 
   const head = el(
     'div',
-    { class: 'ad-page-head' },
-    el('h1', { class: 'ad-h1' }, 'Journal'),
+    { class: 'pfa-page-head' },
+    el('h1', { class: 'pfa-h1' }, 'Journal'),
     el('button', {
       type: 'button',
-      class: 'ad-btn',
+      class: 'pfa-btn',
       onClick: () => {
         const { debut, fin } = bornesPeriode();
         downloadCsv('admin.journal.exporter', { recherche: filtres.recherche, action: filtres.action, debut, fin }, 'journal-admin-prime-fleet.csv').catch((err) => toast(err.message, 'error'));
@@ -149,7 +149,7 @@ export function renderJournal(container, { signal }) {
     }, 'Exporter')
   );
 
-  const toolbar = el('div', { class: 'ad-row' }, el('div', { class: 'ad-search' }, searchInput), actionSel, periodeSel);
+  const toolbar = el('div', { class: 'pfa-row' }, el('div', { class: 'pfa-search' }, searchInput), actionSel, periodeSel);
 
   clear(container, head, toolbar, card, foot);
   charger();

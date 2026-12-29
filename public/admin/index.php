@@ -9,7 +9,7 @@ Response::applySecurityHeaders();
 header('X-Robots-Tag: noindex, nofollow');
 header('Cache-Control: no-store');
 
-$adminAssetVersion = '4';
+$adminAssetVersion = '5';
 $e = static fn (string $v): string => htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $v = rawurlencode($adminAssetVersion);
 ?>
@@ -23,8 +23,8 @@ $v = rawurlencode($adminAssetVersion);
   <link rel="icon" href="/assets/brand/favicon.svg?v=<?= $v ?>" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/css/admin.css?v=<?= $v ?>">
 </head>
-<body class="ad-body">
-  <div id="ad-app"></div>
+<body class="pfa-body">
+  <div id="pfa-app"></div>
   <script type="module" src="/assets/js/admin/app.js?v=<?= $v ?>"></script>
 </body>
 </html>

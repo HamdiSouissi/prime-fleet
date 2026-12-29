@@ -6,15 +6,15 @@ import { avatar, champ, clear, connexionFr, el, icon, occuper, ouvrirDialog, pag
 function ouvrirAjouterCompte(entreprise, { onDone }) {
   const roleSel = el(
     'select',
-    { class: 'ad-select' },
+    { class: 'pfa-select' },
     el('option', { value: 'gestionnaire' }, 'Gestionnaire'),
     el('option', { value: 'conducteur' }, 'Conducteur')
   );
-  const prenom = champ('Prénom', el('input', { type: 'text', class: 'ad-input', maxlength: 80 }), { id: 'ad-u-prenom' });
-  const nom = champ('Nom', el('input', { type: 'text', class: 'ad-input', maxlength: 80 }), { id: 'ad-u-nom' });
-  const email = champ('E-mail', el('input', { type: 'email', class: 'ad-input', maxlength: 190 }), { id: 'ad-u-email' });
-  const tel = champ('Téléphone (facultatif)', el('input', { type: 'tel', class: 'ad-input', maxlength: 40 }), { id: 'ad-u-tel' });
-  const hint = el('p', { class: 'ad-field-hint' }, 'La personne reçoit un e-mail pour choisir son mot de passe.');
+  const prenom = champ('Prénom', el('input', { type: 'text', class: 'pfa-input', maxlength: 80 }), { id: 'pfa-u-prenom' });
+  const nom = champ('Nom', el('input', { type: 'text', class: 'pfa-input', maxlength: 80 }), { id: 'pfa-u-nom' });
+  const email = champ('E-mail', el('input', { type: 'email', class: 'pfa-input', maxlength: 190 }), { id: 'pfa-u-email' });
+  const tel = champ('Téléphone (facultatif)', el('input', { type: 'tel', class: 'pfa-input', maxlength: 40 }), { id: 'pfa-u-tel' });
+  const hint = el('p', { class: 'pfa-field-hint' }, 'La personne reçoit un e-mail pour choisir son mot de passe.');
   prenom.input.addEventListener('input', () => {
     const p = prenom.input.value.trim();
     hint.textContent = p ? `${p} reçoit un e-mail pour choisir son mot de passe.` : 'La personne reçoit un e-mail pour choisir son mot de passe.';
@@ -24,21 +24,21 @@ function ouvrirAjouterCompte(entreprise, { onDone }) {
 
   const form = el(
     'form',
-    { class: 'ad-form-stack', novalidate: true },
+    { class: 'pfa-form-stack', novalidate: true },
     errBox,
-    champ('Rôle', roleSel, { id: 'ad-u-role' }).wrap,
-    el('div', { class: 'ad-form-grid' }, prenom.wrap, nom.wrap),
+    champ('Rôle', roleSel, { id: 'pfa-u-role' }).wrap,
+    el('div', { class: 'pfa-form-grid' }, prenom.wrap, nom.wrap),
     email.wrap,
     tel.wrap,
     hint
   );
-  const submitBtn = el('button', { type: 'button', class: 'ad-btn ad-btn-primary' }, 'Ajouter le compte');
+  const submitBtn = el('button', { type: 'button', class: 'pfa-btn pfa-btn-primary' }, 'Ajouter le compte');
   const d = ouvrirDialog({
     titre: 'Ajouter un compte',
     drawer: true,
     corps: form,
     pied: [
-      el('button', { type: 'button', class: 'ad-btn', onClick: () => d.fermer() }, 'Annuler'),
+      el('button', { type: 'button', class: 'pfa-btn', onClick: () => d.fermer() }, 'Annuler'),
       submitBtn,
     ],
   });
@@ -71,7 +71,7 @@ function ouvrirAjouterCompte(entreprise, { onDone }) {
         } else if (err.details?.champ && champsMap[err.details.champ]) {
           champsMap[err.details.champ].setError(err.message);
         } else {
-          clear(errBox, el('div', { class: 'ad-alert ad-alert-danger', role: 'alert' }, el('div', { class: 'ad-alert-body' }, err.message)));
+          clear(errBox, el('div', { class: 'pfa-alert pfa-alert-danger', role: 'alert' }, el('div', { class: 'pfa-alert-body' }, err.message)));
         }
       }
     });
@@ -84,15 +84,15 @@ function ouvrirAjouterCompte(entreprise, { onDone }) {
 function ouvrirModifierCompte(entreprise, compte, { onDone }) {
   const roleSel = el(
     'select',
-    { class: 'ad-select' },
+    { class: 'pfa-select' },
     el('option', { value: 'gestionnaire', selected: compte.role === 'gestionnaire' }, 'Gestionnaire'),
     el('option', { value: 'conducteur', selected: compte.role === 'conducteur' }, 'Conducteur')
   );
-  const prenom = champ('Prénom', el('input', { type: 'text', class: 'ad-input', value: compte.prenom, maxlength: 80 }), { id: 'ad-eu-prenom' });
-  const nom = champ('Nom', el('input', { type: 'text', class: 'ad-input', value: compte.nom, maxlength: 80 }), { id: 'ad-eu-nom' });
-  const email = champ('E-mail', el('input', { type: 'email', class: 'ad-input', value: compte.email, maxlength: 190 }), { id: 'ad-eu-email' });
-  const tel = champ('Téléphone (facultatif)', el('input', { type: 'tel', class: 'ad-input', value: compte.telephone || '', maxlength: 40 }), { id: 'ad-eu-tel' });
-  const emailAlert = el('div', { class: 'ad-alert ad-alert-warning', hidden: true });
+  const prenom = champ('Prénom', el('input', { type: 'text', class: 'pfa-input', value: compte.prenom, maxlength: 80 }), { id: 'pfa-eu-prenom' });
+  const nom = champ('Nom', el('input', { type: 'text', class: 'pfa-input', value: compte.nom, maxlength: 80 }), { id: 'pfa-eu-nom' });
+  const email = champ('E-mail', el('input', { type: 'email', class: 'pfa-input', value: compte.email, maxlength: 190 }), { id: 'pfa-eu-email' });
+  const tel = champ('Téléphone (facultatif)', el('input', { type: 'tel', class: 'pfa-input', value: compte.telephone || '', maxlength: 40 }), { id: 'pfa-eu-tel' });
+  const emailAlert = el('div', { class: 'pfa-alert pfa-alert-warning', hidden: true });
   const errBox = el('div', {});
 
   const majAlerteEmail = () => {
@@ -106,21 +106,21 @@ function ouvrirModifierCompte(entreprise, compte, { onDone }) {
 
   const form = el(
     'form',
-    { class: 'ad-form-stack', novalidate: true },
+    { class: 'pfa-form-stack', novalidate: true },
     errBox,
-    champ('Rôle', roleSel, { id: 'ad-eu-role' }).wrap,
-    el('div', { class: 'ad-form-grid' }, prenom.wrap, nom.wrap),
+    champ('Rôle', roleSel, { id: 'pfa-eu-role' }).wrap,
+    el('div', { class: 'pfa-form-grid' }, prenom.wrap, nom.wrap),
     email.wrap,
     tel.wrap,
     emailAlert
   );
-  const saveBtn = el('button', { type: 'button', class: 'ad-btn ad-btn-primary' }, 'Enregistrer');
+  const saveBtn = el('button', { type: 'button', class: 'pfa-btn pfa-btn-primary' }, 'Enregistrer');
   const d = ouvrirDialog({
     titre: `Modifier le compte de ${compte.nomComplet}`,
     drawer: true,
     corps: form,
     pied: [
-      el('button', { type: 'button', class: 'ad-btn', onClick: () => d.fermer() }, 'Annuler'),
+      el('button', { type: 'button', class: 'pfa-btn', onClick: () => d.fermer() }, 'Annuler'),
       saveBtn,
     ],
   });
@@ -146,7 +146,7 @@ function ouvrirModifierCompte(entreprise, compte, { onDone }) {
         if (err.status === 409 && err.message.includes('e-mail')) {
           email.setError(err.message);
         } else {
-          clear(errBox, el('div', { class: 'ad-alert ad-alert-danger', role: 'alert' }, el('div', { class: 'ad-alert-body' }, err.message)));
+          clear(errBox, el('div', { class: 'pfa-alert pfa-alert-danger', role: 'alert' }, el('div', { class: 'pfa-alert-body' }, err.message)));
         }
       }
     });
@@ -157,7 +157,7 @@ function ouvrirModifierCompte(entreprise, compte, { onDone }) {
 
 function ouvrirEnvoyerLien(entreprise, compte) {
   const errBox = el('div', {});
-  const btn = el('button', { type: 'button', class: 'ad-btn ad-btn-primary' }, 'Envoyer le lien');
+  const btn = el('button', { type: 'button', class: 'pfa-btn pfa-btn-primary' }, 'Envoyer le lien');
   const d = ouvrirDialog({
     titre: `Envoyer un lien à ${compte.nomComplet} ?`,
     corps: [
@@ -165,7 +165,7 @@ function ouvrirEnvoyerLien(entreprise, compte) {
       errBox,
     ],
     pied: [
-      el('button', { type: 'button', class: 'ad-btn', onClick: () => d.fermer() }, 'Annuler'),
+      el('button', { type: 'button', class: 'pfa-btn', onClick: () => d.fermer() }, 'Annuler'),
       btn,
     ],
   });
@@ -177,7 +177,7 @@ function ouvrirEnvoyerLien(entreprise, compte) {
         d.fermer();
         toast(`Lien envoyé à ${compte.nomComplet}. Il reste valable une heure.`);
       } catch (err) {
-        clear(errBox, el('div', { class: 'ad-alert ad-alert-danger', role: 'alert' }, el('div', { class: 'ad-alert-body' }, err.message)));
+        clear(errBox, el('div', { class: 'pfa-alert pfa-alert-danger', role: 'alert' }, el('div', { class: 'pfa-alert-body' }, err.message)));
       }
     });
   });
@@ -185,16 +185,16 @@ function ouvrirEnvoyerLien(entreprise, compte) {
 
 function ouvrirSupprimerCompte(entreprise, compte, { onDone }) {
   const errBox = el('div', {});
-  const btn = el('button', { type: 'button', class: 'ad-btn ad-btn-danger' }, 'Supprimer');
+  const btn = el('button', { type: 'button', class: 'pfa-btn pfa-btn-danger' }, 'Supprimer');
   const d = ouvrirDialog({
     titre: `Supprimer le compte de ${compte.nomComplet} ?`,
     corps: [
       el('p', {}, 'Ses affectations, ses échéances et les anomalies qu’il a signalées sont effacées. Ses factures et ses relevés restent, sans son nom. Cette action est définitive.'),
-      el('p', { class: 'ad-muted' }, 'Pour tout garder, désactivez plutôt le compte.'),
+      el('p', { class: 'pfa-muted' }, 'Pour tout garder, désactivez plutôt le compte.'),
       errBox,
     ],
     pied: [
-      el('button', { type: 'button', class: 'ad-btn', onClick: () => d.fermer() }, 'Annuler'),
+      el('button', { type: 'button', class: 'pfa-btn', onClick: () => d.fermer() }, 'Annuler'),
       btn,
     ],
   });
@@ -207,7 +207,7 @@ function ouvrirSupprimerCompte(entreprise, compte, { onDone }) {
         toast('Compte supprimé');
         onDone?.();
       } catch (err) {
-        clear(errBox, el('div', { class: 'ad-alert ad-alert-danger', role: 'alert' }, el('div', { class: 'ad-alert-body' }, err.message)));
+        clear(errBox, el('div', { class: 'pfa-alert pfa-alert-danger', role: 'alert' }, el('div', { class: 'pfa-alert-body' }, err.message)));
       }
     });
   });
@@ -215,8 +215,8 @@ function ouvrirSupprimerCompte(entreprise, compte, { onDone }) {
 
 /** Menu déroulant « Actions » utilisable au clavier (358). */
 function creerMenuActions(entreprise, compte, { onChanged, demarrerConsultation }) {
-  const wrap = el('div', { class: 'ad-menu-wrap' });
-  const toggleBtn = el('button', { type: 'button', class: 'ad-btn-link ad-actions-bouton', 'aria-haspopup': 'menu', 'aria-expanded': 'false' }, 'Actions', icon('chevron-bas', 14));
+  const wrap = el('div', { class: 'pfa-menu-wrap' });
+  const toggleBtn = el('button', { type: 'button', class: 'pfa-btn-link pfa-actions-bouton', 'aria-haspopup': 'menu', 'aria-expanded': 'false' }, 'Actions', icon('chevron-bas', 14));
   let menuEl = null;
 
   // Position fixe : le menu sort du cadre défilant du tableau et s'ouvre vers le haut s'il manque de place.
@@ -274,15 +274,15 @@ function creerMenuActions(entreprise, compte, { onChanged, demarrerConsultation 
 
     menuEl = el(
       'div',
-      { class: 'ad-menu', role: 'menu' },
+      { class: 'pfa-menu', role: 'menu' },
       items.map((it) => {
-        if (it.sep) return el('div', { class: 'ad-menu-sep', role: 'separator' });
+        if (it.sep) return el('div', { class: 'pfa-menu-sep', role: 'separator' });
         return el(
           'button',
           {
             type: 'button',
             role: 'menuitem',
-            class: `ad-menu-item${it.danger ? ' ad-menu-item-danger' : ''}`,
+            class: `pfa-menu-item${it.danger ? ' pfa-menu-item-danger' : ''}`,
             onClick: () => { fermer(); it.action(); },
           },
           it.label
@@ -316,15 +316,15 @@ export function renderComptesTab(container, fiche, { onChanged, signal, demarrer
   let timer = null;
   let reqCtrl = null;
 
-  const searchInput = el('input', { type: 'search', class: 'ad-input', placeholder: 'Nom ou e-mail', 'aria-label': 'Rechercher un compte' });
+  const searchInput = el('input', { type: 'search', class: 'pfa-input', placeholder: 'Nom ou e-mail', 'aria-label': 'Rechercher un compte' });
   const roleSelect = el(
     'select',
-    { class: 'ad-select', 'aria-label': 'Filtrer par rôle' },
+    { class: 'pfa-select', 'aria-label': 'Filtrer par rôle' },
     el('option', { value: '' }, 'Tous les rôles'),
     el('option', { value: 'gestionnaire' }, 'Gestionnaire'),
     el('option', { value: 'conducteur' }, 'Conducteur')
   );
-  const card = el('div', { class: 'ad-card' });
+  const card = el('div', { class: 'pfa-card' });
 
   const charger = async () => {
     if (reqCtrl) reqCtrl.abort();
@@ -339,30 +339,30 @@ export function renderComptesTab(container, fiche, { onChanged, signal, demarrer
 
       const items = data.items || [];
       if (items.length === 0) {
-        clear(card, el('div', { class: 'ad-table-empty' }, filtres.recherche || filtres.role ? 'Aucun résultat' : 'Aucun compte'));
+        clear(card, el('div', { class: 'pfa-table-empty' }, filtres.recherche || filtres.role ? 'Aucun résultat' : 'Aucun compte'));
         return;
       }
 
       const rows = items.map((c) => el(
         'tr',
         {},
-        el('th', { scope: 'row' }, el('div', { class: 'ad-entity' }, avatar(c.nomComplet, { round: true }), el('span', { class: 'ad-entity-name' }, c.nomComplet))),
+        el('th', { scope: 'row' }, el('div', { class: 'pfa-entity' }, avatar(c.nomComplet, { round: true }), el('span', { class: 'pfa-entity-name' }, c.nomComplet))),
         el('td', {}, c.email),
         el('td', {}, c.role === 'gestionnaire' ? 'Gestionnaire' : 'Conducteur'),
-        el('td', { class: 'ad-nowrap' }, connexionFr(c.derniereConnexion)),
+        el('td', { class: 'pfa-nowrap' }, connexionFr(c.derniereConnexion)),
         el('td', {}, c.actif ? pastille('Actif', 'green') : pastille('Désactivé', 'gray')),
-        el('td', { class: 'ad-right' }, creerMenuActions(fiche, c, { onChanged: () => { charger(); onChanged?.(); }, demarrerConsultation }))
+        el('td', { class: 'pfa-right' }, creerMenuActions(fiche, c, { onChanged: () => { charger(); onChanged?.(); }, demarrerConsultation }))
       ));
 
       clear(
         card,
         el(
           'div',
-          { class: 'ad-table-wrap' },
+          { class: 'pfa-table-wrap' },
           el(
             'table',
-            { class: 'ad-table' },
-            el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, 'Nom'), el('th', { scope: 'col' }, 'E-mail'), el('th', { scope: 'col' }, 'Rôle'), el('th', { scope: 'col' }, 'Dernière connexion'), el('th', { scope: 'col' }, 'État'), el('th', { scope: 'col', class: 'ad-right' }, 'Actions'))),
+            { class: 'pfa-table' },
+            el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, 'Nom'), el('th', { scope: 'col' }, 'E-mail'), el('th', { scope: 'col' }, 'Rôle'), el('th', { scope: 'col' }, 'Dernière connexion'), el('th', { scope: 'col' }, 'État'), el('th', { scope: 'col', class: 'pfa-right' }, 'Actions'))),
             el('tbody', {}, rows)
           )
         ),
@@ -370,7 +370,7 @@ export function renderComptesTab(container, fiche, { onChanged, signal, demarrer
       );
     } catch (err) {
       if (err.name === 'AbortError') return;
-      clear(card, el('div', { class: 'ad-table-empty' }, err.message));
+      clear(card, el('div', { class: 'pfa-table-empty' }, err.message));
     }
   };
 
@@ -382,11 +382,11 @@ export function renderComptesTab(container, fiche, { onChanged, signal, demarrer
 
   const toolbar = el(
     'div',
-    { class: 'ad-toolbar' },
-    el('div', { class: 'ad-toolbar-right' }, el('div', { class: 'ad-search' }, searchInput), roleSelect),
-    el('button', { type: 'button', class: 'ad-btn ad-btn-primary', onClick: () => ouvrirAjouterCompte(fiche, { onDone: () => { charger(); onChanged?.(); } }) }, icon('plus', 16), 'Ajouter un compte')
+    { class: 'pfa-toolbar' },
+    el('div', { class: 'pfa-toolbar-right' }, el('div', { class: 'pfa-search' }, searchInput), roleSelect),
+    el('button', { type: 'button', class: 'pfa-btn pfa-btn-primary', onClick: () => ouvrirAjouterCompte(fiche, { onDone: () => { charger(); onChanged?.(); } }) }, icon('plus', 16), 'Ajouter un compte')
   );
 
-  clear(container, el('div', { class: 'ad-toolbar-stack' }, toolbar, card));
+  clear(container, el('div', { class: 'pfa-toolbar-stack' }, toolbar, card));
   charger();
 }

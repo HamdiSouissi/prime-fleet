@@ -41,7 +41,7 @@ function libelleAction(code) {
 
 function construireCourbe(series) {
   if (!series || series.length === 0) {
-    return el('div', { class: 'ad-table-empty' }, 'Aucune mesure mensuelle encore enregistrée');
+    return el('div', { class: 'pfa-table-empty' }, 'Aucune mesure mensuelle encore enregistrée');
   }
 
   const maxVal = Math.max(100, ...series.map((p) => p.revenuHtCentimes));
@@ -63,7 +63,7 @@ function construireCourbe(series) {
     ? `Revenu mensuel HT de ${labelDebut} : ${euros(series[0].revenuHtCentimes)}`
     : `Revenu mensuel HT de ${labelDebut} à ${labelFin}, de ${euros(series[0].revenuHtCentimes)} à ${euros(series[n - 1].revenuHtCentimes)}`;
 
-  const svg = svgEl('svg', { viewBox: `0 0 ${width} ${height}`, preserveAspectRatio: 'xMidYMid meet', class: 'ad-chart-svg', 'aria-hidden': 'true' });
+  const svg = svgEl('svg', { viewBox: `0 0 ${width} ${height}`, preserveAspectRatio: 'xMidYMid meet', class: 'pfa-chart-svg', 'aria-hidden': 'true' });
 
   if (n > 1) {
     const dLine = coords.map((c, i) => `${i === 0 ? 'M' : 'L'}${c.x.toFixed(1)} ${c.y.toFixed(1)}`).join(' ');
@@ -93,27 +93,27 @@ function construireCourbe(series) {
     svg.appendChild(txt);
   });
 
-  const labels = el('div', { class: 'ad-chart-labels' });
+  const labels = el('div', { class: 'pfa-chart-labels' });
   labels.style.setProperty('grid-template-columns', `repeat(${n}, 1fr)`);
   series.forEach((p) => {
     const moisIdx = Number(p.mois.slice(5, 7)) - 1;
     labels.appendChild(el('span', {}, MOIS_COURTS[moisIdx] || p.mois.slice(0, 7)));
   });
 
-  return el('div', { class: 'ad-chart-wrap', role: 'img', 'aria-label': ariaLabel }, svg, labels);
+  return el('div', { class: 'pfa-chart-wrap', role: 'img', 'aria-label': ariaLabel }, svg, labels);
 }
 
 export function renderTableauDeBord(container, { signal, onRefreshCounts }) {
-  const box = el('div', { class: 'ad-stack' });
+  const box = el('div', { class: 'pfa-stack' });
   const head = el(
     'div',
-    { class: 'ad-page-head' },
-    el('h1', { class: 'ad-h1' }, 'Tableau de bord'),
+    { class: 'pfa-page-head' },
+    el('h1', { class: 'pfa-h1' }, 'Tableau de bord'),
     el(
       'button',
       {
         type: 'button',
-        class: 'ad-btn ad-btn-primary',
+        class: 'pfa-btn pfa-btn-primary',
         onClick: () => ouvrirAjouterEntreprise({
           onCreated: (res) => {
             onRefreshCounts?.();
@@ -141,37 +141,37 @@ export function renderTableauDeBord(container, { signal, onRefreshCounts }) {
 
       const kpis = el(
         'div',
-        { class: 'ad-kpis' },
+        { class: 'pfa-kpis' },
         el(
           'div',
-          { class: 'ad-kpis-grid' },
+          { class: 'pfa-kpis-grid' },
           el(
             'a',
-            { href: '#/entreprises', class: 'ad-kpi' },
-            el('span', { class: 'ad-kpi-label' }, 'Entreprises'),
-            el('b', { class: 'ad-kpi-val' }, String(k.entreprisesTotal)),
-            el('span', { class: 'ad-kpi-sub' }, `${k.entreprisesActives} active${k.entreprisesActives > 1 ? 's' : ''}, ${k.entreprisesGelees} gelée${k.entreprisesGelees > 1 ? 's' : ''}`)
+            { href: '#/entreprises', class: 'pfa-kpi' },
+            el('span', { class: 'pfa-kpi-label' }, 'Entreprises'),
+            el('b', { class: 'pfa-kpi-val' }, String(k.entreprisesTotal)),
+            el('span', { class: 'pfa-kpi-sub' }, `${k.entreprisesActives} active${k.entreprisesActives > 1 ? 's' : ''}, ${k.entreprisesGelees} gelée${k.entreprisesGelees > 1 ? 's' : ''}`)
           ),
           el(
             'a',
-            { href: '#/virements', class: 'ad-kpi' },
-            el('span', { class: 'ad-kpi-label' }, 'Revenu mensuel HT'),
-            el('b', { class: 'ad-kpi-val' }, euros(k.revenuMensuelHtCentimes)),
-            deltaTxt ? el('span', { class: 'ad-kpi-sub' }, deltaTxt) : null
+            { href: '#/virements', class: 'pfa-kpi' },
+            el('span', { class: 'pfa-kpi-label' }, 'Revenu mensuel HT'),
+            el('b', { class: 'pfa-kpi-val' }, euros(k.revenuMensuelHtCentimes)),
+            deltaTxt ? el('span', { class: 'pfa-kpi-sub' }, deltaTxt) : null
           ),
           el(
             'a',
-            { href: '#/entreprises', class: 'ad-kpi' },
-            el('span', { class: 'ad-kpi-label' }, 'Essais en cours'),
-            el('b', { class: 'ad-kpi-val' }, String(k.essaisEnCours)),
-            el('span', { class: 'ad-kpi-sub' }, k.essaisUrgents > 0 ? `${k.essaisUrgents} finit sous 3 jours` : 'Aucun urgent')
+            { href: '#/entreprises', class: 'pfa-kpi' },
+            el('span', { class: 'pfa-kpi-label' }, 'Essais en cours'),
+            el('b', { class: 'pfa-kpi-val' }, String(k.essaisEnCours)),
+            el('span', { class: 'pfa-kpi-sub' }, k.essaisUrgents > 0 ? `${k.essaisUrgents} finit sous 3 jours` : 'Aucun urgent')
           ),
           el(
             'a',
-            { href: '#/entreprises', class: 'ad-kpi' },
-            el('span', { class: 'ad-kpi-label' }, 'Paiements refusés'),
-            el('b', { class: 'ad-kpi-val' }, String(k.paiementsRefuses)),
-            el('span', { class: 'ad-kpi-sub' }, k.premiereImpayee ? `${k.premiereImpayee.nom}, ${euros(k.premiereImpayee.prixHtCentimes)} HT` : 'Tout est à jour')
+            { href: '#/entreprises', class: 'pfa-kpi' },
+            el('span', { class: 'pfa-kpi-label' }, 'Paiements refusés'),
+            el('b', { class: 'pfa-kpi-val' }, String(k.paiementsRefuses)),
+            el('span', { class: 'pfa-kpi-sub' }, k.premiereImpayee ? `${k.premiereImpayee.nom}, ${euros(k.premiereImpayee.prixHtCentimes)} HT` : 'Tout est à jour')
           )
         )
       );
@@ -179,33 +179,33 @@ export function renderTableauDeBord(container, { signal, onRefreshCounts }) {
       const aTraiter = data.aTraiter || [];
       const cardTraiter = el(
         'section',
-        { class: 'ad-card' },
-        el('div', { class: 'ad-card-head' }, el('h2', {}, 'À traiter')),
+        { class: 'pfa-card' },
+        el('div', { class: 'pfa-card-head' }, el('h2', {}, 'À traiter')),
         aTraiter.length === 0
-          ? el('div', { class: 'ad-table-empty' }, 'Rien à traiter pour le moment')
+          ? el('div', { class: 'pfa-table-empty' }, 'Rien à traiter pour le moment')
           : el(
             'div',
-            { class: 'ad-table-wrap' },
+            { class: 'pfa-table-wrap' },
             el(
               'table',
-              { class: 'ad-table' },
-              el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, 'Entreprise'), el('th', { scope: 'col' }, 'Sujet'), el('th', { scope: 'col' }, 'Échéance'), el('th', { scope: 'col', class: 'ad-right' }, 'Action'))),
+              { class: 'pfa-table' },
+              el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, 'Entreprise'), el('th', { scope: 'col' }, 'Sujet'), el('th', { scope: 'col' }, 'Échéance'), el('th', { scope: 'col', class: 'pfa-right' }, 'Action'))),
               el(
                 'tbody',
                 {},
                 aTraiter.map((item) => {
                   const actionNode = item.actionType === 'virement'
-                    ? el('button', { type: 'button', class: 'ad-btn-link', onClick: () => ouvrirEnregistrerVirement({ id: item.entrepriseId, nom: item.entrepriseNom }, { onDone: charger }) }, item.actionLabel)
+                    ? el('button', { type: 'button', class: 'pfa-btn-link', onClick: () => ouvrirEnregistrerVirement({ id: item.entrepriseId, nom: item.entrepriseNom }, { onDone: charger }) }, item.actionLabel)
                     : (item.actionType === 'prolonger'
-                      ? el('button', { type: 'button', class: 'ad-btn-link', onClick: () => ouvrirProlongerEssai({ id: item.entrepriseId, nom: item.entrepriseNom, abonnement: { essaiJusquau: item.dateTri } }, { onDone: charger }) }, item.actionLabel)
-                      : el('a', { href: `#/entreprises/${encodeURIComponent(item.entrepriseId)}`, class: 'ad-strong' }, item.actionLabel));
+                      ? el('button', { type: 'button', class: 'pfa-btn-link', onClick: () => ouvrirProlongerEssai({ id: item.entrepriseId, nom: item.entrepriseNom, abonnement: { essaiJusquau: item.dateTri } }, { onDone: charger }) }, item.actionLabel)
+                      : el('a', { href: `#/entreprises/${encodeURIComponent(item.entrepriseId)}`, class: 'pfa-strong' }, item.actionLabel));
                   return el(
                     'tr',
                     {},
-                    el('th', { scope: 'row' }, el('div', { class: 'ad-entity' }, avatar(item.entrepriseNom), el('span', { class: 'ad-entity-name' }, item.entrepriseNom))),
+                    el('th', { scope: 'row' }, el('div', { class: 'pfa-entity' }, avatar(item.entrepriseNom), el('span', { class: 'pfa-entity-name' }, item.entrepriseNom))),
                     el('td', {}, item.sujet),
                     el('td', {}, pastille(item.echeance, item.couleur)),
-                    el('td', { class: 'ad-right' }, actionNode)
+                    el('td', { class: 'pfa-right' }, actionNode)
                   );
                 })
               )
@@ -215,34 +215,34 @@ export function renderTableauDeBord(container, { signal, onRefreshCounts }) {
 
       const cardCourbe = el(
         'section',
-        { class: 'ad-card' },
-        el('div', { class: 'ad-card-head' }, el('h2', {}, 'Revenu mensuel HT')),
+        { class: 'pfa-card' },
+        el('div', { class: 'pfa-card-head' }, el('h2', {}, 'Revenu mensuel HT')),
         construireCourbe(data.courbe || [])
       );
 
       const dernieres = data.dernieresActions || [];
       const cardJournal = el(
         'section',
-        { class: 'ad-card' },
-        el('div', { class: 'ad-card-head' }, el('h2', {}, 'Dernières actions'), el('a', { href: '#/journal', class: 'ad-strong' }, 'Tout voir')),
+        { class: 'pfa-card' },
+        el('div', { class: 'pfa-card-head' }, el('h2', {}, 'Dernières actions'), el('a', { href: '#/journal', class: 'pfa-strong' }, 'Tout voir')),
         dernieres.length === 0
-          ? el('div', { class: 'ad-table-empty' }, 'Aucune action enregistrée')
+          ? el('div', { class: 'pfa-table-empty' }, 'Aucune action enregistrée')
           : el(
             'ul',
-            { class: 'ad-activity-list' },
+            { class: 'pfa-activity-list' },
             dernieres.map((l) => el(
               'li',
               {},
-              el('span', { class: 'ad-activity-main' }, el('b', {}, libelleAction(l.action)), l.detail ? `, ${l.detail}` : '', l.entrepriseNom ? el('span', { class: 'ad-muted' }, ` · ${l.entrepriseNom}`) : null),
-              el('span', { class: 'ad-activity-time' }, heureOuJourFr(l.creeLe))
+              el('span', { class: 'pfa-activity-main' }, el('b', {}, libelleAction(l.action)), l.detail ? `, ${l.detail}` : '', l.entrepriseNom ? el('span', { class: 'pfa-muted' }, ` · ${l.entrepriseNom}`) : null),
+              el('span', { class: 'pfa-activity-time' }, heureOuJourFr(l.creeLe))
             ))
           )
       );
 
-      clear(box, kpis, cardTraiter, el('div', { class: 'ad-two-col' }, cardCourbe, cardJournal));
+      clear(box, kpis, cardTraiter, el('div', { class: 'pfa-two-col' }, cardCourbe, cardJournal));
     } catch (err) {
       if (err.name === 'AbortError') return;
-      clear(box, el('div', { class: 'ad-alert ad-alert-danger' }, el('div', { class: 'ad-alert-body' }, err.message)));
+      clear(box, el('div', { class: 'pfa-alert pfa-alert-danger' }, el('div', { class: 'pfa-alert-body' }, err.message)));
     }
   };
   charger();

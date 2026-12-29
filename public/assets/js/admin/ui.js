@@ -127,7 +127,7 @@ export function teintePourNom(nom) {
 }
 
 export function avatar(nom, { round = false } = {}) {
-  const cls = `ad-avatar ad-tint-${teintePourNom(nom)}${round ? ' ad-avatar-round' : ''}`;
+  const cls = `pfa-avatar pfa-tint-${teintePourNom(nom)}${round ? ' pfa-avatar-round' : ''}`;
   return el('span', { class: cls, 'aria-hidden': 'true' }, initiales(nom));
 }
 
@@ -135,8 +135,8 @@ export function pastille(libelle, couleur) {
   const c = ['green', 'orange', 'red', 'blue', 'gray'].includes(couleur) ? couleur : 'gray';
   return el(
     'span',
-    { class: `ad-pill ad-pill-${c}` },
-    el('span', { class: 'ad-pill-dot', 'aria-hidden': 'true' }),
+    { class: `pfa-pill pfa-pill-${c}` },
+    el('span', { class: 'pfa-pill-dot', 'aria-hidden': 'true' }),
     libelle
   );
 }
@@ -145,10 +145,10 @@ export function pastille(libelle, couleur) {
 let toastZone = null;
 export function toast(message, type = 'ok') {
   if (!toastZone) {
-    toastZone = el('div', { class: 'ad-toast-zone', role: 'status', 'aria-live': 'polite' });
+    toastZone = el('div', { class: 'pfa-toast-zone', role: 'status', 'aria-live': 'polite' });
     document.body.appendChild(toastZone);
   }
-  const node = el('div', { class: `ad-toast${type === 'error' ? ' ad-toast-error' : ''}` }, type === 'ok' ? icon('check', 16) : null, message);
+  const node = el('div', { class: `pfa-toast${type === 'error' ? ' pfa-toast-error' : ''}` }, type === 'ok' ? icon('check', 16) : null, message);
   toastZone.appendChild(node);
   setTimeout(() => {
     node.remove();
@@ -158,7 +158,7 @@ export function toast(message, type = 'ok') {
 /** Crée et ouvre un <dialog> modal ou panneau latéral. */
 export function ouvrirDialog({ titre, corps, pied = null, drawer = false, onClose = null, confirmQuit = false }) {
   const opener = document.activeElement;
-  const dialog = el('dialog', { class: `ad-dialog${drawer ? ' ad-dialog-drawer' : ''}`, 'aria-modal': 'true' });
+  const dialog = el('dialog', { class: `pfa-dialog${drawer ? ' pfa-dialog-drawer' : ''}`, 'aria-modal': 'true' });
 
   const fermer = () => {
     if (dialog.open) dialog.close();
@@ -166,15 +166,15 @@ export function ouvrirDialog({ titre, corps, pied = null, drawer = false, onClos
 
   const head = el(
     'div',
-    { class: 'ad-dialog-head' },
+    { class: 'pfa-dialog-head' },
     el('h2', {}, titre),
-    el('button', { type: 'button', class: 'ad-dialog-close', 'aria-label': 'Fermer', onClick: fermer }, icon('x', 18))
+    el('button', { type: 'button', class: 'pfa-dialog-close', 'aria-label': 'Fermer', onClick: fermer }, icon('x', 18))
   );
-  const body = el('div', { class: 'ad-dialog-body' }, corps);
+  const body = el('div', { class: 'pfa-dialog-body' }, corps);
   dialog.appendChild(head);
   dialog.appendChild(body);
   if (pied) {
-    dialog.appendChild(el('div', { class: 'ad-dialog-foot' }, pied));
+    dialog.appendChild(el('div', { class: 'pfa-dialog-foot' }, pied));
   }
 
   // Ne pas perdre une saisie en cours par un clic à côté.
@@ -207,14 +207,14 @@ export function champ(label, inputNode, { id, hint = null, strong = false } = {}
   const errId = `${id}-err`;
   const hintId = `${id}-hint`;
   inputNode.id = id;
-  const errNode = el('p', { id: errId, class: 'ad-field-error', hidden: true });
-  const hintNode = hint ? el('span', { id: hintId, class: 'ad-field-hint' }, hint) : null;
+  const errNode = el('p', { id: errId, class: 'pfa-field-error', hidden: true });
+  const hintNode = hint ? el('span', { id: hintId, class: 'pfa-field-hint' }, hint) : null;
   if (hintNode) inputNode.setAttribute('aria-describedby', hintId);
 
   const wrap = el(
     'label',
-    { class: 'ad-field', for: id },
-    el('span', { class: strong ? 'ad-field-label ad-field-label-strong' : 'ad-field-label' }, label),
+    { class: 'pfa-field', for: id },
+    el('span', { class: strong ? 'pfa-field-label pfa-field-label-strong' : 'pfa-field-label' }, label),
     inputNode,
     hintNode,
     errNode
@@ -259,14 +259,14 @@ export function pagination({ page, parPage, total, onPage }) {
 
   return el(
     'div',
-    { class: 'ad-pagination' },
+    { class: 'pfa-pagination' },
     el('span', {}, `${debut}–${fin} sur ${total}`),
     el(
       'div',
-      { class: 'ad-pagination-btns' },
-      el('button', { type: 'button', class: 'ad-btn ad-btn-sm', disabled: page <= 1, onClick: () => onPage(page - 1) }, 'Précédent'),
-      el('span', { class: 'ad-muted' }, `Page ${page} / ${pages}`),
-      el('button', { type: 'button', class: 'ad-btn ad-btn-sm', disabled: page >= pages, onClick: () => onPage(page + 1) }, 'Suivant')
+      { class: 'pfa-pagination-btns' },
+      el('button', { type: 'button', class: 'pfa-btn pfa-btn-sm', disabled: page <= 1, onClick: () => onPage(page - 1) }, 'Précédent'),
+      el('span', { class: 'pfa-muted' }, `Page ${page} / ${pages}`),
+      el('button', { type: 'button', class: 'pfa-btn pfa-btn-sm', disabled: page >= pages, onClick: () => onPage(page + 1) }, 'Suivant')
     )
   );
 }
